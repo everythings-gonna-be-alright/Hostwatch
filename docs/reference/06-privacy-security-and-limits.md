@@ -33,11 +33,13 @@ key lives*: another process running as you, an AI agent included, can't fetch it
   The wrapped blob is `vault.key` in the support folder, useless on another Mac or to anything but Hostwatch's own
   signed code, and the keychain item goes. Enclave keys need an entitlement that only a provisioned build carries, so
   released builds use the keychain until that is in place. The code moves the key over by itself when it can.
-- **What it looks like:** a sealed file starts with `HWV1`, a sealed line with `HWV1:`. Files from earlier versions
-  are plain and still read. They're rewritten sealed the next time they're saved (history blocks when their file
-  is finished or scrubbed).
+- **What it looks like:** a sealed file starts with `HWV1`, a sealed line with `HWV1:`. Once the key exists, a plain
+  file is refused: Hostwatch didn't write it, so it may be decisions, rules or an MCP token planted by another
+  program. Plain files are read only in the run that makes the key (files from before 0.13.0, saved sealed right
+  after) and in history written before 0.13.0.
 - **Reading it yourself:** `zcat` and `zgrep` no longer work on the history files. Use
-  `Hostwatch --export-history [file or folder]`, which prints plain JSON lines through the key, and pipe it to `jq`.
+  `Hostwatch --export-history [file or folder]`, which prints plain JSON lines through the key after you allow it
+  with Touch ID or your password, and pipe it to `jq`.
 - **Settings ▸ General ▸ Permissions ▸ Data on disk** shows the state and where the key is.
 - **If the key is lost** (the keychain item removed, the Enclave key gone): the sealed files can't be read. Hostwatch
   says so in Settings, starts a new key and begins again. A backup of the files is only useful together with your

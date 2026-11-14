@@ -553,7 +553,14 @@ enum SignatureBuilder {
             let groups = h.split(separator: ":", omittingEmptySubsequences: false).prefix(2)
             return groups.joined(separator: ":") + "::*"
         }
-        return h
+        return nameBucket(h)
+    }
+
+    /// A name used as a bucket. The address decides loopback and the local buckets: a name that reads like one
+    /// ("loopback", taken from a command line or a DNS answer the program chose) is kept apart from them.
+    static func nameBucket(_ name: String) -> String {
+        let n = name.lowercased()
+        return localBuckets.contains(n) || n == "internet" ? "name \(n)" : n
     }
 
     static func portBucket(_ port: String) -> String {
@@ -623,7 +630,10 @@ enum SignatureBuilder {
             } else if isLolbin(e.target), e.parent.contains(".app/"), !isLolbin(e.parent),
                       !shellHosts.contains(where: { e.parent.contains($0) }), !isSealedSystem(e.parent) {
                 risk = .high; reason = "app spawned a shell/interpreter/LOLBin"
-            } else if (parentName == "launchd" || parentName == "xpcproxy"), isSealedSystem(e.target) {
+            } else if parentName == "launchd" || parentName == "xpcproxy", isSealedSystem(e.parent), isSealedSystem(e.target),
+                      !isLolbin(e.target) {
+                // The real launchd only (any program can be named launchd), and never a shell or tool: a launch agent
+                // running bash is how persistence looks, and must keep a pattern that names the command.
                 pattern = "macOS system service"; risk = .routine; reason = "launchd started a sealed system binary"
             } else if isSealedSystem(e.parent), isSealedSystem(e.target), !isLolbin(e.target) {
                 risk = .routine; reason = "system binary started by system binary"
@@ -646,7 +656,7 @@ enum SignatureBuilder {
             // domain, or the address), never "internet".
             let gateway = vmGateway(rawActor)
             if isLolbin(rawActor) || gateway != nil, !localBuckets.contains(bucket) {
-                bucket = e.host.isEmpty ? host.lowercased() : (DomainRegistry.registrable(e.host) ?? e.host.lowercased())
+                bucket = nameBucket(e.host.isEmpty ? host : (DomainRegistry.registrable(e.host) ?? e.host))
             }
             let pattern = "\(e.extra) \(bucket):\(portBucket(port))"
             var risk = PatternRisk.normal, reason = ""

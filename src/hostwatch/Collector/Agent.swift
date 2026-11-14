@@ -351,12 +351,32 @@ final class Agent: @unchecked Sendable {
         return ignoredPids.contains(pid)
     }
 
-    /// For every exec: true if it belongs to Hostwatch (and remembers it).
-    func noteExec(pid: Int, ppid: Int, path: String) -> Bool {
+    /// For every exec: true if it belongs to Hostwatch (and remembers it). What the collector starts is its own;
+    /// what the app starts stays hidden only if it can't run your code (`inheritsOwnExemption`).
+    func noteExec(pid: Int, ppid: Int, path: String, args: [String] = []) -> Bool {
         ownLock.lock(); defer { ownLock.unlock() }
-        let ours = ourTree.contains(ppid) || ignoredPids.contains(ppid)
+        let ours = ignoredPids.contains(ppid) || ourTree.contains(ppid) && Self.inheritsOwnExemption(path: path, args: args)
         if ours { ourTree.insert(pid) } else { ourTree.remove(pid) }     // a reused pid runs something else
         return ours
+    }
+
+    nonisolated(unsafe) static var ownExecutable = Bundle.main.executablePath ?? ""
+
+    /// A program the app started is hidden with it only when it is Hostwatch itself or a sealed system program that
+    /// isn't a login or interactive shell. Anything else (`~/.local/bin/claude`, `$SHELL -l` reading your startup
+    /// files) is a file another program could replace: hidden, it would run unseen and skip the firewall.
+    static func inheritsOwnExemption(path: String, args: [String]) -> Bool {
+        if !ownExecutable.isEmpty, path == ownExecutable { return true }
+        guard SignatureBuilder.isSealedSystem(path) else { return false }
+        let name = (path as NSString).lastPathComponent.lowercased()
+        guard SignatureBuilder.interpreters.contains(name) || name.hasPrefix("python") else { return true }
+        for flag in args.dropFirst() {
+            guard flag.hasPrefix("-") else { break }                     // a script, or the -c text follows
+            if flag == "--login" || flag == "--interactive" { return false }
+            if !flag.hasPrefix("--"), flag.dropFirst().contains(where: { $0 == "l" || $0 == "i" }) { return false }
+            if flag == "-c" { break }
+        }
+        return true
     }
 
     func noteExit(_ pid: Int) { ownLock.lock(); ourTree.remove(pid); ownLock.unlock() }
@@ -521,12 +541,6 @@ final class Agent: @unchecked Sendable {
         return rules
     }
 
-    static func matches(_ rule: ExclusionRule, _ value: String) -> Bool {
-        guard !value.isEmpty else { return false }
-        let v = value.lowercased()
-        return rule.glob ? fnmatch(rule.pattern, v, 0) == 0 : v.contains(rule.pattern)
-    }
-
     static func isExcluded(_ rules: [ExclusionRule], _ ev: AgentEvent) -> Bool {
         let kindScope = scopeForKind[ev.kind]
         for rule in rules {
@@ -541,9 +555,13 @@ final class Agent: @unchecked Sendable {
                 let target = ev.string("target")
                 let port = target.split(separator: ":", omittingEmptySubsequences: false).last.map(String.init) ?? target
                 let host = ev.string("host")
-                fields = [target, host.isEmpty ? "" : "\(host):\(port)"]
+                // An address rule (net:127.0.0.1:*) is about the address the program reached, never a name: names
+                // come from DNS answers and command lines, which the program can choose.
+                let addressRule = rule.pattern.first.map { $0.isNumber || $0 == "[" } ?? false
+                fields = [target, host.isEmpty || addressRule ? "" : "\(host):\(port)"]
             }
-            if fields.contains(where: { matches(rule, $0) }) { return true }
+            let identity = rule.scope == nil || rule.scope == "proc"
+            if fields.contains(where: { ExclusionRules.matches(rule.pattern, glob: rule.glob, $0, identity: identity) }) { return true }
         }
         return false
     }
@@ -595,8 +613,9 @@ final class Agent: @unchecked Sendable {
             if ppid == 0 { ppid = Self.intValue(caller["ppid"]) }
             rememberPid(pid, path: path, ppid: ppid)
             let callerIgnored = isIgnored(Self.pid(caller))
-            if noteExec(pid: pid, ppid: ppid, path: path) || callerIgnored { return nil }
-            let args = Self.formatArgs((exec["args"] as? [Any] ?? []).map { "\($0)" })
+            let argv = (exec["args"] as? [Any] ?? []).map { "\($0)" }
+            if noteExec(pid: pid, ppid: ppid, path: path, args: argv) || callerIgnored { return nil }
+            let args = Self.formatArgs(argv)
             rememberArgs(pid, args)
             let name = Self.base(path)
             var fields: [(String, JValue)] = [

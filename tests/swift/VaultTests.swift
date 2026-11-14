@@ -3,20 +3,21 @@ import Foundation
 import Testing
 @testable import Hostwatch
 
-/// Files sealed with the data key: whole files, append-only lines, older plain files, and the stores through it.
+/// Files sealed with the data key: whole files, append-only lines, plain files refused, and the stores through it.
 @Suite struct VaultSealing {
     @Test func sealsAndOpensWholeFilesAndLines() throws {
         let v = Vault(key: SymmetricKey(size: .bits256))
         let plain = Data("{\"a\":1}".utf8)
         let sealed = v.seal(plain)
         #expect(sealed != plain && sealed.starts(with: Data("HWV1".utf8)) && v.open(sealed) == plain)
-        #expect(v.open(plain) == plain)                                            // an older, plain file reads as is
+        #expect(v.open(plain) == nil)                          // plain with a key in use: Hostwatch didn't write it
+        #expect(Vault(key: SymmetricKey(size: .bits256), trustsPlain: true).open(plain) == plain)   // the run that made the key
         var tampered = sealed; tampered[tampered.count - 1] ^= 0xFF
         #expect(v.open(tampered) == nil)
         #expect(Vault(key: SymmetricKey(size: .bits256)).open(sealed) == nil)      // another key: unreadable
         let line = v.sealLine(plain)
         #expect(line.last == 0x0A && line.starts(with: Data("HWV1:".utf8)) && v.openLine(line.dropLast()) == plain)
-        #expect(v.openLine(plain) == plain)
+        #expect(v.openLine(plain) == nil)
         #expect(v.isSealed && v.backend == .memory)
     }
 
@@ -36,15 +37,15 @@ import Testing
         defer { try? FileManager.default.removeItem(at: url) }
         v.appendLine(Data("one".utf8), to: url)
         v.appendLine(Data("two".utf8), to: url)
-        try? Data("legacy plain line\n".utf8).write(to: url, options: .atomic)      // a file from an older version
+        try? Data("planted plain line\n".utf8).write(to: url, options: .atomic)    // written by another program
         v.appendLine(Data("three".utf8), to: url)
-        #expect(v.lines(of: url).map { String(decoding: $0, as: UTF8.self) } == ["legacy plain line", "three"])
+        #expect(v.lines(of: url).map { String(decoding: $0, as: UTF8.self) } == ["three"])
         let raw = try Data(contentsOf: url)
         #expect(!String(decoding: raw, as: UTF8.self).contains("three"))             // nothing readable on disk
     }
 }
 
-/// The stores save sealed and load back; a store saved plain by an older version still loads.
+/// The stores save sealed and load back; a plain store (planted by another program) doesn't load.
 @MainActor @Suite(.serialized) struct VaultStores {
     @Test func patternStoreIsSealedOnDisk() throws {
         _ = TestEnv.ready
@@ -59,10 +60,22 @@ import Testing
         let again = SignatureStore(directory: dir)
         #expect(again.allEntries.count == 1 && again.allEntries[0].status == .safe)
         #expect(SignatureStore.readSaved(from: dir)?.entries.count == 1)             // the MCP server's reader
-        // A plain file from an older version loads too.
-        try Data("{\"entries\":[],\"processRules\":[],\"generation\":3}".utf8).write(to: dir.appendingPathComponent("signatures-v2.json"))
+        // The same decisions written plain, as another program would plant them: not loaded.
+        let opened = try #require(Vault.shared.open(raw))
+        try opened.write(to: dir.appendingPathComponent("signatures-v2.json"))
         try? FileManager.default.removeItem(at: dir.appendingPathComponent("signatures-v2.journal"))
         #expect(SignatureStore(directory: dir).allEntries.isEmpty)
+        #expect(SignatureStore.readSaved(from: dir) == nil)
+    }
+
+    @Test func plantedMCPTokenHashTurnsNothingOn() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hw-vault-mcp-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try Data(MCPAccess.hash("hwmcp_attacker").utf8).write(to: MCPAccess.hashFile(in: dir))
+        #expect(MCPAccess.check(token: "hwmcp_attacker", in: dir) == .off)
+        let token = try MCPAccess.issueToken(in: dir)                     // the app's own, sealed: works
+        #expect(MCPAccess.check(token: token, in: dir) == .allowed)
     }
 }
 

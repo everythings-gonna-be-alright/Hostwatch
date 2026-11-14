@@ -27,15 +27,19 @@ final class Vault: @unchecked Sendable {
     private let lock = NSLock()
     private var loaded = false
     private var key: SymmetricKey?
+    /// Whether a file without the marker is trusted. Only while there is no key at all, or in the run that made the
+    /// key (files from before 0.13.0 load once, then save sealed). Otherwise a plain file is one Hostwatch didn't
+    /// write: another program planting decisions, rules or the MCP token hash. source: docs/adr/0009-encryption-at-rest.md
+    private var plainTrusted = false
     private(set) var backend: Backend = .none
     /// Why there is no key (shown in Settings when something is wrong).
     private(set) var problem: String?
     /// Where `vault.key` lives (the support folder); tests point it elsewhere.
     var directory: URL
 
-    init(key: SymmetricKey? = nil, directory: URL = AppPaths.support) {
+    init(key: SymmetricKey? = nil, directory: URL = AppPaths.support, trustsPlain: Bool = false) {
         self.directory = directory
-        if let key { self.key = key; backend = .memory; loaded = true }
+        if let key { self.key = key; backend = .memory; loaded = true; plainTrusted = trustsPlain }
     }
 
     // MARK: Sealing
@@ -47,10 +51,10 @@ final class Vault: @unchecked Sendable {
         return Self.magic + combined
     }
 
-    /// What `seal` sealed; data without the marker is returned as it is (an older, plain file); nil when sealed
-    /// data can't be opened (another key, or tampered with).
+    /// What `seal` sealed; nil when sealed data can't be opened (another key, or tampered with). Data without the
+    /// marker comes back as it is only while plain files are trusted (`plainTrusted`), else nil.
     func open(_ data: Data) -> Data? {
-        guard data.starts(with: Self.magic) else { return data }
+        guard data.starts(with: Self.magic) else { return trustsPlain ? data : nil }
         guard let key = currentKey(), let box = try? AES.GCM.SealedBox(combined: data.dropFirst(Self.magic.count)),
               let plain = try? AES.GCM.open(box, using: key) else { return nil }
         return plain
@@ -62,9 +66,9 @@ final class Vault: @unchecked Sendable {
         return Data((Self.lineMagic + seal(line).base64EncodedString() + "\n").utf8)
     }
 
-    /// A line as `sealLine` wrote it, or a plain line from an older version.
+    /// A line as `sealLine` wrote it; a plain line only while plain files are trusted.
     func openLine(_ line: Data) -> Data? {
-        guard line.starts(with: Data(Self.lineMagic.utf8)) else { return line }
+        guard line.starts(with: Data(Self.lineMagic.utf8)) else { return trustsPlain ? line : nil }
         guard let sealed = Data(base64Encoded: line.dropFirst(Self.lineMagic.count)) else { return nil }
         return open(sealed)
     }
@@ -97,6 +101,12 @@ final class Vault: @unchecked Sendable {
     }
 
     var isSealed: Bool { currentKey() != nil }
+    /// No key at all (everything is plain), or the run that made the key.
+    var trustsPlain: Bool {
+        let key = currentKey()
+        lock.lock(); defer { lock.unlock() }
+        return key == nil ? problem?.contains("didn't let this app read it") != true : plainTrusted
+    }
     /// A key exists that this app can't use: nothing must be written (it would overwrite sealed files with plain).
     var isLocked: Bool { currentKey() == nil && problem?.contains("didn't let this app read it") == true }
 
@@ -144,9 +154,9 @@ final class Vault: @unchecked Sendable {
         if let privateKey = Self.enclaveKey(create: true), let publicKey = SecKeyCopyPublicKey(privateKey),
            let blob = Self.wrap(raw, with: publicKey), (try? blob.write(to: wrapped, options: .atomic)) != nil {
             try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: wrapped.path)
-            key = fresh; backend = .enclave; return
+            key = fresh; backend = .enclave; plainTrusted = true; return
         }
-        if Self.keychainWrite(raw) { key = fresh; backend = .keychain; return }
+        if Self.keychainWrite(raw) { key = fresh; backend = .keychain; plainTrusted = true; return }
         problem = (problem ?? "") + " No place to keep the data key: files stay readable."
     }
 

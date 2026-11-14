@@ -1,5 +1,6 @@
 import AppKit
 import Darwin
+import Security
 
 /// What happens to a held process when you don't answer in time.
 enum HoldTimeoutAction: String, CaseIterable {
@@ -94,12 +95,36 @@ final class ProcessHold: ObservableObject {
 
     /// Processes that are never frozen: the system UI, terminals and editors you type into,
     /// and Hostwatch itself.
-    static func isProtected(_ path: String) -> Bool {
+    static func isProtected(_ path: String, isGenuine: (String) -> Bool = isGenuinelySigned) -> Bool {
         path.isEmpty
             || path.hasPrefix("/System/Library/CoreServices/") || path.hasPrefix("/System/Applications/")
             || path == "/sbin/launchd" || StoryEngine.isOwn(path)
-            || (path.contains(".app/Contents/MacOS/") && SignatureBuilder.shellHosts.contains { path.contains($0) })
+            || (path.contains(".app/Contents/MacOS/") && SignatureBuilder.shellHosts.contains { path.contains($0) }
+                && !SignatureBuilder.isLolbin(path) && isGenuine(path))       // an Apple shell copied into a bundle is genuine
     }
+
+    /// Signed by Apple, or for distribution (Developer ID, Mac App Store), and unmodified. A name in the path is
+    /// something any program can choose (`~/x/JetBrains.app/Contents/MacOS/x`); a genuine signature is not. Your
+    /// account is an administrator, so /Applications itself is writable without a prompt: the location proves nothing.
+    nonisolated static func isGenuinelySigned(_ path: String) -> Bool {
+        let stamp = FileStamp(path)
+        genuineLock.lock()
+        if let hit = genuineCache[path], hit.stamp == stamp { genuineLock.unlock(); return hit.genuine }
+        genuineLock.unlock()
+        var code: SecStaticCode?, requirement: SecRequirement?
+        let genuine = SecStaticCodeCreateWithPath(URL(fileURLWithPath: path) as CFURL, [], &code) == errSecSuccess
+            && SecRequirementCreateWithString(distributionRequirement as CFString, [], &requirement) == errSecSuccess
+            && code.map { SecStaticCodeCheckValidity($0, SecCSFlags(rawValue: kSecCSDoNotValidateResources), requirement) }
+                == errSecSuccess
+        genuineLock.lock(); genuineCache[path] = (stamp, genuine); genuineLock.unlock()
+        return genuine
+    }
+
+    /// Apple's own code, a Mac App Store app, or a Developer ID application (Apple's published certificate markers).
+    nonisolated static let distributionRequirement = "anchor apple or anchor apple generic and (certificate leaf[field.1.2.840.113635.100.6.1.9] "
+        + "or certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13])"
+    nonisolated(unsafe) private static var genuineCache: [String: (stamp: FileStamp, genuine: Bool)] = [:]
+    nonisolated private static let genuineLock = NSLock()
 
     // MARK: Holding
 

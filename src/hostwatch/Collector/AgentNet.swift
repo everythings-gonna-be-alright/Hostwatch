@@ -39,7 +39,22 @@ enum AgentParse {
             .compactMap { group($0, 2, in: answers) }
         var trimmed = name
         while trimmed.hasSuffix(".") { trimmed.removeLast() }
+        guard isHostName(trimmed.lowercased()) else { return nil }
         return (trimmed.lowercased(), ips)
+    }
+
+    /// A real internet name: two labels or more, letters, digits and hyphens, a top-level label that is a word. Any
+    /// program can ask its own DNS server for "127.0.0.1" or "loopback" and get the address it is about to reach:
+    /// that answer must not become the name of its connection (an exclusion hid it, a loopback pattern was Safe).
+    static func isHostName(_ name: String) -> Bool {
+        guard (1...253).contains(name.count) else { return false }
+        let labels = name.split(separator: ".", omittingEmptySubsequences: false)
+        guard labels.count >= 2, let top = labels.last, top.count >= 2,
+              top.hasPrefix("xn--") || top.allSatisfy({ $0.isASCII && $0.isLetter }) else { return false }
+        return labels.allSatisfy { label in
+            (1...63).contains(label.count) && label.first != "-" && label.last != "-"
+                && label.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
+        }
     }
 
     /// Packet metadata "(en0, proc curl:123, out, …)" from a tcpdump header line.

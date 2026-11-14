@@ -21,6 +21,12 @@ You don't need any of these: the app runs without flags, and most are for testin
 | `--time-travel-probe [dir]` | Times reading history and searching it for Time Travel. |
 | `--export-history [file or folder]` | The recorded events as plain JSON lines on stdout, through the data key (the files are sealed). |
 | `sudo … --watch-test <pid> [seconds]` | Records a process like Watch Closely and prints the result. |
+
+The modes that print or send what the data key opens (`--export-history`, `--regroup-report`, `--origin-report`,
+`--signature-report`, `--story-replay`, `--time-travel-probe`, `--metrics-probe`, `--suggest-rules`,
+`--triage-benchmark`) ask you first, with Touch ID or your password. Any program running as you can start the
+binary, so without the question it would read your history for that program. Each run is logged in
+`cli-access.log` in the support folder, with the program that started it.
 | `sudo … --firewall-probe` | Checks that the firewall's redirect works. |
 | `sudo … --firewall-relay-test [seconds]` | Runs the relay and reports what passes through it. |
 

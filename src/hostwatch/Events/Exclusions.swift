@@ -42,21 +42,49 @@ struct ExclusionRules {
             case kindScope?: fields = rule.scope == "proc" ? [e.name, e.target] : [e.target]
             default: continue
             }
-            if fields.contains(where: { match(rule, $0) }) { return true }
+            let identity = rule.scope == nil || rule.scope == "proc"
+            if fields.contains(where: { Self.matches(rule.pattern, glob: rule.isGlob, $0, identity: identity) }) { return true }
         }
         return false
     }
 
-    private func match(_ rule: Rule, _ value: String) -> Bool {
+    /// One rule against one value, here and in the collector. A value that names a program (its name or path) is
+    /// chosen by that program, so a plain word must be its whole name and a path the program's path or a folder of
+    /// it: as a substring, `mdworker` hid anything that put mdworker in its name, ahead of all detection.
+    static func matches(_ pattern: String, glob: Bool, _ value: String, identity: Bool) -> Bool {
         guard !value.isEmpty else { return false }
         let v = value.lowercased()
-        return rule.isGlob ? fnmatch(rule.pattern, v, 0) == 0 : v.contains(rule.pattern)
+        if glob { return fnmatch(pattern, v, 0) == 0 }
+        guard identity else { return v.contains(pattern) }
+        if pattern.hasPrefix("/") { return v == pattern || v.hasPrefix(pattern.hasSuffix("/") ? pattern : pattern + "/") }
+        return (v as NSString).lastPathComponent == pattern
+    }
+
+    /// Saved text from older versions named the Spotlight helpers by a word, which now means that exact name only: the
+    /// default lines become the helpers' paths on the sealed system volume.
+    static func upgradingDefaults(_ text: String) -> String {
+        let old: Set<String> = ["mdworker", "mds_stores"]
+        var replaced = false
+        var lines: [String] = []
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init) {
+            if old.contains(line.trimmingCharacters(in: .whitespaces).lowercased()) {
+                if !replaced { lines += spotlightHelpers }
+                replaced = true
+            } else {
+                lines.append(line)
+            }
+        }
+        return replaced ? lines.joined(separator: "\n") : text
     }
 }
 
+private let spotlightSupport = "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/"
+let spotlightHelpers = ["mdworker", "mdworker_shared", "mds_stores"].map { spotlightSupport + $0 }
+
 let exclusionHelp = """
 One pattern per line, case-insensitive. Lines starting with # are ignored.
-With * or ? it is a glob (whole value must match), otherwise a substring.
+With * or ? it is a glob (whole value must match). Otherwise a program is matched
+by its exact name or its path (or a folder it is in), and a host or file by substring.
   name-or-path      hide everything from matching processes
   proc:<pattern>    hide spawns of matching executables
   net:<pattern>     hide connections to matching remote host:port
@@ -75,9 +103,7 @@ let defaultExclusions = [
     "file:*.dylib",
     "net:127.0.0.1:*",
     "net:[::1]:",
-    "mdworker",
-    "mds_stores",
-].joined(separator: "\n") + "\n"
+].joined(separator: "\n") + "\n" + spotlightHelpers.joined(separator: "\n") + "\n"
 
 extension ActivityEvent {
     /// Ready-made exclusion patterns for this row: (menu title, pattern).

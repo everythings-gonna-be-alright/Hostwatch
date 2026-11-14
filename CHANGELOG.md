@@ -36,6 +36,25 @@
   Dropbox and similar platforms, and Hostwatch flagged the whole platform. A platform anyone can publish to is no
   longer flagged by one file on it, nor is a host shared by three or more malware families. Earlier alerts for these
   hosts are cleared.
+- **Other programs can no longer hide from Hostwatch or pass for something it trusts.** A security audit found eight
+  ways a program running as you could do it, all fixed:
+  - Hostwatch's files are trusted only when sealed with its key. A plain file put there by another program, with
+    decisions marked as yours, rules or an MCP token, is ignored.
+  - What Hostwatch starts is hidden from its own monitoring only when it can't run your code. The `claude` program in
+    your home folder, and a login shell reading your startup files, are watched and go through the firewall like
+    anything else.
+  - A program named `launchd` or `xpcproxy` no longer makes what it starts a routine macOS system service, and a
+    launch agent that runs a shell keeps a pattern that names its command.
+  - Hold and Protection spare a terminal or editor only when it is genuinely signed for distribution, not because
+    its path contains a name like `iTerm` or `JetBrains`.
+  - `--export-history` and the other modes that print sealed data ask you first, with Touch ID or your password,
+    and each run is logged.
+  - Starting the collector without the bundled service no longer reads the job from your temp folder after you
+    enter the password, where another program could swap it.
+  - Exclusions name programs by their exact name or path. `mdworker` used to hide anything with mdworker in its name,
+    before any detection ran. The Spotlight defaults are now the helpers' system paths.
+  - A DNS answer can no longer name a connection `127.0.0.1` or `loopback` to slip past an exclusion or into a
+    routine pattern.
 
 ## 0.15.0 – Protection, and the AI you choose
 
