@@ -69,9 +69,11 @@ cat ~/.zshrc >/dev/null                    # a file
   `tests/perf-baseline.json`. A change fails when it writes more than +20%, keeps or peaks more than +30% memory, or
   uses more than twice the CPU. After a change meant to cost more or less, record a new baseline on purpose and commit
   it: `HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh`. Numbers depend on the Mac, so record one on yours if it is much
-  faster or slower.
+  faster or slower. CPU time grows when the Mac is busy, so a budget test that fails runs once more on its own. A
+  busy moment passes the second time, a real regression fails both.
 - **Merges are gated.** `scripts/hooks/pre-merge-commit` runs the tests on the merged result and refuses the merge
-  if anything fails. Enable it after a fresh clone with `git config core.hooksPath scripts/hooks`.
+  if anything fails. Enable it after a fresh clone with `git config core.hooksPath scripts/hooks`. The last full run
+  is kept in `.build/last-gate.log`, so a refused merge says which test failed.
 
 ### Debug tools and environment variables
 
