@@ -279,10 +279,12 @@ struct RulesView: View {
                 .padding(.vertical, 24)
             } else if !review.isEmpty {
                 InsetPanel {
-                    VStack(spacing: 0) {
+                    // Lazy, and each row redraws only when its own group changes: the store publishes every few
+                    // seconds while events arrive, and redrawing every row then made scrolling stutter.
+                    LazyVStack(spacing: 0) {
                         ForEach(Array(review.enumerated()), id: \.element.id) { i, g in
                             if i > 0 { Divider() }
-                            ReviewRow(group: g, baseline: baseline, signatures: signatures, showKeys: showKeys)
+                            ReviewRow(group: g, baseline: baseline, signatures: signatures, showKeys: showKeys).equatable()
                         }
                     }
                 }
@@ -656,27 +658,18 @@ private struct InlinePatterns: View {
     }
 }
 
-private struct ReviewRow: View {
+private struct ReviewRow: View, Equatable {
     let group: BaselineReport.Group
     let baseline: BaselineLearner
     let signatures: SignatureStore
     let showKeys: (String, [String]) -> Void
     @StateObject private var expand = ExpandState()
 
-    /// "Safe ×3, Suspicious ×1 · on-device AI", or nil when there's no suggestion.
-    private var suggestionText: String? {
-        let entries = baseline.entries(group)
-        let suggestions = entries.compactMap(\.suggestion)
-        guard !suggestions.isEmpty else { return nil }
-        let byStatus = Dictionary(grouping: suggestions, by: \.status)
-        let parts = [SignatureStatus.dangerous, .suspicious, .safe].compactMap { s in
-            byStatus[s].map { "\(s.title)\($0.count > 1 || entries.count > 1 ? " ×\($0.count)" : "")" }
-        }
-        let engines = Set(suggestions.map(\.engineName)).sorted().joined(separator: " and ")
-        let missing = entries.count - suggestions.count
-        return parts.joined(separator: ", ") + " · \(engines)" + (missing > 0 ? " · \(missing) without a suggestion" : "")
-    }
-    private var anyCode: Bool { baseline.runsAnyCode(group) }
+    /// What the row shows is all in its group (worked out once per refresh): nothing else redraws it.
+    nonisolated static func == (a: ReviewRow, b: ReviewRow) -> Bool { a.group == b.group }
+
+    private var suggestionText: String? { group.suggestion }
+    private var anyCode: Bool { group.anyCode ?? baseline.runsAnyCode(group) }
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {

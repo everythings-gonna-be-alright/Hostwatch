@@ -16,6 +16,24 @@ extension BaselinePolicy {
         return (id, SigningCache.shared.trusts(used, id))
     }
 
+    /// The Needs You row and reason a listed pattern goes under: Homebrew's tools as one row, the programs built in
+    /// one place as one row, a developer you haven't trusted named. Nil for a decision that isn't listed this way.
+    static func row(_ e: SignatureEntry, decision: BaselineDecision, identify: Identify) -> (app: String, reason: String)? {
+        switch decision {
+        case .onDevice(let app):
+            return (app, untrustedReason(e, identify: identify))
+        case .review(let app, let reason):
+            let subject = SignatureStore.subjectPath(e)
+            if isHomebrew(subject) { return ("Homebrew tools", "\(app): ad-hoc signed by Homebrew") }
+            if let group = buildGroup(subject, identity: identify(subject).identity) {
+                return (group, reason.hasPrefix(app) ? reason : "\(app): \(reason)")
+            }
+            return (app, reason)
+        case .trust, .ignore:
+            return nil
+        }
+    }
+
     /// Why a pattern of a developer you haven't trusted is listed, naming the program that isn't trusted: an Apple
     /// tool is listed for the program that started it, and saying "signed by Apple" there was untrue.
     static func untrustedReason(_ e: SignatureEntry, identify: Identify) -> String {

@@ -167,6 +167,10 @@ struct BaselineReport: Codable, Equatable {
         var app: String
         var reasons: [String]
         var keys: [String]
+        /// "Safe ×3 · on-device AI", nil without a suggestion: worked out once per refresh, not on every draw.
+        var suggestion: String?
+        /// An interpreter or shell among them: Trust isn't offered.
+        var anyCode: Bool?
         var id: String { app }
     }
     var review: [Group] = []
@@ -187,6 +191,19 @@ struct BaselineReport: Codable, Equatable {
 
     mutating func sort() {
         review.sort { $0.keys.count != $1.keys.count ? $0.keys.count > $1.keys.count : $0.app < $1.app }
+    }
+
+    /// "Safe ×3, Suspicious ×1 · on-device AI", or nil when none of `entries` has a suggestion.
+    static func suggestionText(_ entries: [SignatureEntry]) -> String? {
+        let suggestions = entries.compactMap(\.suggestion)
+        guard !suggestions.isEmpty else { return nil }
+        let byStatus = Dictionary(grouping: suggestions, by: \.status)
+        let parts = [SignatureStatus.dangerous, .suspicious, .safe].compactMap { s in
+            byStatus[s].map { "\(s.title)\($0.count > 1 || entries.count > 1 ? " ×\($0.count)" : "")" }
+        }
+        let engines = Set(suggestions.map(\.engineName)).sorted().joined(separator: " and ")
+        let missing = entries.count - suggestions.count
+        return parts.joined(separator: ", ") + " · \(engines)" + (missing > 0 ? " · \(missing) without a suggestion" : "")
     }
 }
 
@@ -420,7 +437,7 @@ final class BaselineLearner: ObservableObject {
         }
         // Only what happened lately: something seen once a week ago stays New in Patterns, not here.
         let active = newPatterns.filter { now().timeIntervalSince($0.lastSeen) < Self.activeWindow }
-        for (entry, decision) in await decide(active) {
+        for (entry, decision, row) in await describe(active) {
             switch decision {
             case .ignore: continue
             case .trust(let key):
@@ -435,22 +452,32 @@ final class BaselineLearner: ObservableObject {
                         ? "its own files: a genuine Homebrew tool, trusted once you approve its rule"
                         : "signed by \(key.signer) (trusted developer, no rule yet)", key: entry.id)
                 }
-            case .onDevice(let app):
-                report.add(app: app, reason: BaselinePolicy.untrustedReason(entry, identify: identify), key: entry.id)
-            case .review(let app, let reason):
-                // Homebrew's tools are one row, not one each, and so are the programs built in one place.
-                let subject = SignatureStore.subjectPath(entry)
-                if BaselinePolicy.isHomebrew(subject) {
-                    report.add(app: "Homebrew tools", reason: "\(app): ad-hoc signed by Homebrew", key: entry.id)
-                } else if let group = BaselinePolicy.buildGroup(subject, identity: identify(subject).identity) {
-                    report.add(app: group, reason: reason.hasPrefix(app) ? reason : "\(app): \(reason)", key: entry.id)
-                } else {
-                    report.add(app: app, reason: reason, key: entry.id)
-                }
+            case .onDevice, .review:
+                if let row { report.add(app: row.app, reason: row.reason, key: entry.id) }
             }
+        }
+        // What each row shows, once here rather than on every draw (the list redrew it all every few seconds).
+        for i in report.review.indices {
+            let entries = report.review[i].keys.compactMap { store.entry($0) }
+            report.review[i].suggestion = BaselineReport.suggestionText(entries)
+            report.review[i].anyCode = entries.contains(where: BaselinePolicy.runsAnyCode)
         }
         report.sort()
         if report != self.report { self.report = report }
+    }
+
+    /// The decisions for Needs You, and for one that lists a pattern, the row and reason it is listed under. All of it
+    /// in the background: signing facts, an upgraded tool's new version and a build's project are read from disk, and
+    /// doing that on the main thread for every listed pattern made the tab stutter on each refresh.
+    private func describe(_ entries: [SignatureEntry])
+        async -> [(SignatureEntry, BaselineDecision, row: (app: String, reason: String)?)] {
+        let identify = self.identify, provenance = self.provenance
+        return await Task.detached(priority: .utility) {
+            entries.map { e in
+                let decision = BaselinePolicy.decide(e, identify: identify, provenance: provenance)
+                return (e, decision, BaselinePolicy.row(e, decision: decision, identify: identify))
+            }
+        }.value
     }
 
     /// May this rule trust this pattern? During the rule's first week it learns the kind of behaviour; after
