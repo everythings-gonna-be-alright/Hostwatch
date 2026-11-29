@@ -1,11 +1,44 @@
 ## Everyday use
 
+Most days Hostwatch needs only a glance. This chapter shows where everything is and how to look closer: the menu bar
+icon, the HUD, the window, Running Now and Time Travel.
+
 ### Controls at a glance
 
-Where to find each command. The sections below explain what they do.
+- **[Menu bar icon](#menu-bar-icon).** A quick glance and quick actions: the status, pausing protection, opening a tab.
+- **[HUD](#hud).** A compact overlay that shows activity as it happens, on top of other windows.
+- **[Window tabs](#window-tabs).** Events, Patterns, Protection, Stories and Network.
+- **[Running Now](#running-now).** Every process running at this moment, like Activity Monitor.
+- **[Time Travel](#time-travel).** Go back to any recorded moment and see what happened.
+- **[Right-click a row](#right-click-a-row).** Ask AI, see who started it, mark it or hide it.
 
-**Menu bar icon.** The icon is the app icon's list mark, tinted like your other menu bar icons. It is for a quick
-glance and quick actions.
+The shortcuts you'll use most:
+
+| Shortcut | What it does |
+|----------|--------------|
+| ⌃⌥⌘H | Show the HUD. This one works from any app. |
+| ⌘1 to ⌘5 | Events, Patterns, Protection, Stories, Network |
+| ⌥⌘R | Running Now |
+| ⌥⌘T | Time Travel. ⌘[ and ⌘] step earlier and later. |
+| ⌥⌘P | Pause the list |
+| ⌘K | Clear the list |
+| ⌘F | Find |
+| ⌘↩ | Ask AI about the selection |
+| ⌥⌘W | Watch the selected process closely |
+| ⌥⌘L | Show the launch chain |
+| ⇧⌘E | Export events |
+| ⌘, | Settings |
+
+> [!NOTE]
+> Pausing the list never pauses detection. *Pause List*, the pause button in the window and the HUD's pause button
+> stop the list scrolling so you can read it. Patterns, stories, threat lists, holds and protection go on, and what
+> arrived meanwhile appears when the list resumes. To stop protection itself, use *Pause Protection*, which always
+> ends by itself.
+
+#### Menu bar icon
+
+The icon is the app icon's list mark, tinted like your other menu bar icons. It is for a quick glance and quick
+actions.
 
 - **Status line:** Live, Starting… or Collector off, then whether you're protected (*Protecting*, *Rehearsing*,
   *Paused until 14:20* or *Protection is off*), plus the number of open stories and high-risk patterns.
@@ -29,7 +62,9 @@ glance and quick actions.
   - **Settings…** (⌘,)
   - **Quit** (⌘Q)
 
-**App menus.** These are available while a Hostwatch window is open.
+#### App menus
+
+The app's menus are available while a Hostwatch window is open.
 
 | Menu | Commands |
 |------|----------|
@@ -42,13 +77,11 @@ glance and quick actions.
 | *Window* | Hostwatch (⌘0), Held Processes |
 | *Help* | **Hostwatch Help** (these docs), Welcome Guide, Threat Model and Coverage, Collector Log, Full Disk Access Settings |
 
-**Pausing the list never pauses detection.** *Pause List*, the pause button in the window and the HUD's pause
-button stop the list scrolling so you can read it. Patterns, stories, threat lists, holds and protection go on, and
-what arrived meanwhile appears when the list resumes. To stop protection itself, use *Pause Protection*, which
-always ends by itself.
+#### Right-click a row
 
-**Right-click a row.** This works on events, patterns and domains. It also works in the HUD while click-through is
-off. Each item has a small icon. The menu offers:
+A right-click works on events, patterns and domains, and in the HUD while click-through is off.
+
+Each item has a small icon. The menu offers:
 
 - **Ask AI: Is This Dangerous?** and **Watch Closely**
 - **Show Launch Chain**: who started the process, in its own window. One sentence says where it came from (a
@@ -62,28 +95,45 @@ off. Each item has a small icon. The menu offers:
   *Hide \*.example.com*, *Hide Folder “Documents”*, or *Edit Exclusions*
 - **Copy Detail**, **Copy Process Path**, **Reveal in Finder**.
 
-**Details panel.** Double-click an event to open its details under the list, as in Running Now: the facts (kind,
-time to the microsecond, pid, parent, who signed it, who decided its pattern, its risk), what it is about (the
-command line, the destination with its network signals, or the file and how it was opened), its pattern, and who
-started it as a short launch-chain trail. Buttons: *Ask AI…*, *Launch Chain…*, *Watch Closely…*, *Reveal in Finder*
-and *Mark*. The panel follows the selection, so the arrow keys walk through events. Escape or × closes it. In a
-history search, a double-click still opens that moment.
+#### Details panel
 
-**Events toolbar.** It holds the tab bar, Time Travel, Pause, **HUD** and search, in the same places on every tab.
+Double-click an event to open its details under the list, as in Running Now.
+
+The panel shows four things:
+
+- the facts: kind, time to the microsecond, pid, parent, who signed it, who decided its pattern and its risk
+- what it is about: the command line, the destination with its network signals, or the file and how it was opened
+- its pattern
+- who started it, as a short launch-chain trail
+
+Buttons: *Ask AI…*, *Launch Chain…*, *Watch Closely…*, *Reveal in Finder* and *Mark*. The panel follows the
+selection, so the arrow keys walk through events. Escape or × closes it. In a history search, a double-click still
+opens that moment.
+
+#### Events toolbar
+
+The toolbar holds the tab bar, Time Travel, Pause, **HUD** and search, in the same places on every tab.
+
 The row under it starts with one filter per event kind (launches, connections, files: click one to hide that kind,
-its tooltip has the count since launch), then Show and Group. Clear List (⌘K) is in
-the History menu and Settings (⌘,) in the app menu. Process names read in the system font. Times, pids, paths and
-patterns stay monospaced.
+its tooltip has the count since launch), then Show and Group. Clear List (⌘K) is in the History menu and Settings
+(⌘,) in the app menu. Process names read in the system font. Times, pids, paths and patterns stay monospaced.
 
 ### HUD
 
 The HUD is a compact overlay that shows your Mac's activity as it happens, on top of other windows. It can be
 click-through, so your clicks pass through it to the apps underneath.
 
-From top to bottom:
+Show it with ⌃⌥⌘H from any app, or with *Show HUD* in the menu bar icon's menu.
 
-- **Header:** *Hostwatch · Live* (or *Paused* while the list is paused, *Collector off*), with Pause and Open Hostwatch (the window, not full
-  screen) buttons while the HUD takes clicks. Drag the HUD by any spot that isn't a row or a button.
+![The HUD: a story at the top, then one row per event with new domains and raw IP addresses marked, and one line of resources at the bottom.](../images/site/hud.webp)
+
+#### What the HUD shows
+
+From top to bottom: a header, what needs a look, the stream of events and one line of resources.
+
+- **Header:** *Hostwatch · Live* (or *Paused* while the list is paused, *Collector off*), with Pause and Open
+  Hostwatch (the window, not full screen) buttons while the HUD takes clicks. Drag the HUD by any spot that isn't a
+  row or a button.
 - **Needs a look:** only when something does. Flagged, threat-listed or stopped events of the last ten minutes, with
   why, and processes running heavy.
 - **The stream:** one row per event, in words: *x.plist in ~/Library/Preferences*, *started by zsh*, or the
@@ -97,8 +147,9 @@ From top to bottom:
 
 The kind toggles only **hide** rows from view. Collecting, patterns, stories and history always get every kind.
 
-**Moving and resizing.** **Click-through** is off by default. While it is off, you can move and resize the HUD with
-the mouse:
+#### Moving and resizing the HUD
+
+While click-through is off, you can move and resize the HUD with the mouse. Click-through is off by default.
 
 - **Move:** drag its header bar.
 - **Resize:** drag the ◣ grip in its bottom-left corner. Width changes smoothly. Height snaps to whole rows. The
@@ -108,22 +159,34 @@ the mouse:
 
 Position and size are remembered. The HUD starts at 24 rows × 360 pt.
 
-**System row.** A row of CPU, memory, network and disk sits at the top unless you turn it off (Settings ▸ HUD).
+#### System row
+
+A row of CPU, memory, network and disk sits at the top unless you turn it off (Settings ▸ HUD).
 
 ### Window tabs
 
 The activity window has five tabs: Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5. Network covers
 domains and the firewall.
 
-- **Badges:** a tab badges only what needs you. *Rules* counts what waits for your decision, *Network* the
-  connections waiting for your answer, and *Stories* the dangerous stories, in red. New domains and open stories
-  show in the window's subtitle on their own tab. When the window is narrow, only the icons show.
+![The Events tab: processes, files and connections, with what's new and risky marked.](../images/site/events.webp)
+
+#### Badges and banners
+
+A tab badges only what needs you.
+
+- **Badges:** *Rules* counts what waits for your decision, *Network* the connections waiting for your answer, and
+  *Stories* the dangerous stories, in red. New domains and open stories show in the window's subtitle on their own
+  tab. When the window is narrow, only the icons show.
 - **Event-kind counters:** these appear on Events only.
 - **macOS flaw banner:** when exploited macOS flaws aren't fixed yet, a slim banner at the top says so. It offers
   *Details*, *Software Update* and ✕. Closing it with ✕ hides it until another flaw is listed.
 
-**The Show filter.** **Show** is a scope bar on Events and Patterns, also at *View ▸ Show*. It lets you narrow the list
-to what needs your attention. It applies to the HUD, Events and Patterns. The choices are **All · New · Important**:
+#### The Show filter
+
+**Show** narrows the list to what needs your attention. It is a scope bar on Events and Patterns, also at
+*View ▸ Show*.
+
+It applies to the HUD, Events and Patterns. The choices are **All · New · Important**:
 
 - **New:** not decided yet.
 - **Important:** Suspicious and Dangerous, plus new high-risk items.
@@ -140,18 +203,29 @@ the quickest way to see what is busy right now and where it came from.
 To open it, use the Events tab's switch (**Events · Running Now**), or *View ▸ Running Now* (⌥⌘R). It replaces the
 event list. While the window is on screen, the list refreshes every 3 s.
 
-**Resources.** Three charts above the list show CPU, memory and network over the last 5, 10 or 30 minutes. Each one
-stacks the ten programs that used the most in that time, and Other for the rest. An app's helpers count as the app,
-so Google Chrome is one program. The legend lists them by name (**A–Z**) or biggest first (**By Load**). The order changes only the legend. Click a program to see only it, in all three
-charts, and click it again (or **Only …** above the charts) to see them all. Hover a chart to read a moment: the
-card's number and legend show it. Network shows what each program received above the line and what it sent below it. Network by program needs the collector. A time with no data, such as Hostwatch not running or the collector restarting, is a grey hatched band, never a curve drawn across it. Memory by program can add up to more than
-is used, because programs share memory. Click **Resources** to fold the charts away.
+![Running Now: every running process.](../images/site/running.webp)
+
+#### Resource charts
+
+Three charts above the list show CPU, memory and network over the last 5, 10 or 30 minutes.
+
+Each one stacks the ten programs that used the most in that time, and Other for the rest. An app's helpers count as
+the app, so Google Chrome is one program. The legend lists them by name (**A–Z**) or biggest first (**By Load**). The
+order changes only the legend. Click a program to see only it, in all three charts, and click it again (or **Only …**
+above the charts) to see them all.
+
+Hover a chart to read a moment: the card's number and legend show it. Network shows what each program received above
+the line and what it sent below it. Network by program needs the collector. A time with no data, such as Hostwatch not
+running or the collector restarting, is a grey hatched band, never a curve drawn across it. Memory by program can add
+up to more than is used, because programs share memory. Click **Resources** to fold the charts away.
 
 In Time Travel the charts show the minutes up to the playhead, from history. Hostwatch records each program's CPU,
 memory and network every 5 s for this, by name only. After a relaunch the charts start with the last half hour from
 the same record.
 
-**Columns.** You can sort by any column.
+#### Columns
+
+You can sort the list by any column.
 
 | Column | What it shows |
 |--------|---------------|
@@ -170,8 +244,11 @@ The search field matches name, path, command line, user or PID. The footer total
 memory the way Activity Monitor counts it (app, wired and compressed). The rows don't add up to it: a footprint
 includes memory the process shares with others.
 
-**Information.** Double-click a row, or right-click ▸ *Show Info*. A panel opens below the list and follows the
-selection until you close it. It shows:
+#### Process information
+
+Double-click a row, or right-click ▸ *Show Info*, to open a panel below the list.
+
+The panel follows the selection until you close it. It shows:
 
 - path, parent, user, started, running for
 - CPU now, CPU time, and average CPU share since it started
@@ -187,16 +264,21 @@ shown there.
 **Other actions:** Watch Closely…, Ask AI… (when its launch was recorded this session), Reveal in Finder, Copy Command
 Line, Copy Path, Copy PID.
 
-**In Time Travel.** Running Now shows what was running at the playhead, and follows it as you drag or play. Hostwatch
-takes the list recorded at or just before the playhead and rebuilds the moment between that list and the next:
+#### Running Now in Time Travel
+
+Running Now shows what was running at the playhead, and follows it as you drag or play.
+
+Hostwatch takes the list recorded at or just before the playhead and rebuilds the moment between that list and the
+next:
 
 - Processes appear at the moment they started.
 - CPU time and memory move between the two lists.
 - CPU % is the rate across them.
 - "Running for" counts to the playhead.
 
-**How it is recorded for Time Travel.** Hostwatch records the list once a minute while the collector runs and history
-is on (Settings ▸ History).
+#### How the process list is recorded
+
+Hostwatch records the list once a minute while the collector runs and history is on (Settings ▸ History).
 
 - **Size:** a few tens of MB a day, compressed when the day is over.
 - **Limits and cleanup:** it is counted in the history size limit and removed together with the activity history.
@@ -210,17 +292,23 @@ While the list is closed or the window is hidden, it isn't refreshed. Only the o
 A process that keeps using a lot of CPU or memory can be a sign of trouble, such as a hidden cryptominer. Hostwatch
 highlights such processes in Events so you notice them.
 
-**Which processes are followed.** Only processes Hostwatch **saw start** and that are still running. Apps that were
-already running when Hostwatch started aren't followed. Otherwise Xcode and browsers would be flagged all day.
+#### Which processes are followed
 
-**What counts as heavy.** Heavy means sustained use, by either measure:
+Only processes Hostwatch **saw start** and that are still running. Apps that were already running when Hostwatch
+started aren't followed. Otherwise Xcode and browsers would be flagged all day.
+
+#### What counts as heavy
+
+Heavy means sustained use, by either measure.
 
 - **CPU:** averaged over 30 s (at least 25 s of samples), at or above the limit. The default is 50% of one core.
 - **Memory:** a memory footprint at or above the limit. The default is 1 GB.
 
 *Settings ▸ Detection ▸ Heavy processes* sets both limits, or turns the feature off.
 
-**What you see:**
+#### What you see
+
+A live badge on the launch row, a flame in the HUD and a banner above the list.
 
 - **Badge on the launch row:** a live badge such as `🔥 380% CPU · 2.1 GB · 12 min`, or a memory chip when memory is
   the reason. A flame appears in Status.
@@ -235,18 +323,24 @@ already running when Hostwatch started aren't followed. Otherwise Xcode and brow
   The *Running Now* switch keeps a flame and the count while anything runs heavy. A process that calms down and
   turns heavy again shows again. In Time Travel and with Only These on, the banner stays.
 
-**In Time Travel.** At the playhead the banner reads *Running heavy at 14:32:05*. The launch rows carry the same
-badges as they did live, with the running time computed for that moment.
+#### Heavy processes in Time Travel
 
-**Detection.** A heavy process that is unsigned, ad-hoc, quarantined or from a download/temp folder adds the story
-stage *Heavy untrusted process* (3 points, strong). This is the cryptominer pattern.
+At the playhead the banner reads *Running heavy at 14:32:05*. The launch rows carry the same badges as they did live,
+with the running time computed for that moment.
+
+#### Heavy and untrusted
+
+A heavy process that is unsigned, ad-hoc, quarantined or from a download/temp folder adds the story stage *Heavy
+untrusted process* (3 points, strong). This is the cryptominer pattern.
 
 ### Resource use (CPU, memory, network, disk)
 
 Hostwatch keeps an eye on how hard your Mac is working, so you can spot unusual load and see which program caused it.
 Every 5 seconds it records system-wide resource use.
 
-**The footer strip.** The Events tab's footer shows resource use live, with 5-minute sparklines (small trend lines):
+#### The footer strip
+
+The Events tab's footer shows resource use live, with 5-minute sparklines (small trend lines).
 
 - **CPU:** share of all cores.
 - **Mem:** apps + wired + compressed, the same as Activity Monitor's "Memory Used". The line turns orange or red with
@@ -258,8 +352,11 @@ Every 5 seconds it records system-wide resource use.
 The list button shows the **busiest processes** at that moment: CPU % of one core, memory footprint and disk
 throughput.
 
-**Disk space.** The strip shows the startup disk's free space, as Finder counts it, purgeable space included. Click it
-to see:
+#### Disk space
+
+The strip shows the startup disk's free space, as Finder counts it, purgeable space included.
+
+Click it to see:
 
 - free space over the last hour or 24 hours, live or ending at the playhead in Time Travel
 - the programs that **wrote the most** to disk in that period, with bytes and how many processes.
@@ -271,16 +368,21 @@ too. A process that lived less than a minute between two lists isn't seen.
 macOS doesn't track the space each program occupies, so bytes written is the measure. Temporary files that were
 deleted again count too.
 
-**Time Travel.** The timeline shows CPU (blue) and memory (green) lines under the activity bars, on the same time
-axis. The footer strip shows the slice around the playhead. The banner shows the values and the busiest process at
-the playhead.
+#### Resource use in Time Travel
 
-**Recording.** Resource use is recorded while Hostwatch is open, a few MB per day. Past days are compressed, and they
-are deleted together with the activity history and by *Clear History*.
+The timeline shows CPU (blue) and memory (green) lines under the activity bars, on the same time axis. The footer
+strip shows the slice around the playhead. The banner shows the values and the busiest process at the playhead.
 
-**Sources.** CPU, memory and network come from macOS's own counters. The busiest processes and disk throughput come
-from the collector, which can see every process (the app alone can't see about a third of processes, all of them system ones).
-They go only to the live window, never into the event history.
+#### How resource use is recorded
+
+Resource use is recorded while Hostwatch is open, a few MB per day. Past days are compressed, and they are deleted
+together with the activity history and by *Clear History*.
+
+#### Where the numbers come from
+
+CPU, memory and network come from macOS's own counters. The busiest processes and disk throughput come from the
+collector, which can see every process (the app alone can't see about a third of processes, all of them system
+ones). They go only to the live window, never into the event history.
 
 ### Time Travel
 
@@ -290,32 +392,45 @@ investigate something after the fact.
 To open it, click *Time Travel* in the activity window's toolbar, or use *View ▸ Time Travel* (⌥⌘T). The Events tab
 switches from the live stream to recorded history. Live collection carries on in the background.
 
-**Timeline.** It floats at the bottom of the window.
+![Time Travel: five recorded minutes in the list, here the eight events of a story, and the timeline of the whole recording at the bottom.](../images/site/time-travel.webp)
 
-- **Bars:** they show how busy the Mac was across the whole recording. They use a square-root scale, so one burst
-  doesn't flatten the rest. Gaps are when nothing was recorded.
-- **Dots:** red and orange dots mark stories. Purple dots mark new domains.
-- **Using it:** hover for the time and drag to move. Clicking near a dot lands on it.
-
-**The slice.** The list shows the window of time ending at the playhead: 1 min, 5 min, 15 min or 1 hour. Newest is
-first. It uses the same Show filter, kind toggles, exclusions and search as live.
-
-The list is read a page at a time, about 3,000 events. Scrolling to the end of the list loads the next older page. A
-very busy window stops at its newest ~20,000 events and says so. A shorter window shows the rest.
-
-**Moving through time:**
+Moving through time:
 
 - **Step:** ⌘[ and ⌘] (or ◀︎ ▶︎) step one window.
 - **Play:** ▶︎ plays forward at 1× (real time), 10×, 60× or 600×.
 - **Jump:** the date picker jumps anywhere.
 - **Back to live:** **Return to Live** (Esc) goes back.
 
+#### Timeline
+
+The timeline floats at the bottom of the window.
+
+- **Bars:** they show how busy the Mac was across the whole recording. They use a square-root scale, so one burst
+  doesn't flatten the rest. Gaps are when nothing was recorded.
+- **Dots:** red and orange dots mark stories. Purple dots mark new domains.
+- **Using it:** hover for the time and drag to move. Clicking near a dot lands on it.
+
+#### The slice
+
+The list shows the window of time ending at the playhead: 1 min, 5 min, 15 min or 1 hour.
+
+Newest is first. It uses the same Show filter, kind toggles, exclusions and search as live.
+
+The list is read a page at a time, about 3,000 events. Scrolling to the end of the list loads the next older page. A
+very busy window stops at its newest ~20,000 events and says so. A shorter window shows the rest.
+
 The banner has the window (1 min, 5 min, 15 min, 1 hour), the playback speed (1×, 10×, 60×, 600×) and a date picker.
 
 **From a story.** *Show in Timeline* opens the slice around it.
 
-**Search all history.** Type two characters or more in the toolbar search field. The list then shows matches from
-everything recorded, not only the slice.
+![Show in Timeline on a story: the list keeps only that story's events.](../images/site/story-events.webp)
+
+Only the slice you look at is loaded, so Time Travel stays fast even with a large history.
+
+#### Search all history
+
+Type two characters or more in the toolbar search field. The list then shows matches from everything recorded, not
+only the slice.
 
 - **Results:** newest first, with the day in the Time column. Tick marks on the timeline show where they happened.
 - **What it matches:** the same as the live search: name, path, detail, host, or the exact PID.
@@ -325,4 +440,10 @@ everything recorded, not only the slice.
 - **Opening a match:** double-click it (or *Show in Timeline*) to open its moment, with it selected.
 - **Scope:** the scope bar switches between **All History** and **This Window** (only the shown slice).
 
-Only the slice you look at is loaded, so Time Travel stays fast even with a large history.
+### After a restart
+
+After a restart, the event list isn't empty. It starts with the newest recorded events from history, up to its
+5,000-event limit. The footer shows how many came from before the restart.
+
+These older events are display only, because detection already saw them. They sort below every new event. Time
+Travel shows the rest.

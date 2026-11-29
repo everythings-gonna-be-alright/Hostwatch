@@ -1,5 +1,8 @@
 ## Advanced and command line
 
+For the few times you look under the hood: the command-line flags, how the collector is started and what it watches,
+and how updates are checked.
+
 ### Command-line flags
 
 You don't need any of these. The app runs without flags. Run one as
@@ -13,6 +16,36 @@ You don't need any of these. The app runs without flags. Run one as
 | `--claude-hook` | Claude Code's check before each command. Hostwatch installs it when you turn on the [Claude Code guard](03-features.md#claude-code-guard). |
 
 Tools for building and testing Hostwatch are listed in [For developers](07-for-developers.md).
+
+### The collector as a background service
+
+The collector is the part of Hostwatch that runs with administrator (root) rights and gathers activity. It is built
+into the app, so there is nothing else to install. This is how macOS starts it, stops it and gives it access.
+
+**How it starts:** as a background service, approved once.
+
+1. The first time, Hostwatch registers the collector as a background service. macOS asks for your administrator
+   password once, and may list it under System Settings ▸ General ▸ Login Items ▸ *Allow in the Background*, where
+   you approve it once.
+2. From then on macOS starts the collector itself: at boot, after a crash, after an update. Hostwatch connects to it
+   when it opens, with no password.
+3. If macOS ever refuses to start the service (this can happen when the app is replaced during an update), Hostwatch
+   notices within half a minute of opening and registers it again, with your password.
+4. *Settings ▸ General ▸ Remove…* unregisters the service (your password again), for example before uninstalling.
+   It stops and won't start at boot. You can turn off the registration at launch with *Register the collector when
+   Hostwatch opens*.
+
+> [!NOTE]
+> To uninstall, first choose *Settings ▸ General ▸ Remove…*, so the collector stops and won't start at boot. Then
+> delete Hostwatch.app.
+
+- **Where Full Disk Access goes:** macOS counts the collector's access as Hostwatch's, so Full Disk Access must be
+  granted to **Hostwatch.app**. The app checks for it before asking for your password, and shows a guide if it's
+  missing. If the collector log shows `ERR_NOT_PERMITTED`, use **Open Full Disk Access Settings**, enable Hostwatch,
+  then start the collector again.
+- **Where the log goes:** `/var/log/hostwatch-collector.log`. Open it with *Help ▸ Collector Log*.
+- **If the app quits or dies:** the collector keeps running but goes idle after 15 s with no app connected. It stops
+  watching, and the firewall is off, until Hostwatch opens again.
 
 ### How the collector works
 

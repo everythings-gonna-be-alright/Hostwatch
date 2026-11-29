@@ -5,10 +5,10 @@ to MITRE ATT&CK. Where Hostwatch is weak, this page says so.
 
 ### What Hostwatch is for
 
-Hostwatch watches one Mac for an attacker who got code running **as you**: a malicious download, a poisoned package,
-an infostealer, a backdoor that wants to start again after a reboot, or an AI coding agent tricked into running
-something harmful. It learns what is normal, flags what isn't, joins small steps into one story, and can stop
-launches, file access and connections you didn't allow.
+Hostwatch watches one Mac for an attacker who got code running **as you**. That can be a malicious download, a
+poisoned package, an infostealer, a backdoor that wants to start again after a reboot, or an AI coding agent tricked
+into running something harmful. Hostwatch learns what is normal, flags what isn't, joins small steps into one story,
+and can stop launches, file access and connections you didn't allow.
 
 **What it protects:**
 
@@ -79,9 +79,9 @@ These are real, and listed so you can judge Hostwatch fairly.
   then stops watching after 15 seconds without a client, and nothing records what happens next. Restarting the app
   resumes everything. Raising an alert when the app goes away unexpectedly is planned.
 - **It decides before a launch or a protected file's open, not after.** In Ask and Strict, Endpoint Security holds them
-  until Hostwatch answers. Two things still slip past: what macOS's own programs do (they pass without a question,
-  unless you marked their pattern, which is then enforced right after it starts), and anything while the app is too
-  busy to answer within a moment (it goes on, and is paused right after).
+  until Hostwatch answers. Two things still slip past. One is what macOS's own programs do: they pass without a
+  question, unless you marked their pattern, which is then enforced right after it starts. The other is anything
+  while the app is too busy to answer within a moment: it goes on, and is paused right after.
 - **Only your own processes can be stopped.** Launch and file protection and holds act on processes of your user.
   A root process, or another user's, is reported but not stopped. The firewall judges your programs' connections too:
   root's connections and macOS's DNS service pass without being asked about.

@@ -10,21 +10,21 @@ This pane covers startup, the collector, permissions, updates and resetting Host
   listed in System Settings ▸ General ▸ Login Items, where you can also remove it. If macOS asks for approval first,
   the setting says so, with **Open Login Items…**. Together with *Start collector when Hostwatch opens*, watching starts
   at login, with no password: the collector is a background service.
-- **Collector:** the status, and *Start…* or *Remove…*. The collector runs as a **background service**: the first
-  time you start it, macOS asks for your password once and lists it under System Settings ▸ General ▸ Login Items ▸
-  *Allow in the Background* (approve it there once if asked). From then on macOS starts it at boot, as root, and
-  Hostwatch connects to it: no password at launch. *Remove…* unregisters it (your password again), for example
-  before uninstalling. *Register the collector when Hostwatch opens* is on by default. The pane also shows the
-  collector's log (`/var/log/hostwatch-collector.log`).
-- **Notify me when protection stops** (on by default): a macOS notification for the two problems that leave the Mac
-  unwatched. *Hostwatch isn't watching* comes the moment the connection to the collector drops (half a minute after
-  launch, while the service comes up) although you started it and didn't stop or remove it, even if something else
-  stopped it and macOS starts it again seconds later. It says when. *The network filter stopped* comes when the
-  filter stops by itself while the Network Firewall is in Ask or Strict, not when you choose Watch or Off. One
-  notification per problem. It stays in Notification Center as a record, even when the problem lasted seconds. A
-  click opens where to fix it: this pane, or Network Firewall. While either problem lasts, the menu bar icon has a
-  red dot and the main window a banner with the way to fix it, whether this switch is on or off. Nothing else notifies. macOS asks once whether Hostwatch may send
-  notifications.
+- **Collector:** the status, and *Start…* or *Remove…*. The collector runs as a **background service**. The first
+  time you start it, macOS asks for your password once. It lists the collector under System Settings ▸ General ▸
+  Login Items ▸ *Allow in the Background*, where you approve it once if asked. From then on macOS starts it at boot,
+  as root, and Hostwatch connects to it: no password at launch. *Remove…* unregisters it (your password again), for
+  example before uninstalling. *Register the collector when Hostwatch opens* is on by default. The pane also shows
+  the collector's log (`/var/log/hostwatch-collector.log`).
+- **Notify me when protection stops:** on by default. A macOS notification for the two problems that leave the Mac
+  unwatched. *Hostwatch isn't watching* comes the moment the connection to the collector drops, although you started
+  it and didn't stop or remove it. After launch it waits half a minute, while the service comes up. It comes even if
+  something else stopped the collector and macOS starts it again seconds later. It says when. *The network filter
+  stopped* comes when the filter stops by itself while the Network Firewall is in Ask or Strict, not when you choose
+  Watch or Off. One notification per problem. It stays in Notification Center as a record, even when the problem
+  lasted seconds. A click opens where to fix it: this pane, or Network Firewall. While either problem lasts, the
+  menu bar icon has a red dot and the main window a banner with the way to fix it, whether this switch is on or off.
+  Nothing else notifies. macOS asks once whether Hostwatch may send notifications.
 - **Permissions:** shows your Full Disk Access status, with an **Open Settings…** button, and *Data on disk*: whether
   Hostwatch's files are encrypted and where the key is kept (see
   [Encryption at rest](06-privacy-security-and-limits.md#encryption-at-rest)).
@@ -37,9 +37,9 @@ This pane covers startup, the collector, permissions, updates and resetting Host
 
 The HUD is Hostwatch's on-screen overlay. This pane sets what it shows and how it looks.
 
-- *Show HUD* turns it on or off. It is off by default. Shortcut: ⌃⌥⌘H.
-- *Click-through* is off by default.
-- *Show CPU, memory, network and disk* is on by default.
+- **Show HUD:** turns it on or off. It is off by default. Shortcut: ⌃⌥⌘H.
+- **Click-through:** off by default.
+- **Show CPU, memory, network and disk:** on by default.
 - **Background:** choose Glass, Clear Glass or Solid. Preview tiles show each one. With Reduce Transparency on, glass
   shows as Solid.
 - **Contrast:** goes from Lighter to Darker, at 0.45 by default. A warning appears below 0.25.
@@ -60,12 +60,12 @@ This pane decides how Hostwatch reacts to suspicious and unusual activity.
 - **Baselines:** Update Baseline, Show in Rules.
 - **Known threats:** *Check against known threats* is on by default. The pane shows counts per list. It also holds the
   **ThreatFox and MalwareBazaar** key, with Add Key… / Replace Key… / Remove Key.
-- *Watch for exploited macOS vulnerabilities* is on by default.
+- **Exploited macOS vulnerabilities:** *Watch for exploited macOS vulnerabilities* is on by default.
 
 ### Firewall settings
 
 The firewall is set in *Protection*, next to launch and file protection, not in Settings. See
-[Launch and file protection](03-features.md#launch-and-file-protection-rules--protection) and
+[Launch and file protection](03-features.md#launch-and-file-protection-protection) and
 [Firewall](03-features.md#firewall).
 
 ### Settings: AI
@@ -93,8 +93,8 @@ This pane holds the exclusions editor. See [Exclusions](#exclusions).
 
 This pane controls the activity history. See [Activity history](#activity-history).
 
-- *Record activity history* turns recording on or off.
-- *Apply exclusions to history*.
+- **Record activity history:** turns recording on or off.
+- **Exclusions:** *Apply exclusions to history*.
 - **Size limit:** 5 GB by default, or Custom….
 - **Location:** where the history is kept.
 - **Clearing:** you can clear the history from here.
@@ -132,30 +132,39 @@ You control it in *Settings ▸ History*:
 
 - **On/off:** turn recording on or off.
 - **Maximum size:** 500 MB … 50 GB, or Custom….
-- **Location** and **Show in Finder**.
-- **Clear History…** erases it.
-- The activity window footer shows how much space it uses now.
+- **Location:** with **Show in Finder**.
+- **Clear History…:** erases it.
 
-**What gets recorded:**
+The activity window footer shows how much space it uses now.
+
+#### What gets recorded
+
+Everything, unless you say otherwise.
 
 - **Apply exclusions to history** is off by default, so everything is recorded. Turn it on to record only what passes
   your exclusions.
 - The history is not limited by the overlay's display rate.
 - It keeps recording while the overlay is paused or a kind is hidden.
 
-**Max size:** the default is **5 GB**. It caps the space all history files take on disk together, activity, resource
-samples and process lists alike.
+#### Maximum size of the history
+
+The default is **5 GB**. It caps the space all history files take on disk together, activity, resource samples and
+process lists alike.
 
 - Files are compressed, so the cap holds far more history than its size in plain text.
 - When the total would go over the cap, the oldest day goes first: its activity, then its samples and process lists.
 - Today's files and the file being written are never deleted.
 
-**Crash safety:** if the app crashes, at most the last second of history is lost. The next launch recovers what was
-written. After a kernel panic or power loss, the last few seconds can be lost. New activity shows up in Time Travel
-within about 30 seconds.
+#### Crash safety
 
-**Exporting:** the history files are encrypted, so `zcat` and `grep` can't read them. Export them as plain JSON lines,
-one event per line, from Terminal:
+If the app crashes, at most the last second of history is lost. The next launch recovers what was written. After a
+kernel panic or power loss, the last few seconds can be lost. New activity shows up in Time Travel within about 30
+seconds.
+
+#### Exporting the history
+
+The history files are encrypted, so `zcat` and `grep` can't read them. Export them as plain JSON lines, one event per
+line, from Terminal.
 
 ```bash
 /Applications/Hostwatch.app/Contents/MacOS/Hostwatch --export-history > history.jsonl

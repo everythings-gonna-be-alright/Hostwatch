@@ -14,14 +14,14 @@
 <meta property="og:site_name" content="Hostwatch">
 <meta property="og:url" content="https://hostwatch.tech/">
 <meta property="og:title" content="Hostwatch: intrusion detection for macOS, free for everyone">
-<meta property="og:description" content="Learns what's normal on your Mac, flags what isn't, and tells you the story. AI-ready, strict when you need it, free at home and at work.">
+<meta property="og:description" content="Learns what's normal on your Mac, flags what isn't, and tells you the story. AI-native, strict when you need it, free at home and at work.">
 <meta property="og:image" content="https://hostwatch.tech/images/site/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Hostwatch: intrusion detection that understands your Mac">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Hostwatch: intrusion detection for macOS, free for everyone">
-<meta name="twitter:description" content="Learns what's normal on your Mac, flags what isn't, and tells you the story. AI-ready, strict when you need it, free at home and at work.">
+<meta name="twitter:description" content="Learns what's normal on your Mac, flags what isn't, and tells you the story. AI-native, strict when you need it, free at home and at work.">
 <meta name="twitter:image" content="https://hostwatch.tech/images/site/og.jpg">
 <!-- What this page is about, for search engines -->
 <script type="application/ld+json">
@@ -34,7 +34,7 @@
       "name": "Hostwatch",
       "url": "https://hostwatch.tech/",
       "inLanguage": "en",
-      "description": "Hostwatch is intrusion detection for macOS, free for everyone. It learns what's normal on your Mac, flags what isn't, connects small signs into the story of an attack, and can stop unknown connections. AI-ready, on-device.",
+      "description": "Hostwatch is intrusion detection for macOS, free for everyone. It learns what's normal on your Mac, flags what isn't, connects small signs into the story of an attack, and can stop unknown connections. AI-native, on-device.",
       "publisher": {
         "@type": "Person",
         "name": "everythings-gonna-be-alright",
@@ -64,7 +64,7 @@
       "applicationCategory": "SecurityApplication",
       "operatingSystem": "macOS 26 or later",
       "softwareVersion": "0.24.0",
-      "description": "Hostwatch is intrusion detection for macOS, free for everyone. It learns what's normal on your Mac, flags what isn't, connects small signs into the story of an attack, and can stop unknown connections. AI-ready, on-device.",
+      "description": "Hostwatch is intrusion detection for macOS, free for everyone. It learns what's normal on your Mac, flags what isn't, connects small signs into the story of an attack, and can stop unknown connections. AI-native, on-device.",
       "url": "https://hostwatch.tech/",
       "downloadUrl": "https://github.com/everythings-gonna-be-alright/Hostwatch/releases/latest",
       "installUrl": "https://github.com/everythings-gonna-be-alright/Hostwatch/releases/latest",
@@ -180,9 +180,27 @@
   .pill .gh { width: 14px; height: 14px; flex: none; }
   .pill .ext { margin-left: -4px; }
   h1 { font-weight: 500; font-size: clamp(44px, 7.2vw, 84px); line-height: 1.02; letter-spacing: -0.035em; margin: 28px 0 24px; max-width: 980px; color: var(--text); }
-  h1 .quiet { color: var(--dim); }
+  /* The headline stays monochrome, as the rest of the page: the second half is dimmed, not coloured. Colour on this
+     page is kept to one small place, the AI-native tag below. A dark halo shaped like the letters keeps the moving
+     window behind from showing through them, and the words get back the space tight tracking takes. */
+  h1 .quiet { position: relative; display: inline-block; isolation: isolate; word-spacing: 0.05em; }
+  h1 .quiet .lit { position: relative; z-index: 1; color: var(--dim); }
+  h1 .quiet::before { content: attr(data-text); position: absolute; inset: 0; z-index: -1; word-spacing: inherit; pointer-events: none;
+              color: var(--bg); -webkit-text-stroke: 0.14em var(--bg); filter: blur(14px); opacity: .9; }
+  @media (forced-colors: active) { h1 .quiet::before { display: none; } }
   .sub { font-size: clamp(17px, 1.6vw, 20px); color: var(--muted); max-width: 560px; margin: 0 0 40px; line-height: 1.55; letter-spacing: -0.015em; }
   .sub em { font-style: normal; color: var(--text); }
+  /* The promise, then three short traits on a line of their own, in the way a product page states them. */
+  .sub:has(+ .sub.traits) { margin-bottom: 12px; }
+  /* The second line is the one thing that sets Hostwatch apart: AI is part of how it works. It reads at the same
+     size as the line above, so it is a claim of its own, not a footnote. */
+  .sub.traits { max-width: 600px; }
+  /* AI-native: the same light as the headline, with a spark. */
+  .sub em.ai { white-space: nowrap; background: linear-gradient(95deg, #c9b0ff, #8fb2ff 55%, #72e0ff);
+               -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+               filter: drop-shadow(0 0 8px rgb(150 120 255 / 0.4)); }
+  .sub em.ai svg { width: 0.85em; height: 0.85em; margin-right: 0.28em; vertical-align: -0.06em; fill: #b9a6ff; }
+  @media (forced-colors: active) { .sub em.ai { background: none; color: CanvasText; -webkit-text-fill-color: CanvasText; filter: none; } }
   .actions { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
 
   /* Behind the headline: the main window split into its own layers (body, toolbar, filters and columns,
@@ -400,7 +418,17 @@
   .tile .img img { position: absolute; max-width: none; }
   .tile .img::after { content: ""; position: absolute; inset: auto 0 0 0; height: 90px; background: linear-gradient(180deg, transparent, var(--bg-raise)); }
   .t-7 { grid-column: span 7; } .t-5 { grid-column: span 5; } .t-4 { grid-column: span 4; } .t-8 { grid-column: span 8; }
-  @media (max-width: 900px) { .t-7, .t-5, .t-4, .t-8 { grid-column: span 12; } }
+  .t-6 { grid-column: span 6; }
+  @media (max-width: 900px) { .t-7, .t-5, .t-4, .t-8, .t-6 { grid-column: span 12; } }
+  /* A pair of tiles side by side: the same width, and both pictures drawn the same way, at the app's real size
+     (half the capture's pixels), from the same corner, so their text and controls match in size. A window bigger
+     than the tile runs off its right edge, as a window does. */
+  .tile.pair .img { min-height: 450px; }
+  .img.same img { left: 28px; top: 0; transform: none; }
+  .img.same img[src*="firewall"] { width: 566px; left: -9px; top: -16px; }
+  .img.same img[src*="network"] { width: 900px; }
+  .tile.pair .img::after { height: 70px; }
+  @media (min-width: 901px) { .tile.pair .text { min-height: 128px; } }  /* both pictures start at the same height */
 
   .img.center img { width: 300px; left: 50%; top: 0; transform: translateX(-50%); }
   /* A question panel: as wide as the tile allows, whole, its buttons not under the fade. */
@@ -422,11 +450,12 @@
 
   /* Privacy */
   .facts { margin: 64px 0 0; display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--line); }
-  .facts div { padding: 26px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 120px 1fr; gap: 24px; }
+  .facts div { padding: 26px 0; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 110px 1fr; gap: 20px; align-items: baseline; }
   .facts div:nth-child(odd) { padding-right: 40px; }
   .facts div:nth-child(even) { padding-left: 40px; border-left: 1px solid var(--line); }
-  .facts dt { font: 500 13px var(--mono); color: var(--dim); letter-spacing: 0; padding-top: 3px; }
-  .facts dd { margin: 0; color: var(--muted); font-size: 15px; }
+  /* The label is the subject of the row, so it reads as a small heading, not a footnote. */
+  .facts dt { font-size: 18px; font-weight: 500; color: var(--text); letter-spacing: -0.015em; line-height: 1.4; }
+  .facts dd { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.6; }
   .facts dd b { color: var(--text); font-weight: 500; }
   @media (max-width: 900px) { .facts { grid-template-columns: 1fr; } .facts div:nth-child(odd), .facts div:nth-child(even) { padding: 22px 0; border-left: 0; } .facts div { grid-template-columns: 1fr; gap: 6px; } }
 
@@ -497,12 +526,15 @@
 
   footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 13px; color: var(--dim); }
   /* Two rows: the name and the links, then how to reach us. */
-  footer .wrap { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name cols" "contact cols"; align-items: center; gap: 6px 32px; }
+  /* Two rows: the name and the links on one line, the ways to reach us on the line below, full width. Each way to
+     reach us stays on one line, so a narrow window wraps between them, never inside one. */
+  footer .wrap { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name cols" "contact contact"; align-items: center; gap: 14px 32px; }
   footer .fname { grid-area: name; }
   footer .cols { grid-area: cols; }
   footer .contact { grid-area: contact; margin: 0; line-height: 1.7; }
   footer .fname { color: var(--text); font-weight: 600; font-size: 16px; letter-spacing: -0.02em; }  /* written like the name by the logo */
   footer .contact .sep { margin: 0 10px; }
+  footer .contact > span { white-space: nowrap; }
   footer .cols { display: flex; gap: 28px; flex-wrap: wrap; font-size: 14px; }  /* the same size as the contact line beside it */
   footer a { color: var(--text); text-decoration: none; text-underline-offset: 3px; }
   footer a:hover { text-decoration: underline; text-decoration-color: var(--line-strong); }
@@ -523,7 +555,10 @@
     .tile { min-height: 0; }
     .tile .text { padding: 22px 20px 0; }
     .tile .img { margin-top: 22px; min-height: 280px; }
-    .img.crop-left img { width: 820px; left: -14px; }  /* minus the shadow margin in the image: the window lines up with the text */
+    .img.crop-left img { width: 820px; left: -14px; }
+    .img.same img { left: 6px; }
+    .img.same img[src*="firewall"] { width: calc(100% - 12px); left: 6px; top: -6px; }
+    .tile.pair .img:has(img[src*="firewall"]) { min-height: 0; aspect-ratio: 1132 / 900; }  /* minus the shadow margin in the image: the window lines up with the text */
     .img.crop-story img { width: 600px; left: -16px; }
     .img.crop-watch img { width: 560px; left: -13px; top: -14px; }
     .img.crop-running img { width: 700px; left: -10px; }
@@ -591,15 +626,15 @@
 </svg></span><span>Host<span class="soft">watch</span></span></a>
     <a class="pill" href="https://github.com/everythings-gonna-be-alright/Hostwatch/releases/tag/v0.24.0" target="_blank" rel="noopener"
        aria-label="Hostwatch 0.24.0: fewer questions. Release notes on GitHub (opens in a new tab)"><b>0.24.0</b><span class="rt">Fewer questions</span><span class="sep"></span><svg class="gh" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="rn">Release notes on GitHub</span><span class="ext">↗</span></a>
-    <h1>Intrusion detection that <span class="quiet">understands your Mac</span></h1>
-    <p class="sub">Learns what's normal on your Mac, flags what isn't, and <em>tells you the story.</em>
-      <em>AI&#8209;ready</em>, <em>strict when you need it</em>, free at home and at work.</p>
+    <h1>Intrusion detection that <span class="quiet" data-text="understands your Mac"><span class="lit">understands your Mac</span></span></h1>
+    <p class="sub">Learns what's normal on your Mac, flags what isn't, and <em>tells you the story.</em></p>
+    <p class="sub traits"><em class="ai"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0.8 9.7 6.3 15.2 8 9.7 9.7 8 15.2 6.3 9.7 0.8 8 6.3 6.3z"/></svg>AI&#8209;native.</em> It settles the routine and <em>asks you about the rest.</em></p>
     <div class="actions">
       <a class="btn light lg dl" href="https://github.com/everythings-gonna-be-alright/Hostwatch/releases/latest">Download for macOS</a>
       <a class="btn ghost lg" href="docs/">Docs</a>
       <a class="link-arrow" href="https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog <span>↗</span></a>
     </div>
-    <p class="req">macOS 26 or later · Apple silicon and Intel</p>
+    <p class="req">Free at home and at work · macOS 26 or later · Apple silicon and Intel</p>
     <details class="gk" id="open-it">
       <summary><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4 L6.6 11.6 L12.8 4.6"/></svg>
         <span><i>Signed and notarized by Apple</i> <span class="chev" aria-hidden="true">›</span></span></summary>
@@ -772,15 +807,15 @@
         anything new waits for Allow or Block. Built on macOS's own pf. Nothing is decrypted.</p>
     </div>
     <div class="bento">
-      <div class="tile t-4">
+      <div class="tile t-6 pair">
         <div class="text"><h3>Ask, with context</h3>
           <p>Who's connecting, where, and on what port. Ask Claude right in the question.</p></div>
-        <div class="img panel"><img src="images/site/firewall.webp" alt="Firewall question: node wants to connect to registry.npmjs.org" loading="lazy"></div>
+        <div class="img same"><img src="images/site/firewall.webp" alt="Firewall question: node wants to connect to registry.npmjs.org" loading="lazy"></div>
       </div>
-      <div class="tile t-8">
+      <div class="tile t-6 pair">
         <div class="text"><h3>A map of your network</h3>
           <p>Who tries to reach your Mac, what listens and goes out, the way out and where it goes. Every device named, every upload counted, one right-click to block.</p></div>
-        <div class="img crop-left"><img src="images/site/network.webp" alt="Network map: a device on the home network scanning this Mac's ports, the programs going out and their destinations" loading="lazy"></div>
+        <div class="img same"><img src="images/site/network.webp" alt="Network map: a device on the home network scanning this Mac's ports, the programs going out and their destinations" loading="lazy"></div>
       </div>
     </div>
     <div class="trio">
@@ -881,7 +916,7 @@
       <a class="btn light lg dl" href="https://github.com/everythings-gonna-be-alright/Hostwatch/releases/latest">Download for macOS</a>
       <a class="btn ghost lg" href="docs/">Read the docs</a>
     </div>
-    <p class="req">macOS 26 or later · Apple silicon and Intel</p>
+    <p class="req">Free at home and at work · macOS 26 or later · Apple silicon and Intel</p>
     <div class="notices">
     <details class="gk" id="open-it-end">
       <summary><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4 L6.6 11.6 L12.8 4.6"/></svg>

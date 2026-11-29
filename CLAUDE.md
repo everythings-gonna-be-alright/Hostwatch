@@ -75,6 +75,10 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   mechanical ones. Use its tokens (`DS` in `Views/DesignSystem.swift`) instead of fresh numbers, and reuse the components
   it lists (§11) before writing new ones. Windows beside the main one come from `SecondaryWindow.make`.
 
+- **Read `docs/DOCS-DESIGN.md` before writing or changing a chapter in `docs/reference/`.** It is the design system
+  of the website docs: the shape of a page, and which plain Markdown becomes steps, cards, rows, keys and folds.
+  `scripts/build-docs.py` draws it. Run it after every change and commit what it writes.
+
 ## Style
 
 - `src/hostwatch/<Area>/`: one folder per area (`Events`, `Patterns`, `Detection`, `Firewall`, `History`,

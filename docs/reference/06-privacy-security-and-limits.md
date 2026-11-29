@@ -1,18 +1,21 @@
 ## Privacy, security and limits
 
+What Hostwatch keeps and where, what leaves your Mac, how it protects itself, and what it can't see.
+
 ### Files Hostwatch writes
 
 Hostwatch keeps what it learns on your Mac. Nothing is sent anywhere, with these exceptions:
 
-- what you send to an AI you chose: Claude, or a custom AI server that isn't on this Mac
-- a daily anonymous update check, if it is on
-- the daily threat-list downloads, if they are on, and the malicious-package lists for the languages your projects
-  use (from OSV.dev: the whole list once, then only what changed. Your projects and packages are never sent)
-- the package age check, only if you turn it on in Protection ▸ Packages: the name of a package installed by name
+- **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac.
+- **Update check:** a daily anonymous check, if it is on.
+- **Threat lists:** the daily threat-list downloads, if they are on, and the malicious-package lists for the languages
+  your projects use (from OSV.dev: the whole list once, then only what changed. Your projects and packages are never
+  sent).
+- **Package age check:** only if you turn it on in Protection ▸ Packages. The name of a package installed by name
   goes to that language's public registry (npm, PyPI, crates.io, RubyGems), to learn when it was first published.
-  Scoped npm names (`@company/x`) are never sent
-- the firewall's web check, every 30 seconds while the firewall is on Ask or Strict, which confirms that its relay still
-  lets connections through (if that fails, a second check without the relay tells a broken relay from no network)
+  Scoped npm names (`@company/x`) are never sent.
+- **Firewall's web check:** every 30 seconds while the firewall is on Ask or Strict. It confirms that its relay still
+  lets connections through (if that fails, a second check without the relay tells a broken relay from no network).
 
 On your own network, the network map asks devices to announce themselves (Bonjour, every 15 minutes, as the Finder
 and AirPlay menus do). Those questions stay on your network and never reach the internet. macOS asks once whether
@@ -38,10 +41,12 @@ Here is where everything lives:
 
 ### Encryption at rest
 
-Everything Hostwatch keeps is encrypted on disk (AES-256-GCM): patterns and their journal, stories, domains, AI
-sessions, rules, signing facts, the firewall and Claude Code guard logs, the MCP token hash and access log, and the
-whole activity history (each compressed block sealed on its own, day files line by line). The point is *where the
-key lives*: another process running as you, an AI agent included, can't fetch it silently.
+Everything Hostwatch keeps is encrypted on disk (AES-256-GCM). That covers patterns and their journal, stories,
+domains, AI sessions, rules, signing facts, the firewall and Claude Code guard logs, the MCP token hash and access
+log. It also covers the whole activity history: each compressed block is sealed on its own, and day files line by
+line.
+
+The point is *where the key lives*: another process running as you, an AI agent included, can't fetch it silently.
 
 - **Keychain:** the data key is a login-keychain item whose access list names only Hostwatch's code. Any
   other process, `security` from a terminal included, gets macOS's keychain dialog and needs your password.
@@ -52,8 +57,8 @@ key lives*: another process running as you, an AI agent included, can't fetch it
 - **Reading it yourself:** `zcat` and `zgrep` don't work on the history files. Use
   `Hostwatch --export-history [file or folder]`, which prints plain JSON lines, and pipe it to `jq` (see
   [Activity history](04-settings.md#activity-history)).
-- **Settings ▸ General ▸ Permissions ▸ Data on disk** shows the state and where the key is.
-- **If the key is lost** (the keychain item removed, the Enclave key gone): the sealed files can't be read. Hostwatch
+- **Where to see it:** *Settings ▸ General ▸ Permissions ▸ Data on disk* shows the state and where the key is.
+- **If the key is lost:** the keychain item removed, or the Enclave key gone. The sealed files can't be read. Hostwatch
   says so in Settings, starts a new key and begins again. A backup of the files is only useful together with your
   keychain, which Time Machine includes. The collector (root) writes none of these files.
 
@@ -66,7 +71,9 @@ For what Hostwatch defends against, its known weaknesses and its coverage of att
 [Threat model and attack coverage](08-threat-model.md). To report a vulnerability, see
 [SECURITY.md](https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/SECURITY.md).
 
-**Who runs with which rights**
+#### Who runs with which rights
+
+Only the collector runs as root. What you see runs as you.
 
 - **The HUD:** runs as the logged-in user. Only the collector is elevated.
 - **The collector:** it is the app's own binary, run as root. Keep the app
@@ -76,7 +83,7 @@ For what Hostwatch defends against, its known weaknesses and its coverage of att
   similar variables, and loads only Apple-signed libraries into Hostwatch. So code can't be injected into the app, the
   root collector or the MCP server. This was verified with a test library.
 
-**The collector channel**
+#### The collector channel
 
 The app and the collector talk over a Unix socket, `/var/run/hostwatch/collector.sock`, never over a network port. A
 Unix socket is a local file-like connection point that only processes on this Mac can reach.
@@ -89,10 +96,10 @@ Unix socket is a local file-like connection point that only processes on this Ma
   - As a background service, only the user logged in at the Mac is accepted (the socket follows a user switch).
   - When started by hand, only the `sudo` user is accepted.
   - **And only Hostwatch's own code.** On the real socket the collector also asks the kernel for the peer's audit
-    token and checks, through macOS code signing, that the process satisfies the collector's own designated
-    requirement: the same Team ID and bundle identifier. Being the
-    right user isn't enough: another program of yours can't read the stream, answer firewall questions or change
-    exclusions. The audit token can't be fooled by a reused pid.
+    token. Through macOS code signing it checks that the process satisfies the collector's own designated
+    requirement: the same Team ID and bundle identifier. Being the right user isn't enough: another program of yours
+    can't read the stream, answer firewall questions or change exclusions. The audit token can't be fooled by a
+    reused pid.
   - Rejections are logged with the process path.
 - **A service with no client does nothing.** When the app isn't connected for 15 seconds, the background service
   stops its Endpoint Security client and packet capture, turns the firewall off (nothing is held with nobody to ask) and waits. The
@@ -104,7 +111,7 @@ Unix socket is a local file-like connection point that only processes on this Ma
 - **Shutdown:** the shutdown command also needs the per-launch token from `collector.token` (mode 0600).
 - **Client config:** config lines sent by clients are only used as filters. The agent runs no commands based on them.
 
-**Secrets in command lines**
+#### Secrets in command lines
 
 New-process events carry the **command line**. It is forwarded to the app, shown, given to Claude and **written to
 history**. So Hostwatch masks secrets first, with one set of rules. It masks:
@@ -124,7 +131,9 @@ History shows a masked secret as `***`. AI prompts show `[REDACTED]`.
   too.
 - **Limits:** a secret in a shape no rule knows can still slip through. Environment variables are never forwarded.
 
-**What the collector can and can't do**
+#### What the collector can and can't do
+
+The collector listens. It stops something only when protection is in Ask or Strict.
 
 - **Network:** to find connections, the collector runs `tcpdump` as root. It reads only DNS answers and TCP SYN
   headers, no payloads. It also reads macOS's connection statistics, read-only. Nothing is captured to disk.
@@ -150,11 +159,11 @@ Reset also unregisters the collector service (your password), so the next launch
 
 Then Hostwatch:
 
-1. stops the collector
-2. removes the settings
-3. exits
-4. lets a small helper delete the files once the app has quit, so nothing is saved back
-5. opens again
+1. Stops the collector.
+2. Removes the settings.
+3. Exits.
+4. Lets a small helper delete the files once the app has quit, so nothing is saved back.
+5. Opens again.
 
 Full Disk Access stays granted.
 
@@ -163,10 +172,12 @@ Full Disk Access stays granted.
 | What you see | What to do |
 |--------------|------------|
 | **Nothing appears / "Collector off"** | Start it from the menu bar icon. Check *Help ▸ Collector Log*. |
-| **`ERR_NOT_PERMITTED` in the log** | Full Disk Access is missing (see [Built-in collector](01-getting-started.md#built-in-collector)). |
+| **`ERR_NOT_PERMITTED` in the log** | Full Disk Access is missing (see [The collector as a background service](05-advanced-and-command-line.md#the-collector-as-a-background-service)). |
 | **The firewall turned itself to Watch** | Its web check through the relay failed twice while the web worked without it. No network at all (lid closed, changing networks) doesn't count. The status line in Protection ▸ Network Firewall says why. |
 
 ### Known limitations
+
+The gaps to know about. The [threat model](08-threat-model.md) has the full picture.
 
 - **Containers:** the firewall can't tell containers apart or name the program inside one. A container's connections
   are Docker's (or Podman's, OrbStack's…), judged per destination.

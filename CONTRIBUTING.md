@@ -62,6 +62,8 @@ debug tools and the demo build. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md
 - **The reference is the spec.** When behaviour changes, update the chapter in `docs/reference/`, then run
   `python3 scripts/build-docs.py` and commit what it writes. Never edit `docs/docs/*.html`, `docs/sitemap.xml` or
   `docs/llms*.txt` by hand, they are generated.
+- **A chapter follows the docs design system.** [docs/DOCS-DESIGN.md](docs/DOCS-DESIGN.md) says how a page is
+  shaped and what each list, table and note becomes.
 - **A decision gets an ADR.** If you chose between real alternatives, add a short file to `docs/adr/`. Long
   explanations belong there, not in code comments.
 - **The changelog is for people.** Add one tight line under "Unreleased" in `CHANGELOG.md`, in New, Faster and
