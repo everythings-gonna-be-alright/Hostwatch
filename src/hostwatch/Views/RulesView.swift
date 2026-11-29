@@ -213,7 +213,7 @@ struct RulesView: View {
             HStack {
                 Text(footer).lineLimit(1)
                 Spacer()
-                Text("\(book.yourDecisions.count) of your decisions").monospacedDigit()
+                Text("\(signatures.yourDecisionCount) of your decisions").monospacedDigit()
             }
             .font(.system(size: 11))
             .foregroundStyle(.secondary)
@@ -352,10 +352,12 @@ struct RulesView: View {
             }
             if !baseline.rules.isEmpty {
                 InsetPanel {
-                    VStack(spacing: 0) {
+                    // Lazy, and a row redraws only when its rule or its patterns change (as in Needs You).
+                    LazyVStack(spacing: 0) {
                         ForEach(Array(baseline.rules.enumerated()), id: \.element.id) { i, rule in
                             if i > 0 { Divider() }
-                            BaselineRuleRow(rule: rule, baseline: baseline, signatures: signatures, showKeys: showKeys)
+                            BaselineRuleRow(rule: rule, keys: baseline.keys(rule), baseline: baseline, signatures: signatures,
+                                            showKeys: showKeys).equatable()
                         }
                     }
                 }
@@ -366,12 +368,10 @@ struct RulesView: View {
     /// New patterns that baseline rules trusted in the last 24 hours, by rule (busiest first).
     private var recentlyTrusted: [(name: String, keys: [String])] {
         let since = Date().addingTimeInterval(-24 * 3600)
-        let fresh = signatures.allEntries.filter { $0.source == "baseline" && $0.firstSeen >= since }
-        return Dictionary(grouping: fresh, by: { $0.note ?? "" })
-            .map { note, entries in
-                (name: baseline.rules.first { $0.note == note }?.name ?? note.replacingOccurrences(of: "Baseline: ", with: ""),
-                 keys: entries.map(\.id))
-            }
+        return baseline.rules
+            .map { rule in (name: rule.name, keys: signatures.decided(noted: rule.note)
+                .filter { $0.source == "baseline" && $0.firstSeen >= since }.map(\.id)) }
+            .filter { !$0.keys.isEmpty }
             .sorted { $0.keys.count > $1.keys.count }
     }
 
@@ -390,7 +390,7 @@ struct RulesView: View {
                 } else {
                     Button { book.suggest(); tab.open(.needsYou) } label: { Label("Suggest Rules…", systemImage: "sparkles") }
                         .buttonStyle(.glass)
-                        .disabled(classifier.engine == .onDevice || book.yourDecisions.count < 2)
+                        .disabled(classifier.engine == .onDevice || signatures.yourDecisionCount < 2)
                         .help(classifier.engine == .onDevice
                               ? "Needs Claude: rule learning is beyond the on-device model (Settings ▸ AI)."
                               : "Sends your decisions (patterns you marked, secrets masked) to Claude for rule proposals.")
@@ -398,7 +398,7 @@ struct RulesView: View {
             }
             .controlSize(.small)
             if book.rules.isEmpty {
-                let mine = book.yourDecisions.count
+                let mine = signatures.yourDecisionCount
                 Text(mine >= 2
                      ? "No learned rules yet. You've decided \(mine) patterns yourself: Suggest Rules… can turn them into a few "
                        + "rules that also cover new ones."
@@ -410,10 +410,11 @@ struct RulesView: View {
                 }
             } else {
                 InsetPanel {
-                    VStack(spacing: 0) {
+                    LazyVStack(spacing: 0) {
                         ForEach(Array(book.rules.enumerated()), id: \.element.id) { i, rule in
                             if i > 0 { Divider() }
                             RuleRow(rule: rule, book: book, signatures: signatures, keys: matchingKeys(rule), showKeys: showKeys)
+                                .equatable()
                         }
                     }
                 }
@@ -422,7 +423,7 @@ struct RulesView: View {
     }
 
     private func matchingKeys(_ rule: LearnedRule) -> [String] {
-        signatures.allEntries.filter { $0.source == "rule" && $0.note == rule.name && rule.matches($0) }.map(\.id)
+        signatures.decided(noted: rule.name).filter { $0.source == "rule" && rule.matches($0) }.map(\.id)
     }
 }
 
@@ -499,13 +500,15 @@ private struct ProposalCard: View {
     }
 }
 
-private struct RuleRow: View {
+private struct RuleRow: View, Equatable {
     let rule: LearnedRule
     let book: RuleBook
     let signatures: SignatureStore
     let keys: [String]
     let showKeys: (String, [String]) -> Void
     @StateObject private var expand = ExpandState()
+
+    nonisolated static func == (a: RuleRow, b: RuleRow) -> Bool { a.rule == b.rule && a.keys == b.keys }
     private var matches: Int { keys.count }
 
     var body: some View {
@@ -539,15 +542,17 @@ private struct RuleRow: View {
     }
 }
 
-private struct BaselineRuleRow: View {
+private struct BaselineRuleRow: View, Equatable {
     let rule: BaselineRule
+    let keys: [String]
     let baseline: BaselineLearner
     let signatures: SignatureStore
     let showKeys: (String, [String]) -> Void
     @StateObject private var expand = ExpandState()
 
+    nonisolated static func == (a: BaselineRuleRow, b: BaselineRuleRow) -> Bool { a.rule == b.rule && a.keys == b.keys }
+
     var body: some View {
-        let keys = baseline.keys(rule)
         let count = keys.count
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: rule.id == "system" ? "apple.logo" : "app.badge.checkmark")

@@ -365,7 +365,7 @@ final class BaselineLearner: ObservableObject {
     var trustedCount: Int { store.allEntries.filter { $0.source == "baseline" }.count }
 
     func keys(_ rule: BaselineRule) -> [String] {
-        store.allEntries.filter { $0.note == rule.note && ($0.source == "baseline" || $0.source == "you") }.map(\.id)
+        store.decided(noted: rule.note).filter { $0.source == "baseline" || $0.source == "you" }.map(\.id)
     }
 
     func patternCount(_ rule: BaselineRule) -> Int { keys(rule).count }

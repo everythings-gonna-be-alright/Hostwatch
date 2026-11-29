@@ -4,7 +4,7 @@
 
 ### Faster and lighter
 
-- **Needs You scrolls smoothly** – rows built as you scroll, redrawn only when they change, nothing read from disk while you look.
+- **Needs You and Rules scroll smoothly** – rows built as you scroll and redrawn only when they change.
 
 ## 0.24.0 – Fewer questions
 

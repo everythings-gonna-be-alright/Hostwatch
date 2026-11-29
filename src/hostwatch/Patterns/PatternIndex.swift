@@ -1,0 +1,28 @@
+import Foundation
+
+/// What views ask the pattern store for on every redraw, worked out once per revision: the Rules tab asked every row
+/// to scan all patterns each time the store published (every few seconds while events arrive), and stuttered with
+/// thousands of them.
+@MainActor
+final class PatternIndex {
+    fileprivate var byNote: (revision: Int, entries: [String: [SignatureEntry]])?
+    fileprivate var yours: (revision: Int, count: Int)?
+}
+
+extension SignatureStore {
+    /// Decided patterns by their note ("Baseline: Slack", a learned rule's name).
+    func decided(noted note: String) -> [SignatureEntry] {
+        if index.byNote?.revision != revision {
+            var grouped: [String: [SignatureEntry]] = [:]
+            for e in entriesByKey.values where e.status != .unclassified { if let n = e.note { grouped[n, default: []].append(e) } }
+            index.byNote = (revision, grouped)
+        }
+        return index.byNote?.entries[note] ?? []
+    }
+
+    /// How many patterns you decided yourself.
+    var yourDecisionCount: Int {
+        if index.yours?.revision != revision { index.yours = (revision, entriesByKey.values.filter(Decision.isYours).count) }
+        return index.yours?.count ?? 0
+    }
+}
