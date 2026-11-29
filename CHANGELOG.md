@@ -4,21 +4,19 @@
 
 ### New
 
-- **Homebrew tools checked at the source** – a genuine homebrew/core tool's own files are trusted per formula, once you approve it. What starts it, where it connects and secrets stay yours.
-- **Your builds in one row** – per project, Go builds and Claude Code's temporary builds. Grouped, never trusted.
-- **GitLab tokens and OrbStack's SSH keys** are guarded like other credentials.
-- **Port scans from this Mac** – a program reaching 30 ports or 30 devices on your network in a minute is a story.
+- **Homebrew tools checked at the source** – a genuine tool's own files, trusted once you approve its formula.
+- **Your builds in one row** – per project, never trusted.
+- **Port scans from this Mac** are a story.
+- **GitLab tokens and OrbStack SSH keys** guarded like other credentials.
 
 ### Faster and lighter
 
-- **Fewer patterns** – calm shell command lines are one per shape (`kubectl get …`), local ports one per program. 967 fewer on a busy Mac.
+- **967 fewer patterns** – calm command lines and local ports grouped. Your decisions move with them.
 
 ### Fixes
 
-- **Needs You tells the truth** – an upgraded Homebrew tool is judged at its new version, a removed program says so, and an Apple tool names the program that started it.
-- **Clean window titles** – Ask AI, Watch Closely, stories, domains and launch chains scroll under a soft blur, not into the title.
-- **Check Now** is a glass capsule beside the mode switch and shows when it is checking.
-- **One button style** – every button in every window is a Liquid Glass capsule.
+- **Needs You tells the truth** – upgraded tools, removed programs, who started what.
+- **One design system** – capsule buttons, window titles over a soft blur, Check Now shows progress.
 
 ## 0.23.0 – Package guard
 

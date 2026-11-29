@@ -25,7 +25,13 @@ page and every AI check, and buried the few that matter.
 3. **Earlier patterns move.** At launch, a shell pattern whose whole command line was saved (under 80 characters, so
    nothing was cut) moves into its shape, and an undecided local-port pattern into its bucket. Nothing you, a rule or
    an AI decided moves, nor anything high-risk or reopened. Other connections are still never regrouped (0007).
-4. **A sweep from this Mac is a story.** One program reaching 30 ports on one device, or 30 devices, within a minute
+4. **Decisions move with their key.** The regroup moves only what nobody decided. A decision you, a rule, Claude or
+   the learning day made on a renamed key moves too (`SignatureStore.carryPlan`), and the old key answers for the
+   new one. A new key takes the decisions over only when every one is Safe, with the strongest who-decided among
+   them. One Blocked, Suspicious or Dangerous decision among them and nothing moves: the new key starts New, so the
+   firewall asks again (Strict blocks) and nothing is allowed by itself. A read of a place newly marked sensitive is
+   asked again on purpose. On the developer's Mac 18 decisions moved into 14 keys, and 5 sensitive reads ask again.
+5. **A sweep from this Mac is a story.** One program reaching 30 ports on one device, or 30 devices, within a minute
    raises a Port scan story, once an hour per program. macOS's own programs and Hostwatch aren't judged. On the
    developer's history the most any program reached was 58 ports (a Python script probing a console), then 29 (pfctl,
    part of macOS) and 21 devices (AirPlay, part of macOS).

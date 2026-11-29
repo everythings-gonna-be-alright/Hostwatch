@@ -44,7 +44,9 @@ final class SignatureStore: ObservableObject {
         load()
         PatternMerges.shared.set(merges)                 // this store's combined patterns (none for a new one)
         dropInterpreterTrust()
-        regroup()
+        let grouped = regroup()
+        let carried = carryDecisions()
+        noteUpgrade(grouped: grouped.moved, carried: carried)
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -364,6 +366,9 @@ final class SignatureStore: ObservableObject {
     /// Shared patterns you made from similar ones, and the old keys they now answer for.
     private(set) var merges: [PatternMerge] = []
     private var aliases: [String: String] = [:]
+    /// What the last update's launch did, until you dismiss it (sealed with the patterns).
+    @Published private(set) var upgradeNotice: UpgradeNotice?
+    private var upgradeKeys: [String] = []
 
     func isCombined(_ key: String) -> Bool { merges.contains { $0.key == key } }
 
@@ -476,28 +481,6 @@ final class SignatureStore: ObservableObject {
         e.status == .safe && e.source == "auto" && e.risk == .routine && e.reopened == nil
     }
 
-    /// A part that's random from one run to the next: a cache hash, a temp name ("tmp.aB#dE#", "<hex>").
-    static func looksRandom(_ token: String) -> Bool {
-        if token.contains("<hex>") || token.contains("<uuid>") { return true }
-        let letters = token.filter(\.isLetter).count
-        if token.contains("#"), letters > 0 { return true }
-        guard token.count >= 10, !token.contains(where: { !$0.isLetter && !$0.isNumber }) else { return false }
-        let upper = token.filter(\.isUppercase).count, lower = token.filter(\.isLowercase).count
-        let vowels = token.lowercased().filter { "aeiou".contains($0) }.count
-        return upper >= 2 && lower >= 2 && Double(vowels) / Double(token.count) < 0.25
-    }
-
-    /// The pattern with its random parts as `*` (token by token, split at / . : and spaces).
-    static func shape(_ pattern: String) -> String {
-        var out = "", cur = ""
-        func flush() { out += looksRandom(cur) ? "*" : cur; cur = "" }
-        for c in pattern {
-            if "/.: ".contains(c) { flush(); out.append(c) } else { cur.append(c) }
-        }
-        flush()
-        return out
-    }
-
     /// Housekeeping, at launch and daily: routine Safe patterns not seen for 30 days are removed (they come
     /// back if they happen again), and those of one program that differ only in random parts are folded into
     /// one (only when the fold covers nothing but routine Safe patterns and isn't too wide). Nothing you, a
@@ -547,46 +530,6 @@ final class SignatureStore: ObservableObject {
 
     // MARK: Regrouping (patterns today's rules write as one)
 
-    /// Decided automatically (routine Safe) or not at all (New, untouched): what regrouping may move.
-    nonisolated static func mayRegroup(_ e: SignatureEntry) -> Bool {
-        (e.kind != .net || isLocalPort(e.pattern)) && e.reopened == nil && e.risk != .high
-            && (e.source == "auto" || e.source == nil && e.status == .unclassified)
-    }
-
-    /// "TCP lan:1043": a connection on this Mac or your network to a numbered port, the one kind of connection that
-    /// may move into a bucket ("lan:registered"). Where data goes is never regrouped (ADR 0007, 0026).
-    nonisolated static func isLocalPort(_ pattern: String) -> Bool {
-        pattern.range(of: #" (lan|loopback|link-local|cgnat):\d+$"#, options: .regularExpression) != nil
-    }
-
-    /// Patterns from earlier versions that today's rules write as one (system programs' ordinary reads, random temp
-    /// names), by the key they now belong to. Rebuilt from each pattern's stored example, so it matches what new
-    /// events make. Nothing you, a rule or an AI decided moves, nor anything combined, reopened or high-risk.
-    nonisolated static func regroupPlan(_ entries: [SignatureEntry], combined: Set<String> = []) -> [String: [SignatureEntry]] {
-        var groups: [String: [SignatureEntry]] = [:]
-        for e in entries where mayRegroup(e) && !combined.contains(e.id) && !e.exampleTarget.isEmpty {
-            let actor = e.kind == .exec ? e.exampleParent : e.exampleProc
-            let pattern = Self.rebuilt(e).pattern
-            guard pattern != e.pattern, SignatureBuilder.isRegrouped(pattern), !actor.isEmpty,
-                  SignatureBuilder.normalizeExecutable(actor) == SignatureBuilder.programPath(e.process) else { continue }
-            groups["\(e.kind.rawValue)|\(e.process)|\(pattern)", default: []].append(e)
-        }
-        return groups
-    }
-
-    /// The pattern today's rules make from a saved pattern's example (a launch's example has no command line, which
-    /// plain tools don't need).
-    nonisolated static func rebuilt(_ e: SignatureEntry) -> (pattern: String, risk: PatternRisk, reason: String) {
-        // A launch's example keeps no command line, but a shell's whole one is in its pattern (ADR 0026).
-        if e.kind == .exec, let saved = CommandShape.savedCommand(e.pattern), saved.flag == "-c",
-           let shape = CommandShape.pattern(shell: saved.target, flag: saved.flag, command: saved.command) {
-            return (shape, e.risk, e.note ?? "")
-        }
-        if e.kind == .file { return SignatureBuilder.fileTarget(e.exampleTarget, mode: e.exampleExtra, actor: e.exampleProc) }
-        let s = SignatureBuilder.baseSignature(for: e.exampleEvent)
-        return (s.pattern, s.risk, s.reason)
-    }
-
     /// Moves earlier patterns into the ones today's rules write (see `regroupPlan`), at launch: counts add up, the
     /// first and last time seen are kept. Safe when all were Safe, New otherwise; a pattern already there keeps
     /// its decision. Old keys of temp files answer for the new one (stories may point at them).
@@ -632,7 +575,41 @@ final class SignatureStore: ObservableObject {
             moved += group.count
         }
         if moved > 0 { changedNow() }
+        upgradeKeys += plan.keys
         return (moved, plan.count)
+    }
+
+    /// Moves decisions from keys 0.24 renamed into the new key (see `carryPlan`): the old keys answer for it.
+    @discardableResult
+    func carryDecisions() -> Int {
+        let plan = Self.carryPlan(Array(entries.values))
+        for (key, carried) in plan {
+            entries[key] = carried.entry
+            for old in carried.from where old != key {
+                entries[old] = nil
+                aliases[old] = key
+                selection.remove(old)
+            }
+        }
+        if !plan.isEmpty { changedNow() }
+        upgradeKeys += plan.keys
+        return plan.values.reduce(0) { $0 + $1.from.count }
+    }
+
+    /// Shown in Patterns ▸ Rules until you dismiss it, added to one not dismissed yet.
+    private func noteUpgrade(grouped: Int, carried: Int) {
+        guard grouped > 0 || carried > 0 else { return }
+        let keys = upgradeKeys.filter { entries[$0] != nil }
+        let now = UpgradeNotice(date: Date(), grouped: grouped, carried: carried, keys: Array(Set(keys)).sorted())
+        upgradeNotice = upgradeNotice.map { $0.adding(now) } ?? now
+        upgradeKeys = []
+        changedNow()
+    }
+
+    func dismissUpgradeNotice() {
+        guard upgradeNotice != nil else { return }
+        upgradeNotice = nil
+        changedNow()
     }
 
     /// Once a day (checked by the store's timer).
@@ -845,6 +822,7 @@ final class SignatureStore: ObservableObject {
         var aliases: [String: String]?
         /// Which journal lines belong to this snapshot (nil: written before the journal existed).
         var generation: Int?
+        var upgradeNotice: UpgradeNotice?
     }
 
     /// One journal line: a pattern as it is now, for the snapshot of generation `g`.
@@ -875,6 +853,7 @@ final class SignatureStore: ObservableObject {
         processRules = Dictionary(snap.processRules.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         merges = snap.merges ?? []
         aliases = snap.aliases ?? [:]
+        upgradeNotice = snap.upgradeNotice
         generation = snap.generation ?? 0
         snapshotKeys = Set(entries.keys)
         hasSnapshot = true
@@ -921,7 +900,7 @@ final class SignatureStore: ObservableObject {
         if full {
             generation += 1
             let snap = Snapshot(entries: Array(entries.values), processRules: Array(processRules.values),
-                                merges: merges, aliases: aliases, generation: generation)
+                                merges: merges, aliases: aliases, generation: generation, upgradeNotice: upgradeNotice)
             snapshotKeys = Set(entries.keys)
             journalBytes = 0
             hasSnapshot = true

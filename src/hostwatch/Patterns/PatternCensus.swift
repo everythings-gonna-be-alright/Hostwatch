@@ -100,6 +100,24 @@ func runPatternCensus(_ folder: String?) -> Never {
     }
     table("decided patterns today's rules would write differently", orphans, of: all.count)
 
+    // Decisions the 0.24 keys would strand: a shell's calm command line now its shape, a local numbered port now
+    // "registered", a read of a place now marked sensitive.
+    var stranded: [String: Int] = [:]
+    for e in all where e.status != .unclassified && e.source != "auto" {
+        var change = ""
+        if e.kind == .exec, let c = CommandShape.savedCommand(e.pattern), c.flag == "-c",
+           CommandShape.pattern(shell: c.target, flag: c.flag, command: c.command) != nil { change = "command shape" }
+        if e.kind == .net, SignatureStore.isLocalPort(e.pattern),
+           let port = e.pattern.split(separator: ":").last, SignatureBuilder.localPortBucket(String(port)) == "registered" {
+            change = "local port"
+        }
+        if e.kind == .file, e.pattern.contains("~/.config/glab-cli") || e.pattern.contains("~/.orbstack/ssh") { change = "now sensitive" }
+        if !change.isEmpty { stranded["\(change) · \(e.status.rawValue) · \(e.source ?? "-")", default: 0] += 1 }
+    }
+    table("decisions the new keys would strand", stranded, top: 40, of: all.count)
+    let carry = SignatureStore.carryPlan(all)
+    print("carried at launch: \(carry.values.reduce(0) { $0 + $1.from.count }) decisions into \(carry.count) keys")
+
     // Shell command lines by what they run: the first program and its verb, not the literal text.
     func inner(_ pattern: String) -> String? {
         guard let a = pattern.range(of: "‹") else { return nil }

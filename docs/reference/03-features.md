@@ -84,14 +84,19 @@ rules that don't name who still match the program from anyone. Apps keep their p
   per folder: `zsh → /usr/bin/*  (plain tools)`. Tools attackers use (`curl`, `osascript`, `security`,
   `launchctl`, `defaults`…) and admin tools (`sudo`, `chown`, `diskutil`…) keep one pattern each, with their
   arguments.
-- **Calm command lines:** a shell's command line made only of read-only programs and verbs is one pattern per shape:
-  `zsh -c ‹kubectl get …›` for every `kubectl get crd …`, `sh -c ‹printf ; gcc …›` for a build's compile lines.
+- **Calm command lines:** a shell's command line made only of read-only programs and verbs is one pattern per shape.
+  `zsh -c ‹kubectl get …›` covers every `kubectl get crd …`, and `sh -c ‹printf ; gcc …›` a build's compile lines.
   Anything that could hide something keeps its full text: a substitution, a redirection to a file, a background
   `&`, a download, a pipe into a shell, `kubectl exec`, `git push`, `find -exec`. So does python's inline code, and
   a launch that is already high risk (ADR 0026).
 - **Local ports:** a connection on this Mac or your network to an ordinary port (1024 to 49151) is one pattern per
   program: `Python → TCP lan:registered`. Databases, remote desktop and screen sharing, Docker and Kubernetes
   control and proxies keep their number. A program sweeping ports is a story instead (see Stories).
+- **After an update:** if a new version writes some patterns differently, the first launch moves them, and your
+  decisions move with them. A decision moves only when every one under the new pattern was Safe, so a Block never
+  turns into an Allow. *Patterns ▸ Rules* then says what happened (*After the update: 967 patterns grouped into
+  fewer, and 18 of your decisions moved with them, unchanged.*), with *Show* for the patterns, until you choose
+  *OK*.
 
 :::
 

@@ -323,6 +323,18 @@ struct RulesView: View {
                  + "the kinds of normal-risk behaviour the app showed in its first week. Something new for it comes to "
                  + "Needs You. Never high-risk, unsigned or downloaded code, interpreters or shells.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if let notice = signatures.upgradeNotice {
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.triangle.merge").foregroundStyle(.secondary)
+                    Text(notice.sentence).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                    Spacer()
+                    Button("Show") { showKeys("After the update", notice.keys) }
+                        .buttonStyle(.glass).controlSize(.small).disabled(notice.keys.isEmpty)
+                    Button("OK") { signatures.dismissUpgradeNotice() }
+                        .buttonStyle(.glass).controlSize(.small)
+                }
+                .accessibilityElement(children: .combine)
+            }
             let recent = recentlyTrusted
             if !recent.isEmpty {
                 let total = recent.reduce(0) { $0 + $1.keys.count }
