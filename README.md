@@ -57,7 +57,7 @@ of what happened. Its firewall and Claude Code guard can stop what you didn't al
 
 ## What's new
 
-**0.24.0**
+**0.24.0** (0.24.1: smoother Needs You and Rules)
 - **🙋 Fewer questions** – Needs You down by a third: true reasons, your builds grouped per project, Homebrew tools
   checked at the source. What starts a tool and where it connects stay yours.
 - **🧮 Fewer patterns** – calm command lines are one per shape (`kubectl get …`), local ports one per program.
