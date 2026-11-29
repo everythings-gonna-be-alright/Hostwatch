@@ -11,6 +11,11 @@ enum TestEnv {
         setenv("HOSTWATCH_SIGNING_DB", db.path, 1)
         SigningCache.shared.live = false
         ProcessList.startLookup = { _ in nil }      // deterministic collector output
+        // Never the real ~/.claude: a session test whose project is this repository found the live transcript of the
+        // Claude Code session running the tests, and failed whenever it was written mid-test (the flaky gate).
+        let transcripts = FileManager.default.temporaryDirectory.appendingPathComponent("hostwatch-tests-claude-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: transcripts, withIntermediateDirectories: true)
+        AgentSessions.projectsRoot = transcripts
         // Vault.shared is already an in-memory key under the test runner (Vault.isTestProcess); replacing it here
         // mid-run left files sealed by one key unreadable with another in suites running in parallel.
     }()
