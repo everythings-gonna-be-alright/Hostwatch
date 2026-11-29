@@ -11,6 +11,7 @@ swift build                                  # debug binary at .build/debug/Host
 ./scripts/build-app.sh                       # dist/Hostwatch.app, signed with the Developer ID when the keychain has it
                                              #   (local builds skip whole-module optimisation: ~40 s, not ~77 s; RELEASE=1 keeps it)
 ./scripts/test.sh                            # everything (~30 s): the merge gate runs exactly this
+./scripts/test.sh --docs                     # docs pages match their Markdown: all the gate runs for a docs-only merge
 ./scripts/test.sh --changed                  # only the suites that mention types declared in changed files
 ./scripts/test.sh --only 'FewerPatterns|RuleText'
 HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/perf-baseline.json), on purpose only
