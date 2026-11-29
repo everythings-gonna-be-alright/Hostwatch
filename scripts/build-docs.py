@@ -85,15 +85,15 @@ def convert(md, seen=None, prefix=""):
 
     while i < n:
         line = lines[i]
-        # "::: details" … ":::": the rest of a topic, folded under an All the details button.
+        # "::: details" … ":::": the rest of a topic, every rule and limit. Open as soon as the topic is, no second click.
         if line.strip() == "::: details":
             flush()
-            out.append('<details class="more deep"><summary>All the details</summary>')
+            out.append('<div class="deep">')
             i += 1
             continue
         if line.strip() == ":::":
             flush()
-            out.append("</details>")
+            out.append("</div><!-- /deep -->")
             i += 1
             continue
         if line.startswith("```"):
@@ -719,15 +719,15 @@ def fold_details(chapter):
 
 
 def list_parts(body):
-    """A feature whose details have titled parts ("#####") names them above its All the details button, each a link
-    that opens the details at that part. The reader sees what is inside without opening it."""
+    """A feature whose details have titled parts ("#####") names them first, each a link to its part, so a long topic
+    reads as a short list before the text."""
     def one(m):
         parts = re.findall(r'<h5 id="([^"]+)">(?:<a class="anchor"[^>]*>#</a>)?(.*?)</h5>', m.group(0), re.S)
         if not parts:
             return m.group(0)
         links = "".join(f'<li><a href="#{sid}">{re.sub(r"<[^>]+>", "", title)}</a></li>' for sid, title in parts)
-        return f'<div class="parts"><p>In the details</p><ul>{links}</ul></div>' + m.group(0)
-    return re.sub(r'<details class="more deep">.*?</details>', one, body, flags=re.S)
+        return f'<div class="parts"><p>In this feature</p><ul>{links}</ul></div>' + m.group(0)
+    return re.sub(r'<div class="deep">.*?</div><!-- /deep -->', one, body, flags=re.S)
 
 
 def chapter_section(body, prev, nxt):
@@ -1184,27 +1184,15 @@ PAGE = """<!doctype html>
     .foldbar {{ margin: 14px 0 -22px; }}
   }}
   .features > h4 {{ font-size: 17px; font-weight: 500; margin: 30px 0 6px; }}
-  details.more {{ margin: 4px 0 8px; }}
-  details.more > summary {{ display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; color: var(--muted);
-                          font-size: 14px; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-control); }}
-  details.more > summary::-webkit-details-marker {{ display: none; }}
-  details.more > summary::after {{ content: "›"; color: var(--dim); transition: transform .2s; }}
-  details.more[open] > summary::after {{ transform: rotate(90deg); }}
-  details.more > summary:hover {{ color: var(--text); }}
-  details.more[open] > summary {{ margin-bottom: 6px; }}
-  details.deep {{ margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--surface-line); }}
-  details.deep[open] > summary {{ margin-bottom: 12px; }}
-  /* A feature's details in titled parts: their names above the button, each part set off by a line when open. */
+  .deep {{ margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--surface-line); }}
+  /* A feature's details in titled parts: their names first, each part set off by a line. */
   .parts {{ margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--surface-line); }}
-  .parts + details.deep {{ margin-top: 10px; padding-top: 0; border-top: 0; }}
-  .parts:has(+ details.deep[open]) {{ display: none; }}
-  .parts:has(+ details.deep[open]) + details.deep {{ margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--surface-line); }}
   .parts p {{ margin: 0 0 6px; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }}
   .parts ul {{ list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }}
   .parts a {{ display: inline-block; padding: 3px 10px; font-size: 13.5px; color: var(--muted); text-decoration: none;
              border: 1px solid var(--surface-edge); border-radius: var(--r-control); background: var(--surface); }}
   .parts a:hover {{ color: var(--text); border-color: var(--surface-edge-hot); }}
-  details.deep h5 {{ font-size: 15px; font-weight: 600; margin: 26px 0 8px; padding-top: 18px; border-top: 1px solid var(--surface-line); }}
+  .deep h5 {{ font-size: 15px; font-weight: 600; margin: 26px 0 8px; padding-top: 18px; border-top: 1px solid var(--surface-line); }}
   nav.toc .contents > ol > li.here > ol {{ display: block; }}
   nav.toc .contents > ol > li.here.folded > ol {{ display: none !important; }}
   nav.toc .contents > ol > li.here {{ position: relative; }}
@@ -1698,13 +1686,12 @@ PAGE = """<!doctype html>
     if (d.getBoundingClientRect().top < 120) d.scrollIntoView({{ block: "center" }});
   }});
   // Printing shows everything: folded topics open first.
-  addEventListener("beforeprint", () => document.querySelectorAll("details.topic, details.deep").forEach(d => d.open = true));
+  addEventListener("beforeprint", () => document.querySelectorAll("details.topic").forEach(d => d.open = true));
   // Open all, close all: every topic of a folded chapter at once.
   const foldall = document.querySelector(".foldall");
   if (foldall) foldall.addEventListener("click", () => {{
     const on = foldall.getAttribute("aria-pressed") !== "true";
     document.querySelectorAll("details.topic").forEach(d => d.open = on);
-    if (!on) document.querySelectorAll("details.deep").forEach(d => d.open = false);
     foldall.setAttribute("aria-pressed", on);
     foldall.textContent = on ? "Close all" : "Open all";
   }});

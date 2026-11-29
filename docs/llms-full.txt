@@ -557,7 +557,7 @@ Travel shows the rest.
 
 ## Features
 
-What Hostwatch does for you: 19 features in six groups. Each says where it is, what you do and what it does by default. *All the details* under it has every rule and limit, in titled parts.
+What Hostwatch does for you: 19 features in six groups. Each says where it is, what you do and what it does by default. Open one for every rule and limit, in titled parts.
 
 ### Learns what's normal
 
