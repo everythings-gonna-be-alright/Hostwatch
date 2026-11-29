@@ -21,8 +21,8 @@
 <p align="center">
   <a href="https://hostwatch.tech/"><b>Website</b></a> ·
   <a href="#install"><b>Install</b></a> ·
-  <a href="#whats-new">What's new</a> ·
   <a href="#what-it-does">Features</a> ·
+  <a href="#whats-new">What's new</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="https://hostwatch.tech/docs/"><b>Docs</b></a> ·
   <a href="CHANGELOG.md">Changelog</a>
@@ -52,6 +52,17 @@ $6.3 billion.
 Hostwatch watches what runs, what it touches and where it connects. Small signs become one story. It never deletes
 anything.
 
+## What it does
+
+- 👀 **See** – live activity, every running process, and Time Travel back through history.
+- 🧠 **Learn** – a learning day, then only the unusual reaches you.
+- 🚨 **Spot** – stories that link small signs, a network map, known threats.
+- 🛡️ **Stop** – package guard, launch and file protection, firewall, Claude Code guard.
+- ✨ **Ask AI** – Claude or Apple's on-device model explains anything. You decide.
+
+Every protection has *Watch*, *Ask* and *Strict*. The package guard is on from the start, launch and file protection
+start in *Watch*, and the firewall is off until you turn it on. [All features](https://hostwatch.tech/docs/features.html)
+
 ## What's new
 
 **0.24.0** (0.24.1: smoother Needs You and Rules)
@@ -67,17 +78,6 @@ anything.
 - 🧯 **The firewall stays on** through sleep and network changes.
 
 Earlier versions: [changelog](CHANGELOG.md).
-
-## What it does
-
-- 👀 **See** – live activity, every running process, and Time Travel back through history.
-- 🧠 **Learn** – a learning day, then only the unusual reaches you.
-- 🚨 **Spot** – stories that link small signs, a network map, known threats.
-- 🛡️ **Stop** – package guard, launch and file protection, firewall, Claude Code guard.
-- ✨ **Ask AI** – Claude or Apple's on-device model explains anything. You decide.
-
-Every protection has *Watch*, *Ask* and *Strict*. The package guard is on from the start, launch and file protection
-start in *Watch*, and the firewall is off until you turn it on. [All features](https://hostwatch.tech/docs/features.html)
 
 ## Install
 
