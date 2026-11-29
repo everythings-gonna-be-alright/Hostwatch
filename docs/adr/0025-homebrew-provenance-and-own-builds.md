@@ -30,7 +30,7 @@ is never made by itself, unlike a signed app's: no developer signs a formula, so
 4. **Two more credential places are sensitive:** GitLab's `~/.config/glab-cli` and OrbStack's `~/.orbstack/ssh`.
 5. **Programs built here are grouped, not trusted.** An ad-hoc or unsigned program that is not quarantined and lies in
    a project's build output, Go's build cache or an AI agent's temporary folder is listed under one row per place
-   ("Built in moonlight_xbox", "Go builds", "Built by Claude Code in a temporary folder"). Each pattern keeps its own
+   ("Built in my-game", "Go builds", "Built by Claude Code in a temporary folder"). Each pattern keeps its own
    reason and decision. Nothing about it is decided automatically.
 
 **Consequences.** Needs You loses the Homebrew tools' everyday file activity and gets fewer, clearer rows for your

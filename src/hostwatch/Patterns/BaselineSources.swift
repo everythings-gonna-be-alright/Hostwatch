@@ -50,7 +50,7 @@ extension BaselinePolicy {
         if path.contains("/go-build") { return "Go builds (go run and go test)" }
         if path.contains("/Library/Developer/Xcode/DerivedData/") { return "Xcode builds" }
         guard let root = project(path) else { return nil }
-        // The project's own folder on disk: its pattern writes numbers as "#" ("moonlight_xbox#").
+        // The project's own folder on disk: its pattern writes numbers as "#" ("game#").
         var dir = (path as NSString).deletingLastPathComponent
         while dir.count > 1, SignatureBuilder.normalize(dir) != root { dir = (dir as NSString).deletingLastPathComponent }
         guard dir.count > 1 else { return nil }

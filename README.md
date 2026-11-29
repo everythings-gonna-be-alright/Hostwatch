@@ -57,7 +57,14 @@ of what happened. Its firewall and Claude Code guard can stop what you didn't al
 
 ## What's new
 
-**0.23.0** (0.23.1: clean window titles)
+**0.24.0**
+- **🙋 Fewer questions** – Needs You down by a third: true reasons, your builds grouped per project, Homebrew tools
+  checked at the source. What starts a tool and where it connects stay yours.
+- **🧮 Fewer patterns** – calm command lines are one per shape (`kubectl get …`), local ports one per program.
+- **📡 Port scans from this Mac** – a program sweeping your network's ports is a story.
+- **🪟 One design system** – capsule buttons everywhere, window titles over a soft blur.
+
+**0.23.0**
 - **📦 Package guard** – your projects checked against the malicious-package lists for npm, PyPI, Go, crates.io and
   more. Listed packages are stopped before their install scripts run, Claude Code included.
 - **🧱 Install scripts contained** – no reading your keys, no startup files, no AI assistants, registries only.
