@@ -11,7 +11,7 @@
 
 ## Docs
 
-- [Getting started](https://hostwatch.tech/docs/getting-started.html): what you need, installing, the collector and the first hour. (Markdown: https://hostwatch.tech/reference/01-getting-started.md)
+- [Getting started](https://hostwatch.tech/docs/getting-started.html): what you need, installing, the first day and where to go next. (Markdown: https://hostwatch.tech/reference/01-getting-started.md)
 - [Everyday use](https://hostwatch.tech/docs/everyday-use.html): the HUD, the window, Running Now, resource use and Time Travel. (Markdown: https://hostwatch.tech/reference/02-everyday-use.md)
 - [Features](https://hostwatch.tech/docs/features.html): what Hostwatch does for you, in six groups: patterns, stories, network, stepping in, threats and AI. (Markdown: https://hostwatch.tech/reference/03-features.md)
 - [Settings](https://hostwatch.tech/docs/settings.html): every setting, pane by pane, with its default, plus exclusions and the activity history. (Markdown: https://hostwatch.tech/reference/04-settings.md)
@@ -19,9 +19,11 @@
 - [Privacy, security and limits](https://hostwatch.tech/docs/privacy-security-and-limits.html): what is stored and sent, how Hostwatch protects itself, reset, troubleshooting, limits. (Markdown: https://hostwatch.tech/reference/06-privacy-security-and-limits.md)
 - [For developers](https://hostwatch.tech/docs/for-developers.html): building from source, testing, debug tools and demo mode. (Markdown: https://hostwatch.tech/reference/07-for-developers.md)
 - [Threat model and attack coverage](https://hostwatch.tech/docs/threat-model.html): what Hostwatch defends against and what it doesn't, how it protects itself, and which MITRE ATT&CK techniques it sees. (Markdown: https://hostwatch.tech/reference/08-threat-model.md)
+- [Glossary](https://hostwatch.tech/docs/glossary.html): the words Hostwatch uses, in one or two sentences each. (Markdown: https://hostwatch.tech/reference/16-glossary.md)
 - [Hostwatch vs LuLu, Little Snitch and BlockBlock](https://hostwatch.tech/docs/hostwatch-vs-lulu-little-snitch-blockblock.html): what Hostwatch does, who it is for, and how it compares with three well-known Mac security tools. (Markdown: https://hostwatch.tech/reference/09-hostwatch-vs-lulu-little-snitch-blockblock.md)
 - [Hostwatch vs Wazuh, osquery and Santa](https://hostwatch.tech/docs/hostwatch-vs-wazuh-osquery-santa.html): how Hostwatch compares with three free, open-source security tools that run on a Mac. (Markdown: https://hostwatch.tech/reference/10-hostwatch-vs-wazuh-osquery-santa.md)
 - [Hostwatch vs Jamf Protect, CrowdStrike Falcon and Microsoft Defender](https://hostwatch.tech/docs/hostwatch-vs-jamf-protect-crowdstrike-defender.html): how Hostwatch compares with the endpoint security tools companies buy for their Macs. (Markdown: https://hostwatch.tech/reference/11-hostwatch-vs-jamf-protect-crowdstrike-defender.md)
+- [How do I…](https://hostwatch.tech/docs/how-do-i.html): the things people most often want to do, in a few steps each. (Markdown: https://hostwatch.tech/reference/15-how-do-i.md)
 - [How to detect an infostealer on a Mac](https://hostwatch.tech/docs/how-to-detect-an-infostealer-on-a-mac.html): the signs, what to check by hand, and how Hostwatch watches for one. (Markdown: https://hostwatch.tech/reference/12-how-to-detect-an-infostealer-on-a-mac.md)
 - [How to see what an npm package does on your Mac](https://hostwatch.tech/docs/how-to-see-what-an-npm-package-does-on-your-mac.html): what to check before you install, and how to watch an install run. (Markdown: https://hostwatch.tech/reference/13-how-to-see-what-an-npm-package-does-on-your-mac.md)
 - [How to monitor Claude Code on a Mac](https://hostwatch.tech/docs/how-to-monitor-claude-code-on-a-mac.html): see what an AI coding agent did, and stop the commands you'd never allow. (Markdown: https://hostwatch.tech/reference/14-how-to-monitor-claude-code-on-a-mac.md)

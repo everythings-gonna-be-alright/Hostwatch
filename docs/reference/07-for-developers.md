@@ -1,12 +1,16 @@
 ## For developers
 
+Build Hostwatch from source, run its tests and use its debug tools. To send a change, read `CONTRIBUTING.md` first.
+
 ### Where to start
 
-- `CONTRIBUTING.md` in the repository root: the rules for sending a fix or a feature.
-- `CLAUDE.md` in the repository root: how to build, test and release, the git workflow, and the invariants that bite.
-- `docs/ARCHITECTURE.md`: the flow from the collector to the views and a map of every source file.
-- `docs/DESIGN.md`: the rules for anything you can see, from Apple's guidelines to this app's words.
-- `docs/adr/`: the decisions behind the shape, one file each.
+- **CONTRIBUTING.md.** In the repository root. The rules for sending a fix or a feature.
+- **CLAUDE.md.** In the repository root. How to build, test and release, the git workflow, and the invariants that
+  bite.
+- **docs/ARCHITECTURE.md.** The flow from the collector to the views and a map of every source file.
+- **docs/DESIGN.md.** The rules for anything you can see, from Apple's guidelines to this app's words.
+- **docs/DOCS-DESIGN.md.** How a chapter of these docs is written and drawn.
+- **docs/adr/.** The decisions behind the shape, one file each.
 
 `src/hostwatch` is the app and the collector, one binary. `tests/swift` holds the tests.
 
@@ -52,10 +56,10 @@ cat ~/.zshrc >/dev/null                    # a file
 ./scripts/test.sh --only 'FewerPatterns|RuleText' # suites or tests matching a regex
 ```
 
-- **Swift tests** (`tests/swift`, Swift Testing) cover patterns and risk, stories (attack chains must fire, everyday
-  dev work must stay quiet), code signing on real binaries made in a temp folder, domains, beaconing, the collector's
-  parsers, secret masking and the socket's checks. They use in-memory stores and a scratch signing database, so they
-  never touch your data.
+- **Swift tests** (`tests/swift`, Swift Testing) cover patterns and risk, stories, code signing on real binaries made
+  in a temp folder, domains, beaconing, the collector's parsers, secret masking and the socket's checks. For stories,
+  attack chains must fire and everyday dev work must stay quiet. The tests use in-memory stores and a scratch signing
+  database, so they never touch your data.
 - **The story corpus** (`tests/corpus/stories.jsonl`) holds every false story seen on a real Mac, anonymised (`$HOME`
   for the home folder), beside attack chains. `StoryCorpus` replays it with the live threat-list filters: it fails if
   a false story comes back or an attack goes quiet. A new false story found with `--story-report` belongs there.
@@ -123,7 +127,7 @@ bundle id `tech.hostwatch.demo` and its own build folder `.build-demo`.
 
 - **What it shows:** a made-up user (`/Users/alex`) at everyday work, plus a fake download that removes its
   quarantine, reads cookies and the keychain, adds a launch agent and calls home. It opens the scene you name.
-- **`live`** keeps adding events about once a second, for the website's background video.
+- **The live scene:** `live` keeps adding events about once a second, for the website's background video.
 - **Isolation:** everything it keeps goes to `<folder>`. It never connects to the collector and starts nothing as
   root.
 - **Screenshot options:** `HOSTWATCH_DEMO_SIZE=full` fills the screen, `=fullscreen` enters full screen (the default
@@ -134,9 +138,10 @@ bundle id `tech.hostwatch.demo` and its own build folder `.build-demo`.
 
 The collector is an Endpoint Security client in the root service (ADR 0018). Only the collector is entitled: it runs
 from its own bundle inside the app (`Contents/Library/Helpers/Hostwatch Collector.app`, `tech.hostwatch.collector`),
-and the app keeps the signature it always had, so its keychain identity and data key never change. Apple grants the
-`com.apple.developer.endpoint-security.client` entitlement per team, through a Developer ID provisioning profile for
-`tech.hostwatch.collector` that `build-app.sh` embeds when it finds one (`HOSTWATCH_COLLECTOR_PROFILE`, or
-`~/.hostwatch-signing/HostwatchCollector.provisionprofile`). Without the profile there is no helper, and the collector
-falls back to Apple's `eslogger`, a tool Apple documents for exploring and prototyping, whose output may change.
-Don't disable SIP as a way around this.
+and the app keeps the signature it always had, so its keychain identity and data key never change.
+
+Apple grants the `com.apple.developer.endpoint-security.client` entitlement per team, through a Developer ID
+provisioning profile for `tech.hostwatch.collector` that `build-app.sh` embeds when it finds one
+(`HOSTWATCH_COLLECTOR_PROFILE`, or `~/.hostwatch-signing/HostwatchCollector.provisionprofile`). Without the profile
+there is no helper, and the collector falls back to Apple's `eslogger`, a tool Apple documents for exploring and
+prototyping, whose output may change. Don't disable SIP as a way around this.

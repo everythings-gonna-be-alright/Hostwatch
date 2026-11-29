@@ -61,7 +61,7 @@ struct WindowTabBar: View {
                                     .font(.system(size: 10, weight: .bold).monospacedDigit())
                                     .foregroundStyle(neutral ? Color.primary : light ? Color.black.opacity(0.85) : Color.white)
                                     .padding(.horizontal, 5).padding(.vertical, 1)
-                                    .background(Capsule().fill(neutral ? Color.primary.opacity(0.16) : tab.badgeTint))
+                                    .background(Capsule().fill(neutral ? DS.selectionFill : tab.badgeTint == .orange ? DS.attention : tab.badgeTint))
                             }
                         }
                         .padding(.horizontal, showTitles ? 10 : 9)

@@ -15,7 +15,7 @@ cloud (SaaS) version.
 
 ## Chapters
 
-1. **[Getting started](reference/01-getting-started.md)**: what you need, installing, the collector and the first hour.
+1. **[Getting started](reference/01-getting-started.md)**: what you need, installing, the first day and where to go next.
 2. **[Everyday use](reference/02-everyday-use.md)**: the HUD, the window, Running Now, resource use and Time Travel.
 3. **[Features](reference/03-features.md)**: what Hostwatch does for you, in six groups: patterns, stories, network, stepping in, threats and AI.
 4. **[Settings](reference/04-settings.md)**: every setting, pane by pane, with its default, plus exclusions and the activity history.
@@ -29,6 +29,8 @@ cloud (SaaS) version.
 12. **[How to detect an infostealer on a Mac](reference/12-how-to-detect-an-infostealer-on-a-mac.md)**: the signs, what to check by hand, and how Hostwatch watches for one.
 13. **[How to see what an npm package does on your Mac](reference/13-how-to-see-what-an-npm-package-does-on-your-mac.md)**: what to check before you install, and how to watch an install run.
 14. **[How to monitor Claude Code on a Mac](reference/14-how-to-monitor-claude-code-on-a-mac.md)**: see what an AI coding agent did, and stop the commands you'd never allow.
+15. **[How do I…](reference/15-how-do-i.md)**: the things people most often want to do, in a few steps each.
+16. **[Glossary](reference/16-glossary.md)**: the words Hostwatch uses, in one or two sentences each.
 
 ## Questions and answers
 
