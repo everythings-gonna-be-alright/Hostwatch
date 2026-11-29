@@ -8,6 +8,24 @@ cd "$(dirname "$0")/.."
 #   ./scripts/test.sh --only 'FewerPatterns|RuleText'   suites or tests matching a regex (swift test --filter)
 #   ./scripts/test.sh --changed                          the suites that mention types declared in files changed
 #                                                        since main (plus uncommitted ones); the gate still runs all
+#   ./scripts/test.sh --docs                             the docs only: the website pages match their Markdown. The
+#                                                        gate runs just this when a merge changes nothing but docs
+if [ "${1:-}" = "--docs" ]; then
+  echo "== Docs"
+  mkdir -p .build
+  python3 scripts/build-docs.py >.build/docs-build.log 2>&1 || { cat .build/docs-build.log; echo "TESTS FAILED."; exit 1; }
+  # A page carries the day its chapter changed, so one built on the branch yesterday says yesterday. A date alone
+  # doesn't make it stale.
+  stale=$(git diff --name-only -I '"dateModified"|<lastmod>|class="updated"' -- docs/docs docs/llms.txt docs/llms-full.txt docs/sitemap.xml)
+  if [ -n "$stale" ]; then
+    echo "The website docs don't match their Markdown. Run python3 scripts/build-docs.py and commit what it writes:"
+    echo "$stale"
+    echo "TESTS FAILED."
+    exit 1
+  fi
+  echo "The website docs match their Markdown."
+  exit 0
+fi
 if [ "${1:-}" = "--only" ] || [ "${1:-}" = "--changed" ]; then
   if [ "$1" = "--only" ]; then
     filter="${2:?a regex, e.g. --only 'FewerPatterns|RuleText'}"

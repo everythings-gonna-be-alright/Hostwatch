@@ -1,5 +1,14 @@
 #!/bin/bash
-# Local MRs: a merge into main is only recorded when every test passes on the merged result.
+# Local MRs: a merge into main is only recorded when its checks pass on the merged result.
+# A merge that changes only words (README, changelog, docs/, the docs generator) can't break the app, so it runs the
+# docs check instead of the app's tests. Anything else runs the full gate.
 # Skip in an emergency with: git merge --no-verify
+root="$(git rev-parse --show-toplevel)"
+changed=$(git diff --cached --name-only HEAD)
+docs='^([^/]+\.md|LICENSE[^/]*|docs/.*|scripts/build-docs\.py)$'
+if [ -n "$changed" ] && ! grep -qvE "$docs" <<<"$changed"; then
+  echo "pre-merge-commit: only docs changed, checking the docs…"
+  exec "$root/scripts/test.sh" --docs
+fi
 echo "pre-merge-commit: running tests…"
-exec "$(git rev-parse --show-toplevel)/scripts/test.sh"
+exec "$root/scripts/test.sh"
