@@ -7,7 +7,7 @@
 <p align="center">
   Behavior-based intrusion detection for macOS.<br>
   Learns what's normal on your Mac, flags what isn't, connects small signs into a story,<br>
-  and can stop unknown connections and risky Claude Code commands.
+  and can stop unknown connections, malicious packages and risky Claude Code commands.
 </p>
 
 <p align="center">
@@ -110,10 +110,13 @@ Earlier versions: see the [changelog](CHANGELOG.md).
   the firewall's verdict for each.
 - **Known threats** – daily public threat lists matched on your Mac, plus exploited macOS flaws vs. your updates.
 
-**🛡️ Stop what you didn't allow** (off until you turn it on)
-- **Firewall** – each app's new connections checked before they're made: allowed ones pass, unknown ones wait
-  while a window asks **Allow / Block** (*Ask*), or are refused (*Strict*). *Watch* only shows what it would do.
-  Containers and VMs are judged per destination.
+**🛡️ Stop what you didn't allow** (each with *Watch*, *Ask* and *Strict*: *Watch* only shows what it would do)
+- **Package guard** (on from the start) – your projects checked against the malicious-package lists. A listed
+  package is stopped before its install script runs, and install scripts can't reach your keys.
+- **Launches and files** (start in *Watch*) – a new program's launch, or an open of your keys, cookies and other
+  protected places, waits while a window asks (*Ask*) or is refused (*Strict*).
+- **Firewall** (off until you turn it on) – each app's new connections checked before they're made: allowed ones
+  pass, unknown ones wait for **Allow / Block**. Containers and VMs are judged per destination.
 - **Claude Code guard** – Claude Code's commands checked before they run: the dangerous blocked, the risky
   need your OK.
 
@@ -145,11 +148,12 @@ shown. They talk over one Unix socket that accepts nothing but Hostwatch's own s
 ┌──────────────────────────────────┐                    ┌───────────────────────────────────────┐
 │  Collector  (root, background)   │                    │  Hostwatch.app  (you)                 │
 │                                  │                    │                                       │
-│  eslogger      processes, files  │  activity ───────► │  learns patterns, keeps the baseline, │
-│  tcpdump       DNS answers       │                    │  connects stories, records history    │
+│  Endpoint Security  processes,   │  activity ───────► │  learns patterns, keeps the baseline, │
+│                     files, holds │                    │  connects stories, records history    │
+│  tcpdump       DNS answers       │                    │                                       │
 │  NetworkStats  every connection  │                    │                                       │
 │                                  │                    │  HUD · window · Time Travel           │
-│  firewall relay (pf)             │ ◄─── allow / block │  Ask AI · MCP for Claude Code         │
+│  firewall relay (pf)             │ ◄─── allow / stop  │  Ask AI · MCP for Claude Code         │
 │                                  │                    │                                       │
 │  Watch Closely recorder          │  profile ────────► │  Watch Closely window                 │
 └──────────────────────────────────┘                    └───────────────────────────────────────┘
@@ -158,15 +162,21 @@ shown. They talk over one Unix socket that accepts nothing but Hostwatch's own s
 
 - **Activity** flows one way: what started, what was opened, who connected to what. The app turns it into patterns
   and stories and writes the history.
-- **Allow / block** flows back only when the firewall is on: the collector then relays your apps' new connections
-  through itself (macOS's own pf, no extension or paid entitlement) and asks the app what to do.
+- **Allow / stop** flows back only for what you protect. A launch, an open of a protected place or a package's
+  install script is held by Endpoint Security until the app answers. With the firewall on, the collector relays
+  your apps' new connections through itself (macOS's own pf, no network extension) and asks the app what to do.
 - **Watch Closely** is a second, deeper recording of one process, on request.
 
 ## Privacy
 
 - Everything stays on your Mac, encrypted on disk, in `~/Library/Application Support/Hostwatch` and
-  `~/Library/Logs/Hostwatch`. Only what you send to an AI you chose, a daily update check, the daily threat-list
-  downloads and, while the firewall is on, a check that it still lets connections through leave it.
+  `~/Library/Logs/Hostwatch`. Only these leave it:
+  - what you send to Claude, or to a custom AI server you set up
+  - a daily update check, and the daily threat lists and malicious-package lists (downloads only, nothing about
+    your projects is sent)
+  - while the firewall is on, a check that it still lets connections through
+  - if you turn it on, a package's name to its public registry, to see how new it is
+- On your own network, the network map asks devices to announce themselves (Bonjour). That never leaves the network.
 - Passwords and tokens are masked before they're recorded, and again before anything goes to an AI.
 - The firewall reads only which server an app asks for. It never decrypts traffic.
 - Watch Closely records only the process you pick, only while it runs, and keeps it on your Mac until you ask AI.
@@ -176,10 +186,10 @@ shown. They talk over one Unix socket that accepts nothing but Hostwatch's own s
 
 ## Limitations
 
-A working prototype, not a commercial product. It uses Apple's `eslogger` (a prototyping tool), and the optional
-process hold is best effort. The firewall covers your own apps, not programs running as root or macOS's own DNS
-lookups. Containers are judged by destination (which program inside made a connection can't be seen). VMs with
-bridged networking aren't covered.
+A working prototype, not a commercial product. A build you make yourself, without Apple's Endpoint Security
+entitlement, reads `eslogger` instead, whose output can change between macOS releases. The firewall covers your own
+apps, not programs running as root or macOS's own DNS lookups. Containers are judged by destination (which program
+inside made a connection can't be seen). VMs with bridged or NAT networking aren't covered.
 
 ## Development
 
