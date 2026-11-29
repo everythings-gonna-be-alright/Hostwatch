@@ -70,13 +70,11 @@ Earlier versions: [changelog](CHANGELOG.md).
 
 ## What it does
 
-| | |
-|---|---|
-| 👀 **See** | Live activity, every running process, and Time Travel back through history. |
-| 🧠 **Learn** | A learning day, then only the unusual reaches you. |
-| 🚨 **Spot** | Stories that link small signs, a network map, known threats. |
-| 🛡️ **Stop** | Package guard, launch and file protection, firewall, Claude Code guard. |
-| ✨ **Ask AI** | Claude or Apple's on-device model explains anything. You decide. |
+- 👀 **See** – live activity, every running process, and Time Travel back through history.
+- 🧠 **Learn** – a learning day, then only the unusual reaches you.
+- 🚨 **Spot** – stories that link small signs, a network map, known threats.
+- 🛡️ **Stop** – package guard, launch and file protection, firewall, Claude Code guard.
+- ✨ **Ask AI** – Claude or Apple's on-device model explains anything. You decide.
 
 Every protection has *Watch*, *Ask* and *Strict*. The package guard is on from the start, launch and file protection
 start in *Watch*, and the firewall is off until you turn it on. [All features](https://hostwatch.tech/docs/features.html)
