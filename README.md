@@ -71,22 +71,6 @@ of what happened. Its firewall and Claude Code guard can stop what you didn't al
 - **🔤 Lookalike names flagged** – `expresss` and `reqeusts` are a story. Optional check for brand-new packages.
 - **🧯 The firewall stays on** through sleep and network changes. Fewer false stories.
 
-**0.22.0** (0.22.1: easier to read tables)
-- **🚨 Alerts when protection stops** – a notification, a red dot and a banner if the collector or network filter stops.
-- **💬 Questions show why** – the command behind a connection, such as `git clone`.
-- **🪟 Events and Patterns redesigned** – glass cards, details beside the list.
-
-**0.21.0**
-- **🧩 Rules for each app** – give one app its own firewall and file rules. They win over the global ones.
-- **🧭 Clearer Protection pages** – Files and Network Firewall show their state, activity and what they found most.
-- **⚡ A faster Found page** – grouped by program, with filters, search and Decide All.
-
-**0.20.0**
-- **🕵️ Who did it** – a tool's pattern names the app or AI agent behind it, proven from the kernel: `node via Cursor`
-  and `bash via Claude Code` are decided apart.
-- **🌍 Everywhere** – block all of one program's traffic, or let only the programs you choose connect at all.
-- **🪟 Liquid Glass** – Ask AI, a story's chain, a domain's details, the launch chain and the Events list.
-
 Earlier versions: see the [changelog](CHANGELOG.md).
 
 ## What it does
