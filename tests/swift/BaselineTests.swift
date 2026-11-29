@@ -47,6 +47,19 @@ import Testing
         #expect(BaselinePolicy.decide(e, identify: gone) == .review(app: "tool", reason: "tool: no longer on this Mac"))
     }
 
+    /// Needs You's rows are worked out in the background with the decision, so the list never reads the disk on the
+    /// main thread: Homebrew's tools share a row, a developer you haven't trusted is named, trusted ones aren't listed.
+    @Test func rowsAreWorkedOutWithTheDecision() {
+        let brew = entry(.file, pattern: "r ~/x/*", proc: "/opt/homebrew/Cellar/jq/1.7/bin/jq", target: "/x")
+        #expect(BaselinePolicy.row(brew, decision: .review(app: "jq", reason: "jq: ad-hoc"), identify: identify)?.app == "Homebrew tools")
+        let maker = entry(proc: "/x/signed/maker")
+        #expect(BaselinePolicy.row(maker, decision: .onDevice(app: "maker"), identify: identify)?.reason
+                == "signed by Someone, a developer you haven't trusted")
+        #expect(BaselinePolicy.row(maker, decision: .ignore, identify: identify) == nil)
+        let suggested = { var e = maker; e.suggestion = AISuggestion(status: .safe, source: "on-device"); return e }()
+        #expect(BaselineReport.suggestionText([suggested, maker]) == "Safe ×1 · on-device AI · 1 without a suggestion")
+    }
+
     @Test func anAppleToolIsListedForTheProgramThatStartedIt() {
         let rm = entry(.exec, pattern: "/bin/rm", proc: "/x/signed/maker", target: "/bin/rm", parent: "/x/signed/maker")
         #expect(BaselinePolicy.untrustedReason(rm, identify: identify)
