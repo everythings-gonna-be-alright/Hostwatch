@@ -34,6 +34,10 @@ enum DS {
     static let insetFill = Color.primary.opacity(0.045)
     /// A selected row or segment: the text colour, never the accent (it can be graphite).
     static let selectionFill = Color.primary.opacity(0.16)
+    /// The attention orange for anything filled with it, such as a count badge. The system orange is #FF9F0A in Dark
+    /// Mode, which reads as yellow, and more so inside the toolbar's Liquid Glass lens. Apple's deeper orange stays
+    /// orange there and in screenshots.
+    static let attention = Color(.sRGB, red: 1.0, green: 0.584, blue: 0.0)
 }
 
 // MARK: One style for every window
