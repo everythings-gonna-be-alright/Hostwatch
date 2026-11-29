@@ -52,6 +52,14 @@ name who still match the program from anyone. Apps keep their plain patterns.
   per folder: `zsh → /usr/bin/*  (plain tools)`. Tools attackers use (`curl`, `osascript`, `security`,
   `launchctl`, `defaults`…) and admin tools (`sudo`, `chown`, `diskutil`…) keep one pattern each, with their
   arguments.
+- **Calm command lines:** a shell's command line made only of read-only programs and verbs is one pattern per shape:
+  `zsh -c ‹kubectl get …›` for every `kubectl get crd …`, `sh -c ‹printf ; gcc …›` for a build's compile lines.
+  Anything that could hide something keeps its full text: a substitution, a redirection to a file, a background
+  `&`, a download, a pipe into a shell, `kubectl exec`, `git push`, `find -exec`. So does python's inline code, and
+  a launch that is already high risk (ADR 0026).
+- **Local ports:** a connection on this Mac or your network to an ordinary port (1024 to 49151) is one pattern per
+  program: `Python → TCP lan:registered`. Databases, remote desktop and screen sharing, Docker and Kubernetes
+  control and proxies keep their number. A program sweeping ports is a story instead (see Stories).
 
 **Status.** Each pattern has a status: **New / Safe / Suspicious / Dangerous**. It also records who set it (you,
 Claude, auto or baseline) and a short reason.
@@ -243,7 +251,19 @@ flag. Its signature is fully validated in the background, and checked again when
   **Stop Trusting**. Patterns are re-scored right away. Facts are saved in
   `~/Library/Application Support/Hostwatch/signing.json`.
 - **Homebrew tools:** Homebrew ad-hoc-signs what it builds, so signing can't vouch for `git`, `kubectl`, `fish`….
-  They're judged by the path rules like your own builds, and you decide their patterns.
+  Instead, Hostwatch checks where a tool came from (ADR 0025):
+  - **What makes it genuine:** the tool comes from a homebrew/core bottle, its install receipt says so, and it hasn't
+    changed since it was installed.
+  - **What that trusts:** only its own files, such as Go's module cache or helm's cache folder, and its reads in your
+    projects. They become one rule per formula, *helm (Homebrew)*, which you approve once in Needs You and which learns for
+    a week like any app's rule.
+  - **What stays yours:** what starts a Homebrew tool, where it connects, and anything sensitive it touches. Malware
+    calls installed tools for its own ends, so what calls the tool is the sign that matters. Tools that run any code
+    (shells, interpreters, curl and the like) are never trusted this way. Neither are third-party taps or formulas
+    built from source.
+  - **A changed binary:** if a Homebrew binary's code changes without an update, that counts as a swap, and what was
+    trusted reopens.
+- **An upgraded tool** is judged at its new version: `brew upgrade` deletes the old folder, the pattern stays.
 
 **Tidying (routine noise only).** Hostwatch tidies 30 seconds after launch and then daily. Routine Safe patterns are
 the ones decided automatically as ordinary: system reads, caches, scratch writes. Tidying does two things:
@@ -633,7 +653,9 @@ the list can't show: who tried to reach this Mac.
 - **Search:** the window's search field filters the map by name. A program, a domain, a device's name, model or maker,
   an address or a port keeps what matches and what it connects to.
 
-**Stories.** Three things raise a story: one address on your network trying ten ports within a minute (*Port scan*), a
+**Stories.** Four things raise a story: one address on your network trying ten ports within a minute (*Port scan*), a
+program on this Mac reaching 30 ports on one device, or 30 devices, within a minute (also *Port scan*, macOS's own
+programs aside), a
 device first seen today reaching a program that listens (*New device reached this Mac*), and the router's hardware
 address changing (*Router changed*: a new router does this, and so does someone posing as it). Tries from the internet
 are shown on the map but raise nothing, since scanners try every public address all day.

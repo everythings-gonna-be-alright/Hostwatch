@@ -236,6 +236,20 @@ enum NetworkMapPolicy {
     static let scanPorts = 10
     static let scanWindow: TimeInterval = 60
 
+    /// A program on this Mac sweeping your network: 30 ports on one device, or 30 devices, within a minute. On the
+    /// developer's Mac the most any program reached was 58 ports (a Python script probing a console) and 21 devices
+    /// (AirPlay, which is part of macOS and not judged). Local ports share one pattern, so this is how a sweep shows.
+    static let sweepPorts = 30
+    static let sweepHosts = 30
+
+    static func isSweep(_ tries: [(host: String, port: Int, at: Date)], now: Date) -> (hosts: Int, ports: Int, host: String)? {
+        let recent = tries.filter { now.timeIntervalSince($0.at) <= scanWindow }
+        let hosts = Set(recent.map(\.host))
+        let byHost = Dictionary(grouping: recent, by: \.host).mapValues { Set($0.map(\.port)).count }
+        guard let widest = byHost.max(by: { $0.value < $1.value }) else { return nil }
+        return widest.value >= sweepPorts || hosts.count >= sweepHosts ? (hosts.count, widest.value, widest.key) : nil
+    }
+
     static func isNew(_ d: MapDevice, now: Date) -> Bool {
         !d.mine && !d.baseline && now.timeIntervalSince(d.firstSeen) < newFor
     }

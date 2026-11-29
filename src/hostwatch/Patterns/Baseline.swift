@@ -24,22 +24,26 @@ enum BaselineDecision: Equatable {
 /// login items or credentials) is left for you, so the baseline can't be poisoned.
 enum BaselinePolicy {
     typealias Identify = @Sendable (String) -> (identity: CodeIdentity?, trusted: Bool)   // runs off the main thread
+    /// The homebrew/core formula a genuine bottle file belongs to (ADR 0025), nil when it isn't one.
+    typealias Provenance = @Sendable (String, CodeIdentity?) -> String?
 
     static let dropZones = ["/Downloads/", "/Users/Shared/", "/var/folders/", "/Volumes/"]
     static let tempPrefixes = ["/tmp/", "/private/tmp/"]
 
     /// `allowSensitive`: for an app you trusted yourself, its own sensitive reads are fine too.
-    static func decide(_ e: SignatureEntry, identify: Identify, allowSensitive: Bool = false) -> BaselineDecision {
+    static func decide(_ e: SignatureEntry, identify: Identify, allowSensitive: Bool = false,
+                       provenance: Provenance = homebrewOnDisk) -> BaselineDecision {
         // Interpreters and shells (python, node, bash, osascript…) run any script they're given: never
         // trusted by a rule, macOS's own included, and nothing to approve. They stay New, visible in
         // Patterns, and stories keep watching them.
         if runsAnyCode(e) { return .ignore }
-        return sort(e, identify: identify, allowSensitive: allowSensitive)
+        return sort(e, identify: identify, allowSensitive: allowSensitive, provenance: provenance)
     }
 
     static func runsAnyCode(_ e: SignatureEntry) -> Bool { SignatureBuilder.runsAnyCode(e) }
 
-    private static func sort(_ e: SignatureEntry, identify: Identify, allowSensitive: Bool) -> BaselineDecision {
+    private static func sort(_ e: SignatureEntry, identify: Identify, allowSensitive: Bool,
+                             provenance: Provenance) -> BaselineDecision {
         let subject = SignatureStore.subjectPath(e)
         let actor = e.kind == .exec ? e.exampleParent : e.exampleProc
         let paths = Array(Set([subject, actor]).filter { !$0.isEmpty })
@@ -55,6 +59,12 @@ enum BaselinePolicy {
         if e.pattern.hasSuffix("]"), !systemService, !allowSensitive {
             return .review(app: app, reason: sensitiveText(e.pattern))
         }
+        // A genuine homebrew/core tool's own files and project reads: its provenance vouches for the binary, and
+        // only for what it does with its own data. Its launches and connections never pass here (ADR 0025).
+        if e.kind == .file, isHomebrew(actor), let formula = provenance(actor, identify(actor).identity),
+           HomebrewProvenance.coversFile(pattern: e.pattern, formula: formula, program: (actor as NSString).lastPathComponent) {
+            return .trust(BaselineKey(id: "homebrew:\(formula)", name: "\(formula) (Homebrew)", signer: "homebrew/core bottle"))
+        }
         var allTrusted = true
         var subjectID: CodeIdentity?
         for path in paths {
@@ -63,6 +73,9 @@ enum BaselinePolicy {
             }
             let (id, trusted) = identify(path)
             guard let id else { return .review(app: app, reason: "\(appName(path)): program not found") }
+            // Gone, and no newer version under the same pattern: say so. Never left out, since a program that
+            // deletes itself after running is a sign in itself.
+            if id.missing { return .review(app: app, reason: "\(appName(path)): no longer on this Mac") }
             if id.valid == false { return .review(app: app, reason: "\(appName(path)): invalid signature") }
             if id.untrustedCode && !trusted {
                 return .review(app: app, reason: isHomebrew(path) ? "Homebrew tool (ad-hoc signed)"
@@ -279,10 +292,8 @@ final class BaselineLearner: ObservableObject {
     private var migrated = false
     private var refreshScheduled = false
     private var revisionWatch: AnyCancellable?
-    var identify: BaselinePolicy.Identify = { path in
-        guard let id = SigningCache.shared.identity(path) else { return (nil, false) }
-        return (id, SigningCache.shared.trusts(path, id))
-    }
+    var identify: BaselinePolicy.Identify = BaselinePolicy.identifyOnDisk
+    var provenance: BaselinePolicy.Provenance = BaselinePolicy.homebrewOnDisk
     var now: () -> Date = { Date() }
 
     init(store: SignatureStore, classifier: PatternClassifier?, defaults: UserDefaults = .standard, freshInstall: Bool) {
@@ -378,9 +389,9 @@ final class BaselineLearner: ObservableObject {
     }
 
     private func decide(_ entries: [SignatureEntry], allowSensitive: Bool = false) async -> [(SignatureEntry, BaselineDecision)] {
-        let identify = self.identify
+        let identify = self.identify, provenance = self.provenance
         return await Task.detached(priority: .utility) {
-            entries.map { ($0, BaselinePolicy.decide($0, identify: identify, allowSensitive: allowSensitive)) }
+            entries.map { ($0, BaselinePolicy.decide($0, identify: identify, allowSensitive: allowSensitive, provenance: provenance)) }
         }.value
     }
 
@@ -420,15 +431,19 @@ final class BaselineLearner: ObservableObject {
                         report.add(app: key.name, reason: "new for \(key.name): \(BaselinePolicy.behaviour(entry))", key: entry.id)
                     }
                 } else if !makesItself(key) {
-                    report.add(app: key.name, reason: "signed by \(key.signer) (trusted developer, no rule yet)", key: entry.id)
+                    report.add(app: key.name, reason: key.id.hasPrefix("homebrew:")
+                        ? "its own files: a genuine Homebrew tool, trusted once you approve its rule"
+                        : "signed by \(key.signer) (trusted developer, no rule yet)", key: entry.id)
                 }
             case .onDevice(let app):
-                let signer = identify(SignatureStore.subjectPath(entry)).identity?.label ?? "unknown developer"
-                report.add(app: app, reason: "signed by \(signer), a developer you haven't trusted", key: entry.id)
+                report.add(app: app, reason: BaselinePolicy.untrustedReason(entry, identify: identify), key: entry.id)
             case .review(let app, let reason):
-                // Homebrew's tools are one decision, not one row each.
-                if BaselinePolicy.isHomebrew(SignatureStore.subjectPath(entry)) {
+                // Homebrew's tools are one row, not one each, and so are the programs built in one place.
+                let subject = SignatureStore.subjectPath(entry)
+                if BaselinePolicy.isHomebrew(subject) {
                     report.add(app: "Homebrew tools", reason: "\(app): ad-hoc signed by Homebrew", key: entry.id)
+                } else if let group = BaselinePolicy.buildGroup(subject, identity: identify(subject).identity) {
+                    report.add(app: group, reason: reason.hasPrefix(app) ? reason : "\(app): \(reason)", key: entry.id)
                 } else {
                     report.add(app: app, reason: reason, key: entry.id)
                 }
@@ -451,9 +466,10 @@ final class BaselineLearner: ObservableObject {
         return true
     }
 
-    /// Would a rule be made by itself for this key (macOS itself, or a trusted developer's app)?
+    /// Would a rule be made by itself for this key (macOS itself, or a trusted developer's app)? Never a Homebrew
+    /// formula's: no developer signs it, so you approve each formula once (ADR 0025).
     private func makesItself(_ key: BaselineKey) -> Bool {
-        !deleted.contains(key.id) && (key.id == "system" || autoRules)
+        !deleted.contains(key.id) && (key.id == "system" || autoRules && !key.id.hasPrefix("homebrew:"))
     }
 
     private func trust(_ keys: [String], by rule: BaselineRule) {
@@ -486,6 +502,8 @@ final class BaselineLearner: ObservableObject {
         for (entry, decision) in decisions {
             switch decision {
             case .trust(let key):
+                // A Homebrew formula's rule is yours to approve, learning day or not (ADR 0025).
+                if key.id.hasPrefix("homebrew:"), !rules.contains(where: { $0.id == key.id }) { break }
                 ensureRule(key)
                 if admit(entry, ruleID: key.id) { byRule[key.id, default: []].append(entry.id) }
             case .onDevice:

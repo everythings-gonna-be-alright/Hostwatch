@@ -54,6 +54,7 @@ enum SignatureBuilder {
         ("~/.azure", "cloud credentials"), ("~/.docker/config.json", "registry credentials"),
         ("~/.netrc", "credentials"), ("~/.git-credentials", "credentials"), ("~/.npmrc", "credentials"),
         ("~/.pypirc", "credentials"), ("~/.password-store", "password store"), ("~/.config/gh", "GitHub token"),
+        ("~/.config/glab-cli", "GitLab token"), ("~/.orbstack/ssh", "OrbStack SSH keys"),
         ("~/Library/Keychains", "keychain"), ("/Library/Keychains", "keychain"),
         ("~/Library/Application Support/com.apple.TCC", "TCC database"),
         ("/Library/Application Support/com.apple.TCC", "TCC database"),
@@ -73,6 +74,8 @@ enum SignatureBuilder {
         "cloud credentials": ["aws", "gcloud", "az", "terraform", "session-manager-plugin", "bq", "gsutil"],
         "registry credentials": ["docker", "com.docker", "podman", "colima"],
         "GitHub token": ["gh"],
+        "GitLab token": ["glab"],
+        "OrbStack SSH keys": ["OrbStack", "orb", "scli", "vmgr", "ssh"],
     ]
 
     /// Browser credential stores, matched by file name anywhere in Application Support.
@@ -156,7 +159,7 @@ enum SignatureBuilder {
     /// a launch of an interpreter or tool names what it was told to do, never just the program (which
     /// would trust it running anything). Paths and numbers are normalised, secrets were masked by the
     /// collector; at most ~120 characters.
-    static func launchPattern(target: String, args: String) -> String {
+    static func launchPattern(target: String, args: String, shapes: Bool = true) -> String {
         var tokens = shellTokens(args)
         if !tokens.isEmpty { tokens.removeFirst() }                      // argv[0]
         guard !tokens.isEmpty else { return target }                     // an interactive shell or a bare run
@@ -164,6 +167,10 @@ enum SignatureBuilder {
         let interpreter = interpreters.contains(name) || name.hasPrefix("python")
         if interpreter {
             if let i = tokens.firstIndex(where: { ["-c", "-e", "-E", "--eval", "-r"].contains($0) }), i + 1 < tokens.count {
+                // A shell's calm command line by what it runs: one pattern for every "kubectl get …" (ADR 0026).
+                if shapes, tokens[i] == "-c", let shape = CommandShape.pattern(shell: target, flag: "-c", command: tokens[i + 1]) {
+                    return shape
+                }
                 return "\(target) \(tokens[i]) ‹\(String(normalize(tokens[i + 1]).prefix(80)))›"
             }
             if let script = tokens.first(where: { !$0.hasPrefix("-") }) {
@@ -347,7 +354,8 @@ enum SignatureBuilder {
 
     /// A pattern one of the rules above writes for many former ones (what `SignatureStore.regroup` moves into).
     static func isRegrouped(_ pattern: String) -> Bool {
-        if pattern.hasSuffix("[\(ordinaryFiles)]") || pattern.hasSuffix(plainTools) || pattern.hasSuffix("/**") { return true }
+        if pattern.hasSuffix("[\(ordinaryFiles)]") || pattern.hasSuffix(plainTools) || pattern.hasSuffix("/**")
+            || pattern.hasSuffix(" …›") || pattern.hasSuffix(":registered") { return true }
         let path = pattern.split(separator: " ", maxSplits: 1).last.map(String.init) ?? ""
         guard path.hasPrefix("/tmp/") || path.hasPrefix("$TMPDIR/") else { return false }
         let name = path.split(separator: "/").dropFirst().first ?? ""
@@ -561,6 +569,19 @@ enum SignatureBuilder {
         return p >= 49152 ? "ephemeral" : String(p)
     }
 
+    /// A port on this Mac or your network: the ordinary registered range (1024 to 49151) is one bucket per program,
+    /// "lan:registered", since a dev server or a game stream picks any of them. Ports of services an intruder goes
+    /// for keep their number, and a sweep across ports is a story of its own (`NetworkMapPolicy.isSweep`, ADR 0026).
+    static func localPortBucket(_ port: String) -> String {
+        guard let p = Int(port), (1024..<49152).contains(p), !notablePorts.contains(p) else { return portBucket(port) }
+        return "registered"
+    }
+
+    /// Databases, remote desktops and shells, container and cluster control, proxies and tunnels.
+    static let notablePorts: Set<Int> = [1080, 1433, 1521, 2049, 2375, 2376, 2379, 2380, 3128, 3306, 3389, 4444, 5432,
+                                         5555, 5601, 5900, 5901, 5985, 5986, 6379, 6443, 8200, 9092, 9200, 9300, 10250,
+                                         10255, 11211, 27017]
+
     static let localBuckets: Set<String> = ["loopback", "lan", "link-local", "multicast", "any", "cgnat"]
     static let webPorts: Set<String> = ["80", "443", "53", "853", "123"]
 
@@ -623,6 +644,7 @@ enum SignatureBuilder {
             } else if isLolbin(e.target), e.parent.contains(".app/"), !isLolbin(e.parent),
                       !shellHosts.contains(where: { e.parent.contains($0) }), !isSealedSystem(e.parent) {
                 risk = .high; reason = "app spawned a shell/interpreter/LOLBin"
+                pattern = launchPattern(target: target, args: e.args, shapes: false)   // evidence keeps its words
             } else if (parentName == "launchd" || parentName == "xpcproxy"), isSealedSystem(e.target) {
                 pattern = "macOS system service"; risk = .routine; reason = "launchd started a sealed system binary"
             } else if isSealedSystem(e.parent), isSealedSystem(e.target), !isLolbin(e.target) {
@@ -648,7 +670,8 @@ enum SignatureBuilder {
             if isLolbin(rawActor) || gateway != nil, !localBuckets.contains(bucket) {
                 bucket = e.host.isEmpty ? host.lowercased() : (DomainRegistry.registrable(e.host) ?? e.host.lowercased())
             }
-            let pattern = "\(e.extra) \(bucket):\(portBucket(port))"
+            let local = ["lan", "loopback", "link-local", "cgnat"].contains(bucket)
+            let pattern = "\(e.extra) \(bucket):\(local ? localPortBucket(port) : portBucket(port))"
             var risk = PatternRisk.normal, reason = ""
             let actorName = (rawActor as NSString).lastPathComponent
             let sshOn22 = port == "22" && ["ssh", "scp", "sftp", "git"].contains(where: { actorName.hasPrefix($0) })

@@ -86,5 +86,5 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   without a store, no singletons inside. Engines are `@MainActor` `ObservableObject`s owned by `AppDelegate`.
 - Comments say *why* and what would break, not what the line does. User-facing text is plain language, no jargon,
   no semicolons.
-- Measure before and after on real data when a change is about volume or speed (`--regroup-report`,
+- Measure before and after on real data when a change is about volume or speed (`--pattern-census`, `--regroup-report`,
   `--signature-report`, `--time-travel-probe`); report the numbers.

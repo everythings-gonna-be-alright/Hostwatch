@@ -549,8 +549,14 @@ final class SignatureStore: ObservableObject {
 
     /// Decided automatically (routine Safe) or not at all (New, untouched): what regrouping may move.
     nonisolated static func mayRegroup(_ e: SignatureEntry) -> Bool {
-        e.kind != .net && e.reopened == nil && e.risk != .high
+        (e.kind != .net || isLocalPort(e.pattern)) && e.reopened == nil && e.risk != .high
             && (e.source == "auto" || e.source == nil && e.status == .unclassified)
+    }
+
+    /// "TCP lan:1043": a connection on this Mac or your network to a numbered port, the one kind of connection that
+    /// may move into a bucket ("lan:registered"). Where data goes is never regrouped (ADR 0007, 0026).
+    nonisolated static func isLocalPort(_ pattern: String) -> Bool {
+        pattern.range(of: #" (lan|loopback|link-local|cgnat):\d+$"#, options: .regularExpression) != nil
     }
 
     /// Patterns from earlier versions that today's rules write as one (system programs' ordinary reads, random temp
@@ -571,6 +577,11 @@ final class SignatureStore: ObservableObject {
     /// The pattern today's rules make from a saved pattern's example (a launch's example has no command line, which
     /// plain tools don't need).
     nonisolated static func rebuilt(_ e: SignatureEntry) -> (pattern: String, risk: PatternRisk, reason: String) {
+        // A launch's example keeps no command line, but a shell's whole one is in its pattern (ADR 0026).
+        if e.kind == .exec, let saved = CommandShape.savedCommand(e.pattern), saved.flag == "-c",
+           let shape = CommandShape.pattern(shell: saved.target, flag: saved.flag, command: saved.command) {
+            return (shape, e.risk, e.note ?? "")
+        }
         if e.kind == .file { return SignatureBuilder.fileTarget(e.exampleTarget, mode: e.exampleExtra, actor: e.exampleProc) }
         let s = SignatureBuilder.baseSignature(for: e.exampleEvent)
         return (s.pattern, s.risk, s.reason)

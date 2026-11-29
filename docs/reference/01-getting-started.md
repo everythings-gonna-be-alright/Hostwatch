@@ -147,7 +147,11 @@ sort New patterns again and add rules for trusted apps among them. It is local a
     this.
   - **Needs You lists only what's active.** A pattern not seen for 7 days leaves it. It stays New in Patterns and
     comes back if it happens again.
-  - **Homebrew tools share one row.**
+  - **Homebrew tools share one row, and so do programs built in one place:** *Built in ProcessHUD* for a project's
+    build output, *Go builds*, *Built by Claude Code in a temporary folder*. Grouping isn't trust. Each pattern keeps
+    its own reason and your own decision, since a build is only as safe as its source.
+  - **Reasons say what's true:** *no longer on this Mac* for a program that's gone, and *started by X* when an Apple
+    tool is listed because of the program that started it.
   - **Recent automatic trust:** Patterns ▸ Rules shows *Trusted automatically in the last 24 hours: N new patterns
     (Docker 12, …)* with Show.
 

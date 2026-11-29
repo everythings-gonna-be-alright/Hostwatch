@@ -10,6 +10,11 @@ extension AppDelegate {
         case let .portScan(remote, device, ports):
             stories.raise(.portScan, origin: "\(device) (\(remote))",
                           note: "tried \(ports) ports on this Mac within a minute", target: remote)
+        case let .sweep(program, path, host, hosts, ports):
+            stories.raise(.portScan, origin: versionedProgramName(path) ?? program,
+                          note: hosts >= NetworkMapPolicy.sweepHosts ? "reached \(hosts) devices on your network within a minute"
+                                                                     : "tried \(ports) ports on \(host) within a minute",
+                          target: host)
         case let .newDeviceReached(remote, device, port):
             stories.raise(.newDevice, origin: "\(device) (\(remote))",
                           note: "a device first seen today connected to port \(port) on this Mac", target: "\(remote):\(port)")

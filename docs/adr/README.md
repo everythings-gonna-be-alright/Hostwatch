@@ -25,3 +25,5 @@ Add one when a change settles a question that the next person (or AI) would othe
 | [0022](0022-story-evidence.md) | What counts as evidence in a story: no list matches on local or CDN addresses, two signs from two events |
 | [0023](0023-story-confidence.md) | How sure a sign is: blocklist matches are signs not proof, everyday signs don't count, Not a Threat remembers exact signs |
 | [0024](0024-package-guard.md) | Package guard: a local malicious-package list, every lockfile checked, then install scripts stopped and contained |
+| [0025](0025-homebrew-provenance-and-own-builds.md) | Homebrew provenance trusts a genuine tool's own files, never what calls it, and your builds are grouped, not trusted |
+| [0026](0026-command-shapes-and-local-ports.md) | Calm command lines are one pattern per shape, local ports one per program, and a sweep is a story |

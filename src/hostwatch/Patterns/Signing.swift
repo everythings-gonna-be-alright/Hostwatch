@@ -102,7 +102,7 @@ final class SigningCache: @unchecked Sendable {
         lock.lock()
         identities[path] = id
         stamps[path] = stamp
-        if let old = known[path], let why = id.swapped(from: old) { swaps[path] = why }
+        if let old = known[path], let why = id.swapped(from: old) ?? Self.rewritten(path, old: old, now: id) { swaps[path] = why }
         if !id.missing { known[path] = id; dirty = true }
         lock.unlock()
         if live, id.signed, !id.missing { validateLater(path) }
@@ -113,6 +113,15 @@ final class SigningCache: @unchecked Sendable {
     func cached(_ path: String) -> CodeIdentity? {
         lock.lock(); defer { lock.unlock() }
         return identities[path] ?? known[path]
+    }
+
+    /// An ad-hoc Homebrew tool whose code changed in place: nothing signs it, so its code hash is what Homebrew
+    /// poured, and an update installs a new version folder instead (ADR 0025). Rewriting it is how a tool you trust
+    /// would be replaced.
+    static func rewritten(_ path: String, old: CodeIdentity, now: CodeIdentity) -> String? {
+        guard HomebrewProvenance.cellars.contains(where: path.hasPrefix), !now.missing,
+              let before = old.cdhash, let after = now.cdhash, before != after else { return nil }
+        return "changed after Homebrew installed it"
     }
 
     func swapReason(_ path: String) -> String? {

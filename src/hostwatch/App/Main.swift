@@ -26,6 +26,9 @@ enum Entry {
         if let i = args.firstIndex(of: "--regroup-report") {
             runRegroupReport(i + 1 < args.count ? args[i + 1] : nil)
         }
+        if let i = args.firstIndex(of: "--pattern-census") {   // who decided the patterns, what is left (read only)
+            runPatternCensus(i + 1 < args.count && !args[i + 1].hasPrefix("-") ? args[i + 1] : nil)
+        }
         if let i = args.firstIndex(of: "--origin-report") {
             runOriginReport(i + 1 < args.count ? args[i + 1] : nil)
         }

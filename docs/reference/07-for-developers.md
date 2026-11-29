@@ -78,6 +78,7 @@ noted.
 |------|--------------|
 | `--signature-report <history.jsonl>` | How events group into patterns. `REPORT_NOSIGN=1` turns the signing rules off to measure their effect. |
 | `--regroup-report [folder]` | What the next launch's regrouping would do to the saved patterns. |
+| `--pattern-census [folder]` | Who decided the saved patterns, where the undecided go (Needs You, unlisted, a rule), and how far each fold would shrink them. |
 | `--origin-report [history folder]` | How many kinds of origin each tool pattern has. `DAYS`, `HOURS`, `LEARN_DAYS` and `REPORT_TOP` shape it. |
 | `--story-replay <history.jsonl>` | Feeds recorded events (a file or a history folder) through the story engine, as live: today's threat lists (from a scratch copy), your patterns for what was everyday, and the domains you knew before. Prints the stories and how many would have alerted. `REPLAY_PLAIN=1` leaves lists, patterns and domains out, `REPLAY_LEARN_MINUTES` sets the learning time then (60 by default), `HOSTWATCH_OWN_BUNDLE` the app to treat as Hostwatch. About 11 minutes and 2 GB for a busy day: replay one day at a time. Run it from the signed app. |
 | `--package-scan [folder]` | Finds projects (Spotlight, or only `folder`), downloads the malicious-package lists they need into a scratch folder kept between runs, and prints the packages per language, what was found, the size of the lists the collector gets, and timings. Never touches your own lists or findings. Run it from the signed app. |

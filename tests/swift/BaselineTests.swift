@@ -39,6 +39,22 @@ import Testing
         return nil
     }
 
+    @Test func aGoneProgramIsListedWithTheTruth() {
+        let gone: BaselinePolicy.Identify = { path in
+            path.hasPrefix("/old/") ? (CodeIdentity(missing: true), false) : (CodeIdentity(signed: true, apple: true), true)
+        }
+        let e = entry(.exec, pattern: "/old/tool", proc: "/bin/zsh", target: "/old/tool", parent: "/bin/ls")
+        #expect(BaselinePolicy.decide(e, identify: gone) == .review(app: "tool", reason: "tool: no longer on this Mac"))
+    }
+
+    @Test func anAppleToolIsListedForTheProgramThatStartedIt() {
+        let rm = entry(.exec, pattern: "/bin/rm", proc: "/x/signed/maker", target: "/bin/rm", parent: "/x/signed/maker")
+        #expect(BaselinePolicy.untrustedReason(rm, identify: identify)
+                == "started by maker, signed by Someone, a developer you haven't trusted")
+        let app = entry(proc: "/x/signed/maker")
+        #expect(BaselinePolicy.untrustedReason(app, identify: identify) == "signed by Someone, a developer you haven't trusted")
+    }
+
     @Test func ordinaryActivityIsTrustedPerApp() {
         let d = BaselinePolicy.decide(entry(proc: slack), identify: identify)
         #expect(d == .trust(BaselineKey(id: slackKey, name: "Slack", signer: "Slack Technologies")))
@@ -126,6 +142,22 @@ import Testing
         let learner = BaselineLearner(store: store, classifier: nil, defaults: defaults, freshInstall: fresh)
         learner.identify = { self.identify($0) }
         return (learner, store, defaults)
+    }
+
+    /// ADR 0025: a Homebrew formula's rule waits for you, even with automatic rules on.
+    @Test func aHomebrewFormulasRuleWaitsForYou() async throws {
+        let (learner, store, _) = try makeLearner()
+        learner.identify = { path in
+            path.hasPrefix("/opt/homebrew/") ? (CodeIdentity(signed: true, adhoc: true), false) : self.identify(path)
+        }
+        learner.provenance = { path, _ in path.contains("/Cellar/helm/") ? "helm" : nil }
+        let helm = "/opt/homebrew/Cellar/helm/4.3.2/bin/helm"
+        store.observe(ActivityEvent(kind: .file, time: "", pid: 7, ppid: 1, name: "helm", proc: helm,
+                                   target: AppPaths.userHome + "/Documents/charts/hw-test/templates/deploy.yaml", extra: "r", parent: "/bin/zsh"))
+        await learner.runWave()
+        #expect(!learner.rules.contains { $0.id.hasPrefix("homebrew:") })
+        await learner.refreshReview()
+        #expect(learner.report?.review.contains { $0.app == "helm (Homebrew)" } == true)
     }
 
     @Test func wavesThroughTheLearningDay() async throws {

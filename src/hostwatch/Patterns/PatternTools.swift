@@ -47,6 +47,8 @@ func runRegroupReport(_ folder: String?) -> Never {
     func kind(_ key: String) -> String {
         if key.hasSuffix("[\(SignatureBuilder.ordinaryFiles)]") { return "system programs' ordinary reads" }
         if key.hasSuffix(SignatureBuilder.plainTools) { return "shells starting plain tools" }
+        if key.hasSuffix(" …›") { return "calm command lines by what they run" }
+        if key.hasSuffix(":registered") { return "local connections to ordinary ports" }
         if key.contains(" /opt/homebrew/Cellar/") { return "Homebrew formula trees" }
         if key.hasSuffix("/**") { return key.contains("|r /tmp/") || key.contains("|r $TMPDIR/") || key.contains("|w /tmp/")
             || key.contains("|w $TMPDIR/") || key.contains("|rw /tmp/") || key.contains("|rw $TMPDIR/") ? "scratch trees" : "project trees" }

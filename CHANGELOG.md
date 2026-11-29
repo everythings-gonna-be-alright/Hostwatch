@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Homebrew tools checked at the source** – a genuine homebrew/core tool's own files are trusted per formula, once you approve it. What starts it, where it connects and secrets stay yours.
+- **Your builds in one row** – per project, Go builds and Claude Code's temporary builds. Grouped, never trusted.
+- **GitLab tokens and OrbStack's SSH keys** are guarded like other credentials.
+- **Port scans from this Mac** – a program reaching 30 ports or 30 devices on your network in a minute is a story.
+
+### Faster and lighter
+
+- **Fewer patterns** – calm shell command lines are one per shape (`kubectl get …`), local ports one per program. 967 fewer on a busy Mac.
+
+### Fixes
+
+- **Needs You tells the truth** – an upgraded Homebrew tool is judged at its new version, a removed program says so, and an Apple tool names the program that started it.
+
 ## 0.23.1 – Package guard
 
 ### Fixes

@@ -55,11 +55,11 @@ struct ProtectedGroup: Identifiable, Sendable {
     var writesOnly = false                         // autostart places: reading them is harmless
 
     static let all: [ProtectedGroup] = [
-        ProtectedGroup(id: "ssh", title: "SSH keys", symbol: "key.fill", labels: ["SSH keys", "SSH config"],
+        ProtectedGroup(id: "ssh", title: "SSH keys", symbol: "key.fill", labels: ["SSH keys", "SSH config", "OrbStack SSH keys"],
                        expected: "ssh, scp, sftp, git"),
         ProtectedGroup(id: "credentials", title: "Developer credentials", symbol: "lock.shield.fill",
                        labels: ["cloud credentials", "Kubernetes credentials", "registry credentials", "credentials",
-                                "GitHub token", "GPG keys", "password store"],
+                                "GitHub token", "GitLab token", "GPG keys", "password store"],
                        expected: "their own tools: aws, gcloud, kubectl, docker, gh, gpg"),
         ProtectedGroup(id: "keychain", title: "Keychains", symbol: "lock.rectangle.stack.fill", labels: ["keychain"],
                        expected: "macOS security services (apps read through them)"),

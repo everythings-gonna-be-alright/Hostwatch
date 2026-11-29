@@ -19,6 +19,7 @@ enum NetworkAlert: Equatable {
     case routerChanged(ip: String, old: String, new: String)
     case largeUpload(program: String, path: String, destination: String, bytes: Int64)
     case untrustedTry(remote: String, device: String, port: Int, network: String)
+    case sweep(program: String, path: String, host: String, hosts: Int, ports: Int)
 }
 
 /// How many addresses tried to connect since you last looked or cleared: the Network tab's badge. Its own object, so
@@ -91,6 +92,8 @@ final class NetworkMapStore: ObservableObject {
     private var learnedNetworks: Set<String> = []
     private var learned = false
     private var recent: [String: [(port: Int, at: Date)]] = [:]
+    /// Connections from this Mac to your network in the last minute, by program: how a sweep shows.
+    private var sweeps: [String: [(host: String, port: Int, at: Date)]] = [:]
     private var alerted: [String: Date] = [:]
     private var dirty = false
     private var lastSave = Date.distantPast
@@ -307,6 +310,19 @@ final class NetworkMapStore: ObservableObject {
         if !key.isEmpty, !(c.keys ?? []).contains(key), (c.keys?.count ?? 0) < 20 { c.keys = (c.keys ?? []) + [key] }
         outgoing[c.id] = c
         dirty = true
+        if onNetwork, let port = Int(e.remotePort), port > 0 { noteSweep(program: program, path: e.proc, host: raw, port: port, now: now) }
+    }
+
+    /// macOS's own programs (AirPlay finds every speaker) and Hostwatch aren't judged.
+    private func noteSweep(program: String, path: String, host: String, port: Int, now: Date) {
+        guard !path.isEmpty, !SignatureBuilder.isSealedSystem(path), !StoryEngine.isOwn(path) else { return }
+        var tries = sweeps[path, default: []].filter { now.timeIntervalSince($0.at) <= NetworkMapPolicy.scanWindow }
+        if tries.count < 2_000 { tries.append((host, port, now)) }
+        sweeps[path] = tries
+        if sweeps.count > 500 { sweeps = sweeps.filter { !$0.value.isEmpty && now.timeIntervalSince($0.value.last!.at) <= 60 } }
+        if let s = NetworkMapPolicy.isSweep(tries, now: now), mayAlert("sweep|" + path, now: now) {
+            onAlert?(.sweep(program: program, path: path, host: s.host, hosts: s.hosts, ports: s.ports))
+        }
     }
 
     /// Bytes one program moved to one address, into the connection they belong to (made if the event isn't in yet).
