@@ -278,8 +278,8 @@ GUIDES = {
                        "what to do if you find it."},
     "how-to-see-what-an-npm-package-does-on-your-mac": {
         "title": "How to see what an npm package does on your Mac",
-        "description": "Check an npm package's install scripts before you install, then watch the install run: the files "
-                       "it reads, the servers it reaches and what it sets to start."},
+        "description": "Check an npm package's install scripts before you install, let Hostwatch stop known malicious "
+                       "packages and contain install scripts, and watch an install run."},
     "how-to-monitor-claude-code-on-a-mac": {
         "title": "How to monitor Claude Code on a Mac",
         "description": "See what Claude Code and other AI coding agents ran on your Mac, session by session, and stop "
