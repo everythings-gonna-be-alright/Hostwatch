@@ -66,6 +66,9 @@ final class SignatureStore: ObservableObject {
     var allEntries: [SignatureEntry] { Array(entries.values) }
     var entriesByKey: [String: SignatureEntry] { entries }
 
+    /// Counts and groupings views ask for on every redraw, built once per revision (`PatternIndex.swift`).
+    let index = PatternIndex()
+
     /// Sources a rule may override (never you or the baseline you trusted).
     private static let ruleOverridable: Set<String?> = [nil, "auto", "claude", "on-device", "rule"]
 
