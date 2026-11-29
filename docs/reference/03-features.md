@@ -1,6 +1,6 @@
 ## Features
 
-What Hostwatch does for you, in six groups. Each feature is a short summary. *All the details* under it has every rule and limit.
+What Hostwatch does for you: 19 features in six groups. Each says where it is, what you do and what it does by default. *All the details* under it has every rule and limit, in titled parts.
 
 ### Learns what's normal
 
@@ -8,20 +8,15 @@ Hostwatch builds a picture of how your Mac normally behaves, and asks you only a
 
 #### Patterns: learn normal, surface the strange
 
-Hostwatch learns what your Mac normally does. Similar events become one pattern ("Slack connects to its servers"), so you decide once instead of a thousand times, and anything new stands out.
+Hostwatch groups similar events into one pattern, such as "Slack connects to its servers". You decide once instead of a thousand times, and anything new stands out.
 
 ![The Patterns tab.](../images/site/patterns.webp)
 
-Every event gets a signature, a fingerprint of who did what. Events with the same signature form one pattern. There are three kinds:
-
-- **Process:** one program starting another, like `Microsoft Excel → /usr/bin/osascript`.
-- **Connection:** a program reaching a host and port, like `Slack → TCP internet:443`.
-- **File:** a program reading or writing a folder or file, like `rg → r ~/todo.txt`.
+- **Where:** the *Patterns* tab (⌘2), with *Needs You* for what waits for you.
+- **You do:** mark a pattern Safe, Suspicious or Dangerous, or let the baseline and your rules decide.
+- **Kinds:** a program starting another, a program connecting somewhere, a program reading or writing files.
 
 ::: details
-
-Hostwatch learns what your Mac normally does. Similar events become one pattern ("Slack connects to its servers"),
-so you decide once instead of a thousand times, and anything new stands out.
 
 Every event gets a **signature**: a fingerprint of *who did what*. Events with the same signature are grouped into
 one **pattern**. There are three kinds:
@@ -32,20 +27,7 @@ one **pattern**. There are three kinds:
 | connection | process → proto, host bucket, port | `Slack → TCP internet:443`, `curl → TCP 45.33.*.*:8081` |
 | file | process → mode, folder or file | `rg → r ~/Documents/work/src/*`, `rg → r ~/todo.txt`, `agent → r ~/.ssh/*  [SSH keys]`, `mds → r *  [ordinary files]` |
 
-:::
-
-#### What a pattern names
-
-A pattern names enough to tell one activity from another, and no more. Parts that vary are removed, so similar events really match.
-
-- **Who is behind it:** for node, python, shells, git and curl, the pattern also names the app or AI agent, like `zsh via Claude Code → /bin/cat`.
-- **Only when proven:** Hostwatch names who only when the kernel's reports prove it. Otherwise it names nobody.
-- **Varying parts:** your home folder becomes `~`. Temp folders, IDs and version numbers become placeholders.
-- **Less noise:** reads by macOS's own programs, random temp names, a tool's reads inside one git project and Homebrew formulas each become one pattern.
-
-Writes, sensitive places and shells stay specific. Tools attackers use, like `curl` and `osascript`, keep one pattern each, with their arguments.
-
-::: details
+##### What a pattern names
 
 A pattern names enough to tell one activity from another, and no more.
 
@@ -98,21 +80,7 @@ rules that don't name who still match the program from anyone. Apps keep their p
   fewer, and 18 of your decisions moved with them, unchanged.*), with *Show* for the patterns, until you choose
   *OK*.
 
-:::
-
-#### Status and risk of a pattern
-
-Each pattern has a status, **New / Safe / Suspicious / Dangerous**, and a risk level. Together they decide what waits for you and what Hostwatch handles by itself.
-
-Hostwatch records who set the status (you, Claude, auto or baseline) and a short reason. Risk is computed locally, only from what is in the pattern.
-
-- **Routine:** marked Safe automatically, never sent to Claude, never highlighted as new. Think system file reads, scratch writes, loopback traffic, an app's own data.
-- **High, shown with a 🔥:** a sensitive place touched by a program that doesn't own it, autostart writes, programs running from temp or Downloads, apps starting shells.
-- **Normal:** everything else.
-
-Most patterns turn out routine, so only a small share ever waits for you.
-
-::: details
+##### Status and risk of a pattern
 
 Each pattern has a status: **New / Safe / Suspicious / Dangerous**. It also records who set it (you,
 Claude, auto or baseline) and a short reason.
@@ -139,18 +107,95 @@ can also be misused (`curl`, `osascript`…).
 
 Most patterns turn out routine, so only a small share ever waits for you.
 
+##### One-offs
+
+A one-off is a pattern seen only once that is not high risk, not Suspicious or Dangerous, and not
+decided by you or your rules. Examples: a command typed once, a one-time connection. It is recorded like any other,
+so detection works the first time.
+
+- **Hidden by default:** the Patterns tab hides it unless **Seen Once** is on. Search and scoped lists find it anyway.
+- **Removed after 7 days:** tidying removes it when it hasn't happened again for 7 days, if it's undecided or Safe
+  only automatically (routine), unless an open story uses it. Ones an AI or the baseline decided stay.
+- **If it comes back:** it's simply new again.
+
+##### Combining patterns
+
+You can merge several similar patterns into one, so you decide about them together.
+
+
+1. Select two or more patterns of one kind in Patterns.
+2. Right-click (or *Mark Selected*) ▸ *Combine… into One Pattern*.
+3. A sheet proposes the shared pattern: their common shape, token by token, with `*` where they differ
+   (`r ~/Documents/work/alpha/*` + `…/beta/*` → `r ~/Documents/work/*/*`). You can edit the program and the pattern.
+
+The combined pattern must cover every chosen pattern and stay specific (the general rule below, bare wildcards
+refused). What happens next:
+
+- **Merging:** every existing pattern it covers is merged too. Counts add up, and first and last seen span them.
+- **Status:** the most serious status wins (Dangerous, then Suspicious, and New when Safe and New are mixed).
+- **New activity:** from then on, activity whose own pattern it matches joins it instead of creating a new one.
+  Rows already on screen follow it.
+- **Undo:** *Separate Combined Pattern* undoes it. New activity makes its own patterns again.
+
+##### Tidying patterns
+
+Hostwatch tidies routine noise only, 30 seconds after launch and then daily.
+
+Routine Safe patterns are
+the ones decided automatically as ordinary: system reads, caches, scratch writes. Tidying does two things:
+
+- **Removes old ones:** routine Safe patterns not seen for 30 days are removed. They come back if they happen again.
+- **Folds look-alikes:** routine Safe patterns of one program that differ only in random parts (`cache-aB#dE#`,
+  `<hex>`, `<uuid>`, a long mixed-case code) are folded into one combined pattern, marked automatic. A fold needs at
+  least 3 patterns, must pass the general rule and may cover nothing but routine Safe patterns.
+
+Nothing New, reopened or decided by you, a rule, the baseline or an AI is touched. If activity that joins a fold
+later isn't routine, the fold goes back to New. The Patterns footer shows the last result.
+
+**Where patterns are saved:** `~/Library/Application Support/Hostwatch/signatures-v2.json`, plus a journal of recent
+changes (`signatures-v2.journal`).
+
+##### No pattern covers a whole area
+
+The general rule, for every program: no pattern covers a whole area.
+
+In file patterns, `r` is the
+mode (read).
+
+- **Wildcard depth:** a wildcard needs at least 2 folders below home (`~/Documents/work/*`) or 3 elsewhere
+  (`/Users/Shared/tools/*`).
+- **Shallow files:** a file in a shallower folder is its own pattern (`r ~/todo.txt`, `r ~/Documents/a.pdf`,
+  `r /tmp/x.log`, `r /usr/bin/ls`).
+- **Deep trees:** patterns name the file's folder. For apps, trees deeper than 4 folders below home (5 elsewhere) end
+  in `/**` there (`~/Projects/app/node_modules/a/**`). Interpreters and shells always get the exact folder.
+- **Never allowed:** `r *`, `r ~/*`, `r ~/Documents/**`, `r /*`, `r /tmp/*` or `r /Users/**` never exist and can't
+  be a learned Safe rule. *Mark All … From This Process ▸ Safe* is always greyed out. Suspicious or Dangerous for a whole
+  program still work.
+
+Labelled places:
+
+- **sensitive places**, for any access: SSH/GPG keys, cloud and registry credentials, keychains, TCC, cookies,
+  Safari/Mail/Messages data, browser credential stores, local accounts, sudoers. These are tagged `[label]`.
+- **autostart locations**, for writes only: LaunchAgents/Daemons, cron/at/periodic, login items and shell rc files.
+  These are tagged `[persistence]`.
+- **an app's own data folder**: `~/Library/Application Support/<App>` or `~/.<app>`, when the name matches the
+  actor. These are tagged `[own data]`.
+
+**Connections:**
+
+- Public IPs on web ports (80/443/53/853/123) become `internet`. Other ports keep the /16.
+- Loopback, LAN, link-local, CGNAT and multicast are named.
+- Ports ≥ 49152 become `ephemeral`.
+
 :::
 
 #### Seeing and reading patterns
 
-The HUD, Events and the Patterns tab all show patterns. This is where you read them and decide.
+The *Patterns* tab holds every pattern, what waits for you, the rules that decide for you and who decided what.
 
-- **Show filter:** *View ▸ Show* picks *All Activity*, *Only New (not reviewed)* or *Only Important* for all three at once.
-- **First sighting:** the event that first shows a pattern is tagged ✦ in Events and **FIRST** in the HUD.
-- **Group:** *By Process* by default, one row per program with its patterns under it. *By AI Session* groups by coding-agent session.
-- **Inspector:** the sidebar button at the right of the toolbar shows the pattern in plain words, who decided it, and Safe / Suspicious / Dangerous buttons.
-
-Right-click to mark one or many patterns. Double-click a row to ask the AI. *Needs You* in the sidebar lists what waits for you.
+- **Where:** *Patterns* (⌘2) ▸ *All Patterns*, *Needs You*, *Rules* and *Decisions*. The HUD and Events show patterns too.
+- **You do:** right-click to mark one or many, double-click to ask the AI, *View ▸ Show* to see only what's new.
+- **Default:** one row per program (*By Process*), or one band per coding-agent session (*By AI Session*).
 
 ::: details
 
@@ -207,203 +252,46 @@ selection), and an empty list says why.
   **Delete Selected Patterns**.
 - The toolbar's **Delete All N Patterns** starts over (asks first).
 
-:::
+##### Patterns and Protection tabs
 
-#### One-offs
+The *Patterns* tab is everything about patterns: the table of all of them, what's waiting for you, the rules that
+decide for you, and everything you've already decided. The *Protection* tab is what protection does with those
+decisions.
 
-A one-off is a pattern seen only once, like a command typed once or a one-time connection. It is recorded like any other, so detection works the first time.
+Every pattern is decided by **you**, a **rule** (learned or baseline), or an **AI suggestion** you accepted. That is
+also the order of authority: you come first. Both tabs have a sidebar. *Patterns* holds All Patterns (the table),
+Needs You, Rules and Decisions, and its tab badge counts what waits in Needs You. *Protection* holds Overview,
+Protected Files and Folders, Network Firewall and Found (see Launch and file protection). Only Needs You and Found
+carry a badge, because only they wait for you.
 
-It counts as a one-off only when it is not high risk, not Suspicious or Dangerous, and not decided by you or your rules.
-
-- **Hidden by default:** the Patterns tab shows it only when **Seen Once** is on. Search still finds it.
-- **Removed after 7 days:** if it hasn't happened again for 7 days and is undecided or routine, tidying removes it.
-- **If it comes back:** it's simply new again.
-
-::: details
-
-A one-off is a pattern seen only once that is not high risk, not Suspicious or Dangerous, and not
-decided by you or your rules. Examples: a command typed once, a one-time connection. It is recorded like any other,
-so detection works the first time.
-
-- **Hidden by default:** the Patterns tab hides it unless **Seen Once** is on. Search and scoped lists find it anyway.
-- **Removed after 7 days:** tidying removes it when it hasn't happened again for 7 days, if it's undecided or Safe
-  only automatically (routine), unless an open story uses it. Ones an AI or the baseline decided stay.
-- **If it comes back:** it's simply new again.
-
-:::
-
-#### AI suggests, you decide
-
-An AI can propose a status for New patterns, but you stay in charge. Nothing changes until you accept a suggestion.
-
-- **Asking:** *Ask AI for Suggestions* (*Patterns ▸ Needs You*) sends up to 40 New patterns to the on-device model or Claude. Claude costs about $0.03.
-- **Accepting:** each verdict is stored as a suggestion on the pattern. Click **Accept** to apply it.
-- **Automatic:** *Settings ▸ AI* can suggest for new patterns every 90 s, and accept suggestions without asking, except for high-risk patterns.
-- **Classify with AI:** in the Events and Patterns toolbars, it handles every New pattern no AI has seen, in batches of 40.
-- **Limits:** no AI overrides your decision, suggests Safe for a high-risk pattern, or trusts shells and interpreters like python, bash or curl.
-
-::: details
-
-An AI can propose a status for New patterns, but you stay in charge.
-
-
-- **Asking:** *Ask AI for Suggestions* (Patterns ▸ Needs You) sends up to 40 New patterns (high-risk first, then most
-  recent), with code-signing facts, to the on-device model and/or Claude. For Claude that's one call, about 8 s and
-  $0.03.
-- **Suggestions only:** each verdict is stored as a **suggestion** on the pattern. Nothing changes until you
-  **Accept** it.
-- **Automatic suggestions:** *Suggest for new patterns automatically* (Settings ▸ AI) repeats this every 90 s for
-  patterns older than a minute.
-- **Automatic accept:** *Accept AI suggestions without asking* applies them by themselves, except for high-risk
-  patterns.
-- **Classify with AI** (Events and Patterns toolbars) does it for every New pattern that no AI has looked at. It
-  works in batches of 40, high-risk first, with a progress bar and Cancel. The popover shows the count, the engine
-  and the rough cost (on-device free, Claude about $0.03 per batch). It also lets you choose whether to **apply the
-  verdicts** or **keep them as suggestions**. A failing Claude (offline, not installed) stops the run.
-- **Limits:** no AI overrides a decision you made or suggests Safe for a high-risk pattern. No AI trusts an
-  interpreter, shell or similar tool (python, bash, node, curl, osascript…), because they run whatever they're told.
-- **Ask AI:** a single **Ask AI** verdict also becomes a suggestion for that event's pattern.
-
-:::
-
-#### Combining patterns
-
-You can merge several similar patterns into one, so you decide about them together.
-
-1. Select two or more patterns of one kind in Patterns.
-2. Right-click (or *Mark Selected*) ▸ *Combine… into One Pattern*.
-3. Check the proposed shared pattern, with `*` where they differ, and edit it if needed.
-
-The combined pattern must cover every chosen pattern and stay specific. Counts add up and the most serious status wins. New activity it matches joins it. *Separate Combined Pattern* undoes it.
-
-::: details
-
-You can merge several similar patterns into one, so you decide about them together.
-
-
-1. Select two or more patterns of one kind in Patterns.
-2. Right-click (or *Mark Selected*) ▸ *Combine… into One Pattern*.
-3. A sheet proposes the shared pattern: their common shape, token by token, with `*` where they differ
-   (`r ~/Documents/work/alpha/*` + `…/beta/*` → `r ~/Documents/work/*/*`). You can edit the program and the pattern.
-
-The combined pattern must cover every chosen pattern and stay specific (the general rule below, bare wildcards
-refused). What happens next:
-
-- **Merging:** every existing pattern it covers is merged too. Counts add up, and first and last seen span them.
-- **Status:** the most serious status wins (Dangerous, then Suspicious, and New when Safe and New are mixed).
-- **New activity:** from then on, activity whose own pattern it matches joins it instead of creating a new one.
-  Rows already on screen follow it.
-- **Undo:** *Separate Combined Pattern* undoes it. New activity makes its own patterns again.
-
-:::
-
-#### No pattern covers a whole area
-
-The general rule, for every program: no pattern covers a whole area. So a single Safe can never approve your whole home folder or all of `/tmp`.
-
-- **Wildcard depth:** a wildcard needs at least 2 folders below home (`~/Documents/work/*`) or 3 elsewhere.
-- **Shallow files:** a file in a shallower folder is its own pattern, like `r ~/todo.txt`.
-- **Never allowed:** `r ~/*`, `r ~/Documents/**` or `r /tmp/*`. *Mark All … From This Process ▸ Safe* is always greyed out.
-
-Suspicious or Dangerous for a whole program still work. Sensitive places like SSH keys and keychains are tagged `[label]`. Autostart locations are tagged `[persistence]`, an app's own folder `[own data]`.
-
-::: details
-
-The general rule, for every program: no pattern covers a whole area.
-
-In file patterns, `r` is the
-mode (read).
-
-- **Wildcard depth:** a wildcard needs at least 2 folders below home (`~/Documents/work/*`) or 3 elsewhere
-  (`/Users/Shared/tools/*`).
-- **Shallow files:** a file in a shallower folder is its own pattern (`r ~/todo.txt`, `r ~/Documents/a.pdf`,
-  `r /tmp/x.log`, `r /usr/bin/ls`).
-- **Deep trees:** patterns name the file's folder. For apps, trees deeper than 4 folders below home (5 elsewhere) end
-  in `/**` there (`~/Projects/app/node_modules/a/**`). Interpreters and shells always get the exact folder.
-- **Never allowed:** `r *`, `r ~/*`, `r ~/Documents/**`, `r /*`, `r /tmp/*` or `r /Users/**` never exist and can't
-  be a learned Safe rule. *Mark All … From This Process ▸ Safe* is always greyed out. Suspicious or Dangerous for a whole
-  program still work.
-
-Labelled places:
-
-- **sensitive places**, for any access: SSH/GPG keys, cloud and registry credentials, keychains, TCC, cookies,
-  Safari/Mail/Messages data, browser credential stores, local accounts, sudoers. These are tagged `[label]`.
-- **autostart locations**, for writes only: LaunchAgents/Daemons, cron/at/periodic, login items and shell rc files.
-  These are tagged `[persistence]`.
-- **an app's own data folder**: `~/Library/Application Support/<App>` or `~/.<app>`, when the name matches the
-  actor. These are tagged `[own data]`.
-
-**Connections:**
-
-- Public IPs on web ports (80/443/53/853/123) become `internet`. Other ports keep the /16.
-- Loopback, LAN, link-local, CGNAT and multicast are named.
-- Ports ≥ 49152 become `ephemeral`.
-
-:::
-
-#### Interpreters and tools
-
-Interpreters and tools like perl, python, bash, curl and osascript run whatever they're told. So Hostwatch watches them more closely than other programs.
-
-- **What was run:** a launch names the script, the code after `-c` or `-e`, or the arguments, not just the program. For example `sh -c ‹curl -s https://x/p | sh›`.
-- **Where it went:** network patterns name the exact domain or address, never just "internet". File patterns name the exact folder.
-- **No wholesale trust:** a learned Safe rule that covers them broadly is refused. The baseline never trusts them, not even macOS's own `/bin/bash`.
-
-::: details
-
-Interpreters and tools get extra care, because they run whatever they're told.
-
-- **Launches name what was run:** launches of interpreters and tools (perl, python, bash, ditto, curl, osascript…)
-  name what was run, not just the program.
-  - For an interpreter, the script: `bash → /usr/bin/perl ~/bin/build.pl`.
-  - For `-c`/`-e`, the code, first 80 characters: `sh -c ‹curl -s https://x/p | sh›`.
-  - Otherwise the arguments, with paths and numbers normalised, up to ~120 characters:
-    `ditto -x -k ~/Downloads/app.zip ~/Downloads`.
-  - A bare program run alone stays as it is.
-- **Network and files:** for interpreters and shells, network patterns name the destination's domain
-  (`TCP pythonhosted.org:443`) or address, never `internet`. File patterns use the exact folder even in deep trees.
-- **No wholesale trust:** a learned Safe rule that covers them broadly is refused. The baseline never trusts them,
-  macOS's own `/bin/bash` or `/usr/bin/python3` included.
-
-:::
-
-#### Built-in safe patterns
-
-Some of macOS's own behaviour is the same on every Mac. Hostwatch decides it as routine out of the box, so you never get asked about it.
-
-Examples are any program reading `~/.CFUserTextEncoding`, Apple's temp clean-up script, and a screenshot you took.
-
-Only exact patterns count. When a parent program is named, it must be the real one on the sealed, read-only system volume. A copy elsewhere doesn't count, and a swapped binary is still high risk.
-
-Your own developer activity, such as scripts, hooks or `kubectl`, isn't built in. Mark it, combine it or let rules learn it.
-
-::: details
-
-Some of macOS's own behaviour is the same on every Mac, so it is decided as routine out of the box.
-
-- any program *reading* `~/.CFUserTextEncoding` (CoreFoundation's text-encoding preference)
-- `/usr/sbin/networksetup` running `/bin/sh -c ‹/bin/cp …/SystemConfiguration/preferences.plist …›` (its settings
-  backup)
-- `sh`/`bash /usr/libexec/tmp_cleaner` (Apple's temp clean-up script)
-- SystemUIServer running `screencapture …com.apple.screenshot.launcher…` (a screenshot you took).
-
-Only exact patterns count. When a parent is named, it must be that program on the sealed, read-only system volume.
-A copy elsewhere, or the same command from another program, doesn't count. Signing still applies (a swapped binary
-is high-risk), and stories ignore automatic decisions.
-
-Your own developer activity (scripts, hooks, `kubectl`, `codesign`…) isn't universal, so it's not built in. Mark
-it, combine it or let rules learn it.
+- **Needs You:** what waits for your decision, updated live. Interpreters, shells and Hostwatch itself aren't
+  listed. It shows:
+  - New patterns, one row per app with its reasons.
+  - The AI's suggestions (*AI suggests: Safe ×3 · on-device AI*) with **Accept**, **Trust**, **Dismiss** and *⋯*
+    (Show in Patterns, Mark Suspicious).
+  - Claude's rule proposals, with **Approve** / **Reject**.
+- **Rules:** baseline rules (code signatures, no AI: **Update Baseline**) and learned rules (**Suggest Rules…**).
+- **Decisions:** who decided which patterns, by app. The groups are *Patterns AI decided*, *Patterns you decided*
+  (one by one, each covers only itself), *…decided by learned rules* and *…decided by baseline rules*. AI and your
+  decisions each have **Undo** (back to New).
+- **In plain words:** every learned rule and proposal reads as a sentence: *who* does *what* → *what happens*,
+  e.g. **git** reads anything under ~/Documents/MyApp → **Safe: decided for you, never asked about, left out
+  of Stories**. A proposal also lists *If you approve*: how many New patterns change now, that future matches are
+  decided without asking, and how many of your decisions it agrees with. *Details* shows the exact match (kind ·
+  program → pattern). A baseline rule says what it trusts: the kinds of behaviour the app showed in its first week,
+  as long as its signature matches.
+- **N patterns ›:** every row (needs-you apps, baseline and learned rules, decided groups) has *N patterns ›*. Click
+  it to list those patterns in place: high risk first, up to 40, with *Open in Patterns* for all of them.
 
 :::
 
 #### Code signing and risk
 
-Code signing refines the risk level of a pattern. Hostwatch checks who signed the program that acts, so trusted software stays quiet and tampered or downloaded code stands out.
+Hostwatch checks who signed each program. Apple and trusted developers stay quiet, while unsigned, downloaded or tampered code stands out.
 
-- **High risk:** unsigned or ad-hoc code that is quarantined or runs from a download or temp folder, a modified binary, or a binary whose signer changed.
-- **Routine:** Apple or a trusted developer doing non-sensitive things.
-- **Trusted developers:** at first, the developers of the signed apps already in `/Applications`. Right-click a pattern ▸ *Trust Developer “…”* to add one, or use *Stop Trusting*.
-- **Homebrew tools:** signing can't vouch for what Homebrew builds, so tools like `git` are judged by their path, and you decide their patterns.
+- **Where:** a pattern's risk, in the *Patterns* tab and its inspector.
+- **You do:** right-click a pattern ▸ *Trust Developer “…”* or *Stop Trusting*.
+- **Default:** the developers of the signed apps in `/Applications` are trusted. Shells and interpreters never are.
 
 ::: details
 
@@ -438,56 +326,50 @@ flag. Its signature is fully validated in the background, and checked again when
     trusted reopens.
 - **An upgraded tool** is judged at its new version: `brew upgrade` deletes the old folder, the pattern stays.
 
-:::
+##### Interpreters and tools
 
-#### Tidying patterns
+Interpreters and tools get extra care, because they run whatever they're told.
 
-Hostwatch tidies routine noise, 30 seconds after launch and then daily. This keeps the pattern list short without touching anything that matters.
+- **Launches name what was run:** launches of interpreters and tools (perl, python, bash, ditto, curl, osascript…)
+  name what was run, not just the program.
+  - For an interpreter, the script: `bash → /usr/bin/perl ~/bin/build.pl`.
+  - For `-c`/`-e`, the code, first 80 characters: `sh -c ‹curl -s https://x/p | sh›`.
+  - Otherwise the arguments, with paths and numbers normalised, up to ~120 characters:
+    `ditto -x -k ~/Downloads/app.zip ~/Downloads`.
+  - A bare program run alone stays as it is.
+- **Network and files:** for interpreters and shells, network patterns name the destination's domain
+  (`TCP pythonhosted.org:443`) or address, never `internet`. File patterns use the exact folder even in deep trees.
+- **No wholesale trust:** a learned Safe rule that covers them broadly is refused. The baseline never trusts them,
+  macOS's own `/bin/bash` or `/usr/bin/python3` included.
 
-It only touches routine Safe patterns, the ones decided automatically as ordinary, like system reads, caches and scratch writes.
+##### Built-in safe patterns
 
-- **Removes old ones:** a routine Safe pattern not seen for 30 days is removed. It comes back if it happens again.
-- **Folds look-alikes:** three or more patterns of one program that differ only in random parts become one combined pattern.
+Some of macOS's own behaviour is the same on every Mac, so it is decided as routine out of the box.
 
-Nothing New, reopened or decided by you, a rule, the baseline or an AI is touched. The Patterns footer shows the last result.
+- any program *reading* `~/.CFUserTextEncoding` (CoreFoundation's text-encoding preference)
+- `/usr/sbin/networksetup` running `/bin/sh -c ‹/bin/cp …/SystemConfiguration/preferences.plist …›` (its settings
+  backup)
+- `sh`/`bash /usr/libexec/tmp_cleaner` (Apple's temp clean-up script)
+- SystemUIServer running `screencapture …com.apple.screenshot.launcher…` (a screenshot you took).
 
-::: details
+Only exact patterns count. When a parent is named, it must be that program on the sealed, read-only system volume.
+A copy elsewhere, or the same command from another program, doesn't count. Signing still applies (a swapped binary
+is high-risk), and stories ignore automatic decisions.
 
-Hostwatch tidies routine noise only, 30 seconds after launch and then daily.
-
-Routine Safe patterns are
-the ones decided automatically as ordinary: system reads, caches, scratch writes. Tidying does two things:
-
-- **Removes old ones:** routine Safe patterns not seen for 30 days are removed. They come back if they happen again.
-- **Folds look-alikes:** routine Safe patterns of one program that differ only in random parts (`cache-aB#dE#`,
-  `<hex>`, `<uuid>`, a long mixed-case code) are folded into one combined pattern, marked automatic. A fold needs at
-  least 3 patterns, must pass the general rule and may cover nothing but routine Safe patterns.
-
-Nothing New, reopened or decided by you, a rule, the baseline or an AI is touched. If activity that joins a fold
-later isn't routine, the fold goes back to New. The Patterns footer shows the last result.
-
-**Where patterns are saved:** `~/Library/Application Support/Hostwatch/signatures-v2.json`, plus a journal of recent
-changes (`signatures-v2.journal`).
+Your own developer activity (scripts, hooks, `kubectl`, `codesign`…) isn't universal, so it's not built in. Mark
+it, combine it or let rules learn it.
 
 :::
 
 #### Baseline: the learning day
 
-On the first launch, Hostwatch spends a day learning what is normal on your Mac, so it doesn't ask you about everything.
+On the first launch Hostwatch spends a day learning what is normal on your Mac, so it doesn't ask you about everything.
 
-It learns in waves at 5, 15 and 60 minutes, then every hour. The menu bar icon shows how long is left. In *Settings ▸ Detection* you can make it 3 or 7 days, *Extend by a Day*, *End Now* or *Learn This Mac Again*.
-
-Programs signed by Apple or by the developer of an installed app are trusted, with one narrow rule per app. Unsigned, quarantined or downloaded programs wait for you in Needs You, so malware can't sneak into the baseline.
-
-> [!NOTE]
-> Shells, interpreters, your sensitive files and high-risk patterns are never learned. They wait for your own decision.
-
-Use *Update Baseline* to add rules for apps installed later.
+- **Where:** the menu bar icon shows the time left. *Settings ▸ Detection* changes it.
+- **You do:** nothing. Or make it 3 or 7 days, *Extend by a Day*, *End Now* or *Learn This Mac Again*.
+- **Default:** one day. Shells, interpreters, your sensitive files and high-risk patterns are never learned.
 
 ::: details
-
-On the first launch, Hostwatch spends a day learning what is normal on your Mac, so it doesn't ask you about
-everything.
 
 It learns in **waves at 5, 15 and 60 minutes, then every hour** until the day is over. *Settings ▸
 Detection ▸ Learning day* makes it 3 or 7 days, *Extend by a Day* adds one, *End Now* finishes it, and *Learn This Mac
@@ -583,68 +465,15 @@ sort New patterns again and add rules for trusted apps among them. It is local a
 
 :::
 
-#### Patterns and Protection tabs
-
-The *Patterns* tab holds every pattern, what waits for you, the rules that decide for you and what's already decided. The *Protection* tab shows what protection does with those decisions.
-
-Every pattern is decided by you, a rule, or an AI suggestion you accepted, in that order of authority. The *Patterns* sidebar holds:
-
-- **All Patterns:** the full table.
-- **Needs You:** new patterns, one row per app, plus AI suggestions and Claude's rule proposals. Its count shows on the tab badge.
-- **Rules:** baseline rules and learned rules, each read as a plain sentence.
-- **Decisions:** who decided which patterns, by app, with *Undo* for yours and the AI's.
-
-Every row has *N patterns ›* to list its patterns in place.
-
-::: details
-
-The *Patterns* tab is everything about patterns: the table of all of them, what's waiting for you, the rules that
-decide for you, and everything you've already decided. The *Protection* tab is what protection does with those
-decisions.
-
-Every pattern is decided by **you**, a **rule** (learned or baseline), or an **AI suggestion** you accepted. That is
-also the order of authority: you come first. Both tabs have a sidebar. *Patterns* holds All Patterns (the table),
-Needs You, Rules and Decisions, and its tab badge counts what waits in Needs You. *Protection* holds Overview,
-Protected Files and Folders, Network Firewall and Found (see Launch and file protection). Only Needs You and Found
-carry a badge, because only they wait for you.
-
-- **Needs You:** what waits for your decision, updated live. Interpreters, shells and Hostwatch itself aren't
-  listed. It shows:
-  - New patterns, one row per app with its reasons.
-  - The AI's suggestions (*AI suggests: Safe ×3 · on-device AI*) with **Accept**, **Trust**, **Dismiss** and *⋯*
-    (Show in Patterns, Mark Suspicious).
-  - Claude's rule proposals, with **Approve** / **Reject**.
-- **Rules:** baseline rules (code signatures, no AI: **Update Baseline**) and learned rules (**Suggest Rules…**).
-- **Decisions:** who decided which patterns, by app. The groups are *Patterns AI decided*, *Patterns you decided*
-  (one by one, each covers only itself), *…decided by learned rules* and *…decided by baseline rules*. AI and your
-  decisions each have **Undo** (back to New).
-- **In plain words:** every learned rule and proposal reads as a sentence: *who* does *what* → *what happens*,
-  e.g. **git** reads anything under ~/Documents/MyApp → **Safe: decided for you, never asked about, left out
-  of Stories**. A proposal also lists *If you approve*: how many New patterns change now, that future matches are
-  decided without asking, and how many of your decisions it agrees with. *Details* shows the exact match (kind ·
-  program → pattern). A baseline rule says what it trusts: the kinds of behaviour the app showed in its first week,
-  as long as its signature matches.
-- **N patterns ›:** every row (needs-you apps, baseline and learned rules, decided groups) has *N patterns ›*. Click
-  it to list those patterns in place: high risk first, up to 40, with *Open in Patterns* for all of them.
-
-:::
-
 #### Rules learned from your decisions
 
-Mark a few patterns yourself and Claude suggests rules that decide similar ones for you. Each rule is checked against your own decisions, and nothing changes until you approve it.
+Mark a few patterns yourself and Claude suggests rules that decide similar ones for you. Nothing changes until you approve a rule.
 
-1. Mark a few patterns yourself.
-2. Click *Suggest Rules…* in *Patterns ▸ Rules ▸ Learned rules*.
-3. Review the proposals. *Approve* applies a rule, *Reject* drops it.
-
-Claude sends back up to 8 rules. Your Mac refuses any that conflict with your decisions or are too general. Only your own decisions are sent, with secrets masked, and Claude's own verdicts are left out. This needs Claude, so it's off when the engine is *Apple On-Device*.
-
-A rule's verdict counts as yours. Each rule keeps checking itself and pauses if it starts to contradict your decisions.
+- **Where:** *Patterns ▸ Rules ▸ Learned rules*.
+- **You do:** click *Suggest Rules…*, then *Approve* or *Reject* each one.
+- **Default:** off until you ask. It needs Claude, so it isn't there with *Apple On-Device*.
 
 ::: details
-
-Mark a few patterns yourself and Claude suggests rules that decide similar ones for you. Each rule is checked against
-your own decisions, and nothing changes until you approve it.
 
 How to use it:
 
@@ -713,13 +542,11 @@ One event rarely means much on its own. Hostwatch links related ones into a stor
 
 #### AI sessions: what Claude Code did
 
-A coding agent such as Claude Code, Codex or Gemini CLI starts many other processes: shells, `git`, builds, `curl`. Hostwatch follows each agent and everything it starts as one session, so you see what that session did.
+Hostwatch follows a coding agent such as Claude Code, Codex or Gemini CLI, and everything it starts, as one session. You see what that session did.
 
-- **Events ▸ Group:** choose *By AI Session* for one band per session, with its events under it.
-- **The band:** shows the maker's mark, the topic, project, branch and duration. *Only this session* filters the list to it.
-- **Running Now and Patterns:** group the same way. On Patterns, a band offers *Mark all Safe…* for everything the session did.
-- **Elsewhere:** an agent's events carry its maker's mark. Network destinations a session reached carry a *via Claude · MyApp* tag.
-- **Time Travel:** sessions are rebuilt from history, so yesterday's sessions group too.
+- **Where:** *Group ▸ By AI Session* in Events, Patterns and Running Now, and in Time Travel.
+- **You do:** pick *Only this session* to filter, or *Mark all Safe…* on Patterns.
+- **Default:** on. Destinations a session reached carry a *via Claude · MyApp* tag.
 
 ::: details
 
@@ -764,21 +591,15 @@ what one session did, not just what `zsh` or `git` did in general.
 
 #### Stories: chains, not single events
 
-Attacks are rarely one event. Hostwatch links small, harmless-looking steps of one program and its children (a download, a shell, a new login item) into one story, and warns you when they add up.
+Hostwatch links small steps of one program and its children, such as a download, a shell and a new login item, into one story. It warns you when they add up.
 
 ![A Dangerous story: a quarantine flag removed, cookies read, a launch agent written and connections to new servers, joined into one chain.](../images/site/story.webp)
 
-Each suspicious step has a weight, such as 4 for an autostart write. Weights add up per program and its children over 15 minutes. A story needs at least two steps, a score of 5 and a strong step. It turns Dangerous at 8.
-
-- **Where you see it:** a pinned banner atop the HUD, the *Stories* tab and a sound.
-- **Ask AI:** sends the whole chain.
-- **Not a Threat:** the story goes, and its exact signs never count again.
-- **Your Safe marks:** patterns you marked Safe never feed stories.
+- **Where:** a pinned banner on the HUD, the *Stories* tab (⌘4) and a sound.
+- **You do:** *Ask AI* about the whole chain, or *Not a Threat* so its signs never count again.
+- **Default:** on. A story needs two steps and a score of 5 within 15 minutes. It turns Dangerous at 8.
 
 ::: details
-
-Attacks are rarely one event. Hostwatch links small, harmless-looking steps of one program and its children (a
-download, a shell, a new login item) into one story, and warns you when they add up.
 
 Hostwatch tags suspicious **stages** and adds up their weights per **process tree** over a 15-minute window. A
 process tree is one program and the processes it started.
@@ -843,19 +664,7 @@ one step alone.
 **Command lines:** new processes carry their **command line**, shown in the Activity list and given to Claude.
 Secrets like tokens, passwords and URL credentials are masked.
 
-:::
-
-#### Story window
-
-Double-click a story (or *Show Chain*) to read it like a timeline: what ran, what it did, and why each step counts.
-
-- **Each step:** its time, its stage and one sentence such as "sh started curl", with the command line and why it counts.
-- **Lineage:** a child process is indented below its parent. A tree lists the processes with their signers.
-- **All activity:** adds, dimmed, everything those processes did from a minute before to two minutes after.
-- **Per step:** double-click or right-click to ask AI, show it in the timeline, or copy it.
-- **At the bottom:** *Ask AI About This Story*, *Show in Timeline*, *Dismiss* and *Not a Threat*.
-
-::: details
+##### Story window
 
 Double-click a story (or **Show Chain**) to read it like a timeline: what ran, what it did, and why each step counts.
 
@@ -880,17 +689,11 @@ Every connection and domain, and a firewall that can ask before anything new goe
 
 Every website and server your apps talk to, in one list. A domain your Mac has never contacted before is marked new.
 
-Hostwatch lists each domain by the name someone registers, so `edge.slack.com` shows as `slack.com`. The first hour after first launch is a learning period. End it early with *End Learning Now* on the Network tab.
-
-- **New domain:** for 1 hour its connections carry a purple **NEW DOMAIN** badge and add a stage to Stories.
-- **Network tab:** open it with ⌘5. It is one timeline of destinations, newest first.
-- **Block or Allow:** open a row to decide for the programs that connected.
-- **Block for an App:** right-click a domain to stop one app reaching just that domain.
-- **Forget:** the domain is new again and its firewall answer is reset.
+- **Where:** the *Network* tab (⌘5) ▸ *List*.
+- **You do:** open a row to *Block* or *Allow*. Right-click for *Block for an App* or *Forget*.
+- **Default:** on, after a one-hour learning period. A new domain carries a **NEW DOMAIN** badge for an hour.
 
 ::: details
-
-Every website and server your apps talk to, in one list. A domain your Mac has never contacted before is marked new.
 
 Hostwatch keeps an inventory of every **registrable domain** your programs connect to. That is the name someone
 registers, so `edge.slack.com` is listed as `slack.com`. For each domain it records first and last seen, the connection
@@ -954,21 +757,76 @@ pass until that answer runs out.
 Decisions made in Patterns stay. A firewall decision is per pattern, so other destinations of that pattern are asked
 again too.
 
+##### Domain details and risk score
+
+Open a domain to see who contacted it and when, with a simple risk score and the reasons behind it.
+
+To open it, double-click a domain in the Network tab, or right-click ▸ *Details & Ask AI…*. The window shows the domain
+with chips for New / Usual / Known, beaconing and untrusted programs.
+
+Next comes a **local risk score (0–100)**, with each reason and its points:
+
+| Reason | Points |
+| --- | --- |
+| Not usual on this Mac | +20 |
+| First seen in the last 24 h (with not usual) | +10 |
+| Reached by unsigned, ad-hoc, quarantined or downloaded software | +30 |
+| Beaconing | +25 |
+| An often-abused top-level domain, the last part of the name (.xyz, .top, .zip, …) | +15 |
+| An internationalised `xn--` name | +15 |
+| A random-looking (generated) name | +15 |
+| Known | −30 |
+| Usual (baseline) | −20 |
+| Used by 3+ programs | −10 |
+
+Below the score you see:
+
+- the hostnames and current addresses
+- first and last contact (you can open the first in Time Travel)
+- the programs, with their signers
+- recent connections
+
+**Ask AI** works with Claude or on-device, with the same bar as event details. It answers with a verdict, a confidence
+and its own **RISK** score. The evidence it gets is in the collapsed section, and you can edit it first.
+
+##### Beacons and raw-IP connections
+
+Flags two habits of malware: calling home at a steady rhythm, and connecting straight to an IP address without looking
+up a name.
+
+**Beaconing** is one program contacting one destination (a domain, or an IP without a name) at a steady interval.
+Hostwatch looks for:
+
+- at least 6 contacts
+- an average gap of 10 s–1 h
+- jitter ≤ 25%, meaning the gaps vary by at most a quarter
+
+Many apps do this legitimately, such as Slack's heartbeat every ~2 min, or telemetry. So it only counts when the
+program is **untrusted or a system tool** (`curl`, `python`, …), or the destination is a **raw IP or a new domain**.
+Then the connection carries **BEACON ~60s**, and a strong **Beaconing** stage goes to Stories.
+
+A **raw-IP connection** goes straight to an address without a name lookup. Hostwatch flags it when all of these hold:
+
+- the destination is a public IP
+- the port is unusual (not 80/443/53/853/123)
+- no DNS answer came before it
+- the program is untrusted or a system tool
+
+It gets a **RAW IP** badge and a **Raw-IP connection** stage in Stories.
+
+Both signals pass *Only Important* and *Only New*.
+
 :::
 
 #### Network map: who reaches this Mac
 
-The Network tab opens on its **Map**, a picture of the same connections. It also shows what the list can't: who tried to reach this Mac.
+A picture of your connections that also shows what the list can't: who tried to reach this Mac.
 
 ![The network map: a device on the home network scanning this Mac's ports, the programs going out and their destinations.](../images/site/network.webp)
 
-Switch with *Map | List* at the top left.
-
-- **Four columns:** Reaching this Mac, This Mac, Way out (Wi-Fi, Ethernet or a VPN) and Destinations.
-- **Lines:** thicker for more connections. Grey is allowed, red dashed is blocked, orange is new in the last day.
-- **Select anything:** the rest dims so you can follow its flow. The details panel on the right shows what you picked.
-- **Filters:** Everything, Going Out, Coming In or Your Network, over the last hour, today or 7 days.
-- **Time Travel:** press ⌥⌘T and the map follows the playhead to the moment you picked.
+- **Where:** the *Network* tab (⌘5) opens on its *Map*.
+- **You do:** select anything to follow its flow, filter by direction and time, block from the details panel.
+- **Default:** on. It only listens and never scans your network.
 
 ::: details
 
@@ -1018,20 +876,7 @@ the list can't show: who tried to reach this Mac.
   hour. The way out is drawn with today's routes. *Show: New* (next to *Show: All*, each with its count, as on the
   Events tab) keeps what wasn't there in the 7 days before: new devices, fresh connections and first tries.
 
-:::
-
-#### Blocking from the network map
-
-Right-click anything on the map to block it. Everything you block is listed in one place, each with its way to unblock.
-
-- **A device or an address:** *Block This Device* stops everything from it and to it. The router can't be blocked.
-- **A listening program:** *Block Other Machines from Port 8000*. This Mac can still reach it.
-- **A program:** *Block Safari's Connections* marks its connections' patterns blocked.
-- **A domain:** *Block example.com* blocks it for any program.
-
-Program and domain blocks stop connections in Ask or Strict. In Watch the map only shows what it would block. Find all your blocks in *Protection ▸ Network*.
-
-::: details
+##### Blocking from the network map
 
 Right-click anything on the map to block it.
 
@@ -1048,21 +893,7 @@ Right-click anything on the map to block it.
     destinations*, what one program may reach on its card in *App rules*, each with its way to unblock. *Add Domain or Address…* there adds one by
     typing it, and an address's card offers *Block both ways*.
 
-:::
-
-#### Networks: home, work and the ones you trust
-
-Hostwatch knows each network by its router and gives it a profile you can trust or not. On a network you don't trust, it guards this Mac more closely.
-
-Profiles are in *Protection ▸ Network ▸ Networks*, named after the router. Rename one "Home" or "Office". The first network Hostwatch learned on is trusted. A new one is not, and the map asks *Trust It* or *Keep Not Trusted*. On a network you don't trust:
-
-- **Listening programs:** other machines can't reach programs listening on all networks.
-- **Firewall:** it asks about new connections until you leave or trust the network.
-- **Stories:** any device that tries to connect raises one.
-
-Each can be turned off per network. The first look at a network is its baseline, so nobody there shows as new.
-
-::: details
+##### Networks: home, work and the ones you trust
 
 A network is known by its router, and each one gets a profile you can trust or not.
 
@@ -1079,19 +910,7 @@ A network is known by its router, and each one gets a profile you can trust or n
   - any device that tries to connect raises a story
   Each can be turned off per network.
 
-:::
-
-#### Uploads, and who tried to connect
-
-The map counts what each program sends, and the addresses that tried to reach this Mac. A large upload to a new destination raises a story.
-
-- **Data Sent:** switch *Connections | Data Sent* at the top to measure lines, counts and order by bytes sent.
-- **Large upload:** 100 MB or more within an hour to a destination the program first reached today. macOS's own programs never count.
-- **Tried to connect:** an orange count on the Network tab shows the addresses that tried since you last looked.
-- **Clearing tries:** the *Tried to Connect* menu has *Mark as Seen*, *Clear Refused Tries* and *Clear All Incoming Tries*.
-- **Search:** the window's search field filters the map by name, address or port.
-
-::: details
+##### Uploads, and who tried to connect
 
 The map counts what each program sends, and the addresses that tried to reach this Mac.
 
@@ -1108,21 +927,7 @@ The map counts what each program sends, and the addresses that tried to reach th
 - **Search:** the window's search field filters the map by name. A program, a domain, a device's name, model or maker,
   an address or a port keeps what matches and what it connects to.
 
-:::
-
-#### Stories from the network map
-
-Four things raise a story: two kinds of port scan, a new device reaching this Mac and a changed router.
-
-- **Port scan:** one address on your network trying ten ports within a minute.
-- **Port scan from this Mac:** a program on this Mac reaching 30 ports on one device, or 30 devices, within a
-  minute. macOS's own programs aside.
-- **New device reached this Mac:** a device first seen today reaching a program that listens.
-- **Router changed:** the router's hardware address changing. A new router does this, and so does someone posing as it.
-
-Tries from the internet are shown on the map but raise nothing, since scanners try every public address all day.
-
-::: details
+##### Stories from the network map
 
 Four things raise a story: two kinds of port scan, a new device reaching this Mac and a changed router.
 
@@ -1137,15 +942,7 @@ In detail:
 
 Tries from the internet are shown on the map but raise nothing, since scanners try every public address all day.
 
-:::
-
-#### The map only listens
-
-Hostwatch never scans your network. It reads what macOS already knows and listens to what devices announce.
-
-It counts incoming connection attempts and asks for announcements every 15 minutes, on your network only. Devices and tries are kept encrypted. Tries are kept for 7 days, devices for 30 and yours always. Devices present when Hostwatch first looked are never shown as new.
-
-::: details
+##### The map only listens
 
 Hostwatch never scans your network.
 
@@ -1157,108 +954,17 @@ never shown as new.
 
 :::
 
-#### Domain details and risk score
-
-Open a domain to see who contacted it and when, with a simple risk score and the reasons behind it.
-
-Double-click a domain in the Network tab, or right-click ▸ *Details & Ask AI…*.
-
-- **Risk score:** 0 to 100, with each reason and its points. Unsigned or downloaded software adds 30, a Known domain takes off 30.
-- **Contacts:** hostnames, current addresses, first and last contact and recent connections. Open the first contact in Time Travel.
-- **Programs:** every program that reached it, with its signer.
-- **Ask AI:** Claude or on-device gives a verdict, a confidence and its own **RISK** score. You can edit the evidence first.
-
-::: details
-
-Open a domain to see who contacted it and when, with a simple risk score and the reasons behind it.
-
-To open it, double-click a domain in the Network tab, or right-click ▸ *Details & Ask AI…*. The window shows the domain
-with chips for New / Usual / Known, beaconing and untrusted programs.
-
-Next comes a **local risk score (0–100)**, with each reason and its points:
-
-| Reason | Points |
-| --- | --- |
-| Not usual on this Mac | +20 |
-| First seen in the last 24 h (with not usual) | +10 |
-| Reached by unsigned, ad-hoc, quarantined or downloaded software | +30 |
-| Beaconing | +25 |
-| An often-abused top-level domain, the last part of the name (.xyz, .top, .zip, …) | +15 |
-| An internationalised `xn--` name | +15 |
-| A random-looking (generated) name | +15 |
-| Known | −30 |
-| Usual (baseline) | −20 |
-| Used by 3+ programs | −10 |
-
-Below the score you see:
-
-- the hostnames and current addresses
-- first and last contact (you can open the first in Time Travel)
-- the programs, with their signers
-- recent connections
-
-**Ask AI** works with Claude or on-device, with the same bar as event details. It answers with a verdict, a confidence
-and its own **RISK** score. The evidence it gets is in the collapsed section, and you can edit it first.
-
-:::
-
-#### Beacons and raw-IP connections
-
-Flags two habits of malware: calling home at a steady rhythm, and connecting straight to an IP address without looking up a name.
-
-- **Beaconing:** one program contacts one destination at least 6 times, every 10 s to 1 h, with gaps that vary by at most a quarter.
-- **Raw IP:** a connection to a public address on an unusual port, with no name lookup before it.
-
-Many apps beacon for good reasons, like Slack's heartbeat. So both only count for untrusted programs or system tools such as `curl` and `python`. Beaconing also counts when the destination is a raw IP or a new domain.
-
-The connection gets a **BEACON** or **RAW IP** badge, and a matching stage goes to Stories. Both pass *Only Important* and *Only New*.
-
-::: details
-
-Flags two habits of malware: calling home at a steady rhythm, and connecting straight to an IP address without looking
-up a name.
-
-**Beaconing** is one program contacting one destination (a domain, or an IP without a name) at a steady interval.
-Hostwatch looks for:
-
-- at least 6 contacts
-- an average gap of 10 s–1 h
-- jitter ≤ 25%, meaning the gaps vary by at most a quarter
-
-Many apps do this legitimately, such as Slack's heartbeat every ~2 min, or telemetry. So it only counts when the
-program is **untrusted or a system tool** (`curl`, `python`, …), or the destination is a **raw IP or a new domain**.
-Then the connection carries **BEACON ~60s**, and a strong **Beaconing** stage goes to Stories.
-
-A **raw-IP connection** goes straight to an address without a name lookup. Hostwatch flags it when all of these hold:
-
-- the destination is a public IP
-- the port is unusual (not 80/443/53/853/123)
-- no DNS answer came before it
-- the program is untrusted or a system tool
-
-It gets a **RAW IP** badge and a **Raw-IP connection** stage in Stories.
-
-Both signals pass *Only Important* and *Only New*.
-
-:::
-
 #### Firewall
 
 Choose how strict to be: only watch, ask you about each new connection, or allow only what you've approved.
 
 ![A firewall question: node wants to connect to registry.npmjs.org.](../images/site/firewall.webp)
 
-Pick a mode in *Protection*, on the Overview's Network card or the *Network Firewall* page. The choices are Off, Watch, Ask and Strict. The connections themselves are in the **Network** tab (⌘5).
-
-- **Watch:** judges every connection and lists what wouldn't simply pass. It blocks nothing.
-- **Ask:** something new waits, with no time limit, while a window asks you *Allow* or *Block*.
-- **Strict:** something new is refused.
-
-*Always Block* blocks that destination for that program only. *Always Allow* marks the connection's pattern Safe.
+- **Where:** *Protection ▸ Network Firewall*, or the Overview's Network card.
+- **You do:** pick Off, Watch, Ask or Strict. Answer *Allow* or *Block*, and add Global rules and App rules.
+- **Default:** off. *Start Watching* on the Overview turns on Watch, which blocks nothing.
 
 ::: details
-
-Choose how strict to be: only watch, ask you about each new connection, or allow only what you've approved.
 
 Pick a mode in *Protection*, on the Overview's Network card or the *Network Firewall* page: **Off**, **Watch**, **Ask**
 or **Strict**. The connections themselves are in the **Network** tab (⌘5), next to the domains.
@@ -1269,21 +975,7 @@ or **Strict**. The connections themselves are in the **Network** tab (⌘5), nex
   still judged. *Always Allow* marks the connection's pattern Safe. Unblock on the app's card is in effect at once.
 - **Strict:** something new is refused.
 
-:::
-
-#### Firewall rules: Global rules and App rules
-
-Your own rules on the *Network Firewall* page, for every program or for one app. They allow or block domains and addresses.
-
-- **Global rules:** apply to every program. Their **Everywhere** card is *Firewall decides* by default, or *Block* for all but the apps you allow. Domains and addresses follow.
-- **App rules:** one card per app, added with *Add App…*. Each card has its own Everywhere and its own domains and addresses.
-
-An app's own rules win over Global rules. A change is in effect at once, and Hostwatch itself is never blocked. Rules stop connections in Ask and Strict, and Watch lists them as would block.
-
-> [!WARNING]
-> Strict refuses everything new that you haven't allowed, also while Hostwatch isn't open. Start with Watch to see what it would block.
-
-::: details
+##### Firewall rules: Global rules and App rules
 
 The *Network Firewall* page has your rules in two sections built the same way.
 
@@ -1316,22 +1008,7 @@ moved to the apps' cards.
 > Strict refuses everything new that you haven't allowed, also while Hostwatch isn't open. Start with Watch to see
 > what it would block.
 
-:::
-
-#### How a connection is judged
-
-Watch decides for every TCP and UDP connection whether it would pass, be blocked or be asked about. The first rule that matches wins.
-
-1. Hostwatch itself passes.
-2. A program you block Everywhere is blocked.
-3. The local network passes.
-4. A known malware address, or a pattern marked Suspicious or Dangerous, is blocked.
-5. Safe passes. Then high-risk is blocked, and routine software or sealed macOS programs pass.
-6. Anything else new is asked about.
-
-The Network tab lists what wouldn't simply pass, for the last 7 days. *Allow* and *Block* there mark the pattern Safe or Suspicious.
-
-::: details
+##### How a connection is judged
 
 Watch judges every TCP and UDP connection Hostwatch sees. The first rule that matches
 wins:
@@ -1350,22 +1027,7 @@ wins:
 What wouldn't simply pass is listed in the Network tab: the last 7 days, at most 500, kept in `firewall-watch.json`.
 Each entry is judged again with its pattern's current status. Allow / Block mark the pattern Safe / Suspicious.
 
-:::
-
-#### How Ask and Strict stop connections
-
-In Ask and Strict, Hostwatch sends new outgoing connections through a relay on this Mac, so they can be held or refused. Nothing is decrypted.
-
-- **Covered:** every new outgoing TCP and UDP connection of non-root users.
-- **Not covered:** macOS's DNS service, the local network and connections already open.
-
-The relay finds the destination and the program that opened it. You get one question per program, destination and port, however many connections wait.
-
-- **Allowed:** passes and is remembered for 5 minutes.
-- **Blocked:** refused.
-- **Something new:** refused in Strict. In Ask it waits while a window asks you.
-
-::: details
+##### How Ask and Strict stop connections
 
 In Ask and Strict, Hostwatch's collector sends new outgoing connections
 through a relay on this Mac, so they can be held or refused. It uses pf rules in the anchor `com.apple/hostwatch`,
@@ -1384,19 +1046,7 @@ connections wait. The answer:
 - **Something new:** refused in Strict. In Ask it waits, with no time limit, while its own window asks **Allow /
   Block**.
 
-:::
-
-#### The firewall's question
-
-When Ask holds a connection, a window in the middle of the screen asks you to allow or block it. It shows what you need to decide.
-
-- **Who started it:** a short trail from the origin, such as a terminal, an app or Claude Code, down to the program.
-- **Command line:** the program's own, so *python3.12* shows the script it runs.
-- **Your answer:** marks the pattern Safe or Suspicious and answers its other waiting connections.
-
-*Ask Claude* (⌘K) gathers the evidence and shows short advice: *Allow* or *Block* and why, with a 0–100 risk badge. It never answers for you.
-
-::: details
+##### The firewall's question
 
 There is one window per question, in the middle of the screen.
 
@@ -1410,21 +1060,7 @@ and the connection, with the firewall's question first. The window then shows Cl
 **Block** and why, then the program, the destination and the risks, with a verdict and 0–100 risk badge. It never
 answers for you.
 
-:::
-
-#### When the firewall steps back
-
-What happens to waiting connections when you change the mode, when the app isn't running and when the relay fails.
-
-- **Leaving Ask:** waiting connections follow the new mode. Off or Watch lets them pass, Strict refuses them.
-- **Without the app:** Strict refuses and Ask passes.
-- **Fail-safes:** the redirect is removed when the collector stops or is gone, and at reboot.
-- **Self-check:** web access through the relay is tested every 30 s. Two failures remove the redirect and switch back to Watch.
-
-> [!NOTE]
-> The firewall doesn't cover programs running as root, macOS's DNS lookups or the local network. Hostwatch itself always passes.
-
-::: details
+##### When the firewall steps back
 
 What happens to waiting connections when you change the mode, when the app isn't running and when the relay
 fails.
@@ -1448,20 +1084,7 @@ fails.
 > The firewall doesn't cover programs running as root, macOS's DNS lookups or the local network. Hostwatch itself
 > always passes.
 
-:::
-
-#### The firewall and containers
-
-Docker Desktop runs containers in a Linux VM, so the program inside can't be seen. Hostwatch judges these connections by destination instead.
-
-- **Covered tools:** Docker, Podman, OrbStack, Lima and QEMU.
-- **Asked once per domain:** each new domain a container reaches is asked about once.
-- **Block applies to all:** Block stops it for every container.
-- **No free pass:** these gateways never pass just because their signature is trusted.
-
-VMs with bridged or shared (NAT) networking send packets the firewall never sees.
-
-::: details
+##### The firewall and containers
 
 Docker Desktop runs containers in a Linux VM. On macOS, a container's connection
 is opened by Docker's backend (`com.docker.backend`), so the program inside (curl, pip…) can't be seen.
@@ -1485,25 +1108,15 @@ When something looks wrong, pause it, or watch it closely to see what it does.
 
 #### Launch and file protection (Protection)
 
-Protection can stop a launch, or a program reading places like your SSH keys, before it happens. Watch shows what it
-would stop. Ask and Strict stop it.
+Protection can stop a launch, or a program reading places like your SSH keys, before it happens. Watch shows what it would stop. Ask and Strict stop it.
 
 ![The Protection overview: the state at the top, then a card each for Launches, Files and Network with its mode and what it stopped or would stop.](../images/site/protection.webp)
 
-The Protection sidebar has four pages:
-
-- **Overview:** the state at a glance, the next step (*Start Watching*, *Pause for 15 Minutes* or *Resume*) and a card per area.
-- **Protected Files and Folders:** activity for files, what it found most, then **Global rules** and **App rules**.
-- **Network Firewall:** built the same way for connections, with a teal header.
-- **Found:** what the rehearsal found, to allow or block.
-
-Each card shows its mode and a chart. Red is what was stopped or would be, grey what was asked about. *24 Hours | 7
-Days | 30 Days* switches every chart at once.
+- **Where:** the *Protection* tab (⌘3): Overview, Protected Files and Folders, Network Firewall and Found.
+- **You do:** pick a mode for each area, then allow or block what it found.
+- **Default:** off. *Start Watching* turns on Watch everywhere.
 
 ::: details
-
-Protection can stop a launch, or a program reading places like your SSH keys, before it happens. Watch shows what it
-would stop. Ask and Strict stop it.
 
 The Protection sidebar has four pages:
 
@@ -1545,19 +1158,7 @@ Hostwatch can show what it would stop: a launch, or a program reading places lik
 the firewall does. Your decision on the pattern comes first, then its risk, then macOS's own programs pass. Shells,
 curl and other programs that run whatever they're told are judged by what they run.
 
-:::
-
-#### Rules for files and destinations
-
-Global rules are for every program. App rules are for one app, so you can keep a single app out of a place or let it in.
-
-- **Global rules for files:** each protected place lets its expected programs pass. *Any other program* gets *Ask me* or *Block*.
-- **App rules:** *Add App…* makes a card for one app, with *Allow* or *Block* per place.
-- **Which rule wins:** the app's own places first, the most specific first. Then its Every protected place, then Global rules.
-- **Global destinations:** on *Network Firewall*, *Add Domain or Address…* takes a domain or IP address. Choose *Firewall decides*, *Allow* or *Block*.
-- **Block both ways:** for an address, nothing goes to it or comes from it.
-
-::: details
+##### Rules for files and destinations
 
 Global rules are for every program. App rules are for one app.
 
@@ -1582,21 +1183,7 @@ Global rules are for every program. App rules are for one app.
   ways**. Nothing reaches this Mac from it or goes to it, whatever the firewall's mode, with no exceptions (not for
   the router or this Mac). The devices and ports you blocked from the network map are in the same list.
 
-:::
-
-#### Protection modes: Off, Watch, Ask and Strict
-
-Launches and Files each have four modes. Watch is the default and stops nothing, it only marks what would be stopped.
-
-- **Watch:** marks what would be stopped and counts what would be asked about.
-- **Ask:** macOS holds the launch or file open until Hostwatch answers. The AI you chose looks first and lets it go once if sure it's safe.
-- **Strict:** stops every launch nobody decided yet, builds included. Watch first to see what it would do.
-
-Otherwise a glass panel asks: *Always Block*, *Block Once*, *Allow Once* or *Always Allow*. With no answer before
-macOS's time limit, it is blocked. Shells, interpreters, high-risk programs and your sensitive files are always yours
-to decide. Turn the AI check off in *Settings ▸ AI ▸ Protection*.
-
-::: details
+##### Protection modes: Off, Watch, Ask and Strict
 
 Launches and Files each have four modes. Watch is the default and stops nothing.
 
@@ -1622,20 +1209,9 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
 - **Careful with Strict for launches.** It stops every launch nobody decided yet, builds included. Watch first:
   its counts on the Overview page show what Ask and Strict would do.
 
-:::
-
-#### Protected files and your own folders
-
-The places a stealer comes for are protected as cards, and you can add any folder or file of your own.
+##### Protected files and your own folders
 
 ![Protected Files and Folders in Watch: nothing is stopped, and it shows the two times a program called CleanMyDisk would have been asked about.](../images/site/protected-files.webp)
-
-- **Built-in cards:** SSH keys, developer credentials, keychains, browser passwords and cookies, Messages and Mail, and autostart locations.
-- **Expected programs:** the programs expected in a place pass. Everyone else is asked or blocked. A card can be off.
-- **Your folders and files:** *Add Folder or File…* protects a folder and everything in it, or one file. Only macOS's own programs pass without asking.
-- **Letting a program in:** allow it on its card under App rules, or mark its pattern Safe.
-
-::: details
 
 The places a stealer comes for are protected as cards, and you can add any folder or file of your own.
 
@@ -1646,21 +1222,7 @@ The places a stealer comes for are protected as cards, and you can add any folde
   Only macOS's own programs (Finder, Spotlight, backups) pass without asking. Each has its own switch, Ask or Block,
   and a remove button. Allow a program there on its card under App rules, or by marking its pattern Safe.
 
-:::
-
-#### What protection found
-
-The *Found* page lists each launch, file access and connection that would be stopped or asked about, so you can decide
-them in one place.
-
-- **Filter and sort:** by *Launches*, *Files* or *Connections*, by *Would Stop* or *Questions*, and by how often, how recently or name.
-- **Decide:** *Allow* marks the pattern Safe, *Block* marks it Dangerous, the × forgets it. *Decide All* acts on a whole program.
-- **Keeps itself short:** an entry that doesn't happen again leaves by itself, a question after a week, a would-be stop after a month.
-- **In Events:** a red no-entry sign after the status marks what would be stopped.
-
-*Pause for 15 Minutes* stops everything, rehearsal included.
-
-::: details
+##### What protection found
 
 The *Found* page lists each launch, file access and connection that would be stopped or asked about.
 
@@ -1687,17 +1249,11 @@ The *Found* page lists each launch, file access and connection that would be sto
 
 #### Hold suspicious processes (opt-in)
 
-Optional: when a process does something clearly dangerous, Hostwatch pauses it and asks you whether to let it go on or
-stop it. It is off by default. Turn it on in *Settings ▸ Detection ▸ Hold suspicious processes* or from the menu bar icon.
+When a process does something clearly dangerous, Hostwatch pauses it and asks whether to let it go on or stop it.
 
-- **Allow:** the process goes on.
-- **Always Allow:** the process goes on, and the pattern is marked Safe.
-- **Kill:** the process is stopped for good.
-- **Ask AI:** an AI looks at the evidence and explains it.
-
-A credential read, a login item, quarantine removal or a swapped binary triggers a hold. With no answer in 60 seconds,
-Hostwatch lets it continue by default. It holds only your own processes, at most 5 at once. Events arrive after the
-fact, so a quick `curl` can finish first.
+- **Where:** *Settings ▸ Detection ▸ Hold suspicious processes*, or the menu bar icon.
+- **You do:** *Allow*, *Always Allow*, *Kill* or *Ask AI*.
+- **Default:** off. With no answer in 60 seconds, the process goes on.
 
 ::: details
 
@@ -1742,24 +1298,15 @@ A program that is a new high-risk pattern is held too.
 
 #### Watch Closely
 
-Curious what a program really does? Record it, and everything it starts, for a minute, then read a plain summary of
-its files, network and system changes.
+Record a program and everything it starts for a minute, then read a plain summary of its files, network and system changes.
 
 ![Watch Closely: what a program called CleanMyDisk did in a minute.](../images/site/watch.webp)
 
-1. Right-click an event, or choose *Activity ▸ Watch Selected Process Closely…* (⌥⌘W).
-2. Hostwatch records it and every process it starts, for 1 minute by default (30 seconds to 5 minutes).
-3. Recording ends at the time limit, on *Stop*, or when every watched process has exited.
-4. Read the result. **Watch Again** records once more.
-
-**What stands out** comes first, such as persistence, privacy changes, key reads and removed quarantine. **Ask**
-explains the result with Claude or Apple's on-device model, with secrets masked. Only the summary is kept, never the
-raw events.
+- **Where:** right-click an event, or *Activity ▸ Watch Selected Process Closely…* (⌥⌘W).
+- **You do:** read *What stands out*, *Ask* for an explanation, or *Watch Again*.
+- **Default:** 1 minute, from 30 seconds to 5 minutes. Only the summary is kept.
 
 ::: details
-
-Curious what a program really does? Record it, and everything it starts, for a minute, then read a plain summary of
-its files, network and system changes.
 
 1. Right-click an event, or choose Activity ▸ *Watch Selected Process Closely…* (⌥⌘W).
 2. Hostwatch records what its process, and every process it starts, does for 30 seconds, 1, 2 or 5 minutes (the
@@ -1808,15 +1355,11 @@ Public threat lists, checked on your Mac every day.
 
 #### Known threats and exploited macOS vulnerabilities
 
-Once a day Hostwatch checks your Mac against public lists of malware servers and files. It also tells you when your macOS has holes that attackers are actively using.
+Once a day Hostwatch checks your connections and programs against public lists of malware. It also tells you when your macOS has flaws attackers are using.
 
-- **When:** daily, or click *Update Now* in *Settings ▸ Detection*. Nothing about the Mac is sent.
-- **What is checked:** every connection, and every untrusted program that starts.
-- **Known malware:** a known malware file or tracker domain makes a **Dangerous** story on its own, even for a pattern you marked Safe.
-- **On a blocklist:** a broader match needs one more sign before it makes a story.
-- **macOS flaws:** a banner lists exploited flaws your last update may not fix, with *Open Software Update*.
-
-Either way the firewall blocks the destination. A list can never make Hostwatch trust anything.
+- **Where:** a **Dangerous** story, a blocked destination, and a banner for macOS flaws.
+- **You do:** nothing. *Update Now* in *Settings ▸ Detection* checks at once.
+- **Default:** on, daily. Nothing about your Mac is sent, and a list never makes Hostwatch trust anything.
 
 ::: details
 
@@ -1923,15 +1466,11 @@ program connects to, not the file, so matching the whole host would flag everyon
 
 #### Malicious packages in your projects
 
-A package from npm, PyPI or another registry runs its code as you. Hostwatch checks every project on your Mac against the list of known malicious packages and tells you where one is.
+Hostwatch checks every project on your Mac against the list of known malicious packages from npm, PyPI and other registries, and tells you where one is.
 
-- **The list:** OSV.dev's malicious packages for seven registries, updated daily.
-- **Your projects:** found by Spotlight, plus folders you add in *Protection ▸ Packages*. Lockfiles name every dependency.
-- **A match:** an exact name and version, so a **Dangerous** story. Upgrade or remove the package.
-- **Ask (the default):** stops a listed package's install script, or an install by its name, before its code runs.
-- **Containment:** in Ask and Strict, install scripts can't read your keys and tokens or change login items.
-
-Watch only finds, and says what Ask would have stopped. Try it first if your builds download things.
+- **Where:** *Protection ▸ Packages*, and a **Dangerous** story for a match.
+- **You do:** upgrade or remove the package. Add project folders Spotlight doesn't find.
+- **Default:** Ask, which stops a listed package's install script before its code runs.
 
 ::: details
 
@@ -2006,14 +1545,11 @@ AI explains and helps decide, only when you ask, on your Mac or with Claude.
 
 #### Ask AI: is this dangerous?
 
-Not sure about something? Double-click it and an AI looks at the evidence on your Mac and explains in plain words whether it's dangerous.
+Double-click anything and an AI looks at the evidence on your Mac, then explains in plain words whether it's dangerous.
 
-1. In the activity window, double-click any process, connection or file row. Or right-click it and choose *Ask AI: Is This Dangerous?…*.
-2. Review and edit the evidence. Obvious secrets such as tokens, passwords and keys are masked for you.
-3. Click the send button (⌘↩).
-4. The answer streams in with a *SAFE*, *SUSPICIOUS*, *DANGEROUS* or *UNKNOWN* badge.
-
-With Claude, Hostwatch uses your existing Claude Code login, so no extra API key is needed. By default Claude gets no tools and treats the evidence only as data. A typical question takes about 10 s and costs about $0.02 to $0.05.
+- **Where:** any process, connection or file row, or right-click ▸ *Ask AI: Is This Dangerous?…*.
+- **You do:** review and edit the evidence, then send it (⌘↩).
+- **Default:** secrets masked, and Claude gets no tools. A question takes about 10 s and $0.02 to $0.05.
 
 ::: details
 
@@ -2054,19 +1590,13 @@ The window also has **Re-collect** (gather the evidence again), **Copy Answer** 
 
 #### AI engine and triage
 
-Pick the AI: Apple's on-device model keeps everything on your Mac. Claude is stronger and sees only what you send it.
+Pick the AI. Apple's on-device model keeps everything on your Mac. Claude is stronger and sees only what you send it.
 
-*Settings ▸ AI* picks the engine and shows the on-device model's status.
-
-- **Local Model:** Apple's on-device model or a custom server. What it can't settle stays New for you.
-- **Claude:** every question goes to Claude.
-- **Local Model First, Claude for the Rest:** the default. The local model tries first, Claude takes what it didn't settle.
-
-The local model can be Apple's on-device model or any OpenAI-compatible server, such as Ollama or LM Studio. A server on this Mac keeps everything on it. For Claude, Haiku is the default, or pick Sonnet or Opus.
+- **Where:** *Settings ▸ AI*.
+- **You do:** pick *Local Model*, *Claude* or *Local Model First, Claude for the Rest*.
+- **Default:** the local model first, Claude with Haiku for what it doesn't settle.
 
 ::: details
-
-Pick the AI: Apple's on-device model keeps everything on your Mac. Claude is stronger and sees only what you send it.
 
 **Settings ▸ AI** picks which AI Hostwatch uses. It also shows the on-device model's status.
 
@@ -2087,20 +1617,29 @@ Pick the AI: Apple's on-device model keeps everything on your Mac. Claude is str
 
 `Hostwatch --triage-benchmark` compares local models on your own decisions (see Advanced and command line).
 
-:::
+##### AI suggests, you decide
 
-#### How the AI models compare
+An AI can propose a status for New patterns, but you stay in charge.
 
-Which AI settles the most patterns without mistakes? We measured them in November 2026 on an M3 Pro, with 20 patterns marked Safe and 20 attack-shaped ones.
 
-- **Apple on-device:** settled 50%, called 1 of 20 attacks Safe, 1.4 s per pattern, stays on the Mac.
-- **Gemma 4 via Ollama:** settled 60%, no attacks called Safe, 18 s per pattern, stays on the Mac.
-- **Claude Haiku:** settled 90%, no attacks called Safe, fast, secrets masked before sending.
-- **Claude Sonnet and Opus:** settled 85% and 75%, no attacks called Safe.
+- **Asking:** *Ask AI for Suggestions* (Patterns ▸ Needs You) sends up to 40 New patterns (high-risk first, then most
+  recent), with code-signing facts, to the on-device model and/or Claude. For Claude that's one call, about 8 s and
+  $0.03.
+- **Suggestions only:** each verdict is stored as a **suggestion** on the pattern. Nothing changes until you
+  **Accept** it.
+- **Automatic suggestions:** *Suggest for new patterns automatically* (Settings ▸ AI) repeats this every 90 s for
+  patterns older than a minute.
+- **Automatic accept:** *Accept AI suggestions without asking* applies them by themselves, except for high-risk
+  patterns.
+- **Classify with AI** (Events and Patterns toolbars) does it for every New pattern that no AI has looked at. It
+  works in batches of 40, high-risk first, with a progress bar and Cancel. The popover shows the count, the engine
+  and the rough cost (on-device free, Claude about $0.03 per batch). It also lets you choose whether to **apply the
+  verdicts** or **keep them as suggestions**. A failing Claude (offline, not installed) stops the run.
+- **Limits:** no AI overrides a decision you made or suggests Safe for a high-risk pattern. No AI trusts an
+  interpreter, shell or similar tool (python, bash, node, curl, osascript…), because they run whatever they're told.
+- **Ask AI:** a single **Ask AI** verdict also becomes a suggestion for that event's pattern.
 
-Choose Apple's model for free, private and fast. Choose Gemma for better local answers if the wait doesn't matter. Claude Haiku settles the most, and a batch of 40 patterns costs a few cents.
-
-::: details
+##### How the AI models compare
 
 Measured in November 2026 on an M3 Pro: 20 patterns the user had marked Safe and 20
 attack-shaped ones. *Settled* is how many ordinary patterns the AI would decide by itself. *Attacks settled Safe* is
@@ -2124,19 +1663,7 @@ pattern, a shell or an interpreter.
 the wait doesn't matter. Claude Haiku settles the most and costs the least of the Claude models: a batch of 40
 patterns costs a few cents.
 
-:::
-
-#### What the AI sees, and which patterns it judges
-
-Every AI gets the same facts about a pattern, so its verdict rests on evidence Hostwatch checked, not on text an attacker could craft.
-
-It sees what happened, who signed each program and where it lives, what started it, its history and the local risk. It also sees warning signs Hostwatch found, such as a download piped into a shell. When there is a warning sign, a local model's Safe is never taken.
-
-To choose which patterns are judged, click *Classify with AI* in the toolbar. It takes the rows you selected, or every row the list shows. Right-click rows for *Apply the Verdicts* or *Suggest Only, I’ll Decide*.
-
-Apply the Verdicts is your decision, recorded as yours. Without that click, an AI's Safe for a risky tool such as a shell stays a suggestion.
-
-::: details
+##### What the AI sees, and which patterns it judges
 
 For each pattern, the local model and Claude get the same facts and the same instructions:
 
@@ -2181,19 +1708,7 @@ Decide*. Applying also applies what an AI already suggested for them, without as
   plain read of an exact folder in your own projects. It stays a suggestion with its reason (*AI suggests Safe ·
   yours: …*), and the live list has a *Mark Safe* button.
 
-:::
-
-#### Watching the AI work
-
-When you start *Classify with AI*, a list opens beside the button and fills live, so you see what the AI decides and why.
-
-It shows each pattern of the run with its state: waiting, being asked, its verdict and reason, left for you, or failed. *Show* on the progress bar reopens it. After a run, the list button next to *Classify with AI* shows what the last run did.
-
-The Ask window also has a *Claude / On-device* switch for each question. When the on-device model is unavailable, everything goes to Claude.
-
-In triage, the on-device model looks at each new pattern first. Only a confident Safe on a normal-risk pattern is settled by it. Everything else goes to Claude or is left for you.
-
-::: details
+##### Watching the AI work
 
 When you start *Classify with AI*, a list opens beside the button and fills live.
 
@@ -2229,17 +1744,7 @@ Routing:
 | SUSPICIOUS / DANGEROUS | Claude, else flagged (*on-device*) | Claude, else flagged |
 | model unavailable | Claude, else left for you | Claude, else left for you |
 
-:::
-
-#### What an AI may never decide
-
-No AI verdict ever marks a high-risk pattern Safe by itself.
-
-This holds for the on-device model and Claude, everywhere Hostwatch uses AI. File paths, process names and hostnames can be crafted to talk a model into a Safe. So a high-risk pattern stays New until you decide, or until you click *Apply the Verdicts*. AI verdicts never remove steps from Stories either. Only your own decisions do.
-
-Apple's on-device model can refuse text that looks like hacking, which is what security evidence is. Hostwatch then retries once with the core evidence. If that is refused too, it explains why and suggests Claude.
-
-::: details
+##### What an AI may never decide
 
 No AI verdict ever marks a high-risk pattern Safe by itself.
 
@@ -2257,17 +1762,7 @@ or credential theft, which is what security evidence is.
 - If that is refused too, it explains why and suggests Claude.
 - Background triage treats a refusal as "couldn't decide". The pattern goes to Claude or stays New.
 
-:::
-
-#### Claude usage and cost
-
-*Claude usage* in *Settings ▸ AI* shows the tokens and cost of every Claude run Hostwatch made, so you always know what the AI costs you.
-
-It covers Ask AI, classifying patterns and Suggest Rules, and is counted across launches. It reads like "1.2M tokens · $3.41", with the number of runs and the start date under it. Hover over it for a breakdown per feature.
-
-Click *Reset* to start from zero. The on-device model is free and isn't counted.
-
-::: details
+##### Claude usage and cost
 
 *Claude usage* in Settings ▸ AI shows the tokens and cost of every Claude run Hostwatch made: Ask AI, classifying
 patterns and Suggest Rules.
@@ -2285,17 +1780,11 @@ patterns and Suggest Rules.
 
 If you use Claude Code, Hostwatch checks each command it wants to run and stops the dangerous ones before they happen.
 
-Turn the guard on in *Settings ▸ AI ▸ Claude Code guard*. It is off by default.
-
-- **Block:** the call never runs, for example `rm -rf ~`, disabling system protection or sending a secret to a paste site.
-- **Ask:** Claude Code asks you first, for example `curl … | sh`, `sudo` or reading SSH keys.
-- **Nothing:** Claude Code's normal permissions apply.
-
-The guard can only make Claude Code stricter. When Claude Code won't ask, a Hostwatch panel asks instead, and no answer in 60 s blocks. *Show Log…* lists the last 300 blocked or asked calls. It judges the text of a call, so well-hidden code can get through.
+- **Where:** *Settings ▸ AI ▸ Claude Code guard*. *Show Log…* lists the last 300 blocked or asked calls.
+- **You do:** answer when a call is asked about. No answer in 60 s blocks it.
+- **Default:** off.
 
 ::: details
-
-If you use Claude Code, Hostwatch checks each command it wants to run and stops the dangerous ones before they happen.
 
 An AI coding assistant can be tricked into running harmful commands. The guard checks each call first. Turn it on in
 *Settings ▸ AI ▸ Claude Code guard*. It is off by default.
@@ -2363,20 +1852,13 @@ settings.
 
 #### MCP server
 
-Let Claude Code read your Hostwatch history and stories (read only), so you can ask it about your Mac's activity.
+Let Claude Code read your Hostwatch history and stories, read only, so you can ask it about your Mac's activity.
 
-For example, ask Claude Code what ran on your Mac yesterday, and it reads the answer from Hostwatch. Access is off by default.
-
-1. Turn on *Settings ▸ AI ▸ Use with Claude Code*, or use *Help ▸ Use with Claude Code…*.
-2. Run the command Hostwatch shows once. It holds a token that is shown only once.
-
-Keep that command to yourself. If you think it leaked, use *New Token…* in *Settings ▸ AI*.
-
-Claude Code can search events, patterns, stories and domains, and trace a process. Every tool is read-only, secrets are masked, and there's no network listener. It works even when the app is closed.
+- **Where:** *Settings ▸ AI ▸ Use with Claude Code*, or *Help ▸ Use with Claude Code…*.
+- **You do:** run the command Hostwatch shows once, and keep it to yourself.
+- **Default:** off.
 
 ::: details
-
-Let Claude Code read your Hostwatch history and stories (read only), so you can ask it about your Mac's activity.
 
 MCP (Model Context Protocol) is the standard way Claude Code connects to other tools. With it, you can ask Claude Code
 questions like what ran on your Mac yesterday, and it reads the answer from Hostwatch.

@@ -122,7 +122,7 @@ def convert(md, seen=None, prefix=""):
             out.append(f'<aside class="callout {kind}" role="note"><p class="callout-title">{title}</p>{inner}</aside>')
             i = j
             continue
-        m = re.match(r"^(#{1,4})\s+(.*)$", line)
+        m = re.match(r"^(#{1,5})\s+(.*)$", line)
         if m:
             flush()
             level, text = len(m.group(1)), m.group(2).strip()
@@ -532,7 +532,7 @@ FOLDED = {"features", "everyday-use", "settings", "privacy-security-and-limits",
 # Words the docs lean on get their meaning on hover, from the glossary chapter. The first use in each section only.
 TERM_FORMS = {"story": r"stor(?:y|ies)", "one-off": r"one-offs?"}
 # Not in links, code or headings, and not in bold or italics: those are names of things on screen.
-TERM_SKIP = {"a", "code", "pre", "kbd", "h1", "h2", "h3", "h4", "summary", "button", "figcaption", "svg", "th", "b", "i"}
+TERM_SKIP = {"a", "code", "pre", "kbd", "h1", "h2", "h3", "h4", "h5", "summary", "button", "figcaption", "svg", "th", "b", "i"}
 
 
 def glossary_terms(chapter):
@@ -718,6 +718,18 @@ def fold_details(chapter):
     return "".join(out)
 
 
+def list_parts(body):
+    """A feature whose details have titled parts ("#####") names them above its All the details button, each a link
+    that opens the details at that part. The reader sees what is inside without opening it."""
+    def one(m):
+        parts = re.findall(r'<h5 id="([^"]+)">(?:<a class="anchor"[^>]*>#</a>)?(.*?)</h5>', m.group(0), re.S)
+        if not parts:
+            return m.group(0)
+        links = "".join(f'<li><a href="#{sid}">{re.sub(r"<[^>]+>", "", title)}</a></li>' for sid, title in parts)
+        return f'<div class="parts"><p>In the details</p><ul>{links}</ul></div>' + m.group(0)
+    return re.sub(r'<details class="more deep">.*?</details>', one, body, flags=re.S)
+
+
 def chapter_section(body, prev, nxt):
     """One chapter page: its section, then the way to the previous and next chapter (page, title)."""
     pager = '<nav class="pager">'
@@ -728,6 +740,7 @@ def chapter_section(body, prev, nxt):
     chapter_id = re.match(r'\s*<h2 id="([^"]+)">', body)
     if chapter_id and chapter_id.group(1) in FOLDED:
         body = fold_details(body)
+        body = list_parts(body)
         # One switch for the whole page, for reading or searching it top to bottom.
         if '<details class="topic">' in body:
             body = re.sub(r'(?=<h3 id=")', '<p class="foldbar"><button class="foldall" type="button" aria-pressed="false">'
@@ -1181,6 +1194,17 @@ PAGE = """<!doctype html>
   details.more[open] > summary {{ margin-bottom: 6px; }}
   details.deep {{ margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--surface-line); }}
   details.deep[open] > summary {{ margin-bottom: 12px; }}
+  /* A feature's details in titled parts: their names above the button, each part set off by a line when open. */
+  .parts {{ margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--surface-line); }}
+  .parts + details.deep {{ margin-top: 10px; padding-top: 0; border-top: 0; }}
+  .parts:has(+ details.deep[open]) {{ display: none; }}
+  .parts:has(+ details.deep[open]) + details.deep {{ margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--surface-line); }}
+  .parts p {{ margin: 0 0 6px; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }}
+  .parts ul {{ list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }}
+  .parts a {{ display: inline-block; padding: 3px 10px; font-size: 13.5px; color: var(--muted); text-decoration: none;
+             border: 1px solid var(--surface-edge); border-radius: var(--r-control); background: var(--surface); }}
+  .parts a:hover {{ color: var(--text); border-color: var(--surface-edge-hot); }}
+  details.deep h5 {{ font-size: 15px; font-weight: 600; margin: 26px 0 8px; padding-top: 18px; border-top: 1px solid var(--surface-line); }}
   nav.toc .contents > ol > li.here > ol {{ display: block; }}
   nav.toc .contents > ol > li.here.folded > ol {{ display: none !important; }}
   nav.toc .contents > ol > li.here {{ position: relative; }}
@@ -1337,7 +1361,7 @@ PAGE = """<!doctype html>
     .onpage-in:has(ol:empty) {{ visibility: hidden; }}
   }}
   /* Anchors land below the sticky header; long paths and commands wrap instead of widening the page. */
-  h1[id], h2[id], h3[id], h4[id] {{ scroll-margin-top: 84px; }}
+  h1[id], h2[id], h3[id], h4[id], h5[id] {{ scroll-margin-top: 84px; }}
   p, li, td {{ overflow-wrap: anywhere; }}
   p code, li code, td code {{ white-space: normal; overflow-wrap: anywhere; }}
   .contents > summary {{ display: none; }}
@@ -1376,7 +1400,7 @@ PAGE = """<!doctype html>
     .hero p {{ font-size: 16px; }}
     h2, .chapter > h1 {{ font-size: 24px; margin-top: 32px; }}
     h3 {{ font-size: 18px; margin-top: 26px; }}
-    h1[id], h2[id], h3[id], h4[id] {{ scroll-margin-top: 124px; }}
+    h1[id], h2[id], h3[id], h4[id], h5[id] {{ scroll-margin-top: 124px; }}
     pre {{ margin: 14px -16px; border-radius: 0; border-left: 0; border-right: 0; padding: 14px 16px; }}
     pre code {{ font-size: 12px; }}
     .table {{ margin: 14px -16px; padding: 0 16px; -webkit-overflow-scrolling: touch; }}
@@ -1476,7 +1500,7 @@ PAGE = """<!doctype html>
   // Search: an index of every section (h2-h4 and the text under it), ranked results with excerpts, keyboard driven.
   const main = document.querySelector("main"), q = document.querySelector(".q");
   const results = document.querySelector(".results"), contents = document.querySelector(".contents");
-  const heads = [...main.querySelectorAll("h1[id], h2[id], h3[id], h4[id]")];
+  const heads = [...main.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id]")];
   const level = h => +h.tagName[1];
   const index = DOCS_INDEX;
   const esc = t => t.replace(/[&<>"]/g, c => ({{"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}})[c]);
@@ -1699,7 +1723,7 @@ PAGE = """<!doctype html>
     const a = e.target.closest("a.anchor"); if (!a) return;
     e.preventDefault();
     history.replaceState(null, "", a.getAttribute("href"));
-    a.closest("h1, h2, h3, h4").scrollIntoView({{ behavior: "smooth" }});
+    a.closest("h1, h2, h3, h4, h5").scrollIntoView({{ behavior: "smooth" }});
     try {{ await navigator.clipboard.writeText(location.href); a.classList.add("copied"); setTimeout(() => a.classList.remove("copied"), 1400); }} catch {{}}
   }});
 </script>
@@ -1711,8 +1735,8 @@ PAGE = """<!doctype html>
 def search_entries(html_body, page, chapter):
     """Every h3/h4 of a page with the plain text under it (to the next heading) and its group, for search."""
     out = []
-    marks = list(re.finditer(r'<h([234]) id="([^"]+)">(?:<a class="anchor"[^>]*>#</a>)?(.*?)</h\1>', html_body))
-    group3 = chapter
+    marks = list(re.finditer(r'<h([2345]) id="([^"]+)">(?:<a class="anchor"[^>]*>#</a>)?(.*?)</h\1>', html_body))
+    group3 = group4 = chapter
     for k, m in enumerate(marks):
         level, sid, title = int(m.group(1)), m.group(2), re.sub(r"<[^>]+>", "", m.group(3))
         end = marks[k + 1].start() if k + 1 < len(marks) else len(html_body)
@@ -1724,6 +1748,9 @@ def search_entries(html_body, page, chapter):
             group3 = title
         elif level == 4:
             group = group3
+            group4 = title
+        elif level == 5:                                    # a part of a feature's details: found under its feature
+            group = group4
         else:
             continue
         out.append({"id": sid, "title": title, "group": group, "text": text, "page": page})
