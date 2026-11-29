@@ -59,7 +59,12 @@ Open Running Now.
 
 More in [Running Now](02-everyday-use.md#running-now).
 
-### Decide
+#### Read the list without it scrolling away
+
+Press ⌥⌘P to pause the list. Pausing the list never pauses detection: what arrived meanwhile appears when the list
+resumes.
+
+### Decide what's safe
 
 #### Ask whether something is dangerous
 
@@ -94,7 +99,7 @@ Mark its pattern.
 
 More in [Patterns](03-features.md#patterns-learn-normal-surface-the-strange).
 
-### Quiet it down
+### Cut the noise
 
 #### Hide activity I don't care about
 
@@ -115,11 +120,6 @@ Pause it from the menu bar.
 2. Choose *Pause Protection*, then *15 Minutes*, *1 Hour* or *Until Tomorrow*.
 
 A pause always ends by itself. *Resume Protection* ends it sooner.
-
-#### Read the list without it scrolling away
-
-Press ⌥⌘P to pause the list. Pausing the list never pauses detection: what arrived meanwhile appears when the list
-resumes.
 
 ### Protect and block
 

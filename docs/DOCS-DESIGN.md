@@ -19,7 +19,7 @@ the page.
 | Chapter | State |
 |---|---|
 | Getting started, Everyday use, the three guides | Written to this system |
-| Features | Drawn with the system. Its topics are long and still need shorter openings and more rows. |
+| Features | Written to this system: 19 features in the fixed shape, the rest as titled parts of their details |
 | Settings, Advanced, Privacy, For developers | Written to this system |
 | How do I…, Glossary | Written to this system, as topic rows |
 | Comparison pages | Their own layout (`compare_ui`), question cards shared |
@@ -54,6 +54,7 @@ Each one is ordinary Markdown. The left column is what you write.
 | A step that ends `: ` then one `` `command` `` | A **command block** with a Copy button | Anything typed in Terminal |
 | A bulleted list right after a `###` or `####` heading | **Cards**, two across | The parts of a thing, or choices |
 | A `####` topic on a folded chapter | A **topic row** that opens | Reference detail under a section |
+| A `#####` heading inside `::: details` | A titled **part**, named in a list of links at the top of its topic | One aspect of a feature, such as its rules or its limits |
 | A card that starts `**[Title](link).**` | A card you can click anywhere, with an arrow | Ways into other sections |
 | A bulleted list where every item is `**Label:** text` | **Rows**: the label on the left, the text on the right | Parts, options, definitions |
 | The same, when a label is *Blocked* or *You're asked* | Rows with **badges** | Outcomes |
@@ -90,7 +91,21 @@ Each one is ordinary Markdown. The left column is what you write.
 
 A chapter people read to learn the product keeps each topic short: what it is and how to use it, in 40 to 140
 words. The rest, every rule, limit and edge case, follows in the same topic between `::: details` and `:::`, which
-the page folds under an *All the details* button. One page, one menu entry, nothing lost. Features works this way.
+the page shows as soon as the topic is opened, with no second button. One page, one menu entry, nothing lost.
+Features works this way.
+
+### The shape of a feature
+
+Every feature on the Features page has the same shape, so the eye finds the same thing in the same place:
+
+1. **One sentence:** what it does for you.
+2. **A picture**, when the feature has a window worth seeing.
+3. **Three rows:** *Where* it is in the app, what *You do*, and its *Default* (or the *Kinds* it comes in).
+4. **The details,** in titled parts (`#####`). Their names come first as links, so a long topic reads as a short
+   list before the text.
+
+A feature is something you open or turn on. How it works inside, its rules, limits and edge cases, is a part of its
+details, not a feature of its own. A part keeps the heading it had, so links to it still land and open it.
 
 ## Writing
 

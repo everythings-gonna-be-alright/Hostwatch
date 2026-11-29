@@ -11,7 +11,7 @@
 ### New
 
 - **Homebrew tools checked at the source** – a genuine tool's own files, trusted once you approve its formula.
-- **Your builds in one row** – per project, never trusted.
+- **Programs you build are grouped** – one row per project in Needs You, still yours to decide.
 - **Port scans from this Mac** are a story.
 - **GitLab tokens and OrbStack SSH keys** guarded like other credentials.
 
