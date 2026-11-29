@@ -37,4 +37,39 @@ import Testing
             }
         }
     }
+
+    /// DESIGN.md §12: a resizable window with a clear title bar comes from SecondaryWindow, which gives it the blur
+    /// under its title. Made by hand, the page scrolled into the traffic lights.
+    @Test func secondaryWindowsUseTheFactory() throws {
+        for f in try Self.uiFiles() where f.name != "DesignSystem.swift" {
+            for line in f.text.split(separator: "\n") where line.contains("styleMask:") {
+                let byHand = line.contains(".resizable") && line.contains(".fullSizeContentView")
+                #expect(!byHand, "\(f.name): make this window with SecondaryWindow.make (DESIGN.md §12)")
+            }
+        }
+    }
+
+    /// DESIGN.md §11: controls in a page header are one size, set by HeaderActions.
+    @Test func headerControlsShareOneSize() throws {
+        for f in try Self.uiFiles() {
+            let lines = f.text.split(separator: "\n", omittingEmptySubsequences: false)
+            for (i, line) in lines.enumerated() where line.contains("AreaHero(") {
+                let block = lines[i..<min(lines.count, i + 12)]
+                let controls = block.prefix { !$0.contains("} notice:") }.joined(separator: "\n")
+                #expect(!controls.contains(".controlSize("), "\(f.name): HeaderActions sets the size of a header's controls (DESIGN.md §11)")
+            }
+        }
+    }
+
+    /// DESIGN.md §11: one design system in every window. Environment stops at a hosting boundary, so every SwiftUI
+    /// root wears hostwatchStyle() (capsule buttons), or a new window drifts back to bordered rectangles.
+    @Test func everyHostedRootWearsTheStyle() throws {
+        let host = try Regex(#"NSHosting(View|Controller)\(rootView:|\.rootView = "#)
+        for f in try Self.uiFiles() {
+            let roots = f.text.matches(of: host).count
+            let styled = f.text.components(separatedBy: "hostwatchStyle()").count - 1
+                - (f.name == "DesignSystem.swift" ? 1 : 0)                         // its declaration
+            #expect(styled >= roots, "\(f.name): \(roots) hosted roots, \(styled) with .hostwatchStyle() (DESIGN.md §11)")
+        }
+    }
 }

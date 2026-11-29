@@ -71,16 +71,10 @@ extension AppDelegate {
     /// Events ▸ right-click ▸ Show Launch Chain: its own small window, one per request.
     func showLaunchChain(for event: ActivityEvent) {
         let report = launchChainReport(for: event)
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 520),
-                              styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-        window.titlebarAppearsTransparent = true
-        window.title = "Launch Chain: \(event.name)"
-        window.isReleasedWhenClosed = false
-        window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
-        window.contentMinSize = NSSize(width: 480, height: 320)
-        let close: () -> Void = { [weak window] in window?.close() }
-        window.contentView = NSHostingView(rootView: LaunchChainView(report: report, close: close))
-        window.center()
+        let window = SecondaryWindow.make(title: "Launch Chain: \(event.name)", size: NSSize(width: 640, height: 520),
+                                          minSize: NSSize(width: 480, height: 320), miniaturizable: false) { close in
+            LaunchChainView(report: report, close: close)
+        }
         let closing = ObjectIdentifier(window)            // which window: the notification itself stays on its side
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.askWindows.removeAll { ObjectIdentifier($0) == closing } }

@@ -171,7 +171,7 @@ struct ProtectionView: View {
 
 extension View {
     /// The Protection pages' panel: Liquid Glass, as the Overview's cards, optionally tinted (a warning in orange).
-    func protectionGlass(_ radius: CGFloat = 16, tint: Color? = nil) -> some View {
+    func protectionGlass(_ radius: CGFloat = DS.Radius.card, tint: Color? = nil) -> some View {
         glassEffect(tint.map { Glass.regular.tint($0) } ?? .regular, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 }

@@ -56,7 +56,7 @@ final class AICheckNotices: ObservableObject {
     }
 
     private static func makePanel(_ notices: AICheckNotices) -> NSPanel {
-        let host = NSHostingView(rootView: AICheckNoticeView(notices: notices))
+        let host = NSHostingView(rootView: AICheckNoticeView(notices: notices).hostwatchStyle())
         host.sizingOptions = [.intrinsicContentSize]
         let panel = NSPanel(contentRect: NSRect(origin: .zero, size: host.fittingSize),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)

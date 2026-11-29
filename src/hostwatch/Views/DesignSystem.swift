@@ -1,0 +1,154 @@
+import AppKit
+import SwiftUI
+
+/// The design system's tokens and chrome (docs/DESIGN.md ▸ Tokens and Components): the values the Events and
+/// Protection pages settled on, named so a new view picks them instead of a fresh number.
+enum DS {
+    /// Spacing on a 4-point grid. Most views use these already as literals.
+    enum Space {
+        static let hairline: CGFloat = 2
+        static let xs: CGFloat = 4
+        static let s: CGFloat = 8
+        static let m: CGFloat = 12
+        static let l: CGFloat = 16
+        static let xl: CGFloat = 20
+        /// Inside a header card (AreaHero, a window's header).
+        static let hero: CGFloat = 18
+    }
+
+    /// Corner radii, always `.continuous`. One per kind of surface, larger as the surface grows.
+    enum Radius {
+        /// Chips, capsules' square cousins, small tiles.
+        static let chip: CGFloat = 8
+        /// Rows and inset panels inside a card (`InsetPanel`).
+        static let inset: CGFloat = 12
+        /// A card or list (`ListCard`, `SidePanel`, `protectionGlass()`).
+        static let card: CGFloat = 16
+        /// A page section (`GlassSection`, `AreaActivity`).
+        static let section: CGFloat = 20
+        /// A page's header (`AreaHero`).
+        static let hero: CGFloat = 22
+    }
+
+    /// The fill of a quiet panel inside glass: glass on glass blurs twice.
+    static let insetFill = Color.primary.opacity(0.045)
+    /// A selected row or segment: the text colour, never the accent (it can be graphite).
+    static let selectionFill = Color.primary.opacity(0.16)
+}
+
+// MARK: One style for every window
+
+extension View {
+    /// What every SwiftUI root in the app wears, so one design system holds in every window and panel: buttons are
+    /// Liquid Glass capsules, as the toolbar's controls are, never bordered rectangles. Each `NSHostingView` and
+    /// `NSHostingController` applies it (DesignRules checks), since environment doesn't cross a hosting boundary.
+    func hostwatchStyle() -> some View {
+        buttonBorderShape(.capsule)
+    }
+}
+
+// MARK: Header actions
+
+/// The controls at the trailing edge of a page header: one size for all, so a button lines up with the mode switch
+/// beside it. A small button next to a regular segmented picker sat lower and looked like a different app.
+struct HeaderActions<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: DS.Space.s) { content }
+            .controlSize(.regular)
+            .buttonStyle(.glass)
+            .fixedSize()
+    }
+}
+
+/// A page header's action (Check Now): a Liquid Glass capsule as tall as the mode switch beside it, as the
+/// toolbar's controls are drawn. While it works, its icon turns into a spinner and its title says so (DESIGN.md §7),
+/// and it can't be pressed twice.
+struct HeaderButton: View {
+    let title: String
+    let symbol: String
+    var busyTitle: String? = nil
+    var busy = false
+    var help: String = ""
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                ZStack {
+                    Image(systemName: symbol).opacity(busy ? 0 : 1)
+                    if busy { ProgressView().controlSize(.mini) }
+                }
+                .frame(width: 16)
+                Text(busy ? (busyTitle ?? title) : title).monospacedDigit()
+            }
+            .padding(.horizontal, 4)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
+        .disabled(busy)
+        .help(help.isEmpty ? title : help)
+        .accessibilityLabel(busy ? (busyTitle ?? title) : title)
+    }
+}
+
+// MARK: Secondary windows
+
+/// The strip under a window's title bar: a blur that fades out downwards, so what scrolls up passes softly under
+/// the traffic lights and the title instead of colliding with them.
+struct TitleBarBlur: ViewModifier {
+    /// How far the fade runs below the title bar.
+    var fade: CGFloat = 24
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .top) {
+            GeometryReader { g in
+                let bar = max(g.safeAreaInsets.top, 28)
+                Rectangle()
+                    .fill(.regularMaterial)
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0),
+                                                 .init(color: .black, location: bar / (bar + fade)),
+                                                 .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .frame(height: bar + fade)
+                    .offset(y: -g.safeAreaInsets.top)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+extension View {
+    func titleBarBlur() -> some View { modifier(TitleBarBlur()) }
+}
+
+/// A window beside the main one (Ask AI, Watch Closely, a story, a domain, a launch chain): the page runs under a
+/// clear title bar, the title shows over a fading blur, and it opens over a full-screen Hostwatch.
+@MainActor
+enum SecondaryWindow {
+    static func make(title: String, size: NSSize, minSize: NSSize? = nil, showsTitle: Bool = true,
+                     miniaturizable: Bool = true, root: some View) -> NSWindow {
+        make(title: title, size: size, minSize: minSize, showsTitle: showsTitle, miniaturizable: miniaturizable) { _ in root }
+    }
+
+    /// The same, for a page with its own Close or Dismiss: `content` gets the action that closes this window.
+    static func make<Content: View>(title: String, size: NSSize, minSize: NSSize? = nil, showsTitle: Bool = true,
+                                    miniaturizable: Bool = true,
+                                    content: (_ close: @escaping () -> Void) -> Content) -> NSWindow {
+        var style: NSWindow.StyleMask = [.titled, .closable, .resizable, .fullSizeContentView]
+        if miniaturizable { style.insert(.miniaturizable) }
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: style, backing: .buffered, defer: false)
+        window.title = title                                // always set: the Window menu lists it
+        window.titlebarAppearsTransparent = true
+        window.titleVisibility = showsTitle ? .visible : .hidden
+        window.isReleasedWhenClosed = false
+        window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
+        if let minSize { window.contentMinSize = minSize }
+        let close: () -> Void = { [weak window] in window?.close() }
+        window.contentView = NSHostingView(rootView: content(close).titleBarBlur().hostwatchStyle())
+        window.center()
+        return window
+    }
+}

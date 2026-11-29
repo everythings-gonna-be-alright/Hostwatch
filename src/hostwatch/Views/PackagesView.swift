@@ -13,14 +13,13 @@ struct PackagesPage: View {
                      sentence: sentence, facts: facts) {
                 AreaModePicker(title: "Packages", mode: $packages.mode, modes: ProtectionMode.allCases.map { ($0, $0.short) })
                     .help(packages.mode.packagesHelp)
-                Button { packages.scanNow() } label: { Label("Check Now", systemImage: "arrow.clockwise") }
-                    .buttonStyle(.glass).controlSize(.small).disabled(!packages.enabled || !packages.busy.isEmpty)
+                HeaderButton(title: "Check Now", symbol: "arrow.clockwise", busyTitle: "Checking…",
+                             busy: !packages.busy.isEmpty,
+                             help: "Check your projects against the lists again") { packages.scanNow() }
+                    .disabled(!packages.enabled)
             } notice: {
                 if !packages.busy.isEmpty {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text(packages.busy + "…").font(.caption).foregroundStyle(.secondary)
-                    }
+                    Text(packages.busy + "…").font(.caption).foregroundStyle(.secondary)
                 } else if !packages.lastError.isEmpty {
                     Label(packages.lastError, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(.secondary)
                 }

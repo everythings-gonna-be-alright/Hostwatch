@@ -45,22 +45,8 @@ extension AppDelegate {
                                         source: onDevice ? "on-device" : "claude", note: summary)
             }
         }
-        let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 780, height: 820),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
-            backing: .buffered,
-            defer: false
-        )
-        window.title = title ?? "Ask AI: \(event.name)"
-        // Liquid Glass: the page and its colour run under a clear title bar (the title stays for the Window menu, the
-        // header names the event).
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: AskAIView(analysis: analysis))
-        window.center()
-        // If the activity window is full screen, open as a normal window over it.
-        window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
+        let window = SecondaryWindow.make(title: title ?? "Ask AI: \(event.name)", size: NSSize(width: 780, height: 820),
+                                          root: AskAIView(analysis: analysis))
         let closing = ObjectIdentifier(window)            // which window: the notification itself stays on its side
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -79,16 +65,8 @@ extension AppDelegate {
         let session = WatchSession(pid: event.pid, name: event.name, path: path.isEmpty ? ProcessList.path(event.pid) : path,
                                    seconds: seconds)
         session.send = AppPaths.isDemo ? { _ in true } : { [weak self] watch in self?.model.sendWatch(watch) ?? false }
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 860),
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-        window.title = "Watch Closely: \(event.name)"
-        // Liquid Glass: the content runs under a clear title bar (the title stays for the Window menu).
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: WatchView(session: session))
-        window.center()
-        window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
+        let window = SecondaryWindow.make(title: "Watch Closely: \(event.name)", size: NSSize(width: 820, height: 860),
+                                          root: WatchView(session: session))
         let id = session.id
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -129,7 +107,7 @@ extension AppDelegate {
         // Hosting controller bridges the SwiftUI .toolbar/.searchable/title into a native,
         // unified Liquid Glass toolbar.
         let host = NSHostingController(rootView: ActivityWindowView(model: model, stories: stories, domains: domains, networkState: networkState, incoming: networkMap.badge, firewall: firewall, rulesTab: rulesTab, vitals: vitals, heavyStrip: heavyStrip, intel: intel, sheets: sheets, rules: ruleBook, baseline: baseline, collector: collector, alerts: criticalAlerts, history: history,
-                                                                   signatures: signatures, classifier: classifier, travel: travel, metrics: metrics, running: running, actions: actions, packages: packages))
+                                                                   signatures: signatures, classifier: classifier, travel: travel, metrics: metrics, running: running, actions: actions, packages: packages).hostwatchStyle())
         host.sceneBridgingOptions = [.toolbars, .title]
         // Only enforce the minimum size; by default the controller resizes the window to each tab's
         // preferred size (e.g. the small empty Stories view), which reset the window on tab switch.

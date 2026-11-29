@@ -59,8 +59,8 @@ struct PageBackdrop: View {
 struct ListCard: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
     }
 }
 
@@ -69,7 +69,7 @@ struct SidePanel: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxHeight: .infinity, alignment: .top)
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
     }
 }
 
@@ -101,24 +101,24 @@ struct AreaHero<Controls: View, Notice: View>: View {
                     }
                     Text(sentence).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 12)
-                controls()
+                Spacer(minLength: DS.Space.m)
+                HeaderActions { controls() }
             }
             notice()
             FactStrip(facts: facts)
         }
-        .padding(18)
+        .padding(DS.Space.hero)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             // The wash: the area's colour from the leading edge, fading before the middle.
             LinearGradient(colors: [accent.opacity(0.20), accent.opacity(0.04), .clear],
                            startPoint: .topLeading, endPoint: UnitPoint(x: 0.7, y: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.hero, style: .continuous))
         }
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.hero, style: .continuous))
         .overlay {
             // A hairline of the area's colour around the leading edge, fading out.
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
+            RoundedRectangle(cornerRadius: DS.Radius.hero, style: .continuous)
                 .strokeBorder(LinearGradient(colors: [accent.opacity(0.55), accent.opacity(0)],
                                              startPoint: .leading, endPoint: .trailing), lineWidth: 1)
                 .allowsHitTesting(false)

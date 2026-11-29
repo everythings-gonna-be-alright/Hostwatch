@@ -72,8 +72,8 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   Glass) into this app's rules: controls (an action is a button, never a link), colour (selection in the text colour,
   status colours reserved), type (monospaced only for data), card anatomy shared by places and destinations, layouts
   that work from 1,240 × 720 to full screen, words, feedback and accessibility. `DesignRules` fails the gate on the
-  mechanical ones. Reuse the shared components (`PlaceChoices`, `ExceptionChips`, `IconSegments`, `protectionGlass`)
-  before writing new ones.
+  mechanical ones. Use its tokens (`DS` in `Views/DesignSystem.swift`) instead of fresh numbers, and reuse the components
+  it lists (§11) before writing new ones. Windows beside the main one come from `SecondaryWindow.make`.
 
 ## Style
 

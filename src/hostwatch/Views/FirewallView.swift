@@ -51,7 +51,7 @@ final class GlassPanel: NSPanel {
             .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))      // the banner's wash follows the corners
             .glassEffect(.regular, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
             .ignoresSafeArea()
-        let host = NSHostingController(rootView: glass)
+        let host = NSHostingController(rootView: glass.hostwatchStyle())
         host.sizingOptions = [.preferredContentSize]
         let panel = GlassPanel(contentRect: NSRect(origin: .zero, size: host.view.fittingSize),
                                styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)

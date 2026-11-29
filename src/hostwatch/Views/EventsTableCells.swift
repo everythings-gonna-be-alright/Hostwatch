@@ -171,7 +171,7 @@ final class GlassRowView: NSTableRowView {
 /// disclosure triangle. Group rows are few, so hosting SwiftUI here costs nothing noticeable.
 final class GroupRowView: NSTableRowView {
     static let identifier = NSUserInterfaceItemIdentifier("grouprow")
-    private let host = NSHostingView(rootView: AnyView(EmptyView()))
+    private let host = NSHostingView(rootView: AnyView(EmptyView().hostwatchStyle()))
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -198,7 +198,7 @@ final class GroupRowView: NSTableRowView {
         let icon = item.agent == nil && !item.isCatchAll ? ProcessIcons.icon(item.event.proc) : nil
         host.rootView = AnyView(GroupBand(title: item.groupTitle, facts: item.groupSubtitle, agent: item.agent, icon: icon,
                                           dimmed: item.isCatchAll, links: links, status: item.status,
-                                          count: item.children?.count ?? 0, noun: "event"))
+                                          count: item.children?.count ?? 0, noun: "event").hostwatchStyle())
         toolTip = item.groupTitle
     }
 

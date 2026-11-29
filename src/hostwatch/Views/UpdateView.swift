@@ -123,7 +123,7 @@ enum UpdateWindow {
         window.isReleasedWhenClosed = false
         window.title = "Hostwatch \(release.version) Is Available"
         let close: () -> Void = { [weak window] in window?.close() }
-        window.contentView = NSHostingView(rootView: UpdateView(release: release, current: current, close: close))
+        window.contentView = NSHostingView(rootView: UpdateView(release: release, current: current, close: close).hostwatchStyle())
         window.center()
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { _ in
             MainActor.assumeIsolated { Self.window = nil }

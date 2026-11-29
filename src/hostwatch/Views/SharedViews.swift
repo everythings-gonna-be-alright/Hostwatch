@@ -418,10 +418,10 @@ struct RowBand: NSViewRepresentable {
             tint.isBand = true
             let host: NSHostingView<AnyView>
             if let existing {
-                existing.rootView = content
+                existing.rootView = AnyView(content.hostwatchStyle())
                 host = existing
             } else {
-                host = NSHostingView(rootView: content)
+                host = NSHostingView(rootView: AnyView(content.hostwatchStyle()))
                 host.identifier = Self.bandID
                 host.translatesAutoresizingMaskIntoConstraints = false
                 row.addSubview(host)
@@ -645,10 +645,10 @@ struct GlassSection<Content: View>: View {
         .background {
             LinearGradient(colors: [tint.opacity(0.12), tint.opacity(0.03), .clear],
                            startPoint: .topLeading, endPoint: UnitPoint(x: 0.5, y: 0.6))
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.section, style: .continuous))
                 .allowsHitTesting(false)
         }
-        .protectionGlass(20)
+        .protectionGlass(DS.Radius.section)
     }
 }
 
@@ -661,7 +661,7 @@ struct InsetPanel<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(0.045)))
+            .background(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).fill(DS.insetFill))
     }
 }
 

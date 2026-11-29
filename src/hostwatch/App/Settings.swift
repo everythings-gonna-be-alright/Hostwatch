@@ -108,7 +108,7 @@ final class SettingsWindowController: NSWindowController {
             case .history: view = AnyView(HistoryPane(history: c.history, custom: c.customHistorySize,
                                                       changeLocation: c.changeHistoryLocation, clear: c.clearHistory))
             }
-            let host = NSHostingController(rootView: view.frame(width: 560).fixedSize(horizontal: false, vertical: true))
+            let host = NSHostingController(rootView: view.frame(width: 560).fixedSize(horizontal: false, vertical: true).hostwatchStyle())
             host.sizingOptions = [.preferredContentSize]
             host.title = pane.title          // the window shows the selected tab's title
             let item = NSTabViewItem(viewController: host)

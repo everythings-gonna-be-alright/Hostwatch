@@ -57,7 +57,7 @@ of what happened. Its firewall and Claude Code guard can stop what you didn't al
 
 ## What's new
 
-**0.23.0**
+**0.23.0** (0.23.1: clean window titles)
 - **📦 Package guard** – your projects checked against the malicious-package lists for npm, PyPI, Go, crates.io and
   more. Listed packages are stopped before their install scripts run, Claude Code included.
 - **🧱 Install scripts contained** – no reading your keys, no startup files, no AI assistants, registries only.

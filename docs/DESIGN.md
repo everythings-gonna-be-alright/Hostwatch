@@ -98,7 +98,77 @@ the ones a machine can check.
 - Every control has an accessibility label, a selected state uses `.isSelected`, related text is combined into one
   element, and nothing depends on colour or hover alone.
 
-## 10. Checking your work
+## 10. Tokens
+
+The numbers the Events and Protection pages settled on, named in `DS` (`Views/DesignSystem.swift`). A new view uses
+the name, not a fresh number. Older views still write some of these as literals: change them to the name when you touch
+them.
+
+| Token | Value | Where |
+|---|---|---|
+| `DS.Space.xs` / `s` / `m` / `l` / `xl` | 4 / 8 / 12 / 16 / 20 | Gaps and padding, on a 4-point grid |
+| `DS.Space.hero` | 18 | Inside a header card and a `GlassSection` |
+| `DS.Radius.chip` | 8 | Chips, small tiles |
+| `DS.Radius.inset` | 12 | Rows and `InsetPanel` inside a card |
+| `DS.Radius.card` | 16 | `ListCard`, `SidePanel`, `protectionGlass()` |
+| `DS.Radius.section` | 20 | `GlassSection`, `AreaActivity` |
+| `DS.Radius.hero` | 22 | `AreaHero` |
+| `DS.insetFill` | primary at 4.5% | A quiet panel inside glass |
+| `DS.selectionFill` | primary at 16% | A selected row or segment |
+
+- **Corners are always `.continuous`**, and a surface inside another has a smaller radius than its parent.
+- **Colours** are tokens too: `AreaAccent` for pages, `AreaState.tint` for state, `RuleSections.global` for global
+  rules, `TableInk.secondary` for the quiet columns of dense tables. Nothing else picks a raw colour for meaning.
+- **Type roles:** `.title2.weight(.semibold)` for a page's name, `.title3.weight(.semibold)` for a section,
+  `.headline` for a card's title, the body for a row, `.caption` in secondary for its explanation, rounded
+  `.title3` with `.monospacedDigit()` for a figure.
+
+## 11. Components
+
+Reuse these before writing a new one. If a new view needs something close, change the component, not a copy of it.
+
+| Component | What it is for |
+|---|---|
+| `AreaHero` | An area page's header: tile, name with `StatePill`, one sentence, controls, then the `FactStrip` |
+| `HeaderActions` | The controls at a header's trailing edge, all at one size (`AreaHero` wraps its controls in it) |
+| `HeaderButton` | A header's action: a glass capsule with an icon, a spinner and "…ing" while it works |
+| `AreaModePicker` | The Off / Watch / Ask / Strict switch of an area |
+| `AreaActivity`, `ActivityTopRow` | An area's chart beside what it found most |
+| `GlassSection` | A page section: a seal in its colour, title, subtitle, content |
+| `InsetPanel` | Rows or a note inside a glass card |
+| `ListCard`, `SidePanel` | A list on a page and the detail beside it |
+| `PlaceChoices`, `ExceptionChips` | A card's second line of choices and the chips for what you added |
+| `IconSegments` | A segmented switch that needs icons |
+| `StatusFactView`, `OverviewFigure`, `CardFooter`, `OffHint` | Facts, figures, a card's way onward, an off state that says what to do |
+| `KindTile`, `CountCapsule`, `GroupHeader`, `GroupBand` | The Events and Patterns lists |
+| `SearchActiveBar` | What the list is filtered by, and Clear |
+| `QuestionBanner`, `QuestionSubject`, `QuestionAnswers` | A question that waits for your answer |
+| `SidebarRail`, `RailButton` | A sidebar that collapses to icons |
+| `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its glass to pick up |
+| `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
+
+**One style everywhere.** Every SwiftUI root in the app, each window, panel and hosted row, wears
+`.hostwatchStyle()`: buttons are Liquid Glass capsules, as the toolbar's controls are, never bordered rectangles. A
+new window or panel adds it, and `DesignRules` fails the gate on one that doesn't. A style every view should share
+goes there, not into one view.
+
+**Header actions.** Everything at the trailing edge of a header is one size: the mode switch, a `HeaderButton` such
+as **Check Now**, the help button and a ••• menu. A header's action is a capsule, like the toolbar's controls, never
+a bordered rectangle, and it shows its own progress. `HeaderActions` sets the size and the glass style, so a control inside
+it never sets its own `.controlSize`. A small button next to a regular switch sits lower and looks borrowed.
+
+## 12. Windows
+
+- **The main window** has the unified Liquid Glass toolbar, bridged from SwiftUI.
+- **A window beside it** (Ask AI, Watch Closely, a story, a domain, a launch chain) is made with
+  `SecondaryWindow.make`. The page runs under a clear title bar, the title shows over a blur that fades out
+  downwards (`titleBarBlur()`), and the window opens over a full-screen Hostwatch. Without the blur, a page scrolled
+  up ran into the traffic lights and the title.
+- **A small fixed window** (Full Disk Access, Welcome, an update) has no title bar content of its own: its hero runs to
+  the top edge, it moves by its background, and its title stays for the Window menu.
+- `DesignRules` fails the gate on a resizable window with a clear title bar made by hand.
+
+## 13. Checking your work
 
 - Build in debug and release (the release optimiser catches what debug accepts), run the related tests, and let the
   merge gate run the rest. Don't take screenshots to check UI unless you're asked: describe what changed so the

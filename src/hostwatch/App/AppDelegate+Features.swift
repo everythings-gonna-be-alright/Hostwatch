@@ -73,8 +73,9 @@ extension AppDelegate {
                                         host: "registry.npmjs.org", hostSource: "dns")
                 firewall.handleAsk(key: "demo", event: ask)
             case "protection":
-                // HOSTWATCH_DEMO_PAGE=files, found or firewall: another Protection page, for screenshots.
-                let pages: [String: RulesSegment] = ["files": .protectedFiles, "found": .protectionFound, "firewall": .firewall]
+                // HOSTWATCH_DEMO_PAGE=files, found, firewall or packages: another Protection page, for screenshots.
+                let pages: [String: RulesSegment] = ["files": .protectedFiles, "found": .protectionFound, "firewall": .firewall,
+                                                   "packages": .packages]
                 rulesTab.open(pages[ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_PAGE"] ?? ""] ?? .protectionOverview)
                 model.windowTab = 4
             case "welcome":
@@ -172,7 +173,7 @@ extension AppDelegate {
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             let host = NSHostingController(rootView: HeldView(hold: hold) { [weak self] e in
                 self?.openAskAI(for: e)
-            })
+            }.hostwatchStyle())
             host.sizingOptions = [.preferredContentSize]
             panel.contentViewController = host
             heldPanel = panel

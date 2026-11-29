@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.23.1 – Package guard
+
+### Fixes
+
+- **Clean window titles** – Ask AI, Watch Closely, stories, domains and launch chains scroll under a soft blur, not into the title.
+- **Check Now** is a glass capsule beside the mode switch and shows when it is checking.
+- **One button style** – every button in every window is a Liquid Glass capsule.
+
 ## 0.23.0 – Package guard
 
 ### New

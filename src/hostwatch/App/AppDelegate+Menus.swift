@@ -434,20 +434,10 @@ extension AppDelegate {
             hosts: Array(Set(connections.map(\.host).filter { !$0.isEmpty }).sorted().prefix(6)), baseline: false)
         let details = DomainDetails(record: record, connections: Array(connections.prefix(200)),
                                     knownBad: intel.reason(forDomain: domain))
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 780, height: 820),
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
-                              backing: .buffered, defer: false)
-        window.title = "Domain: \(domain)"
-        // Liquid Glass: the page and its colour run under a clear title bar (the title stays for the Window menu).
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: DomainDetailView(
+        let window = SecondaryWindow.make(title: "Domain: \(domain)", size: NSSize(width: 780, height: 820), root: DomainDetailView(
             details: details, analysis: details.analysis, domains: domains,
             markKnown: { [weak self] known in self?.domains.setKnown([domain], known) },
             showInTimeline: { [weak self] date in self?.showInTimeline(date) }))
-        window.center()
-        window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
         let closing = ObjectIdentifier(window)            // which window: the notification itself stays on its side
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -463,19 +453,11 @@ extension AppDelegate {
     /// The whole chain of a story, event by event (double-click a story).
     func openStoryDetails(_ story: Story) {
         let details = StoryDetails(story: story, historyDirectory: history.directory, live: model.history)
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 760),
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-        window.title = "Story: \(story.title)"
-        // Liquid Glass: the content runs under a clear title bar (the title stays for the Window menu).
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: StoryDetailView(
-            details: details, actions: actions,
-            dismiss: { [weak self, weak window] in self?.stories.dismiss(story.id); window?.close() },
-            ignore: { [weak self, weak window] in self?.stories.notAThreat(story.id); window?.close() }))
-        window.center()
-        window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
+        let window = SecondaryWindow.make(title: "Story: \(story.title)", size: NSSize(width: 820, height: 760)) { close in
+            StoryDetailView(details: details, actions: actions,
+                            dismiss: { [weak self] in self?.stories.dismiss(story.id); close() },
+                            ignore: { [weak self] in self?.stories.notAThreat(story.id); close() })
+        }
         let closing = ObjectIdentifier(window)            // which window: the notification itself stays on its side
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.askWindows.removeAll { ObjectIdentifier($0) == closing } }
@@ -624,7 +606,7 @@ extension AppDelegate {
             setup: setup,
             start: { [weak self] in close(); self?.collector.start() },
             close: close,
-            startAnyway: afterFailure ? nil : { [weak self] in close(); self?.collector.start() }))
+            startAnyway: afterFailure ? nil : { [weak self] in close(); self?.collector.start() }).hostwatchStyle())
         window.center()
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { setup.stop(); self?.accessWindow = nil }
@@ -678,7 +660,7 @@ extension AppDelegate {
         window.contentView = NSHostingView(rootView: WelcomeGuideView(
             context: WelcomeContext(baseline: baseline, classifier: classifier, claudeGuard: claudeGuard, intel: intel,
                                     updates: updates, model: model),
-            start: start, done: close))
+            start: start, done: close).hostwatchStyle())
         window.center()
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.welcomeWindow = nil }
