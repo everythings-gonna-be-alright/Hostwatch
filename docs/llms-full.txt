@@ -1613,7 +1613,7 @@ When more wait, a list of them slides in beside the card, and the window stays i
 - **The same program:** *Block All Once* and *Allow All Once* under the card answer every waiting connection of that
   program.
 
-When only one is left, the list folds away. A connection from a program whose launch you're being asked about waits
+The list stays until the last one is answered, so the buttons don't move under your pointer. A connection from a program whose launch you're being asked about waits
 for that answer first.
 
 The card is a Liquid Glass card like macOS's own alerts. It says who started the program: the launch chain as a short trail
