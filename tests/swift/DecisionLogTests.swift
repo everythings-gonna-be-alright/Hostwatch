@@ -59,4 +59,60 @@ import Testing
         f.search = "ask"
         #expect(f.apply(all).map(\.action) == ["Ask"])
     }
+
+    /// A line written before details were kept still loads, without them.
+    @Test func linesWithoutDetailsStillLoad() throws {
+        let url = scratch()
+        let old = #"{"id":"6F1C1E52-6D2B-4E0A-9B6F-1B2C3D4E5F60","date":"2026-11-30T05:00:00Z","area":"connection","action":"Block Once","subject":"curl → x.com:443","place":"Firewall question","allow":false}"#
+        Vault.shared.appendLine(Data(old.utf8), to: url)
+        let log = DecisionLog(fileURL: url)
+        #expect(log.decisions.count == 1 && log.decisions[0].facts == nil && log.decisions[0].action == "Block Once")
+    }
+
+    @Test func detailsAreKeptAcrossLaunches() {
+        let url = scratch()
+        let log = DecisionLog(fileURL: url)
+        log.recording = true
+        var d = decision("Always Block")
+        d.facts = [LoggedDecision.Fact(label: "Destination", value: "evil.example", data: true)]
+        d.patternKey = "net|curl|evil"
+        log.answered(d)
+        let back = DecisionLog(fileURL: url).decisions.first
+        #expect(back?.facts == d.facts && back?.patternKey == "net|curl|evil")
+    }
+
+    /// Marking a pattern says what it was before.
+    @Test func aPatternDecisionKnowsItsStatusBefore() {
+        let store = SignatureStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("dl-\(UUID())"))
+        let e = ActivityEvent(kind: .exec, time: "12:00:00", pid: 7, ppid: 1, name: "curl", proc: "/usr/bin/curl",
+                              target: "/usr/bin/curl", extra: "", parent: "/bin/zsh", args: "curl https://example.com")
+        _ = store.observe(e)
+        var seen: (SignatureStatus, [String: SignatureStatus])?
+        store.onYouSet = { status, _, _, before in seen = (status, before) }
+        store.set(.dangerous, keys: [e.signatureKey])
+        #expect(seen?.0 == .dangerous && seen?.1[e.signatureKey] == .unclassified)
+        let facts = DecisionFacts.pattern(store.entry(e.signatureKey), key: e.signatureKey, before: .unclassified, note: nil)
+        #expect(facts.first?.value == "Undecided" && facts.contains { $0.label == "Pattern key" })
+    }
+
+    @Test func ruleLinesReadPlainly() {
+        var r = AccessRule(kind: .network, target: "evil.example", program: "/usr/bin/curl", action: .block)
+        #expect(DecisionFacts.line(r) == "curl → evil.example: block")
+        r.on = false
+        #expect(DecisionFacts.line(r).hasSuffix("(off)"))
+        let g = ProtectedGroupSetting()
+        #expect(!DecisionFacts.line(g).contains(";"))
+    }
+
+    @Test func aProtectionAnswerKeepsWhatItWantedAndWhy() {
+        let e = ActivityEvent(kind: .file, time: "12:00:00", pid: 9, ppid: 1, name: "stealer", proc: "/tmp/stealer",
+                              target: "\(NSHomeDirectory())/.ssh/id_ed25519", extra: "r", parent: "/bin/zsh")
+        let ask = ProtectionAsk(id: 1, event: e, area: .files, reason: "reads your SSH keys", group: "ssh",
+                                deadline: Date().addingTimeInterval(5))
+        let facts = DecisionFacts.protection(ask, place: "SSH keys")
+        #expect(facts.contains { $0.label == "Wanted to read" && $0.data })
+        #expect(facts.contains { $0.label == "Why you were asked" && $0.value == "reads your SSH keys" })
+        #expect(facts.contains { $0.label == "Protected place" && $0.value == "SSH keys" })
+        #expect(facts.contains { $0.label == "Answered" && $0.value.hasPrefix("with ") })
+    }
 }

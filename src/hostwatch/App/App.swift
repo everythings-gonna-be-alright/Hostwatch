@@ -306,8 +306,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                 if self.collector.usesDaemon {
                     self.collector.daemon.refresh()
                     if self.collector.daemon.isEnabled {
-                        // Registered but launchd can't spawn it (the app bundle was replaced while it restarted):
-                        // after a while with no collector, register it again.
+                        // Registered but launchd can't spawn it (the app bundle was replaced while it restarted). Gave
+                        // up already: register it again now (waiting first cost every launch after an update 20 s).
+                        if CollectorDaemon.spawnFailed() { self.collector.daemon.reregister(); return }
+                        // Still trying, perhaps: after a while with no collector, register it again.
                         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
                             guard let self, !self.model.connected, CollectorDaemon.spawnFailed() else { return }
                             self.collector.daemon.reregister()

@@ -10,28 +10,34 @@ extension AppDelegate {
         firewall.onAnswered = { [weak log] p, allow, once in
             log?.answered(LoggedDecision(date: Date(), area: .connection, action: Self.answer(allow: allow, once: once),
                                    subject: "\(p.who) → \(p.destination):\(p.event.remotePort)",
-                                   place: "Firewall question", allow: allow))
+                                   place: "Firewall question", allow: allow,
+                                   facts: DecisionFacts.connection(p), patternKey: p.patternKey))
         }
-        protection.onAnswered = { [weak log] ask, choice in
+        protection.onAnswered = { [weak log, weak protection] ask, choice in
             let e = ask.event
             let subject = ask.area == .launches ? (e.args.isEmpty ? e.target : e.args)
                 : "\(e.name) → \((e.target as NSString).abbreviatingWithTildeInPath)"
             let allow = choice == .allowOnce || choice == .alwaysAllow
             log?.answered(LoggedDecision(date: Date(), area: ask.area == .launches ? .launch : .file,
                                    action: Self.answer(allow: allow, once: choice == .allowOnce || choice == .blockOnce),
-                                   subject: subject, place: "Protection question", allow: allow))
+                                   subject: subject, place: "Protection question", allow: allow,
+                                   facts: DecisionFacts.protection(ask, place: ask.group.flatMap { protection?.placeTitle(group: $0) }),
+                                   patternKey: e.signatureKey))
         }
         claudeGuard.onAnswered = { [weak log] p, allow in
-            let subject = String(Secrets.mask(p.subject, marker: Secrets.historyMarker).prefix(300))
+            let masked = String(Secrets.mask(p.subject, marker: Secrets.historyMarker).prefix(2_000))
             log?.answered(LoggedDecision(date: Date(), area: .claudeCode, action: allow ? "Allowed" : "Declined",
-                                   subject: "\(p.tool): \(subject)", place: "Claude Code guard", allow: allow))
+                                   subject: "\(p.tool): \(masked.prefix(300))", place: "Claude Code guard", allow: allow,
+                                   facts: DecisionFacts.claudeCode(p, subject: masked)))
         }
-        signatures.onYouSet = { [weak log, weak signatures] status, keys, note in
+        signatures.onYouSet = { [weak log, weak signatures] status, keys, note, before in
             for key in keys {
-                let subject = signatures?.entry(key).map { "\($0.process) → \($0.pattern)" } ?? key
+                let entry = signatures?.entry(key)
+                let subject = entry.map { "\($0.process) → \($0.pattern)" } ?? key
                 log?.changed(LoggedDecision(date: Date(), area: .pattern, action: DecisionDiff.action(status), subject: subject,
                                       place: note.map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? "Patterns",
-                                      allow: DecisionDiff.allows(status)))
+                                      allow: DecisionDiff.allows(status),
+                                      facts: DecisionFacts.pattern(entry, key: key, before: before[key], note: nil), patternKey: key))
             }
         }
         watchRules(log)
@@ -45,36 +51,43 @@ extension AppDelegate {
     }
 
     private func watchRules(_ log: DecisionLog) {
-        func rule(_ subject: String, _ action: String, _ place: String) {
-            log.changed(LoggedDecision(date: Date(), area: .rule, action: action, subject: subject, place: place))
+        func rule(_ subject: String, _ action: String, _ place: String, before: String? = nil, after: String? = nil) {
+            log.changed(LoggedDecision(date: Date(), area: .rule, action: action, subject: subject, place: place,
+                                       facts: DecisionFacts.change(before: before, after: after)))
+        }
+        /// Each changed item of a list, with how it read before and after.
+        func each<T: Equatable & Identifiable>(_ old: [T], _ new: [T], _ subject: (T) -> String, _ place: String,
+                                               _ line: (T) -> String) where T.ID: Hashable {
+            let was = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            for (item, change) in DecisionDiff.changes(old, new, id: \.id) {
+                let before = change == "Added" ? nil : (change == "Removed" ? item : was[item.id]).map(line)
+                rule(subject(item), change, place, before: before, after: change == "Removed" ? nil : line(item))
+            }
         }
         pairs(protection.$accessRules) { old, new in
-            for (r, change) in DecisionDiff.changes(old, new, id: \.id) {
-                rule("\(r.program.map { PlaceExceptions.name($0) } ?? "Any program") → \(r.target): \(r.action.rawValue)\(r.on ? "" : ", off")",
-                     change, "Rules")
-            }
+            each(old, new, { "\($0.program.map { PlaceExceptions.name($0) } ?? "Any program") → \($0.target)" }, "Rules",
+                 DecisionFacts.line)
         }
         pairs(protection.$destinations) { old, new in
-            for (d, change) in DecisionDiff.changes(old, new, id: \.id) { rule("Destination \(d.target)", change, "Network rules") }
+            each(old, new, { "Destination \($0.target)" }, "Network rules", DecisionFacts.line)
         }
         pairs(protection.$customPlaces) { old, new in
-            for (p, change) in DecisionDiff.changes(old, new, id: \.id) {
-                rule("Protected place \((p.path as NSString).abbreviatingWithTildeInPath)", change, "Protected Files and Folders")
-            }
+            each(old, new, { "Protected place \(($0.path as NSString).abbreviatingWithTildeInPath)" }, "Protected Files and Folders",
+                 DecisionFacts.line)
         }
         pairs(protection.$appFiles) { old, new in
-            for (a, change) in DecisionDiff.changes(old, new, id: \.id) { rule("File rules for \(a.name)", change, "App rules") }
+            each(old, new, { "File rules for \($0.name)" }, "App rules", DecisionFacts.line)
         }
         pairs(protection.$groups) { old, new in
             for (id, change) in DecisionDiff.changes(old, new) {
                 let title = ProtectedGroup.all.first { $0.id == id }?.title ?? id
                 let on = new[id]?.on
                 rule("Protected files: \(title)", change == "Changed" && on != old[id]?.on ? (on == true ? "On" : "Off") : change,
-                     "Protected Files and Folders")
+                     "Protected Files and Folders", before: old[id].map(DecisionFacts.line), after: new[id].map(DecisionFacts.line))
             }
         }
         pairs(firewall.$apps) { old, new in
-            for (a, change) in DecisionDiff.changes(old, new, id: \.id) { rule("Network rules for \(a.name)", change, "App rules") }
+            each(old, new, { "Network rules for \($0.name)" }, "App rules", DecisionFacts.line)
         }
         pairs(firewall.$everywhereBlocked) { _, on in
             rule("Any other program: Block", on ? "On" : "Off", "Global rules")
@@ -82,14 +95,15 @@ extension AppDelegate {
     }
 
     private func watchModes(_ log: DecisionLog) {
-        func mode(_ subject: String, _ action: String) {
-            log.changed(LoggedDecision(date: Date(), area: .mode, action: action, subject: subject, place: "Protection"))
+        func mode(_ subject: String, _ action: String, from: String? = nil) {
+            log.changed(LoggedDecision(date: Date(), area: .mode, action: action, subject: subject, place: "Protection",
+                                       facts: from.map { [LoggedDecision.Fact(label: "Before", value: $0)] }))
         }
-        pairs(protection.$launchMode) { _, m in mode("Launches", m.short) }
-        pairs(protection.$fileMode) { _, m in mode("Files", m.short) }
-        pairs(firewall.$mode) { [weak firewall] _, m in
+        pairs(protection.$launchMode) { old, m in mode("Launches", m.short, from: old.short) }
+        pairs(protection.$fileMode) { old, m in mode("Files", m.short, from: old.short) }
+        pairs(firewall.$mode) { [weak firewall] old, m in
             guard firewall?.fallingBack != true else { return }          // the firewall turned itself to Watch
-            mode("Network", m.short)
+            mode("Network", m.short, from: old.short)
         }
         pairs(protection.$pausedUntil) { _, until in
             if let until, until > Date() {

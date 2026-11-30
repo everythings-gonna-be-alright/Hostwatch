@@ -1146,8 +1146,11 @@ The Protection sidebar has these pages:
 - **Decision Log:** every decision you made, newest first, with its time and where you made it. That covers your
   answers to the firewall's, Protection's and the Claude Code guard's questions (Once answers included), the patterns
   you marked anywhere, and the rules, modes and pauses you changed. An answer's own effects, like the pattern it
-  marks, are part of it and not listed again. Search it, or show only answers, patterns, or rules and modes. It is
-  kept in `decisions.jsonl`, sealed and only ever added to.
+  marks, are part of it and not listed again. Click a decision for its details, as they were when you decided: the
+  program, its command line and who started it, the destination or file it wanted, why you were asked, what the AI
+  said and how long the question waited. A pattern shows its status before, a rule how it read before and after, a
+  mode what it was. *Show Pattern* opens the pattern in Patterns. Search it, or show only answers, patterns, or rules
+  and modes. It is kept in `decisions.jsonl`, sealed and only ever added to.
 
 Each area's card has a chart: what was stopped (or would be) in red, what was asked about (or would be) in grey. *24
 Hours | 7 Days | 30 Days* above the cards switches all of them: the last 24 hours by hour, or the last week or month

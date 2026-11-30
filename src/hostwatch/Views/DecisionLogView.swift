@@ -5,6 +5,8 @@ import SwiftUI
 /// you marked, rules and modes you changed.
 struct DecisionLogPage: View {
     @ObservedObject var log: DecisionLog
+    /// Opens Patterns showing this pattern.
+    var showPattern: ((String) -> Void)? = nil
     @StateObject private var view = DecisionLogFilter()
 
     var body: some View {
@@ -39,7 +41,11 @@ struct DecisionLogPage: View {
                             } else {
                                 Divider()
                             }
-                            DecisionRow(decision: d)
+                            DecisionRow(decision: d, open: view.open.contains(d.id), showPattern: showPattern) {
+                                withAnimation(.snappy(duration: 0.2)) {
+                                    if view.open.contains(d.id) { view.open.remove(d.id) } else { view.open.insert(d.id) }
+                                }
+                            }
                         }
                     }
                     .padding(.bottom, DS.Space.s)
@@ -79,6 +85,8 @@ struct DecisionLogPage: View {
     @Published var search = "" { didSet { limit = Self.page } }
     @Published var show = Show.all { didSet { limit = Self.page } }
     @Published var limit = page
+    /// The rows opened to show their details.
+    @Published var open: Set<UUID> = []
 
     func apply(_ all: [LoggedDecision]) -> [LoggedDecision] {
         let needle = search.trimmingCharacters(in: .whitespaces).lowercased()
@@ -91,6 +99,9 @@ struct DecisionLogPage: View {
 
 private struct DecisionRow: View {
     let decision: LoggedDecision
+    let open: Bool
+    var showPattern: ((String) -> Void)?
+    let toggle: () -> Void
 
     private var symbol: String {
         switch decision.allow {
@@ -109,27 +120,76 @@ private struct DecisionRow: View {
     }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
-            Text(decision.date.formatted(date: .omitted, time: .standard))
-                .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
-                .frame(width: 84, alignment: .leading)
-            Label {
-                Text(decision.action).font(.callout.weight(.semibold))
-            } icon: {
-                Image(systemName: symbol).foregroundStyle(tint)
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: toggle) {
+                HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(open ? 90 : 0))
+                        .accessibilityHidden(true)
+                    Text(decision.date.formatted(date: .omitted, time: .standard))
+                        .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                        .frame(width: 84, alignment: .leading)
+                    Label {
+                        Text(decision.action).font(.callout.weight(.semibold))
+                    } icon: {
+                        Image(systemName: symbol).foregroundStyle(tint)
+                    }
+                    .frame(width: 170, alignment: .leading)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(decision.subject)
+                            .font(.system(size: 12, design: .monospaced))
+                            .lineLimit(1).truncationMode(.middle)
+                        Text("\(decision.area.title) · \(decision.place)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 7)
+                .contentShape(Rectangle())
             }
-            .frame(width: 170, alignment: .leading)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(decision.subject)
-                    .font(.system(size: 12, design: .monospaced))
-                    .lineLimit(1).truncationMode(.middle)
-                    .help(decision.subject)
-                    .textSelection(.enabled)
-                Text("\(decision.area.title) · \(decision.place)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-            Spacer(minLength: 0)
+            .buttonStyle(.plain)
+            .help(open ? "Hide the details" : "Show the details")
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(open ? "Hides the details" : "Shows the details")
+            if open { details.transition(.opacity) }
         }
-        .padding(.vertical, 7)
-        .accessibilityElement(children: .combine)
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            let facts = decision.facts ?? []
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: DS.Space.m, verticalSpacing: DS.Space.xs) {
+                GridRow {
+                    Text("When").foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+                    Text(decision.date.formatted(date: .complete, time: .standard))
+                }
+                GridRow {
+                    Text("What").foregroundStyle(.secondary)
+                    Text(decision.subject).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
+                    GridRow {
+                        Text(fact.label).foregroundStyle(.secondary)
+                        Text(fact.value)
+                            .font(fact.data ? .system(size: 12, design: .monospaced) : .callout)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .font(.callout)
+            if facts.isEmpty {
+                Text("Decided before details were kept: only what the line says.")
+                    .font(.caption).foregroundStyle(.tertiary)
+            }
+            if let key = decision.patternKey, let showPattern {
+                Button("Show Pattern") { showPattern(key) }
+                    .buttonStyle(.glass).controlSize(.small)
+                    .help("Open this pattern in Patterns")
+            }
+        }
+        .padding(.leading, 26)
+        .padding(.bottom, DS.Space.m)
     }
 }
