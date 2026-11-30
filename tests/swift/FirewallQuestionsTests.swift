@@ -72,7 +72,8 @@ import Testing
         let panel = try #require(window.panel)
         #expect(!window.questions.showList && fw.prompts.count == 1)
         #expect(panel.frame.width == QuestionCard.width)
-        #expect(panel.frame.maxX == wide.maxX && panel.frame.maxY == wide.maxY)   // the card didn't move
+        // Still centred where it was (within the half point a rounded origin can move).
+        #expect(abs(panel.frame.midX - wide.midX) <= 1 && abs(panel.frame.midY - wide.midY) <= 1)
     }
 
     @Test func severalChosenAreAnsweredTogether() {

@@ -6,6 +6,10 @@
 
 - **Smooth minimize to the Dock** – the window no longer redraws on every connection, and a hidden HUD draws nothing.
 
+### Fixes
+
+- **Firewall questions stay centred** – the list opens beside the card without pushing the window left.
+
 ## 0.24.2 – Fewer questions
 
 ### New
