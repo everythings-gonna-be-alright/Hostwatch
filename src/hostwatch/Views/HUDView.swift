@@ -540,3 +540,20 @@ struct EventRow: View {
         .frame(height: rowHeight(s))
     }
 }
+
+/// The overlay's on-screen state. An ordered-out panel still updates its SwiftUI tree on every change of the
+/// objects it follows, which cost the main thread time while the panel showed nothing.
+@MainActor
+final class OverlayPresence: ObservableObject {
+    @Published var shown = false
+}
+
+/// Builds the overlay only while its panel is on screen: no hidden HUD following every event.
+struct OverlayGate<Content: View>: View {
+    @ObservedObject var presence: OverlayPresence
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if presence.shown { content() } else { Color.clear }
+    }
+}

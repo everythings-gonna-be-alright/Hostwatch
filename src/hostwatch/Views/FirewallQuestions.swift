@@ -1,9 +1,9 @@
 import AppKit
 import SwiftUI
 
-// The firewall's questions in one window. One question: today's card, nothing else. A second: the window grows to the
-// left and a list of every waiting question slides in at the card's height, the card stays put. Back to one: the list
-// folds away. A burst (npm install, a build) used to open a window per question, ten at a time.
+// The firewall's questions in one window. One question: today's card, nothing else. A second: the window grows on both
+// sides, staying centred, and a list of every waiting question slides in beside the card at its height. Back to one: the
+// list folds away. A burst (npm install, a build) used to open a window per question, ten at a time.
 
 /// What the question window shows: the questions it may ask now, the one open, the list's selection.
 @MainActor final class FirewallQuestions: ObservableObject {
@@ -91,7 +91,7 @@ import SwiftUI
         defer { count = waiting.count }
         guard !waiting.isEmpty else { close(); return }
         guard let panel else { open(); return }
-        if waiting.count > count { NSSound(named: "Tink")?.play() }
+        if waiting.count > count { AlertSound.play("Tink") }
         guard !moving else { return }
         let inbox = waiting.count > 1
         if inbox, questions.selection.isEmpty, let first = waiting.first { questions.selection = [first.id] }
@@ -124,7 +124,7 @@ import SwiftUI
         questions.showList = false
         questions.selection = []
         let host = NSHostingController(rootView: FirewallQuestionsView(questions: questions, live: true)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .ignoresSafeArea()
             .hostwatchStyle())
         host.sizingOptions = []
@@ -136,9 +136,8 @@ import SwiftUI
         p.setFrame(NSRect(x: (screen.midX - size.width / 2).rounded(), y: (screen.midY - size.height / 2).rounded(),
                           width: size.width, height: size.height), display: true)
         panel = p
-        p.orderFrontRegardless()
-        p.makeKey()
-        NSSound(named: "Tink")?.play()
+        p.orderFrontRegardless()                     // not key: it takes no keystrokes until you click it (QuestionPanel.show)
+        AlertSound.play("Tink")
         if questions.waiting.count > 1 { DispatchQueue.main.async { [weak self] in self?.refresh() } }
     }
 
@@ -155,12 +154,14 @@ import SwiftUI
         NSHostingController(rootView: FirewallQuestionsView(questions: questions, list: list).hostwatchStyle()).view.fittingSize
     }
 
-    /// The top right corner stays put, as the card is pinned there: changing the window moves nothing you can see.
+    /// The centre stays put, like every question window's: the card and the list are centred in it, so changing the
+    /// window moves nothing you can see, and the glass slides to keep the whole centred as the list comes or goes.
     private func resize(_ p: NSPanel, to size: NSSize) {
         let f = p.frame
         guard f.size != size else { return }
         questions.room = size.width
-        p.setFrame(NSRect(x: f.maxX - size.width, y: f.maxY - size.height, width: size.width, height: size.height), display: true)
+        p.setFrame(NSRect(x: (f.midX - size.width / 2).rounded(), y: (f.midY - size.height / 2).rounded(),
+                          width: size.width, height: size.height), display: true)
         DispatchQueue.main.async { p.invalidateShadow() }    // the clear window's shadow follows the card's new size
     }
 }
@@ -191,7 +192,7 @@ struct FirewallQuestionsView: View {
             panel
                 .clipShape(shape)
                 .glassEffect(.regular, in: shape)
-                .frame(width: questions.room, alignment: .topTrailing)
+                .frame(width: questions.room, alignment: .top)       // centred, as the window is on screen
         } else {
             panel
         }

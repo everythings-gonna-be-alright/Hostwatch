@@ -110,7 +110,7 @@ extension AppDelegate {
         })
         protectionPanel = panel
         QuestionPanel.show(panel, slot: 0)
-        if protectionPanelAskID != ask.id { NSSound(named: "Tink")?.play() }
+        if protectionPanelAskID != ask.id { AlertSound.play("Tink") }
         protectionPanelAskID = ask.id
     }
 }

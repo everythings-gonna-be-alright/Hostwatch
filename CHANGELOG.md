@@ -1,16 +1,21 @@
 # Changelog
 
-## Unreleased
+## 0.25.0 – Quiet questions
 
 ### New
 
 - **One window for the firewall's questions** – a burst of connections fills a list beside the card, not ten windows.
 
-## 0.24.2 – Fewer questions
+### Faster and lighter
+
+- **Smooth minimize to the Dock** – the window no longer redraws on every connection, and a hidden HUD draws nothing.
 
 ### Fixes
 
 - **Unblocking on the network map clears the red at once** – not a week later.
+- **Firewall questions stay centred** – the list opens beside the card without pushing the window left.
+- **Questions don't steal your typing** – a new one waits on top until you click it, so Return in another app can't answer it.
+- **One chime per burst** – forty questions at once make one sound, not forty.
 
 ## 0.24.1 – Fewer questions
 

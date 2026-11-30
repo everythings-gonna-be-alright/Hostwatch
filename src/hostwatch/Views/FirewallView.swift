@@ -89,8 +89,9 @@ final class GlassPanel: NSPanel {
     /// In the middle of the screen you're working on; more questions step down and right from there.
     static func show(_ panel: NSPanel, slot: Int) {
         place(panel, slot: slot)
+        // On top, never key: you may be typing elsewhere, and Return would answer the card's default button.
+        // A click on the card makes it key (the panel doesn't activate Hostwatch either way).
         panel.orderFrontRegardless()
-        panel.makeKey()
         // Text can settle to its final height a moment later: centre again once if it did.
         let shown = panel.frame.size
         DispatchQueue.main.async {

@@ -66,6 +66,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     lazy var travel = TimeTravel(history: history, stories: stories, domains: domains, metrics: metrics)
     var heldPanel: NSPanel?
     var panel: NSPanel?
+    /// Whether the overlay is ordered in: while it is out, its view is not built and follows no data.
+    let overlayPresence = OverlayPresence()
     var statusItem: NSStatusItem?
     lazy var settings = SettingsWindowController(context: SettingsContext(
         model: model, collector: collector, history: history, hold: hold, domains: domains, stories: stories,
@@ -85,6 +87,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     let editorDraft = EditorDraft()
     var cancellables = Set<AnyCancellable>()
     var activityFullScreen = false
+    /// The main window is on its way into the Dock: visibility changes wait until the animation is over.
+    var activityMiniaturizing = false
     var hotKey: GlobalHotKey?
     var terminating = false
 

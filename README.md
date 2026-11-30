@@ -65,17 +65,17 @@ start in *Watch*, and the firewall is off until you turn it on. [All features](h
 
 ## What's new
 
-**0.24.0** (0.24.1: smoother Needs You and Rules, 0.24.2: network map unblock)
+**0.25.0**
+- 🙋 **One window for the firewall's questions** – a burst fills a list, centred, not ten windows.
+- 🤫 **Quiet** – questions don't take your typing, and a burst chimes once.
+- 🪟 **Smooth minimize** – the window no longer redraws on every connection.
+- 🗺️ **Unblocking on the map** clears the red at once.
+
+**0.24.0** (0.24.1: smoother Needs You and Rules)
 - 🙋 **Fewer questions** – Needs You down by a third.
 - 🧮 **Fewer patterns** – similar commands and local ports grouped.
 - 📡 **Port scans from this Mac** become a story.
 - 🪟 **One design system** across every window.
-
-**0.23.0**
-- 📦 **Package guard** – malicious packages stopped before they install.
-- 🧱 **Install scripts contained** – no keys, no startup files, no AI assistants.
-- 🔤 **Lookalike names** like `expresss` flagged.
-- 🧯 **The firewall stays on** through sleep and network changes.
 
 Earlier versions: [changelog](CHANGELOG.md).
 

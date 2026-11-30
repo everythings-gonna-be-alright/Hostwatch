@@ -224,7 +224,8 @@ final class FirewallMonitor: ObservableObject {
     private var onceAnswers: [String: (allow: Bool, until: Date)] = [:]
     static let onceSeconds: TimeInterval = 10
     private static func onceKey(_ pattern: String, pid: Int) -> String { "\(pattern)|\(pid)" }
-    @Published private(set) var blockedCount = 0
+    /// Not @Published, like `entries` and `allowedCount`: per connection, so views hear of it once a second.
+    private(set) var blockedCount = 0 { didSet { publishSoon() } }
     /// Claude's advice per question, when you asked for it.
     @Published private(set) var advice: [UUID: AIAnalysis] = [:]
     private var adviceWatch: [UUID: AnyCancellable] = [:]
@@ -239,8 +240,11 @@ final class FirewallMonitor: ObservableObject {
     /// Your answer becomes the pattern's status.
     var markPattern: (String, SignatureStatus) -> Void = { _, _ in }
     /// Connections that wouldn't simply pass (would ask or block), newest first.
-    @Published private(set) var entries: [String: FirewallEntry] = [:]
-    @Published private(set) var allowedCount = 0
+    /// Not @Published: every connection changes it, and the main window observes this monitor. A publish per
+    /// connection rebuilt the whole window several times a second, which made minimizing it stutter.
+    private(set) var entries: [String: FirewallEntry] = [:] { didSet { publishSoon() } }
+    private(set) var allowedCount = 0 { didSet { publishSoon() } }
+    private var publishScheduled = false
     /// Bumped when a pattern's status changes, so lists judge again.
     @Published var revision = 0
 
@@ -325,7 +329,7 @@ final class FirewallMonitor: ObservableObject {
         flushAnswers()
     }
 
-    func clear() { entries = [:]; allowedCount = 0; blockedCount = 0; scheduleSave() }
+    func clear() { entries = [:]; allowedCount = 0; blockedCount = 0; revision += 1; scheduleSave() }
 
     /// Found ▸ Forget: these seen connections leave the list, nothing else. Unlike `forget(_:signatures:)` no
     /// decision, block or exception changes, and a connection that happens again comes back.
@@ -701,6 +705,19 @@ final class FirewallMonitor: ObservableObject {
         if entries.count > Self.maxEntries {
             let keep = entries.values.sorted { $0.lastSeen > $1.lastSeen }.prefix(Self.maxEntries)
             entries = Dictionary(uniqueKeysWithValues: keep.map { ($0.id, $0) })
+        }
+    }
+
+    /// The per-connection counts reach views in one update a second. Your own changes (Forget, Dismiss, a rule)
+    /// also bump `revision` or `apps`, so they show at once.
+    private func publishSoon() {
+        guard !publishScheduled else { return }
+        publishScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            MainActor.assumeIsolated {
+                self?.publishScheduled = false
+                self?.objectWillChange.send()
+            }
         }
     }
 

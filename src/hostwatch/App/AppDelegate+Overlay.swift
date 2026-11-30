@@ -14,7 +14,10 @@ extension AppDelegate {
             backing: .buffered,
             defer: false
         )
-        let hud = NSHostingView(rootView: HUDView(model: model, feed: model.live, stories: stories, collector: collector, signatures: signatures, metrics: metrics, vitals: vitals, intel: intel, actions: actions).hostwatchStyle())
+        let hud = NSHostingView(rootView: OverlayGate(presence: overlayPresence) { [model, stories, collector, signatures, metrics, vitals, intel, actions] in
+            HUDView(model: model, feed: model.live, stories: stories, collector: collector, signatures: signatures,
+                    metrics: metrics, vitals: vitals, intel: intel, actions: actions)
+        }.hostwatchStyle())
         // The panel's size is set only by `resizeOverlay` (top-right corner fixed). Left to itself the hosting
         // view would resize the panel to its content first, from the bottom-left, so the right edge jumped.
         hud.sizingOptions = []
@@ -80,9 +83,11 @@ extension AppDelegate {
     func refreshOverlayVisibility() {
         guard let panel else { return }
         if model.overlayEnabled && !activityFullScreen {
+            if !overlayPresence.shown { overlayPresence.shown = true }
             panel.orderFrontRegardless()
         } else {
             panel.orderOut(nil)
+            if overlayPresence.shown { overlayPresence.shown = false }
         }
         updateUIVisibility()
     }
@@ -90,6 +95,7 @@ extension AppDelegate {
     /// The event list and HUD redraw only while one of them is visible (not closed, minimised,
     /// hidden or fully covered); the model buffers events meanwhile.
     func updateUIVisibility() {
+        guard !activityMiniaturizing else { return }        // windowDidMiniaturize calls again
         func onScreen(_ window: NSWindow?) -> Bool {
             guard let window, window.isVisible else { return false }
             return window.occlusionState.contains(.visible)
