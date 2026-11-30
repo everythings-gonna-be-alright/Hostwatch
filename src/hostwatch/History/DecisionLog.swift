@@ -29,6 +29,17 @@ struct LoggedDecision: Codable, Identifiable, Equatable, Sendable {
     var place: String = ""
     /// Let through (true) or stopped (false), for the colour. Nil when neither (a rule changed, a mode).
     var allow: Bool? = nil
+    /// Its details, as the moment saw them (DecisionFacts). Optional: lines written before details have none.
+    var facts: [Fact]? = nil
+    /// The pattern it decided or answered about, to open it in Patterns.
+    var patternKey: String? = nil
+
+    struct Fact: Codable, Equatable, Sendable {
+        var label: String
+        var value: String
+        /// A path, a command line, an address: shown in monospace (DESIGN.md: monospaced only for data).
+        var data = false
+    }
 }
 
 /// Every decision you made, newest first, kept as an append-only sealed file (one line each, like the history):

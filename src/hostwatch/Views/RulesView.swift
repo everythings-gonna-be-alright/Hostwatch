@@ -190,7 +190,7 @@ struct RulesView: View {
                     case .packages:
                         if let packages { PackagesPage(packages: packages) }
                     case .decisionLog:
-                        if let decisions { DecisionLogPage(log: decisions) }
+                        if let decisions { DecisionLogPage(log: decisions, showPattern: { showKeys("From the Decision Log", [$0]) }) }
                     case .protectionOverview, .protectedFiles, .protectionFound:
                         if let protection {
                             ProtectionView(protection: protection, firewall: firewall, connections: connections,

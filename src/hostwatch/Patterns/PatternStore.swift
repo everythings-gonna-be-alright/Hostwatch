@@ -58,8 +58,8 @@ final class SignatureStore: ObservableObject {
     private(set) var learnedRules: [LearnedRule] = []
     /// Called after you mark something, so rules can re-check themselves against your decisions.
     var onDecisionsChanged: (() -> Void)?
-    /// You set these patterns' status (status, keys, note): the decision log.
-    var onYouSet: ((SignatureStatus, [String], String?) -> Void)?
+    /// You set these patterns' status (status, keys, note, each one's status before): the decision log.
+    var onYouSet: ((SignatureStatus, [String], String?, [String: SignatureStatus]) -> Void)?
     /// You decided these patterns (Safe, Suspicious or Dangerous): the firewall stops asking again about them.
     var onYouDecided: (([String]) -> Void)?
     /// Any status set here, cleared too (the firewall: the collector forgets the answers it remembers for them).
@@ -280,8 +280,10 @@ final class SignatureStore: ObservableObject {
         // An event recorded before its pattern was combined carries the old key: it decides the combined one, as
         // reading its status already does (setting through the alias used to do nothing).
         let keys = Array(Set(keys.map(resolve)))
+        var before: [String: SignatureStatus] = [:]
         for key in keys {
             guard var e = entries[key] else { continue }
+            before[key] = e.status
             e.status = status
             e.source = status == .unclassified ? nil : source
             if status != .unclassified { e.reopened = nil }      // decided again
@@ -290,7 +292,7 @@ final class SignatureStore: ObservableObject {
             entries[key] = e
         }
         changedNow()
-        if source == "you" { onDecisionsChanged?(); onYouSet?(status, keys, note) }
+        if source == "you" { onDecisionsChanged?(); onYouSet?(status, keys, note, before) }
         if source == "you", status != .unclassified { onYouDecided?(keys) }
         onStatusSet?(keys)
     }
