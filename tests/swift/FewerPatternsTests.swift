@@ -156,6 +156,27 @@ import Testing
         #expect(s.regroup().moved == 0)                                              // once
     }
 
+    /// At launch the plan is worked out off the main thread (it checks every program's signature: the window waited
+    /// 20 s for it), then applied: the store opens at once and old patterns still move a moment later.
+    @Test func atLaunchItRegroupsInTheBackground() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hw-regroup-bg-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        _ = TestEnv.ready
+        let s = SignatureStore(directory: dir)
+        // One pattern: a reopened store drops wide ones nobody decided (r /Library/Preferences/*) before regrouping.
+        let a = old(s, file(mds, pid: 1, "r", "/System/Library/Fonts/A.ttc"), pattern: "r /System/Library/Fonts/*", count: 5)
+        s.save(sync: true)
+
+        let launched = SignatureStore(directory: dir)
+        for _ in 0..<50 {
+            if launched.entry(a) == nil { break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(launched.entry(a) == nil)
+        #expect(launched.allEntries.first { $0.pattern == "r *  [ordinary files]" }?.count == 5)
+        #expect(launched.upgradeNotice?.grouped == 1)                               // and it says so, as before
+    }
+
     @Test func launchesRegroupToo() throws {
         let s = store()
         _ = s.observe(exec("/usr/bin/awk", pid: 1, ppid: 0, parent: "/bin/zsh", args: "awk x"))

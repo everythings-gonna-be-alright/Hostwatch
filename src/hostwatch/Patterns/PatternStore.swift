@@ -44,9 +44,9 @@ final class SignatureStore: ObservableObject {
         load()
         PatternMerges.shared.set(merges)                 // this store's combined patterns (none for a new one)
         dropInterpreterTrust()
-        let grouped = regroup()
         let carried = carryDecisions()
-        noteUpgrade(grouped: grouped.moved, carried: carried)
+        noteUpgrade(grouped: 0, carried: carried)
+        regroupInBackground()
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
@@ -356,27 +356,6 @@ final class SignatureStore: ObservableObject {
         return Self.decidedBy(e, status: status(forKey: key))
     }
 
-    nonisolated static func decidedBy(_ e: SignatureEntry, status: SignatureStatus) -> String {
-        if status == .unclassified {
-            if e.reopened != nil { return "Reopened" }
-            if let s = e.suggestion {
-                if s.status == .safe, let why = SignatureBuilder.aiSafeRefusal(e) { return "AI suggests Safe · yours: \(why)" }
-                return "AI suggests \(s.status.title)"
-            }
-            return "New"
-        }
-        if e.status == .unclassified { return "You (whole process)" }
-        switch e.source {
-        case "you": return e.note?.hasPrefix("Baseline: ") == true ? "You · " + (e.note?.dropFirst(10) ?? "") : "You"
-        case "rule": return "Rule: " + (e.note ?? "")
-        case "baseline": return e.note.map { $0.hasPrefix("Baseline: ") ? "Baseline: " + $0.dropFirst(10) : $0 } ?? "Baseline"
-        case "claude": return "AI (Claude)"
-        case "on-device": return "AI (on-device)"
-        case "auto": return "Automatic (routine)"
-        default: return e.source ?? ""
-        }
-    }
-
     /// "Everything python does is Safe" would trust any script: not allowed for interpreters and shells.
     // MARK: Combined patterns
 
@@ -552,9 +531,34 @@ final class SignatureStore: ObservableObject {
     /// its decision. Old keys of temp files answer for the new one (stories may point at them).
     @discardableResult
     func regroup() -> (moved: Int, into: Int) {
-        let plan = Self.regroupPlan(Array(entries.values), combined: Set(merges.map(\.key)))
+        apply(Self.regroupPlan(Array(entries.values), combined: Set(merges.map(\.key))))
+    }
+
+    /// At launch: the plan rebuilds every launch pattern from its example, which checks each program's code signature
+    /// (a 20 s start on a store with thousands of patterns, the window waiting). Worked out off the main thread while
+    /// the window opens, then applied: a pattern that changed meanwhile is taken as it is now.
+    private func regroupInBackground() {
+        let snapshot = Array(entries.values), combined = Set(merges.map(\.key))
+        Task.detached(priority: .utility) { [weak self] in
+            let plan = Self.regroupPlan(snapshot, combined: combined)
+            guard !plan.isEmpty else { return }
+            await MainActor.run { [weak self] in
+                guard let self else { return }
+                let moved = self.apply(plan)
+                self.noteUpgrade(grouped: moved.moved, carried: 0)
+            }
+        }
+    }
+
+    /// Moves each planned group into its key. Entries are read as they are now: one gone, decided or combined since the
+    /// plan was made stays where it is.
+    @discardableResult
+    private func apply(_ plan: [String: [SignatureEntry]]) -> (moved: Int, into: Int) {
+        let combined = Set(merges.map(\.key))
         var moved = 0
-        for (key, group) in plan {
+        for (key, planned) in plan {
+            let group = planned.compactMap { entries[$0.id] }.filter { Self.mayRegroup($0) && !combined.contains($0.id) }
+            guard !group.isEmpty else { continue }
             let pattern = String(key.split(separator: "|", maxSplits: 2)[2])
             let (_, risk, reason) = Self.rebuilt(group[0])
             let existing = entries[key]

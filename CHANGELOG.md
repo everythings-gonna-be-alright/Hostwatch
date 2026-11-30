@@ -17,6 +17,7 @@
   exclusions, forged DNS names and more.
 - **Commands that print your data ask first** – Touch ID or your password, and each run is logged.
 - **Unblocking on the network map clears the red at once** – not a week later.
+- **Starts in seconds again** – patterns from older versions are regrouped in the background, not before the window.
 - **Faster start after an update** – a collector macOS refused is registered again at once, not after 20 seconds.
 - **Found lists only what's left to decide** – what your rules or your own marks already stop stays out.
 - **Firewall questions stay centred** – the list opens beside the card without pushing the window left.
