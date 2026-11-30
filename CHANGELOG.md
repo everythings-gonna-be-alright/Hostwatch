@@ -2,15 +2,15 @@
 
 ## Unreleased
 
-### New
-
-- **One window for the firewall's questions** – a burst of connections fills a list beside the card, not ten windows.
-
 ### Faster and lighter
 
 - **Smooth minimize to the Dock** – the window no longer redraws on every connection, and a hidden HUD draws nothing.
 
 ## 0.24.2 – Fewer questions
+
+### New
+
+- **One window for the firewall's questions** – a burst of connections fills a list beside the card, not ten windows.
 
 ### Fixes
 
