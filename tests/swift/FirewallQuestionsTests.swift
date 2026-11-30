@@ -58,7 +58,8 @@ import Testing
         #expect(NSApp.windows.filter { $0.isVisible && $0 is GlassPanel }.count == 1)
     }
 
-    @Test func backToOneFoldsTheListAndTheWindowIsTheCardAgain() async throws {
+    /// Down to one, the list stays: folding it moved the buttons from under your pointer.
+    @Test func backToOneKeepsTheListAndTheButtonsStayPut() async throws {
         let fw = firewall()
         for n in 1...3 { ask(fw, "/usr/bin/curl", pid: 8, n) }
         let window = FirewallQuestionsPanel(questions: FirewallQuestions(firewall: fw))
@@ -70,10 +71,11 @@ import Testing
         await settle()
         defer { fw.prompts.forEach { fw.resolve($0.id, allow: false, once: true) } }
         let panel = try #require(window.panel)
-        #expect(!window.questions.showList && fw.prompts.count == 1)
-        #expect(panel.frame.width == QuestionCard.width)
+        #expect(window.questions.showList && fw.prompts.count == 1)
+        #expect(panel.frame.width == wide.width)
         // Still centred where it was (within the half point a rounded origin can move).
         #expect(abs(panel.frame.midX - wide.midX) <= 1 && abs(panel.frame.midY - wide.midY) <= 1)
+        #expect(window.questions.selection == [fw.prompts[0].id])          // the last one stays chosen in the list
     }
 
     @Test func severalChosenAreAnsweredTogether() {

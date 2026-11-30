@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 
 // The firewall's questions in one window. One question: today's card, nothing else. A second: the window grows on both
-// sides, staying centred, and a list of every waiting question slides in beside the card at its height. Back to one: the
-// list folds away. A burst (npm install, a build) used to open a window per question, ten at a time.
+// sides, staying centred, and a list of every waiting question slides in beside the card at its height. It stays until
+// the last is answered, so the buttons never move. A burst (npm install, a build) used to open a window per question.
 
 /// What the question window shows: the questions it may ask now, the one open, the list's selection.
 @MainActor final class FirewallQuestions: ObservableObject {
@@ -12,10 +12,10 @@ import SwiftUI
     @Published var held: Set<Int> = []
     /// Chosen in the list: one opens its card, several are answered together.
     @Published var selection: Set<UUID> = []
-    /// The list is in the window. It stays while it folds, so it can be seen going.
+    /// The list is in the window. Once in, it stays until the window closes.
     @Published var showList = false
     /// The clear window's width. The card is laid out at this width and draws its glass inside it: the window's own
-    /// alignment isn't animated, and a panel aligned by it jumped when the list folded.
+    /// alignment isn't animated, and a panel aligned by it jumped when the list moved.
     @Published var room: CGFloat = QuestionCard.width
     /// Who started a program, worked out once per question (it reads the history).
     var chain: (ActivityEvent) -> LaunchChainReport? = { _ in nil }
@@ -69,13 +69,12 @@ import SwiftUI
 // MARK: The window
 
 /// One question window for the firewall. The motion is SwiftUI's alone: the glass card grows inside a clear window that
-/// is made big enough just before (invisibly, the new area is clear) and trimmed after a fold. Animating the window's
+/// is made big enough just before (invisibly, the new area is clear). Animating the window's
 /// frame instead left the glass a frame behind: square corners and content jumping.
 @MainActor final class FirewallQuestionsPanel {
     let questions: FirewallQuestions
     private(set) var panel: NSPanel?
-    /// While the list comes or goes the window keeps its size: each answered question sends its own update, and a late
-    /// one saw the list gone and trimmed the window mid-fold.
+    /// While the list comes in the window keeps its size: questions arriving meanwhile wait for the motion to end.
     private var moving = false
     private var count = 0
     static let motion = Animation.smooth(duration: 0.42)
@@ -84,7 +83,8 @@ import SwiftUI
         self.questions = questions
     }
 
-    /// After any change to the questions or to what's held: show, grow, fold or close.
+    /// After any change to the questions or to what's held: show, grow or close. Once the list is in, it stays until the
+    /// window closes: folding it as the last but one was answered moved the buttons from under your pointer.
     func refresh() {
         questions.tidy()
         let waiting = questions.waiting
@@ -94,7 +94,7 @@ import SwiftUI
         if waiting.count > count { AlertSound.play("Tink") }
         guard !moving else { return }
         let inbox = waiting.count > 1
-        if inbox, questions.selection.isEmpty, let first = waiting.first { questions.selection = [first.id] }
+        if inbox || questions.showList, questions.selection.isEmpty, let first = waiting.first { questions.selection = [first.id] }
         if inbox && !questions.showList {
             resize(panel, to: measure(list: true))
             moving = true
@@ -102,17 +102,6 @@ import SwiftUI
                 withAnimation(Self.motion) { self?.questions.showList = true } completion: { [weak self] in
                     self?.moving = false
                     self?.refresh()                              // anything that came meanwhile
-                }
-            }
-        } else if !inbox && questions.showList {
-            moving = true
-            // On the next turn: in the same update as the answered questions leaving, only part of it animated.
-            DispatchQueue.main.async { [weak self] in
-                withAnimation(Self.motion) { self?.questions.showList = false } completion: { [weak self] in
-                    guard let self else { return }
-                    self.moving = false
-                    if let panel = self.panel { self.resize(panel, to: self.measure()) }
-                    self.refresh()
                 }
             }
         } else {
@@ -235,19 +224,24 @@ private struct FirewallQuestionList: View {
     let waiting: [FirewallPrompt]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: DS.Space.hairline) {
-                Text("\(waiting.count) waiting").font(.headline)
-                Text("⇧ or ⌘ click to answer several").font(.caption).foregroundStyle(.secondary)
+        // The rule beside the card is a Divider in an HStack: alone (an overlay) a Divider is horizontal, and drew a line
+        // across the middle of the list.
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: DS.Space.hairline) {
+                    Text("\(waiting.count) waiting").font(.headline)
+                    Text("⇧ or ⌘ click to answer several").font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(14)
+                List(waiting, selection: $questions.selection) { prompt in
+                    FirewallQuestionRow(prompt: prompt).tag(prompt.id)
+                }
+                .scrollContentBackground(.hidden)
             }
-            .padding(14)
-            List(waiting, selection: $questions.selection) { prompt in
-                FirewallQuestionRow(prompt: prompt).tag(prompt.id)
-            }
-            .scrollContentBackground(.hidden)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(DS.insetFill)
+            Divider()
         }
-        .background(DS.insetFill)
-        .overlay(alignment: .trailing) { Divider() }
     }
 }
 
