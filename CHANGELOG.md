@@ -12,6 +12,9 @@
 
 ### Fixes
 
+- **Eight ways to hide from Hostwatch closed** – planted files, a fake `launchd`, look-alike terminals, part-name
+  exclusions, forged DNS names and more.
+- **Commands that print your data ask first** – Touch ID or your password, and each run is logged.
 - **Unblocking on the network map clears the red at once** – not a week later.
 - **Firewall questions stay centred** – the list opens beside the card without pushing the window left.
 - **Questions don't steal your typing** – a new one waits on top until you click it, so Return in another app can't answer it.

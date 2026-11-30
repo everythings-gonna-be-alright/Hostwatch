@@ -234,7 +234,9 @@ final class HUDModel: ObservableObject {
         signatureFilter = UserDefaults.standard.string(forKey: "signatureFilter")
             .flatMap(SignatureFilter.init(stored:)) ?? .all
         let defaults = UserDefaults.standard
-        let text = defaults.string(forKey: Keys.exclusions) ?? defaultExclusions
+        let saved = defaults.string(forKey: Keys.exclusions)
+        let text = ExclusionRules.upgradingDefaults(saved ?? defaultExclusions)
+        if let saved, saved != text { defaults.set(text, forKey: Keys.exclusions) }
         exclusionText = text
         rules = ExclusionRules(text: text)
         if let stored = defaults.stringArray(forKey: Keys.kinds) {

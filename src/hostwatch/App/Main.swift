@@ -15,38 +15,47 @@ enum Entry {
         if let i = args.firstIndex(of: FirewallRelayTest.flag) { FirewallRelayTest.run(Array(args[(i + 1)...])) }
         if let i = args.firstIndex(of: AgentWatch.testFlag) { AgentWatch.runTest(Array(args[(i + 1)...])) }
         if args.contains("--mcp") { MCPServer().run() }      // read-only MCP server for Claude Code
-        if args.contains("--suggest-rules") { runRuleSuggestionDryRun() }
-        if args.contains("--triage-benchmark") { runTriageBenchmark() }   // local models against your decisions
+        // Modes that print or send what the key opens: you allow each run (CommandLineAccess).
+        let ask = CommandLineAccess.requireYou
+        if args.contains("--suggest-rules") {
+            ask("--suggest-rules", "send your decisions to Claude"); runRuleSuggestionDryRun()
+        }
+        if args.contains("--triage-benchmark") {                                         // local models against your decisions
+            ask("--triage-benchmark", "read your decisions"); runTriageBenchmark()
+        }
         if let i = args.firstIndex(of: "--signature-report"), i + 1 < args.count {
-            runSignatureReport(args[i + 1])
+            ask("--signature-report", "read your activity history"); runSignatureReport(args[i + 1])
         }
         if let i = args.firstIndex(of: "--export-history") {
-            runExportHistory(i + 1 < args.count ? args[i + 1] : nil)
+            ask("--export-history", "print your whole activity history"); runExportHistory(i + 1 < args.count ? args[i + 1] : nil)
         }
         if let i = args.firstIndex(of: "--regroup-report") {
-            runRegroupReport(i + 1 < args.count ? args[i + 1] : nil)
+            ask("--regroup-report", "read your patterns and history"); runRegroupReport(i + 1 < args.count ? args[i + 1] : nil)
         }
-        if let i = args.firstIndex(of: "--pattern-census") {   // who decided the patterns, what is left (read only)
-            runPatternCensus(i + 1 < args.count && !args[i + 1].hasPrefix("-") ? args[i + 1] : nil)
+        if let i = args.firstIndex(of: "--pattern-census") {   // who decided the patterns, what is left
+            ask("--pattern-census", "read your patterns"); runPatternCensus(i + 1 < args.count && !args[i + 1].hasPrefix("-") ? args[i + 1] : nil)
         }
         if let i = args.firstIndex(of: "--origin-report") {
-            runOriginReport(i + 1 < args.count ? args[i + 1] : nil)
+            ask("--origin-report", "read your patterns and history"); runOriginReport(i + 1 < args.count ? args[i + 1] : nil)
         }
         if let i = args.firstIndex(of: "--signing-check"), i + 1 < args.count {
             runSigningCheck(Array(args[(i + 1)...]))
         }
         if let i = args.firstIndex(of: "--story-replay"), i + 1 < args.count {
-            MainActor.assumeIsolated { runStoryReplay(args[i + 1]) }
+            ask("--story-replay", "read your activity history"); MainActor.assumeIsolated { runStoryReplay(args[i + 1]) }
         }
-        if let i = args.firstIndex(of: "--story-report") {   // the stories as text, to study noise (read only)
-            runStoryReport(i + 1 < args.count ? Int(args[i + 1]) ?? 60 : 60)
+        if let i = args.firstIndex(of: "--story-report") {   // the stories as text, to study noise
+            ask("--story-report", "print your stories"); runStoryReport(i + 1 < args.count ? Int(args[i + 1]) ?? 60 : 60)
         }
+        // Reads your projects' packages, not what the key opens: no question.
         if let i = args.firstIndex(of: "--package-scan") {   // malicious packages in your projects, with scratch lists
             MainActor.assumeIsolated { runPackageScan(i + 1 < args.count ? args[i + 1] : nil) }
         }
-        if args.contains("--metrics-probe") { runMetricsProbe() }
-        if args.contains("--vault-probe") { print(Vault.probe()); exit(0) }   // why the data key opens or not (read only)
-        if args.contains("--guard-report") {                // what the Claude Code guard stopped, by reason (read only)
+        if args.contains("--metrics-probe") { ask("--metrics-probe", "read your resource history"); runMetricsProbe() }
+        // Only whether the key opens, none of the data: no question, it is how you find out why the data won't open.
+        if args.contains("--vault-probe") { print(Vault.probe()); exit(0) }
+        if args.contains("--guard-report") {                // what the Claude Code guard stopped, by reason
+            ask("--guard-report", "print what the Claude Code guard stopped")
             MainActor.assumeIsolated { print(ClaudeGuard().report()) }
             exit(0)
         }
@@ -54,7 +63,7 @@ enum Entry {
             runCompressHistory(args[i + 1])
         }
         if let i = args.firstIndex(of: "--time-travel-probe") {
-            runTimeTravelProbe(i + 1 < args.count ? args[i + 1] : nil)
+            ask("--time-travel-probe", "read your activity history"); runTimeTravelProbe(i + 1 < args.count ? args[i + 1] : nil)
         }
         // The collector itself (root, started by the launcher below): the flag comes first.
         if args.count > 1, args[1] == collectorFlag { runCollectorAgent(Array(args.dropFirst(2))) }

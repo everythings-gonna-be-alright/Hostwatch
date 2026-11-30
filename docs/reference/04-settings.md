@@ -106,10 +106,14 @@ Exclusions hide activity you don't want to see, such as routine system noise. Wr
 - **Matching:** patterns are case-insensitive.
 - **Comments:** start a comment with `#`.
 - **Globs:** a pattern with `*` or `?` is a glob, a wildcard pattern. It must match the whole value.
-- **Substrings:** any other pattern matches if it appears anywhere in the value.
+- **Programs:** any other pattern names a program by its exact name (`mdworker` hides `mdworker`, not
+  `mdworker_evil`) or by its path, or a folder it is in (`/opt/tool` hides `/opt/tool/bin/x`). A program chooses its
+  own name, so a word inside a name would let anything hide by borrowing it.
+- **Hosts and files:** `net:` and `file:` patterns without a wildcard match if they appear anywhere in the value. An
+  address pattern such as `net:127.0.0.1:*` is checked against the address reached, never a name.
 
 ```
-mdworker              # hide everything from matching processes (name or path)
+mdworker              # hide everything from matching processes (exact name, or a path)
 proc:/usr/libexec/*   # hide spawns of matching executables
 net:*:53              # hide connections to matching remote host:port
 net:17.*              # hide connections to Apple's 17.0.0.0/8 range
@@ -117,8 +121,9 @@ file:/System/*        # hide opens of matching file paths
 file:*.plist
 ```
 
-Sensible noise defaults come preloaded: `/System`, `/usr/lib`, caches, loopback and Spotlight. **Restore Defaults** in
-the editor brings them back.
+Sensible noise defaults come preloaded: `/System`, `/usr/lib`, caches, loopback and Spotlight's helpers, named by their
+paths on the sealed system volume. **Restore Defaults** in the editor brings them back. Older saved lists that named
+the Spotlight helpers by a word are moved to those paths.
 
 Exclusions are saved with your settings, in `~/Library/Preferences/tech.hostwatch.app.plist`.
 
