@@ -65,7 +65,7 @@ start in *Watch*, and the firewall is off until you turn it on. [All features](h
 
 ## What's new
 
-**0.24.0** (0.24.1: smoother Needs You and Rules, 0.24.2: firewall questions in one window, network map unblock)
+**0.24.0** (0.24.1: smoother Needs You and Rules, 0.24.2: firewall questions in one window, smooth minimize, network map unblock)
 - 🙋 **Fewer questions** – Needs You down by a third.
 - 🧮 **Fewer patterns** – similar commands and local ports grouped.
 - 📡 **Port scans from this Mac** become a story.
