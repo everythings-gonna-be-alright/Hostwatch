@@ -603,11 +603,14 @@ final class ProtectionMonitor: ObservableObject {
 
     /// Always Block and Always Allow decide the pattern. Block Once and Allow Once decide only this time.
     enum PromptAnswer { case block, blockOnce, allowOnce, alwaysAllow }
+    /// You answered a question: the decision log.
+    var onAnswered: ((ProtectionAsk, PromptAnswer) -> Void)?
 
     /// Your answer in the panel. Block and Always Allow stick as pattern decisions, as in the firewall.
     func respond(_ id: Int, _ choice: PromptAnswer) {
         guard let i = prompts.firstIndex(where: { $0.id == id }) else { return }
         let ask = prompts.remove(at: i)
+        onAnswered?(ask, choice)
         onPromptsChange?()
         if ask.reactive {
             engine.release(pid: ask.event.pid, path: Self.subject(ask.event), stop: choice == .block || choice == .blockOnce)

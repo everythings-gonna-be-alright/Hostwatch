@@ -1,0 +1,135 @@
+import AppKit
+import SwiftUI
+
+/// Protection ▸ Decision Log: every decision you made, newest first, with its time. Answers to questions, patterns
+/// you marked, rules and modes you changed.
+struct DecisionLogPage: View {
+    @ObservedObject var log: DecisionLog
+    @StateObject private var view = DecisionLogFilter()
+
+    var body: some View {
+        let shown = view.apply(log.decisions)
+        GlassSection(symbol: "clock.arrow.circlepath", tint: .blue, title: "Decision Log",
+                     subtitle: "\(log.decisions.count.formatted()) decision\(log.decisions.count == 1 ? "" : "s") · newest first") {
+            Text("Every answer you gave, every pattern you marked, every rule and mode you changed, with its time. An answer's "
+                 + "own effects (the pattern it marks, the rule it adds) are part of it, not listed again.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: DS.Space.m) {
+                TextField("Search", text: $view.search, prompt: Text("Program, destination, file or rule"))
+                    .textFieldStyle(.roundedBorder)
+                    .frame(maxWidth: 320)
+                Picker("Show", selection: $view.show) {
+                    ForEach(DecisionLogFilter.Show.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                .fixedSize()
+                Spacer(minLength: 0)
+            }
+            if shown.isEmpty {
+                Text(log.decisions.isEmpty ? "No decisions yet. Your answers, marks and rule changes show here from now on."
+                     : "Nothing matches.")
+                    .font(.callout).foregroundStyle(.tertiary)
+            } else {
+                InsetPanel {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(shown.prefix(view.limit).enumerated()), id: \.element.id) { i, d in
+                            if i == 0 || !Calendar.current.isDate(d.date, inSameDayAs: shown[i - 1].date) {
+                                Text(Self.day(d.date))
+                                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                                    .padding(.top, i == 0 ? DS.Space.m : DS.Space.l).padding(.bottom, DS.Space.xs)
+                            } else {
+                                Divider()
+                            }
+                            DecisionRow(decision: d)
+                        }
+                    }
+                    .padding(.bottom, DS.Space.s)
+                }
+                if shown.count > view.limit {
+                    Button("Show \(min(DecisionLogFilter.page, shown.count - view.limit)) More") { view.limit += DecisionLogFilter.page }
+                        .buttonStyle(.glass).controlSize(.small)
+                }
+            }
+        }
+    }
+
+    static func day(_ date: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(date) { return "Today" }
+        if cal.isDateInYesterday(date) { return "Yesterday" }
+        return date.formatted(date: .complete, time: .omitted)
+    }
+}
+
+/// What the page shows: a search and the kind of decision. Kept between visits to the page while the app runs.
+@MainActor final class DecisionLogFilter: ObservableObject {
+    enum Show: String, CaseIterable {
+        case all = "All", answers = "Answers", patterns = "Patterns", rules = "Rules and Modes"
+
+        func includes(_ area: LoggedDecision.Area) -> Bool {
+            switch self {
+            case .all: true
+            case .answers: [.connection, .launch, .file, .claudeCode].contains(area)
+            case .patterns: area == .pattern
+            case .rules: area == .rule || area == .mode
+            }
+        }
+    }
+
+    static let page = 300
+    @Published var search = "" { didSet { limit = Self.page } }
+    @Published var show = Show.all { didSet { limit = Self.page } }
+    @Published var limit = page
+
+    func apply(_ all: [LoggedDecision]) -> [LoggedDecision] {
+        let needle = search.trimmingCharacters(in: .whitespaces).lowercased()
+        return all.filter { d in
+            show.includes(d.area) && (needle.isEmpty || [d.subject, d.action, d.place, d.area.title]
+                .contains { $0.lowercased().contains(needle) })
+        }
+    }
+}
+
+private struct DecisionRow: View {
+    let decision: LoggedDecision
+
+    private var symbol: String {
+        switch decision.allow {
+        case true?: "checkmark.circle.fill"
+        case false?: "nosign"
+        case nil: decision.area == .mode ? "slider.horizontal.3" : "pencil.circle"
+        }
+    }
+
+    private var tint: Color {
+        switch decision.allow {
+        case true?: .green
+        case false?: .red
+        case nil: .secondary
+        }
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
+            Text(decision.date.formatted(date: .omitted, time: .standard))
+                .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                .frame(width: 84, alignment: .leading)
+            Label {
+                Text(decision.action).font(.callout.weight(.semibold))
+            } icon: {
+                Image(systemName: symbol).foregroundStyle(tint)
+            }
+            .frame(width: 170, alignment: .leading)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(decision.subject)
+                    .font(.system(size: 12, design: .monospaced))
+                    .lineLimit(1).truncationMode(.middle)
+                    .help(decision.subject)
+                    .textSelection(.enabled)
+                Text("\(decision.area.title) · \(decision.place)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 7)
+        .accessibilityElement(children: .combine)
+    }
+}

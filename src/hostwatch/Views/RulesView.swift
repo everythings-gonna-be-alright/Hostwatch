@@ -4,7 +4,7 @@ import SwiftUI
 /// suggestion you accepted: *Needs You* is what's still New, *Rules* is what decides automatically, *Decisions* shows
 /// who decided what. Protection's pages are what it does with those decisions.
 enum RulesSegment: Int, CaseIterable {
-    case allPatterns, needsYou, rules, decided, protectionOverview, protectedFiles, protectionFound, firewall, packages
+    case allPatterns, needsYou, rules, decided, protectionOverview, protectedFiles, protectionFound, firewall, packages, decisionLog
 
     /// The Protection tab's pages; the rest belong to the Patterns tab.
     var isProtection: Bool { rawValue >= RulesSegment.protectionOverview.rawValue }
@@ -58,6 +58,8 @@ struct RulesView: View {
     var firewall: FirewallMonitor? = nil
     /// Malicious packages in your projects (ADR 0024).
     var packages: PackageGuard? = nil
+    /// Every decision you made, with its time (Protection ▸ Decision Log).
+    var decisions: DecisionLog? = nil
     /// Opens Patterns filtered to an app.
     var showPatterns: (String) -> Void = { _ in }
     /// Opens Patterns showing exactly these patterns.
@@ -127,6 +129,9 @@ struct RulesView: View {
                         connections().filter { $0.1.verdict == .block }.count
                     })
                     if let packages { PackagesSidebarRow(packages: packages) }
+                    if decisions != nil {
+                        Label("Decision Log", systemImage: "clock.arrow.circlepath").tag(RulesSegment.decisionLog)
+                    }
                 }
             }
         }
@@ -150,6 +155,11 @@ struct RulesView: View {
                     connections().filter { $0.1.verdict == .block }.count
                 }, page: page, open: { tab.open($0) })
                 if let packages { PackagesRailButton(packages: packages, page: page, open: { tab.open($0) }) }
+                if decisions != nil {
+                    RailButton(symbol: "clock.arrow.circlepath", title: "Decision Log", selected: page == .decisionLog) {
+                        tab.open(.decisionLog)
+                    }
+                }
             }
         }
     }
@@ -179,6 +189,8 @@ struct RulesView: View {
                         }
                     case .packages:
                         if let packages { PackagesPage(packages: packages) }
+                    case .decisionLog:
+                        if let decisions { DecisionLogPage(log: decisions) }
                     case .protectionOverview, .protectedFiles, .protectionFound:
                         if let protection {
                             ProtectionView(protection: protection, firewall: firewall, connections: connections,

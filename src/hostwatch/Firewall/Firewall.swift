@@ -211,7 +211,8 @@ final class FirewallMonitor: ObservableObject {
         var why: String
     }
     @Published var fallback: Fallback?
-    private var fallingBack = false
+    /// The relay failed and the firewall is turning itself to Watch: not your decision (the decision log).
+    private(set) var fallingBack = false
 
     /// The relay in the collector: "off", "on" or "failed", and why.
     @Published private(set) var relayState = "off"
@@ -239,6 +240,8 @@ final class FirewallMonitor: ObservableObject {
     var knownBad: (ActivityEvent) -> String = { _ in "" }
     /// Your answer becomes the pattern's status.
     var markPattern: (String, SignatureStatus) -> Void = { _, _ in }
+    /// You answered a question (allow, once): the decision log.
+    var onAnswered: ((FirewallPrompt, Bool, Bool) -> Void)?
     /// Connections that wouldn't simply pass (would ask or block), newest first.
     /// Not @Published: every connection changes it, and the main window observes this monitor. A publish per
     /// connection rebuilt the whole window several times a second, which made minimizing it stutter.
@@ -676,6 +679,7 @@ final class FirewallMonitor: ObservableObject {
     /// others the same run of the program opens right after: no pattern is marked, so the next time asks.
     func resolve(_ id: UUID, allow: Bool, once: Bool = false) {
         guard let prompt = prompts.first(where: { $0.id == id }) else { return }
+        onAnswered?(prompt, allow, once)
         // Always Block decides one destination, not the pattern: only the questions about that destination go.
         let facts = !allow && !once ? Self.facts(prompt.event) : nil
         let destination = facts.flatMap { Self.destination(of: $0) }

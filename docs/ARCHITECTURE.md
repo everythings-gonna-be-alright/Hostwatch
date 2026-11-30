@@ -82,7 +82,8 @@ The page is `Views/ProtectionView.swift` (Rules ▸ Protection) with `Views/AppF
 
 **`History/`** — `HistoryRecorder.swift` (what to write, rotation, the cap), `HistoryStream.swift` (compressed as
 written, crash safety), `HistoryFiles.swift` (files, indexes, gunzip), `HistoryArchive.swift` (reading by time),
-`TimeTravel.swift` (state), `ProcessHistory.swift`, `Metrics.swift`, `ProcessVitals.swift`.
+`TimeTravel.swift` (state), `ProcessHistory.swift`, `Metrics.swift`, `ProcessVitals.swift`, `DecisionLog.swift` (every
+decision you made, with its time: answers, marks, rules, modes).
 
 **`Collector/`** (runs as root, no UI) — `Agent.swift` (loop, sources, JSON out), `AgentNet.swift` (parsers, pure),
 `ESSource.swift` (the Endpoint Security client: exec, exit, open; `eslogger` without the entitlement),
@@ -109,7 +110,8 @@ right-click menus), `LaunchChainView.swift` (the Show Launch Chain window), `Dem
 ## Where things live on disk
 
 `~/Library/Application Support/Hostwatch/`: `signatures-v2.json` + `.journal` (patterns), `rules.json`,
-`domains.json`, `firewall-watch.json`, `claude-guard.json`, `intel/`, `collector.token`.
+`domains.json`, `firewall-watch.json`, `claude-guard.json`, `decisions.jsonl` (the decision log, append-only), `intel/`,
+`collector.token`.
 `~/Library/Logs/Hostwatch/History/`: `activity-*.jsonl.gz` + `.blocks`/`.idx`, `metrics-*`, `processes-*`.
 Settings in `UserDefaults` (`tech.hostwatch.app`; `local.hostwatch.app` up to 0.13.0, carried over by `Migration`).
 
