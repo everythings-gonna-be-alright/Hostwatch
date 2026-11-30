@@ -136,8 +136,7 @@ import SwiftUI
         p.setFrame(NSRect(x: (screen.midX - size.width / 2).rounded(), y: (screen.midY - size.height / 2).rounded(),
                           width: size.width, height: size.height), display: true)
         panel = p
-        p.orderFrontRegardless()
-        p.makeKey()
+        p.orderFrontRegardless()                     // not key: it takes no keystrokes until you click it (QuestionPanel.show)
         NSSound(named: "Tink")?.play()
         if questions.waiting.count > 1 { DispatchQueue.main.async { [weak self] in self?.refresh() } }
     }

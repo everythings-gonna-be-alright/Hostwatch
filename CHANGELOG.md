@@ -9,6 +9,7 @@
 ### Fixes
 
 - **Firewall questions stay centred** – the list opens beside the card without pushing the window left.
+- **Questions don't steal your typing** – a new one waits on top until you click it, so Return in another app can't answer it.
 
 ## 0.24.2 – Fewer questions
 
