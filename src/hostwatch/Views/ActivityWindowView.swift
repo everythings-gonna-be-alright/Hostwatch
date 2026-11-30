@@ -164,7 +164,8 @@ struct ActivityWindowView: View {
                 let index = CGFloat(tabs.firstIndex(of: model.windowTab) ?? 0)
                 HStack(spacing: 0) {
                     ForEach(tabs, id: \.self) { tab in
-                        HiddenTabGate(shown: model.windowTab == tab) { tabContent(tab) }
+                        // Minimized or covered, no tab follows the window's redraws (it would draw for nobody).
+                        HiddenTabGate(shown: model.windowTab == tab && model.windowShown) { tabContent(tab) }
                             .equatable()
                             .frame(width: geo.size.width, height: geo.size.height)
                             .allowsHitTesting(model.windowTab == tab)

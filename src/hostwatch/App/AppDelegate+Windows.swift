@@ -134,6 +134,19 @@ extension AppDelegate {
         refreshOverlayVisibility()
     }
 
+    // Minimizing changes the window's occlusion mid-animation, and flipping `windowShown` then rebuilt the whole
+    // window while the Dock animated it. The flip waits until the window is in the Dock.
+    func windowWillMiniaturize(_ notification: Notification) {
+        guard notification.object as? NSWindow === activityWindow else { return }
+        activityMiniaturizing = true
+    }
+
+    func windowDidMiniaturize(_ notification: Notification) {
+        guard notification.object as? NSWindow === activityWindow else { return }
+        activityMiniaturizing = false
+        updateUIVisibility()
+    }
+
     func windowWillClose(_ notification: Notification) {
         guard notification.object as? NSWindow === activityWindow else { return }
         DispatchQueue.main.async { [weak self] in self?.updateUIVisibility() }   // after it's gone

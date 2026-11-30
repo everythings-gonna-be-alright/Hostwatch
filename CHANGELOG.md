@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Faster and lighter
+
+- **Smooth minimize to the Dock** – the window no longer redraws on every connection, and a hidden HUD draws nothing.
+
 ## 0.24.1 – Fewer questions
 
 ### Faster and lighter
