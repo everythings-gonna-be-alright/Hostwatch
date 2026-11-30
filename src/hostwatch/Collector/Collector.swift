@@ -121,24 +121,10 @@ final class Collector: ObservableObject {
             "StandardOutPath": logURL.path,
             "StandardErrorPath": logURL.path,
         ]
-        let plistURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(Self.jobLabel).plist")
-        do {
-            let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
-            try data.write(to: plistURL, options: .atomic)
-        } catch {
-            state = .failed("Cannot write launchd job: \(error.localizedDescription)")
+        guard let command = Self.bootstrapCommand(plist: plist) else {
+            state = .failed("Cannot write launchd job")
             return
         }
-
-        // Copy the job into a fresh root-owned directory, (re)load it, print the launcher PID.
-        let job = "system/\(Self.jobLabel)"
-        let command = """
-        launchctl bootout \(job) >/dev/null 2>&1; \
-        D=$(mktemp -d /private/tmp/hostwatch.XXXXXX) && \
-        cp \(sh(plistURL.path)) "$D/job.plist" && chown root:wheel "$D/job.plist" && chmod 644 "$D/job.plist" && \
-        launchctl bootstrap system "$D/job.plist" && sleep 1 && \
-        launchctl print \(job) | awk '$1=="pid" && $2=="=" {print $3; exit}'
-        """
         let appleScript = """
         do shell script "\(appleScriptEscape(command))" with administrator privileges \
         with prompt "Hostwatch needs administrator access to start its Endpoint Security collector."
@@ -323,6 +309,22 @@ final class Collector: ObservableObject {
     }
 
     // MARK: Helpers
+
+    /// The root shell command that writes the job into a fresh root-owned folder, (re)loads it and prints the
+    /// launcher's pid. The job travels inside the command you authorize (base64): a file staged in your temp folder
+    /// could be swapped by any of your processes after you typed the password, and root would load theirs.
+    static func bootstrapCommand(plist: [String: Any]) -> String? {
+        guard let data = try? PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0) else { return nil }
+        let job = "system/\(jobLabel)"
+        return """
+        launchctl bootout \(job) >/dev/null 2>&1; \
+        D=$(mktemp -d /private/tmp/hostwatch.XXXXXX) && \
+        printf '%s' '\(data.base64EncodedString())' | /usr/bin/base64 -D -o "$D/job.plist" && \
+        chown root:wheel "$D/job.plist" && chmod 644 "$D/job.plist" && \
+        launchctl bootstrap system "$D/job.plist" && sleep 1 && \
+        launchctl print \(job) | awk '$1=="pid" && $2=="=" {print $3; exit}'
+        """
+    }
 
     private func writeToken(_ token: String) throws {
         let fm = FileManager.default

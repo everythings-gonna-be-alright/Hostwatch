@@ -2590,10 +2590,14 @@ Exclusions hide activity you don't want to see, such as routine system noise. Wr
 - **Matching:** patterns are case-insensitive.
 - **Comments:** start a comment with `#`.
 - **Globs:** a pattern with `*` or `?` is a glob, a wildcard pattern. It must match the whole value.
-- **Substrings:** any other pattern matches if it appears anywhere in the value.
+- **Programs:** any other pattern names a program by its exact name (`mdworker` hides `mdworker`, not
+  `mdworker_evil`) or by its path, or a folder it is in (`/opt/tool` hides `/opt/tool/bin/x`). A program chooses its
+  own name, so a word inside a name would let anything hide by borrowing it.
+- **Hosts and files:** `net:` and `file:` patterns without a wildcard match if they appear anywhere in the value. An
+  address pattern such as `net:127.0.0.1:*` is checked against the address reached, never a name.
 
 ```
-mdworker              # hide everything from matching processes (name or path)
+mdworker              # hide everything from matching processes (exact name, or a path)
 proc:/usr/libexec/*   # hide spawns of matching executables
 net:*:53              # hide connections to matching remote host:port
 net:17.*              # hide connections to Apple's 17.0.0.0/8 range
@@ -2601,8 +2605,9 @@ file:/System/*        # hide opens of matching file paths
 file:*.plist
 ```
 
-Sensible noise defaults come preloaded: `/System`, `/usr/lib`, caches, loopback and Spotlight. **Restore Defaults** in
-the editor brings them back.
+Sensible noise defaults come preloaded: `/System`, `/usr/lib`, caches, loopback and Spotlight's helpers, named by their
+paths on the sealed system volume. **Restore Defaults** in the editor brings them back. Older saved lists that named
+the Spotlight helpers by a word are moved to those paths.
 
 Exclusions are saved with your settings, in `~/Library/Preferences/tech.hostwatch.app.plist`.
 
@@ -2678,10 +2683,16 @@ You don't need any of these. The app runs without flags. Run one as
 
 | Flag | What it does |
 |------|--------------|
-| `--export-history [file or folder]` | Prints the recorded events as plain JSON lines, for your own scripts or another tool. History is encrypted on disk, so this is the way to read it. Without a path it exports the whole history folder. |
+| `--export-history [file or folder]` | Prints the recorded events as plain JSON lines, for your own scripts or another tool. History is encrypted on disk, so this is the way to read it. Without a path it exports the whole history folder. It asks for Touch ID or your password first. |
 | `--metrics-probe` | Prints three readings of CPU, memory, network and disk, 2 s apart, to compare with Activity Monitor or `top`. |
 | `--mcp` | The read-only MCP server for Claude Code. You don't run it yourself. *Settings ▸ AI* gives the command that registers it with Claude Code, with its access token (see [MCP server](03-features.md#mcp-server)). |
 | `--claude-hook` | Claude Code's check before each command. Hostwatch installs it when you turn on the [Claude Code guard](03-features.md#claude-code-guard). |
+
+Every mode that prints or sends what the data key opens asks you first, with Touch ID or your password:
+`--export-history`, `--metrics-probe`, `--suggest-rules`, `--triage-benchmark`, `--signature-report`, `--regroup-report`,
+`--origin-report`, `--pattern-census`, `--story-replay`, `--story-report`, `--guard-report` and `--time-travel-probe`.
+Any program running as you can start the binary, so without the question it could read your history. Each run is
+logged in `cli-access.log` in the support folder, with the program that started it.
 
 Tools for building and testing Hostwatch are listed in [For developers](07-for-developers.md).
 
@@ -2815,9 +2826,12 @@ The point is *where the key lives*: another process running as you, an AI agent 
 - **Secure Enclave:** on a build that can use it, the data key is wrapped by a key that never leaves the Enclave.
   The wrapped key is `vault.key` in the support folder, useless on another Mac or to anything but Hostwatch's own
   signed code, and the keychain item is removed. Hostwatch moves the key there by itself when it can.
-- **What it looks like:** a sealed file starts with `HWV1`, a sealed line with `HWV1:`.
+- **What it looks like:** a sealed file starts with `HWV1`, a sealed line with `HWV1:`. Once the key exists, a plain
+  file is refused: Hostwatch didn't write it, so it may be decisions, rules or an MCP token planted by another
+  program. Plain files are read only in the run that makes the key, and in history written before 0.13.0.
 - **Reading it yourself:** `zcat` and `zgrep` don't work on the history files. Use
-  `Hostwatch --export-history [file or folder]`, which prints plain JSON lines, and pipe it to `jq` (see
+  `Hostwatch --export-history [file or folder]`, which prints plain JSON lines after you allow it with Touch ID or
+  your password, and pipe it to `jq` (see
   [Activity history](04-settings.md#activity-history)).
 - **Where to see it:** *Settings ▸ General ▸ Permissions ▸ Data on disk* shows the state and where the key is.
 - **If the key is lost:** the keychain item removed, or the Enclave key gone. The sealed files can't be read. Hostwatch
@@ -3175,7 +3189,7 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 | Root collector | Code injection into it | Hardened runtime: macOS ignores `DYLD_INSERT_LIBRARIES` and loads only Apple-signed libraries. Verified with a test library. | None known |
 | Root collector | Commands from the client | Client config is only used as filters. The collector runs no command a client sends. | None known |
 | The app | Replaced by malware | Signed and notarized. macOS checks the signature at launch. Keep it in `/Applications`. | An app in a folder you can write can be replaced |
-| Data on disk | Read by another program running as you | Encrypted. The key needs Hostwatch's code signature, or your keychain password in a dialog. | Settings (the preferences file) are plain |
+| Data on disk | Read or forged by another program running as you | Encrypted. The key needs Hostwatch's code signature, or your keychain password in a dialog. A plain file put among Hostwatch's files is ignored, and the command-line modes that print sealed data ask you first. | Settings (the preferences file) are plain |
 | Secrets in command lines | Stored in history or sent to an AI | Masked by one rule set: headers, tokens, passwords, URL credentials, known token formats, private keys | A secret in a shape no rule knows can slip through |
 | Threat lists | A poisoned list flags a popular domain, or a list carries code | Shape, size and growth checks. Big platforms can't be flagged by their own domain. A malicious file on a platform anyone can publish to (GitHub, Telegram, Dropbox…) doesn't flag the platform. Lists only raise alerts. | A list provider can still miss things or be late. Malware calling home through such a platform isn't a list match, only its behaviour is judged. |
 | Your exceptions and rules | An Allow opens a place or a server to more than you meant | An app's card names one app (and the programs inside it), never "any program". Its places and destinations: the most specific decides, and a broad Allow doesn't undo a specific Block. | An app you allow in a place can read it, by your choice. |

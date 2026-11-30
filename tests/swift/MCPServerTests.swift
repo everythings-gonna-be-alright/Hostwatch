@@ -50,18 +50,18 @@ import Testing
                                           entry("/opt/homebrew/bin/python3", "TCP internet:443", .unclassified, .high),
                                           entry("/Applications/Slack.app/Contents/MacOS/Slack", "TCP internet:443", .safe, .routine)],
                                 processRules: []))
-            .write(to: dir.appendingPathComponent("signatures-v2.json"))
+            .sealed(to: dir.appendingPathComponent("signatures-v2.json"))
         var story = Story(rootPid: 200, originName: "Slack", originPath: "/Applications/Slack.app/Contents/MacOS/Slack", origin: .app)
         let shStart = ActivityEvent(kind: .exec, time: "", pid: 200, ppid: 100, name: "sh", proc: "/bin/sh",
                                     target: "/bin/sh", extra: "", parent: "", args: "sh -c x")
         story.steps = [StoryStep(shStart, stage: .appShell, note: "Slack started sh", date: now)]
         story.fired = true; story.severity = .dangerous; story.lastSeen = now
-        try enc.encode([story]).write(to: dir.appendingPathComponent("stories.json"))
+        try enc.encode([story]).sealed(to: dir.appendingPathComponent("stories.json"))
         let domains = [DomainRecord(domain: "evil.example", firstSeen: now.addingTimeInterval(-3600), lastSeen: now, count: 1,
                                     programs: ["curl"], hosts: ["evil.example"], baseline: false),
                        DomainRecord(domain: "slack.com", firstSeen: now.addingTimeInterval(-90_000), lastSeen: now, count: 40,
                                     programs: ["Slack"], hosts: ["app.slack.com"], baseline: true)]
-        try enc.encode(domains).write(to: dir.appendingPathComponent("domains.json"))
+        try enc.encode(domains).sealed(to: dir.appendingPathComponent("domains.json"))
         // Minute process lists for the last 70 minutes: Slack all along; its sh (pid 200) for minutes 60…55 ago.
         let lists = ProcessHistory(directory: history)
         var writer = ProcessHistory.WriterState()
@@ -217,4 +217,9 @@ import Testing
         let s = try call("signing_info", ["path": "/bin/ls"]).text
         #expect(s.contains("Apple: true") && s.contains("Signature valid: yes"))
     }
+}
+
+extension Data {
+    /// A fixture written as the app writes it: sealed (a plain file is one Hostwatch didn't write, and is refused).
+    func sealed(to url: URL) throws { try Vault.shared.write(self, to: url) }
 }

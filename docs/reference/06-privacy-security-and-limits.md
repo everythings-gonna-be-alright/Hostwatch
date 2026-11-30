@@ -53,9 +53,12 @@ The point is *where the key lives*: another process running as you, an AI agent 
 - **Secure Enclave:** on a build that can use it, the data key is wrapped by a key that never leaves the Enclave.
   The wrapped key is `vault.key` in the support folder, useless on another Mac or to anything but Hostwatch's own
   signed code, and the keychain item is removed. Hostwatch moves the key there by itself when it can.
-- **What it looks like:** a sealed file starts with `HWV1`, a sealed line with `HWV1:`.
+- **What it looks like:** a sealed file starts with `HWV1`, a sealed line with `HWV1:`. Once the key exists, a plain
+  file is refused: Hostwatch didn't write it, so it may be decisions, rules or an MCP token planted by another
+  program. Plain files are read only in the run that makes the key, and in history written before 0.13.0.
 - **Reading it yourself:** `zcat` and `zgrep` don't work on the history files. Use
-  `Hostwatch --export-history [file or folder]`, which prints plain JSON lines, and pipe it to `jq` (see
+  `Hostwatch --export-history [file or folder]`, which prints plain JSON lines after you allow it with Touch ID or
+  your password, and pipe it to `jq` (see
   [Activity history](04-settings.md#activity-history)).
 - **Where to see it:** *Settings ▸ General ▸ Permissions ▸ Data on disk* shows the state and where the key is.
 - **If the key is lost:** the keychain item removed, or the Enclave key gone. The sealed files can't be read. Hostwatch
