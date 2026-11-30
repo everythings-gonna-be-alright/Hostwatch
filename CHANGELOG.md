@@ -4,7 +4,7 @@
 
 ### New
 
-- **One window for the firewall's questions** – a burst of connections fills a list beside the card, not ten windows.
+- **One window for questions** – a burst of connections, launches or file reads fills a list beside the card, not ten windows.
 
 ### Faster and lighter
 

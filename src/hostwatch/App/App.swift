@@ -37,17 +37,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var collectorWatch: AnyCancellable?
     /// Launch and file protection: Watch rehearses on the live feed, Ask and Strict need Endpoint Security.
     let protection = ProtectionMonitor()
-    var protectionPanel: NSPanel?
     /// The welcome guide's window, while it's open.
     var welcomeWindow: NSWindow?
     /// A fresh install (nothing learned yet), noted at launch: the welcome guide shows once then.
     var firstRun = false
-    /// The question the panel shows: a refresh of the same question doesn't sound again.
-    var protectionPanelAskID: Int?
     /// "Checking … with AI": shown while the AI looks at a paused launch or file access.
     let aiNotices = AICheckNotices()
     /// The firewall's questions, in one window however many wait.
     lazy var firewallQuestions = FirewallQuestionsPanel(questions: FirewallQuestions(firewall: firewall))
+    /// Launch and file questions, the same way.
+    lazy var protectionQuestions = ProtectionQuestionsPanel(questions: ProtectionQuestions(
+        protection: protection, chain: { [unowned self] e in self.launchChainReport(for: e) }))   // the delegate lives as long as the app
     /// Asked once a launch whether to use this copy's collector (AppDelegate+CollectorCopy).
     var collectorCopyAsked = false
     /// When this copy's collector last said hello (a silent one is from before 0.19).

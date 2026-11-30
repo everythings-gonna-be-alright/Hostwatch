@@ -89,28 +89,19 @@ extension AppDelegate {
                                    refusal: SignatureBuilder.aiSafeRefusal(entry))
     }
 
-    /// One glass question panel at a time, like the firewall's: a launch waits only a few seconds. What the AI is
-    /// still checking isn't a question yet: it shows as a notice.
+    /// Every waiting launch and file question in one window, like the firewall's: the card for one, a list beside it
+    /// for more. What the AI is still checking isn't a question yet: it shows as a notice.
     func refreshProtectionPanels() {
         aiNotices.setChecking(protection.prompts.filter(\.checking))
-        protectionPanel?.orderOut(nil)
-        protectionPanel = nil
-        guard let ask = protection.prompts.first(where: { !$0.checking }) else { return }
-        let chain = launchChainReport(for: ask.event)
-        let place = ask.group.flatMap { protection.placeTitle(group: $0) }
-        // Paused the way the shell sees, from an interactive shell: after Allow, it goes on in the background.
-        let shells: Set<String> = ["zsh", "bash", "fish", "sh", "dash", "ksh", "tcsh", "csh", "nu"]
-        let fromShell = shells.contains((ask.event.parent as NSString).lastPathComponent)
-        let fgHint = fromShell && protection.engine.pausedTheShellWay(ask.event.pid)
-        let panel = QuestionPanel.make(ProtectionPromptView(ask: ask, chain: chain, place: place, fgHint: fgHint,
-                                                            waiting: protection.prompts.filter { !$0.checking }.count) { [weak self] choice in
-            self?.protection.respond(ask.id, choice)
-        } expired: { [weak self] in
-            self?.protection.expire(ask.id)
-        })
-        protectionPanel = panel
-        QuestionPanel.show(panel, slot: 0)
-        if protectionPanelAskID != ask.id { AlertSound.play("Tink") }
-        protectionPanelAskID = ask.id
+        let questions = protectionQuestions.questions
+        questions.shellPaused = { [weak self] ask in
+            guard let self else { return false }
+            // Paused the way the shell sees, from an interactive shell: after Allow, it goes on in the background.
+            let shells: Set<String> = ["zsh", "bash", "fish", "sh", "dash", "ksh", "tcsh", "csh", "nu"]
+            return shells.contains((ask.event.parent as NSString).lastPathComponent)
+                && self.protection.engine.pausedTheShellWay(ask.event.pid)
+        }
+        questions.scheduleExpiry()
+        protectionQuestions.refresh()
     }
 }
