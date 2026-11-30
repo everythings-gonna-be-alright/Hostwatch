@@ -67,6 +67,7 @@ start in *Watch*, and the firewall is off until you turn it on. [All features](h
 
 **0.25.0**
 - 🙋 **One window for questions** – connections, launches and files: a burst fills a list, not ten windows.
+- 🗒️ **Decision Log** – every decision you made, with its time.
 - 🤫 **Quiet** – questions don't take your typing, and a burst chimes once.
 - 🪟 **Smooth minimize** – the window no longer redraws on every connection.
 - 🗺️ **Unblocking on the map** clears the red at once.

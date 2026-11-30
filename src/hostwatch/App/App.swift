@@ -46,6 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     /// The firewall's questions, in one window however many wait.
     lazy var firewallQuestions = FirewallQuestionsPanel(questions: FirewallQuestions(firewall: firewall))
     /// Launch and file questions, the same way.
+    /// Every decision you made, with its time (Protection ▸ Decision Log).
+    lazy var decisions = DecisionLog(fileURL: AppPaths.support.appendingPathComponent("decisions.jsonl"))
     lazy var protectionQuestions = ProtectionQuestionsPanel(questions: ProtectionQuestions(
         protection: protection, chain: { [unowned self] e in self.launchChainReport(for: e) }))   // the delegate lives as long as the app
     /// Asked once a launch whether to use this copy's collector (AppDelegate+CollectorCopy).
@@ -250,6 +252,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         setUpFirewall()
         setUpProtection()
+        setUpDecisionLog()                                   // after the answers and rules it watches are wired
         setUpCollectorCopyCheck()
         classifier.context = { [weak self] entry in self?.triageContext(for: entry) }
         // A pattern an open story points at is kept while the story is open, even a one-off.

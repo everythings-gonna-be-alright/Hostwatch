@@ -301,6 +301,8 @@ final class ClaudeGuard: ObservableObject {
     var newPackages: (([PackageRef]) async -> [(PackageRef, Date)])?
     /// Called when prompts appear or go (the app shows or hides the panel).
     var onPromptsChange: (() -> Void)?
+    /// You answered a question (allow): the decision log.
+    var onAnswered: ((GuardPrompt, Bool) -> Void)?
 
     let settingsURL: URL
     let executable: String
@@ -505,6 +507,7 @@ final class ClaudeGuard: ObservableObject {
     func answer(_ id: UUID, _ allow: Bool?) {
         guard let i = prompts.firstIndex(where: { $0.id == id }) else { return }
         let prompt = prompts.remove(at: i)
+        if let allow { onAnswered?(prompt, allow) }
         prompt.answer(allow)
         onPromptsChange?()
     }

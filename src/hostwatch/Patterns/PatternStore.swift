@@ -58,6 +58,8 @@ final class SignatureStore: ObservableObject {
     private(set) var learnedRules: [LearnedRule] = []
     /// Called after you mark something, so rules can re-check themselves against your decisions.
     var onDecisionsChanged: (() -> Void)?
+    /// You set these patterns' status (status, keys, note): the decision log.
+    var onYouSet: ((SignatureStatus, [String], String?) -> Void)?
     /// You decided these patterns (Safe, Suspicious or Dangerous): the firewall stops asking again about them.
     var onYouDecided: (([String]) -> Void)?
     /// Any status set here, cleared too (the firewall: the collector forgets the answers it remembers for them).
@@ -288,7 +290,7 @@ final class SignatureStore: ObservableObject {
             entries[key] = e
         }
         changedNow()
-        if source == "you" { onDecisionsChanged?() }
+        if source == "you" { onDecisionsChanged?(); onYouSet?(status, keys, note) }
         if source == "you", status != .unclassified { onYouDecided?(keys) }
         onStatusSet?(keys)
     }

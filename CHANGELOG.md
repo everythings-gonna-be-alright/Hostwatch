@@ -5,6 +5,7 @@
 ### New
 
 - **One window for questions** – a burst of connections, launches or file reads fills a list beside the card, not ten windows.
+- **Decision Log** – every answer, pattern mark, rule and mode change you made, with its time, in Protection.
 
 ### Faster and lighter
 
