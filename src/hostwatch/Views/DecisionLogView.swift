@@ -7,15 +7,26 @@ struct DecisionLogPage: View {
     @ObservedObject var log: DecisionLog
     /// Opens Patterns showing this pattern.
     var showPattern: ((String) -> Void)? = nil
+    /// Patterns ▸ Decided Patterns: where every pattern stands now, whoever decided it.
+    var openDecided: (() -> Void)? = nil
     @StateObject private var view = DecisionLogFilter()
 
     var body: some View {
         let shown = view.apply(log.decisions)
         GlassSection(symbol: "clock.arrow.circlepath", tint: .blue, title: "Decision Log",
                      subtitle: "\(log.decisions.count.formatted()) decision\(log.decisions.count == 1 ? "" : "s") · newest first") {
-            Text("Every answer you gave, every pattern you marked, every rule and mode you changed, with its time. An answer's "
-                 + "own effects (the pattern it marks, the rule it adds) are part of it, not listed again.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
+                Text("Every answer you gave, every pattern you marked, every rule and mode you changed, with its time. An "
+                     + "answer's own effects (the pattern it marks, the rule it adds) are part of it, not listed again. Where "
+                     + "each pattern stands now, whoever decided it, is in Decided Patterns.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if let openDecided {
+                    Button { openDecided() } label: { Label("Decided Patterns", systemImage: "person.crop.circle.badge.checkmark") }
+                        .buttonStyle(.glass).controlSize(.small)
+                        .help("Open Patterns ▸ Decided Patterns: where every pattern stands now")
+                }
+            }
             HStack(spacing: DS.Space.m) {
                 TextField("Search", text: $view.search, prompt: Text("Program, destination, file or rule"))
                     .textFieldStyle(.roundedBorder)

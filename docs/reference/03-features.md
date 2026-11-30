@@ -193,7 +193,7 @@ Labelled places:
 
 The *Patterns* tab holds every pattern, what waits for you, the rules that decide for you and who decided what.
 
-- **Where:** *Patterns* (⌘2) ▸ *All Patterns*, *Needs You*, *Rules* and *Decisions*. The HUD and Events show patterns too.
+- **Where:** *Patterns* (⌘2) ▸ *All Patterns*, *Needs You*, *Rules* and *Decided Patterns*. The HUD and Events show patterns too.
 - **You do:** right-click to mark one or many, double-click to ask the AI, *View ▸ Show* to see only what's new.
 - **Default:** one row per program (*By Process*), or one band per coding-agent session (*By AI Session*).
 
@@ -260,8 +260,8 @@ decisions.
 
 Every pattern is decided by **you**, a **rule** (learned or baseline), or an **AI suggestion** you accepted. That is
 also the order of authority: you come first. Both tabs have a sidebar. *Patterns* holds All Patterns (the table),
-Needs You, Rules and Decisions, and its tab badge counts what waits in Needs You. *Protection* holds Overview,
-Protected Files and Folders, Network Firewall and Found (see Launch and file protection). Only Needs You and Found
+Needs You, Rules and Decided Patterns, and its tab badge counts what waits in Needs You. *Protection* holds Overview,
+Protected Files and Folders, Network Firewall, Found and Decision Log (see Launch and file protection). Only Needs You and Found
 carry a badge, because only they wait for you.
 
 - **Needs You:** what waits for your decision, updated live. Interpreters, shells and Hostwatch itself aren't
@@ -271,9 +271,10 @@ carry a badge, because only they wait for you.
     (Show in Patterns, Mark Suspicious).
   - Claude's rule proposals, with **Approve** / **Reject**.
 - **Rules:** baseline rules (code signatures, no AI: **Update Baseline**) and learned rules (**Suggest Rules…**).
-- **Decisions:** who decided which patterns, by app. The groups are *Patterns AI decided*, *Patterns you decided*
+- **Decided Patterns:** where every pattern stands now and who decided it, by app. The groups are *Patterns AI decided*, *Patterns you decided*
   (one by one, each covers only itself), *…decided by learned rules* and *…decided by baseline rules*. AI and your
-  decisions each have **Undo** (back to New).
+  decisions each have **Undo** (back to New). What you did and when is in Protection ▸ *Decision Log*, one button
+  away.
 - **In plain words:** every learned rule and proposal reads as a sentence: *who* does *what* → *what happens*,
   e.g. **git** reads anything under ~/Documents/MyApp → **Safe: decided for you, never asked about, left out
   of Stories**. A proposal also lists *If you approve*: how many New patterns change now, that future matches are
@@ -1149,7 +1150,8 @@ The Protection sidebar has these pages:
   marks, are part of it and not listed again. Click a decision for its details, as they were when you decided: the
   program, its command line and who started it, the destination or file it wanted, why you were asked, what the AI
   said and how long the question waited. A pattern shows its status before, a rule how it read before and after, a
-  mode what it was. *Show Pattern* opens the pattern in Patterns. Search it, or show only answers, patterns, or rules
+  mode what it was. *Show Pattern* opens the pattern in Patterns, and *Decided Patterns* shows where every pattern stands now, whoever
+  decided it. Search it, or show only answers, patterns, or rules
   and modes. It is kept in `decisions.jsonl`, sealed and only ever added to.
 
 Each area's card has a chart: what was stopped (or would be) in red, what was asked about (or would be) in grey. *24
