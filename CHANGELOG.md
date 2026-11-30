@@ -18,6 +18,7 @@
 - **Commands that print your data ask first** – Touch ID or your password, and each run is logged.
 - **Unblocking on the network map clears the red at once** – not a week later.
 - **Faster start after an update** – a collector macOS refused is registered again at once, not after 20 seconds.
+- **Found lists only what's left to decide** – what your rules or your own marks already stop stays out.
 - **Firewall questions stay centred** – the list opens beside the card without pushing the window left.
 - **Questions don't steal your typing** – a new one waits on top until you click it, so Return in another app can't answer it.
 - **One chime per burst** – five questions at once make one sound, not five.

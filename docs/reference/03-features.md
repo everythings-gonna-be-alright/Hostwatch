@@ -1143,7 +1143,7 @@ The Protection sidebar has these pages:
   (tinted a light blue) and **App rules**. Its facts are its protected places, the app rules, the place found most
   in, the last program stopped and what waits for you.
 - **Network Firewall:** built the same way, with a teal header.
-- **Found:** lists what the rehearsal found.
+- **Found:** what the rehearsal found that nobody decided yet.
 - **Decision Log:** every decision you made, newest first, with its time and where you made it. That covers your
   answers to the firewall's, Protection's and the Claude Code guard's questions (Once answers included), the patterns
   you marked anywhere, and the rules, modes and pauses you changed. An answer's own effects, like the pattern it
@@ -1246,7 +1246,8 @@ The places a stealer comes for are protected as cards, and you can add any folde
 
 ##### What protection found
 
-The *Found* page lists each launch, file access and connection that would be stopped or asked about.
+The *Found* page lists each launch, file access and connection that would be stopped or asked about, and that nobody
+decided yet. It is where Watch's rehearsal waits for you before you turn on Ask.
 
 - **What protection found:** the *Found* page lists each launch, file access and connection that would be stopped or
   asked about, folded by pattern and grouped by program, the programs that would be stopped first. Its header (in
@@ -1258,6 +1259,11 @@ The *Found* page lists each launch, file access and connection that would be sto
   Dangerous (a connection blocks just that destination for that program), and the × forgets it. The entry leaves at
   once, and the same actions are in its context menu. While you work, programs and entries keep their place (new
   ones come after), so nothing moves away from under the pointer: a new sort, filter or search orders them afresh. Deciding it anywhere else does the same.
+- **Only what's left to decide:** what your own rule about a program decides (its app card, a destination you block or
+  allow) and what you decided on its pattern (an *Always* answer, a mark in Patterns) isn't listed. It's in the
+  *Decision Log*, and the charts and the Overview still count it. A blanket rule like *Any other program: Block* and a
+  pattern an AI marked still are: they decide no particular program, so you may want to overrule them here. A *Once*
+  answer is not a decision either, so it stays.
 - **Found keeps itself short:** an entry that doesn't happen again leaves by itself, a question after a week,
   something that would be stopped after a month, a connection not seen for a week. *Forget* in Found's header clears
   what's shown, the questions, entries older than a day, or all of them. Only the list entries go: decisions, rules

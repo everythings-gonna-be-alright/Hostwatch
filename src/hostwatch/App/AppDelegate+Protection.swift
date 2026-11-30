@@ -6,6 +6,7 @@ import SwiftUI
 extension AppDelegate {
     func setUpProtection() {
         model.protection = protection
+        protection.decidedByYou = { [weak signatures] key in signatures?.decidedByYou(key) ?? false }
         protection.onConfigChange = { [weak self] in
             guard let self else { return }
             self.model.guardConfig = self.protection.collectorConfig()

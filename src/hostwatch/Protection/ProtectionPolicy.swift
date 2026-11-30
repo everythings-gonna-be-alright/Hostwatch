@@ -41,6 +41,8 @@ struct ProtectionDecision: Equatable, Sendable {
     var verdict: ProtectionVerdict
     var reason: String
     var group: String? = nil                       // the protected-files group, for a file
+    /// One of your rules about this program decided it: nothing is left to decide in Found.
+    var byYou = false
 }
 
 /// A protected-files card: sensitive places grouped the way people think of them. Built on the labels
@@ -247,12 +249,13 @@ enum ProtectionPolicy {
         let group = label(of: pattern).flatMap(ProtectedGroup.group(forLabel:))?.id
         if var own = app.decision(path: path, group: group, writes: writes, home: home) {
             own.group = general?.group
+            own.byYou = true
             return own
         }
         guard let general else { return nil }
         switch app.everywhere {
-        case .block: return .init(verdict: .block, reason: "you block \(app.name) in every protected place", group: general.group)
-        case .allow: return .init(verdict: .allow, reason: "you allow \(app.name) in every protected place", group: general.group)
+        case .block: return .init(verdict: .block, reason: "you block \(app.name) in every protected place", group: general.group, byYou: true)
+        case .allow: return .init(verdict: .allow, reason: "you allow \(app.name) in every protected place", group: general.group, byYou: true)
         case .decides: return general
         }
     }

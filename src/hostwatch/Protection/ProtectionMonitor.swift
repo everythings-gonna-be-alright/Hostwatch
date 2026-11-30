@@ -59,6 +59,8 @@ struct ProtectionFinding: Codable, Identifiable, Equatable, Sendable {
     var firstSeen: Date
     var lastSeen: Date
     var enforced = false                            // stopped for real, not just in rehearsal
+    /// Decided by one of your rules about this program (optional: findings saved before have none).
+    var byYou: Bool? = nil
 }
 
 /// A question from the collector's Endpoint Security client: a launch or file access it holds for an answer.
@@ -334,12 +336,13 @@ final class ProtectionMonitor: ObservableObject {
             f.verdict = verdict
             f.reason = decision.reason
             f.enforced = f.enforced || enforced
+            f.byYou = decision.byYou                   // as it was decided this time: a rule you removed puts it back
             findings[id] = f
         } else {
             findings[id] = ProtectionFinding(id: id, area: area, patternKey: e.signatureKey, name: e.name,
                                              program: e.kind == .exec ? e.target : e.proc, pattern: e.signaturePattern,
                                              verdict: verdict, reason: decision.reason, group: decision.group, count: 1,
-                                             firstSeen: now, lastSeen: now, enforced: enforced)
+                                             firstSeen: now, lastSeen: now, enforced: enforced, byYou: decision.byYou)
             if findings.count > Self.findingLimit, let oldest = findings.values.min(by: { $0.lastSeen < $1.lastSeen }) {
                 findings[oldest.id] = nil
             }
@@ -456,6 +459,15 @@ final class ProtectionMonitor: ObservableObject {
 
     /// Per protected-files card: what was (or would be) stopped there, in the findings kept.
     func findings(group: String) -> [ProtectionFinding] { findings.values.filter { $0.group == group } }
+
+    /// Whether you decided a pattern yourself (set by the app: the pattern store knows).
+    var decidedByYou: (String) -> Bool = { _ in false }
+
+    /// What Found lists: what nobody decided yet. Left out is what your rule about the program decided, and what you
+    /// decided on its pattern (an Always answer marks it): it's in the Decision Log, and the charts still count it.
+    var toReview: [ProtectionFinding] {
+        findings.values.filter { $0.byYou != true && !decidedByYou($0.patternKey) }
+    }
 
     /// Your own change (Forget, Allow, Block): on screen at once. Batching is for what events change, many a second;
     /// a click waiting for the next batch looked like a button that didn't work.

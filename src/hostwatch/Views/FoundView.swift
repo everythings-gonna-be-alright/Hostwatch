@@ -43,8 +43,9 @@ struct FoundPage: View {
     // MARK: Items
 
     private func items() -> [FoundItem] {
-        let files = protection.findings.values.map(FoundItem.init(finding:))
-        let net = connections().map { FoundItem(entry: $0.0, decision: $0.1) }
+        // Only what nobody decided yet: what your rules or your own marks decide is in the Decision Log.
+        let files = protection.toReview.map(FoundItem.init(finding:))
+        let net = connections().filter { !$0.1.byYou }.map { FoundItem(entry: $0.0, decision: $0.1) }
         return (files + net).filter { !state.gone.contains($0.id) }
     }
 

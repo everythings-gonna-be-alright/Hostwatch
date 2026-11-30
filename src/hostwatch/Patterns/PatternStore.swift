@@ -257,6 +257,16 @@ final class SignatureStore: ObservableObject {
 
     func entry(_ key: String) -> SignatureEntry? { entries[resolve(key)] }
 
+    /// Whose status `status(forKey:)` gives is yours: the pattern's own, or a whole-process rule you made. Found lists
+    /// only what nobody you trust decided yet (an AI's or a baseline's mark can still be overruled there).
+    func decidedByYou(_ key: String) -> Bool {
+        let key = resolve(key)
+        if let e = entries[key], e.status != .unclassified { return e.source == "you" }
+        if let e = entries[key] { return processRule(e.kind, e.process).map { ($0.source ?? "you") == "you" } ?? false }
+        if let general = SignatureBuilder.keyWithoutWho(key), entries[resolve(general)] != nil { return decidedByYou(general) }
+        return false
+    }
+
     /// Safe because *you* said so (pattern or whole-process rule). Claude/baseline/auto verdicts
     /// judge one pattern alone, which is exactly what stories look past.
     func markedSafeByYou(_ e: ActivityEvent) -> Bool {

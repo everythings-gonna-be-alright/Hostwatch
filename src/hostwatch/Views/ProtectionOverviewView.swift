@@ -242,8 +242,9 @@ struct ProtectionOverview: View {
         let groups = ProtectedGroup.all.filter { (protection.groups[$0.id] ?? ProtectedGroupSetting()).on }.count
         let yours = protection.customPlaces.filter(\.on).count
         // The same two numbers the sidebar and the cards use: everything to review, and what would be stopped.
-        let review = protection.findings.count + found.count
-        let stops = protection.findings.values.filter { $0.verdict == .block }.count + found.filter { $0.1.verdict == .block }.count
+        let open = found.filter { !$0.1.byYou }                   // what Found lists
+        let review = protection.toReview.count + open.count
+        let stops = protection.toReview.filter { $0.verdict == .block }.count + open.filter { $0.1.verdict == .block }.count
         return VStack(alignment: .leading, spacing: 8) {
             VStack(spacing: 0) {
                 OverviewRow(symbol: "lock.doc.fill", color: .blue, title: "Protected Files and Folders",
@@ -446,7 +447,7 @@ private struct AreaCard: View {
     }
 
     var body: some View {
-        let findings = protection.findings.values.filter { $0.area == area }.count
+        let findings = protection.toReview.filter { $0.area == area }.count
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 KindTile(kind: area == .launches ? .exec : .file, size: 22)
