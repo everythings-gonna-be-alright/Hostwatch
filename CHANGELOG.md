@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.24.2 – Fewer questions
+
+### Fixes
+
+- **Unblocking on the network map clears the red at once** – not a week later.
+
 ## 0.24.1 – Fewer questions
 
 ### Faster and lighter
