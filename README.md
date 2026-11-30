@@ -66,7 +66,7 @@ start in *Watch*, and the firewall is off until you turn it on. [All features](h
 ## What's new
 
 **0.25.0**
-- 🙋 **One window for the firewall's questions** – a burst fills a list, centred, not ten windows.
+- 🙋 **One window for questions** – connections, launches and files: a burst fills a list, not ten windows.
 - 🤫 **Quiet** – questions don't take your typing, and a burst chimes once.
 - 🪟 **Smooth minimize** – the window no longer redraws on every connection.
 - 🗺️ **Unblocking on the map** clears the red at once.

@@ -10,9 +10,7 @@ struct ProtectionPromptView: View {
     var place: String? = nil
     /// Paused the Ctrl+Z way, from your shell: say how to bring it back after Allow.
     var fgHint = false
-    let waiting: Int
     let respond: (ProtectionMonitor.PromptAnswer) -> Void
-    let expired: () -> Void
 
     private var title: String {
         let name = ask.event.name
@@ -62,7 +60,6 @@ struct ProtectionPromptView: View {
                         .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                         .lineLimit(2).truncationMode(.middle).textSelection(.enabled)
                 }
-                if waiting > 1 { Text("\(waiting - 1) more waiting").font(.caption).foregroundStyle(.secondary) }
                 QuestionAnswers(alwaysBlock: { respond(.block) }, blockOnce: { respond(.blockOnce) },
                                 allowOnce: { respond(.allowOnce) }, alwaysAllow: { respond(.alwaysAllow) },
                                 help: ("Stop it, and mark its pattern Dangerous: it's stopped every time",
@@ -75,12 +72,7 @@ struct ProtectionPromptView: View {
             .padding(.top, 4)
             .padding(.bottom, 22)
         }
-        .frame(width: QuestionCard.width)
-        .task(id: ask.id) {
-            let wait = ask.deadline.timeIntervalSinceNow
-            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
-            if !Task.isCancelled { expired() }
-        }
+        .frame(width: QuestionCard.width)           // no answer in time: ProtectionQuestions expires it, shown or not
     }
 }
 

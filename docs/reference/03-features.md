@@ -1205,6 +1205,9 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
   question counts it down), it is blocked. What Hostwatch can settle by itself never waits. That is its own
   processes, other users' and root's, unprotected files, a place's expected programs, and macOS's own programs except
   the ones that run anything, like shells, curl or python. Without the app connected, everything goes on.
+- **A burst is one window:** launch and file questions share one window, like the firewall's. When more wait, a list
+  of them slides in beside the card with each one's time left. Pick one to see it, ⇧ or ⌘ click several to answer
+  them together, or answer all of a program's at once under the card. The list stays until the last is answered.
 - **AI checks first (Ask):** a paused launch or file access is first looked at by the AI you chose (the on-device
   model or your own server, within 12 seconds). If it is sure it's safe, the program goes on, this time only, and a
   glass notice at the top right says so. It also shows "Checking … with AI" while it looks, whether or not a window
