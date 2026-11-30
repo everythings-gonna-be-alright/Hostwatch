@@ -46,8 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var protectionPanelAskID: Int?
     /// "Checking … with AI": shown while the AI looks at a paused launch or file access.
     let aiNotices = AICheckNotices()
-    /// One window per waiting question.
-    var firewallPanels: [UUID: NSPanel] = [:]
+    /// The firewall's questions, in one window however many wait.
+    lazy var firewallQuestions = FirewallQuestionsPanel(questions: FirewallQuestions(firewall: firewall))
     /// Asked once a launch whether to use this copy's collector (AppDelegate+CollectorCopy).
     var collectorCopyAsked = false
     /// When this copy's collector last said hello (a silent one is from before 0.19).
