@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.24.2 – Fewer questions
+## 0.25.0 – Quiet questions
 
 ### New
 
