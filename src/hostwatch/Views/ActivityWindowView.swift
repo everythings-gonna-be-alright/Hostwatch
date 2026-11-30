@@ -304,7 +304,7 @@ struct ActivityWindowView: View {
             }
     }
 
-    /// The Patterns tab (the table, Needs You, Rules, Decisions) and the Protection tab: one sidebar style, each
+    /// The Patterns tab (the table, Needs You, Rules, Decided Patterns) and the Protection tab: one sidebar style, each
     /// with its own section. Links between them open the page in whichever tab holds it.
     private func patternsAndProtection(_ scope: RulesScope) -> some View {
         RulesView(book: rules, signatures: signatures, classifier: classifier, baseline: baseline, tab: rulesTab,
@@ -326,6 +326,10 @@ struct ActivityWindowView: View {
                       signatures.scope = .init(title: title, keys: Set(keys))
                       rulesTab.open(.allPatterns)
                       model.windowTab = 1
+                  },
+                  openPage: { page in
+                      rulesTab.open(page)
+                      model.windowTab = page.windowTab
                   },
                   showNetwork: { model.windowTab = 3 })
     }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The Patterns and Protection tabs. Every pattern is decided by you, a rule, the baseline (code signatures) or an AI
-/// suggestion you accepted: *Needs You* is what's still New, *Rules* is what decides automatically, *Decisions* shows
+/// suggestion you accepted: *Needs You* is what's still New, *Rules* is what decides automatically, *Decided Patterns* shows
 /// who decided what. Protection's pages are what it does with those decisions.
 enum RulesSegment: Int, CaseIterable {
     case allPatterns, needsYou, rules, decided, protectionOverview, protectedFiles, protectionFound, firewall, packages, decisionLog
@@ -12,7 +12,7 @@ enum RulesSegment: Int, CaseIterable {
     var windowTab: Int { isProtection ? 4 : 1 }
 }
 
-/// Which page each of the two tabs shows: Patterns (the table, Needs You, Rules, Decisions) and Protection.
+/// Which page each of the two tabs shows: Patterns (the table, Needs You, Rules, Decided Patterns) and Protection.
 final class RulesTabState: ObservableObject {
     @Published var patterns: RulesSegment = .allPatterns
     @Published var protection: RulesSegment = .protectionOverview
@@ -64,6 +64,8 @@ struct RulesView: View {
     var showPatterns: (String) -> Void = { _ in }
     /// Opens Patterns showing exactly these patterns.
     var showKeys: (String, [String]) -> Void = { _, _ in }
+    /// Opens a page in whichever tab holds it, switching tabs (Decided Patterns ↔ Decision Log).
+    var openPage: (RulesSegment) -> Void = { _ in }
     /// Opens the Network tab (the firewall's connections).
     var showNetwork: () -> Void = {}
     /// The detail's visible height, for pages that fill a tall window (the Protection overview).
@@ -121,7 +123,7 @@ struct RulesView: View {
                     Label("All Patterns", systemImage: "square.stack.3d.up").tag(RulesSegment.allPatterns)
                     Label("Needs You", systemImage: "tray.full").badge(waiting).tag(RulesSegment.needsYou)
                     Label("Rules", systemImage: "checklist").tag(RulesSegment.rules)
-                    Label("Decisions", systemImage: "person.crop.circle.badge.checkmark").tag(RulesSegment.decided)
+                    Label("Decided Patterns", systemImage: "person.crop.circle.badge.checkmark").tag(RulesSegment.decided)
                 }
             } else if let protection {
                 Section {
@@ -149,7 +151,7 @@ struct RulesView: View {
                 RailButton(symbol: "square.stack.3d.up", title: "All Patterns", selected: page == .allPatterns) { tab.open(.allPatterns) }
                 RailButton(symbol: "tray.full", title: "Needs You", badge: waiting, selected: page == .needsYou) { tab.open(.needsYou) }
                 RailButton(symbol: "checklist", title: "Rules", selected: page == .rules) { tab.open(.rules) }
-                RailButton(symbol: "person.crop.circle.badge.checkmark", title: "Decisions", selected: page == .decided) { tab.open(.decided) }
+                RailButton(symbol: "person.crop.circle.badge.checkmark", title: "Decided Patterns", selected: page == .decided) { tab.open(.decided) }
             } else if let protection {
                 ProtectionRailItems(protection: protection, firewall: firewall, networkStops: {
                     connections().filter { $0.1.verdict == .block }.count
@@ -180,7 +182,8 @@ struct RulesView: View {
                     case .allPatterns: EmptyView()
                     case .needsYou: needsYou
                     case .rules: baselineSection; learnedSection
-                    case .decided: DecidedView(signatures: signatures, showKeys: showKeys)
+                    case .decided: DecidedView(signatures: signatures, showKeys: showKeys,
+                                               openLog: decisions == nil ? nil : { openPage(.decisionLog) })
                     case .firewall:
                         if let firewall {
                             NetworkFirewallPage(firewall: firewall, signatures: signatures, showNetwork: showNetwork,
@@ -190,7 +193,10 @@ struct RulesView: View {
                     case .packages:
                         if let packages { PackagesPage(packages: packages) }
                     case .decisionLog:
-                        if let decisions { DecisionLogPage(log: decisions, showPattern: { showKeys("From the Decision Log", [$0]) }) }
+                        if let decisions {
+                            DecisionLogPage(log: decisions, showPattern: { showKeys("From the Decision Log", [$0]) },
+                                            openDecided: { openPage(.decided) })
+                        }
                     case .protectionOverview, .protectedFiles, .protectionFound:
                         if let protection {
                             ProtectionView(protection: protection, firewall: firewall, connections: connections,
@@ -779,6 +785,8 @@ private struct ReviewPatternLine: View {
 private struct DecidedView: View {
     @ObservedObject var signatures: SignatureStore
     let showKeys: (String, [String]) -> Void
+    /// Protection ▸ Decision Log: the same decisions of yours over time, with answers, rules and modes.
+    var openLog: (() -> Void)? = nil
 
     struct Group: Identifiable {
         let app: String
@@ -822,6 +830,16 @@ private struct DecidedView: View {
         let _ = signatures.revision
         let groups = grouped()
         VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
+                Text("Where every pattern stands now, and who decided it. What you did and when is in the Decision Log.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if let openLog {
+                    Button { openLog() } label: { Label("Decision Log", systemImage: "clock.arrow.circlepath") }
+                        .buttonStyle(.glass).controlSize(.small)
+                        .help("Open Protection ▸ Decision Log: your decisions over time")
+                }
+            }
             ForEach(Who.allCases, id: \.self) { who in
                 let list = groups[who] ?? []
                 let total = list.reduce(0) { $0 + $1.keys.count }
