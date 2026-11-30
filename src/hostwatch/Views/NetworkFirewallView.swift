@@ -17,7 +17,7 @@ struct NetworkFirewallPage: View {
     private static let noMap = NetworkMapStore(fileURL: nil)
 
     var body: some View {
-        let found = firewall.list(status: { signatures.status(forKey: $0) })
+        let found = firewall.list(status: { signatures.status(forKey: $0) }, byYou: { signatures.decidedByYou($0) })
         GlassEffectContainer(spacing: 12) {
             VStack(alignment: .leading, spacing: 18) {
                 NetworkFirewallHeader(firewall: firewall, found: found, protection: protection, networkMap: networkMap,

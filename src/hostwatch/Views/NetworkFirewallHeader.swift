@@ -47,7 +47,7 @@ struct NetworkFirewallHeader: View {
                          topTitle: "Found most",
                          topEmpty: firewall.mode == .off ? "Nothing judged while the firewall is off."
                             : "Nothing yet. Every connection seen passes.",
-                         items: Array(top), footer: "Review in Found", footerCount: found.count, action: openFound) { c in
+                         items: Array(top), footer: "Review in Found", footerCount: found.filter { !$0.1.byYou }.count, action: openFound) { c in
                 ActivityTopRow(program: c.entry.facts.program, name: c.entry.name,
                                detail: "\(c.entry.facts.proto) \(c.entry.destination):\(c.entry.facts.port)",
                                verdict: verdict(c.decision), blocks: c.decision.verdict == .block, count: c.entry.count)

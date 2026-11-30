@@ -10,7 +10,7 @@ struct ProtectionSidebarRows: View {
 
     var body: some View {
         let _ = protection.revision
-        let stops = protection.findings.values.filter { $0.verdict == .block }.count + networkStops()
+        let stops = protection.toReview.filter { $0.verdict == .block }.count + networkStops()
         Label("Overview", systemImage: "shield.lefthalf.filled").tag(RulesSegment.protectionOverview)
         Label("Protected Files and Folders", systemImage: "lock.doc").tag(RulesSegment.protectedFiles)
         if let firewall {

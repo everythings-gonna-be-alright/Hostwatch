@@ -33,7 +33,7 @@ struct ProtectedFilesHeader: View {
                          offText: "Watch shows, hour by hour, which programs would be stopped in your protected places. It stops nothing.",
                          topTitle: "Found most", topEmpty: "Nothing yet. A program opening a protected place it isn't expected in shows here.",
                          items: Array(found.sorted { ($0.count, $0.lastSeen) > ($1.count, $1.lastSeen) }.prefix(5)),
-                         footer: "Review in Found", footerCount: found.count, action: { go(.protectionFound) }) { f in
+                         footer: "Review in Found", footerCount: protection.toReview.filter { $0.area == .files }.count, action: { go(.protectionFound) }) { f in
                 ActivityTopRow(program: f.program, name: f.name,
                                detail: (f.group.flatMap { protection.placeTitle(group: $0) }.map { $0 + " · " } ?? "") + f.pattern,
                                verdict: f.verdict == .block ? (f.enforced ? "Stopped" : "Would stop") : "Would ask",

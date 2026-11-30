@@ -75,7 +75,9 @@ struct RulesView: View {
 
     /// What the firewall would block or ask about (or does): part of Protection's Found and Overview.
     private var connections: () -> [(FirewallEntry, FirewallDecision)] {
-        { [firewall, signatures] in firewall?.list(status: { signatures.status(forKey: $0) }) ?? [] }
+        { [firewall, signatures] in
+            firewall?.list(status: { signatures.status(forKey: $0) }, byYou: { signatures.decidedByYou($0) }) ?? []
+        }
     }
     private var waiting: Int { review.count + book.proposals.count }
 
@@ -128,7 +130,7 @@ struct RulesView: View {
             } else if let protection {
                 Section {
                     ProtectionSidebarRows(protection: protection, firewall: firewall, networkStops: {
-                        connections().filter { $0.1.verdict == .block }.count
+                        connections().filter { $0.1.verdict == .block && !$0.1.byYou }.count
                     })
                     if let packages { PackagesSidebarRow(packages: packages) }
                     if decisions != nil {
@@ -154,7 +156,7 @@ struct RulesView: View {
                 RailButton(symbol: "person.crop.circle.badge.checkmark", title: "Decided Patterns", selected: page == .decided) { tab.open(.decided) }
             } else if let protection {
                 ProtectionRailItems(protection: protection, firewall: firewall, networkStops: {
-                    connections().filter { $0.1.verdict == .block }.count
+                    connections().filter { $0.1.verdict == .block && !$0.1.byYou }.count
                 }, page: page, open: { tab.open($0) })
                 if let packages { PackagesRailButton(packages: packages, page: page, open: { tab.open($0) }) }
                 if decisions != nil {

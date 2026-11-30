@@ -93,6 +93,8 @@ enum FirewallVerdict: Int, Codable, Comparable {
 struct FirewallDecision: Equatable {
     var verdict: FirewallVerdict
     var reason: String
+    /// Decided by you: one of your rules, or a pattern you marked. Found leaves it out, as nothing is left to decide.
+    var byYou = false
 }
 
 /// What a connection looked like when seen: enough to judge it again when its pattern's status changes.
@@ -117,26 +119,27 @@ enum FirewallPolicy {
     /// `app`: the card with the program's own rules (Network Firewall ▸ Apps), nil if none. `blockedEverywhere`: the
     /// general Everywhere is on Block. The order (ADR 0020): the app's own destinations, its Everywhere ▸ Block, the
     /// general destinations, its Everywhere ▸ Allow (never past a threat list), the general Everywhere, then the rest.
-    static func decide(_ f: FirewallFacts, status: SignatureStatus, askAgain: Bool = false,
+    static func decide(_ f: FirewallFacts, status: SignatureStatus, statusByYou: Bool = false, askAgain: Bool = false,
                        threatException: Bool = false, yours: FirewallDecision? = nil, app: AppRules? = nil,
                        blockedEverywhere: Bool = false,
                        hostwatch: String = Bundle.main.executablePath ?? "") -> FirewallDecision {
         if !hostwatch.isEmpty, f.program == hostwatch {
             return FirewallDecision(verdict: .allow, reason: "Hostwatch itself")
         }
-        if let own = app?.decision(host: f.host, ip: f.ip) { return own }
+        if var own = app?.decision(host: f.host, ip: f.ip) { own.byYou = true; return own }
         if let app, app.everywhere == .block {
-            return FirewallDecision(verdict: .block, reason: "you block \(app.name) everywhere")
+            return FirewallDecision(verdict: .block, reason: "you block \(app.name) everywhere", byYou: true)
         }
         // Your general destinations: your decisions, before threat lists and patterns.
-        if let yours { return yours }
+        if var yours { yours.byYou = true; return yours }
         if let app, app.everywhere == .allow {
             if !f.knownBad.isEmpty, !threatException {
                 return FirewallDecision(verdict: .block, reason: "known malware address (\(f.knownBad))")
             }
-            return FirewallDecision(verdict: .allow, reason: "you allow \(app.name) everywhere")
+            return FirewallDecision(verdict: .allow, reason: "you allow \(app.name) everywhere", byYou: true)
         }
         if blockedEverywhere {
+            // A blanket setting, not a decision about this program: Found is where you spot one to allow.
             return FirewallDecision(verdict: .block, reason: "you block every program everywhere, but the ones you allow")
         }
         let bucket = SignatureBuilder.hostBucket(f.ip)
@@ -153,9 +156,9 @@ enum FirewallPolicy {
         }
         switch status {
         case .dangerous, .suspicious:
-            return FirewallDecision(verdict: .block, reason: "its pattern is marked \(status.title)")
+            return FirewallDecision(verdict: .block, reason: "its pattern is marked \(status.title)", byYou: statusByYou)
         case .safe:
-            return FirewallDecision(verdict: .allow, reason: "its pattern is Safe")
+            return FirewallDecision(verdict: .allow, reason: "its pattern is Safe", byYou: statusByYou)
         case .unclassified:
             break
         }
@@ -315,9 +318,10 @@ final class FirewallMonitor: ObservableObject {
     }
 
     /// Entries with today's verdict (a pattern you've allowed since drops out), most serious and newest first.
-    func list(status: (String) -> SignatureStatus) -> [(FirewallEntry, FirewallDecision)] {
+    func list(status: (String) -> SignatureStatus,
+              byYou: (String) -> Bool = { _ in false }) -> [(FirewallEntry, FirewallDecision)] {
         entries.values.filter { $0.facts.ip != "?" && $0.facts.port != "?" }
-            .map { ($0, judge($0.facts, status: status($0.facts.patternKey))) }
+            .map { ($0, judge($0.facts, status: status($0.facts.patternKey), statusByYou: byYou($0.facts.patternKey))) }
             .filter { $0.1.verdict != .allow }
             .sorted { $0.1.verdict != $1.1.verdict ? $0.1.verdict > $1.1.verdict : $0.0.lastSeen > $1.0.lastSeen }
     }
@@ -353,8 +357,8 @@ final class FirewallMonitor: ObservableObject {
     /// The card with this program's own rules, nil if none.
     func appRules(for program: String) -> AppRules? { apps.isEmpty ? nil : AppRulesList.rules(for: program, in: apps) }
 
-    private func judge(_ f: FirewallFacts, status: SignatureStatus) -> FirewallDecision {
-        FirewallPolicy.decide(f, status: status, askAgain: asksAgain(f), threatException: threatAllowed(f), yours: yours(f),
+    private func judge(_ f: FirewallFacts, status: SignatureStatus, statusByYou: Bool = false) -> FirewallDecision {
+        FirewallPolicy.decide(f, status: status, statusByYou: statusByYou, askAgain: asksAgain(f), threatException: threatAllowed(f), yours: yours(f),
                               app: appRules(for: f.program), blockedEverywhere: everywhereBlocked)
     }
 

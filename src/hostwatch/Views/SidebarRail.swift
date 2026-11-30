@@ -126,7 +126,7 @@ struct ProtectionRailItems: View {
 
     var body: some View {
         let _ = protection.revision
-        let stops = protection.findings.values.filter { $0.verdict == .block }.count + networkStops()
+        let stops = protection.toReview.filter { $0.verdict == .block }.count + networkStops()
         RailButton(symbol: "shield.lefthalf.filled", title: "Overview", selected: page == .protectionOverview) { open(.protectionOverview) }
         RailButton(symbol: "lock.doc", title: "Protected Files and Folders", selected: page == .protectedFiles) { open(.protectedFiles) }
         if let firewall { FirewallRailButton(firewall: firewall, page: page, open: open) }
