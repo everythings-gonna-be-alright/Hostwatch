@@ -98,6 +98,7 @@ extension AppDelegate {
                 let keys = self.networkMap.patternKeys(program: path)
                 self.firewall.mark(on ? .suspicious : .safe, keys: keys, in: self.signatures,
                                    note: on ? "blocked on the network map" : "allowed on the network map")
+                if !on { self.networkMap.forgetBlocked { $0.path == path } }
             },
             programBlocked: { [weak self] path in
                 guard let self else { return false }
@@ -115,6 +116,7 @@ extension AppDelegate {
                     list.append(Destination(target: domain, others: .block))
                 }
                 self.protection.destinations = list
+                if !on { self.networkMap.forgetBlocked { NetworkMapBuilder.isBlocked(domain: $0.group, in: [domain]) } }
             },
             domainBlocked: { [weak self] domain in
                 self?.protection.destinations.contains { $0.target == domain && $0.on && $0.others == .block } ?? false

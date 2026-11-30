@@ -216,24 +216,14 @@ extension AppDelegate {
         model.firewallMode = firewall.mode.collector
     }
 
-    /// A window per question, in the middle of the screen; each closes when answered.
+    /// One window for every waiting question: today's card for one, a list beside it for more.
     func refreshFirewallPanels() {
-        let live = Set(firewall.prompts.map(\.id))
-        for (id, panel) in firewallPanels where !live.contains(id) {
-            panel.orderOut(nil)
-            firewallPanels[id] = nil
-        }
-        // One question at a time: a connection from a program whose launch you're being asked about waits for that answer.
+        let questions = firewallQuestions.questions
+        questions.chain = { [weak self] e in self?.launchChainReport(for: e) }
+        // A connection from a program whose launch you're being asked about waits for that answer.
         let launching = Set(protection.prompts.filter { $0.area == .launches }.map(\.event.pid))
-        var added = false
-        for prompt in firewall.prompts where firewallPanels[prompt.id] == nil && !launching.contains(prompt.event.pid) {
-            let panel = QuestionPanel.make(FirewallPromptView(firewall: firewall, id: prompt.id,
-                                                              chain: launchChainReport(for: prompt.event)))
-            QuestionPanel.show(panel, slot: firewallPanels.count)
-            firewallPanels[prompt.id] = panel
-            added = true
-        }
-        if added { NSSound(named: "Tink")?.play() }
+        if questions.held != launching { questions.held = launching }
+        firewallQuestions.refresh()
     }
 
     // MARK: Claude Code guard

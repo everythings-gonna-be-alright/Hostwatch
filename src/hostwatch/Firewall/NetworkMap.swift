@@ -549,13 +549,25 @@ final class NetworkMapStore: ObservableObject {
         if mac.hasPrefix("ip:") { setBlocked(address: String(mac.dropFirst(3)), on); return }
         guard !on || blockRefusal(device: mac) == nil else { return }
         devices[mac]?.blocked = on ? true : nil
+        if !on, let ips = devices[mac]?.ips { forgetBlocked { ips.contains($0.ip) } }
         changed()
     }
 
     func setBlocked(address: String, _ on: Bool) {
         guard !on || address != routes.gateway else { return }
         if on { blockedAddresses.insert(address) } else { blockedAddresses.remove(address) }
+        if !on { forgetBlocked { $0.ip == address || $0.group == address } }
         changed()
+    }
+
+    /// Your unblock: connections stopped while it held are drawn red by their own flag, and one that isn't tried
+    /// again (a blocked program often isn't) would stay red for the week it's kept. A next try still blocked says so again.
+    func forgetBlocked(_ matches: (MapConnection) -> Bool) {
+        let ids = outgoing.values.filter { $0.blocked && matches($0) }.map(\.id)
+        guard !ids.isEmpty else { return }
+        for id in ids { outgoing[id]?.blocked = false }
+        revision += 1
+        dirty = true
     }
 
     /// Incoming connections to a port, from other machines.
