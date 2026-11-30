@@ -706,6 +706,24 @@ import Testing
         #expect(after.columns[3].flatMap(\.nodes).first?.badge == .blocked)
     }
 
+    @Test func anUnblockShowsAtOnce() {
+        let store = NetworkMapStore(fileURL: nil)
+        func badges() -> [MapBadge?] {
+            store.graph(outgoing: store.outgoingList(.hour, now: now), filter: .everything, range: .hour, now: now,
+                        interfaceName: { $0 }).columns[3].flatMap(\.nodes).map(\.badge)
+        }
+        // Stopped by the firewall while blocked, and not tried again since.
+        store.observeOutgoing(net("/usr/bin/curl", "198.51.100.4", ""), blocked: true, now: now)
+        store.setBlocked(address: "198.51.100.4", true)
+        #expect(badges() == [.blocked])
+        store.setBlocked(address: "198.51.100.4", false)
+        #expect(badges() == [nil])
+        store.observeOutgoing(net("/usr/bin/curl", "93.184.216.34", "www.example.com"), blocked: true, now: now)
+        store.forgetBlocked { NetworkMapBuilder.isBlocked(domain: $0.group, in: ["example.com"]) }
+        let stillBlocked = store.outgoingList(.hour, now: now).filter(\.blocked)
+        #expect(stillBlocked.isEmpty)
+    }
+
     @Test func aProgramsPatternsFollowItsConnections() {
         let store = NetworkMapStore(fileURL: nil)
         store.observeOutgoing(net("/usr/bin/curl", "93.184.216.34", "www.example.com"), blocked: false, now: now)
