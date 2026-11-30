@@ -356,27 +356,6 @@ final class SignatureStore: ObservableObject {
         return Self.decidedBy(e, status: status(forKey: key))
     }
 
-    nonisolated static func decidedBy(_ e: SignatureEntry, status: SignatureStatus) -> String {
-        if status == .unclassified {
-            if e.reopened != nil { return "Reopened" }
-            if let s = e.suggestion {
-                if s.status == .safe, let why = SignatureBuilder.aiSafeRefusal(e) { return "AI suggests Safe · yours: \(why)" }
-                return "AI suggests \(s.status.title)"
-            }
-            return "New"
-        }
-        if e.status == .unclassified { return "You (whole process)" }
-        switch e.source {
-        case "you": return e.note?.hasPrefix("Baseline: ") == true ? "You · " + (e.note?.dropFirst(10) ?? "") : "You"
-        case "rule": return "Rule: " + (e.note ?? "")
-        case "baseline": return e.note.map { $0.hasPrefix("Baseline: ") ? "Baseline: " + $0.dropFirst(10) : $0 } ?? "Baseline"
-        case "claude": return "AI (Claude)"
-        case "on-device": return "AI (on-device)"
-        case "auto": return "Automatic (routine)"
-        default: return e.source ?? ""
-        }
-    }
-
     /// "Everything python does is Safe" would trust any script: not allowed for interpreters and shells.
     // MARK: Combined patterns
 
