@@ -1048,9 +1048,18 @@ connections wait. The answer:
 
 ##### The firewall's question
 
-There is one window per question, in the middle of the screen.
+All the questions share one window, in the middle of the screen. With one question it is just that question's card.
+When more wait, the window grows to the left and a list of them slides in beside the card, which stays where it is:
 
-It is a Liquid Glass card like macOS's own alerts. It says who started the program: the launch chain as a short trail
+- **Pick one:** click it in the list and the card shows it.
+- **Several at once:** ⇧ or ⌘ click to choose several, then answer them together.
+- **The same program:** *Block All Once* and *Allow All Once* under the card answer every waiting connection of that
+  program.
+
+When only one is left, the list folds away. A connection from a program whose launch you're being asked about waits
+for that answer first.
+
+The card is a Liquid Glass card like macOS's own alerts. It says who started the program: the launch chain as a short trail
 from its origin (a terminal, an app, Claude Code) down to the program. It also shows the program's own command line,
 so *python3.12* shows the script it runs. Your answer marks the pattern Safe or Suspicious and answers its other
 waiting connections.

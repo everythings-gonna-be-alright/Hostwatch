@@ -53,17 +53,7 @@ final class GlassPanel: NSPanel {
             .ignoresSafeArea()
         let host = NSHostingController(rootView: glass.hostwatchStyle())
         host.sizingOptions = [.preferredContentSize]
-        let panel = GlassPanel(contentRect: NSRect(origin: .zero, size: host.view.fittingSize),
-                               styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = true
-        panel.isMovableByWindowBackground = true
-        panel.level = .floating
-        panel.isReleasedWhenClosed = false
-        panel.hidesOnDeactivate = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.contentViewController = host
+        let panel = window(host)
         // Sized before placing, so it's really centered. The content fills the whole frame (it draws under the
         // hidden title bar), so the frame is the content's size; setContentSize would add a title bar's height.
         panel.setFrame(NSRect(origin: .zero, size: host.view.fittingSize), display: false)
@@ -77,6 +67,22 @@ final class GlassPanel: NSPanel {
                 panel.invalidateShadow()                    // the clear window's shadow follows the card's new size
             }
         }
+        return panel
+    }
+
+    /// The clear, borderless, floating window a question's glass card is drawn in.
+    static func window(_ host: NSViewController) -> NSPanel {
+        let panel = GlassPanel(contentRect: NSRect(origin: .zero, size: host.view.fittingSize),
+                               styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.isMovableByWindowBackground = true
+        panel.level = .floating
+        panel.isReleasedWhenClosed = false
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.contentViewController = host
         return panel
     }
 

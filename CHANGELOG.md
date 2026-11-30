@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **One window for the firewall's questions** – a burst of connections fills a list beside the card, not ten windows.
+
 ## 0.24.2 – Fewer questions
 
 ### Fixes
