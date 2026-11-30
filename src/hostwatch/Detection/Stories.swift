@@ -519,7 +519,7 @@ final class StoryEngine: ObservableObject {
         } else {
             stories.insert(story, at: 0)
         }
-        if !wasFired, persistent { NSSound(named: "Funk")?.play() }
+        if !wasFired, persistent { AlertSound.play("Funk") }
         if !wasFired { onFired?(story) }
         dirty = true
         revision += 1
@@ -821,7 +821,7 @@ final class StoryEngine: ObservableObject {
         story.fired = true
         story.severity = severity
         stories.insert(story, at: 0)
-        if persistent { NSSound(named: "Funk")?.play() }
+        if persistent { AlertSound.play("Funk") }
         onFired?(story)
         dirty = true; revision += 1
     }

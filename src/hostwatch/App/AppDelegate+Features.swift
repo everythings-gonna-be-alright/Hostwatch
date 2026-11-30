@@ -257,7 +257,7 @@ extension AppDelegate {
         if guardPanel == nil { guardPanel = QuestionPanel.make(GuardPromptView(claudeGuard: claudeGuard)) }
         guard let panel = guardPanel, !panel.isVisible else { return }
         QuestionPanel.show(panel, slot: 0)
-        NSSound(named: "Funk")?.play()
+        AlertSound.play("Funk")
     }
 
     @objc func openGuardLog() {

@@ -91,7 +91,7 @@ import SwiftUI
         defer { count = waiting.count }
         guard !waiting.isEmpty else { close(); return }
         guard let panel else { open(); return }
-        if waiting.count > count { NSSound(named: "Tink")?.play() }
+        if waiting.count > count { AlertSound.play("Tink") }
         guard !moving else { return }
         let inbox = waiting.count > 1
         if inbox, questions.selection.isEmpty, let first = waiting.first { questions.selection = [first.id] }
@@ -137,7 +137,7 @@ import SwiftUI
                           width: size.width, height: size.height), display: true)
         panel = p
         p.orderFrontRegardless()                     // not key: it takes no keystrokes until you click it (QuestionPanel.show)
-        NSSound(named: "Tink")?.play()
+        AlertSound.play("Tink")
         if questions.waiting.count > 1 { DispatchQueue.main.async { [weak self] in self?.refresh() } }
     }
 
