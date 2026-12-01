@@ -331,7 +331,8 @@ struct ActivityWindowView: View {
                       rulesTab.open(page)
                       model.windowTab = page.windowTab
                   },
-                  showNetwork: { model.windowTab = 3 })
+                  showNetwork: { model.windowTab = 3 },
+                  onScreen: model.windowShown && model.windowTab == (scope == .patterns ? 1 : 4))
     }
 
     /// Running Now follows the playhead while traveling, the present otherwise.

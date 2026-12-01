@@ -68,6 +68,9 @@ struct RulesView: View {
     var openPage: (RulesSegment) -> Void = { _ in }
     /// Opens the Network tab (the firewall's connections).
     var showNetwork: () -> Void = {}
+    /// This tab is in front of a window on screen. The views here watch their stores themselves, so a hidden or
+    /// minimized tab still redraws: it leaves the Found badge's count of every connection for when it's seen.
+    var onScreen = true
     /// The detail's visible height, for pages that fill a tall window (the Protection overview).
     @StateObject private var viewport = ViewportState()
 
@@ -80,6 +83,10 @@ struct RulesView: View {
         }
     }
     private var waiting: Int { review.count + book.proposals.count }
+    /// Connections the firewall would block on its own: Found's badge counts them with launches and files.
+    private var networkStops: () -> Int {
+        { [connections, onScreen] in onScreen ? connections().filter { $0.1.verdict == .block && !$0.1.byYou }.count : 0 }
+    }
 
     var body: some View {
         let _ = signatures.revision
@@ -129,9 +136,7 @@ struct RulesView: View {
                 }
             } else if let protection {
                 Section {
-                    ProtectionSidebarRows(protection: protection, firewall: firewall, networkStops: {
-                        connections().filter { $0.1.verdict == .block && !$0.1.byYou }.count
-                    })
+                    ProtectionSidebarRows(protection: protection, firewall: firewall, networkStops: networkStops)
                     if let packages { PackagesSidebarRow(packages: packages) }
                     if decisions != nil {
                         Label("Decision Log", systemImage: "clock.arrow.circlepath").tag(RulesSegment.decisionLog)
@@ -155,9 +160,7 @@ struct RulesView: View {
                 RailButton(symbol: "checklist", title: "Rules", selected: page == .rules) { tab.open(.rules) }
                 RailButton(symbol: "person.crop.circle.badge.checkmark", title: "Decided Patterns", selected: page == .decided) { tab.open(.decided) }
             } else if let protection {
-                ProtectionRailItems(protection: protection, firewall: firewall, networkStops: {
-                    connections().filter { $0.1.verdict == .block && !$0.1.byYou }.count
-                }, page: page, open: { tab.open($0) })
+                ProtectionRailItems(protection: protection, firewall: firewall, networkStops: networkStops, page: page, open: { tab.open($0) })
                 if let packages { PackagesRailButton(packages: packages, page: page, open: { tab.open($0) }) }
                 if decisions != nil {
                     RailButton(symbol: "clock.arrow.circlepath", title: "Decision Log", selected: page == .decisionLog) {

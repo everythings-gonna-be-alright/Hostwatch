@@ -39,6 +39,20 @@ import Testing
         #expect(fw.apps.isEmpty)
     }
 
+    /// The card for each program is remembered (Found's badge judges every connection on each redraw): a card added,
+    /// changed or removed after a program was looked up must count at once, a "no card" answer too.
+    @Test func aCardChangedAfterALookupCountsAtOnce() {
+        let fw = firewall(FileManager.default.temporaryDirectory.appendingPathComponent("appblock-\(UUID()).json"))
+        fw.addApp("/Applications/Other.app")
+        #expect(fw.appRules(for: helper) == nil)
+        fw.setEverywhere(.block, app: slack)
+        #expect(fw.appRules(for: helper)?.everywhere == .block)
+        fw.setEverywhere(.allow, app: slack)
+        #expect(fw.appRules(for: helper)?.everywhere == .allow)
+        fw.removeApp(slack)
+        #expect(fw.appRules(for: helper) == nil)
+    }
+
     @Test func hostwatchCantBeBlocked() {
         let fw = firewall(FileManager.default.temporaryDirectory.appendingPathComponent("appblock-\(UUID()).json"))
         guard let own = Bundle.main.executablePath else { return }

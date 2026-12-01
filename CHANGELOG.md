@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Faster and lighter
+
+- **Minimizing from Patterns and Protection is smooth again** – Found's badge no longer re-judges every connection
+  against every app's rules on each redraw (that was 40% of the main thread), and a hidden tab skips it.
+
 ## 0.25.0 – Quiet questions
 
 ### New
