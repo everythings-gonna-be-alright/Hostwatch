@@ -16,11 +16,14 @@ enum SignatureBuilder {
     /// Like `normalize`, but keeps the executable's own name intact (base64, python3.12),
     /// unless the name is only a version or hash (claude/versions/2.1.316), which changes on update.
     static func normalizeExecutable(_ path: String) -> String {
+        if let hit = executables.get(path) { return hit }
         let ns = path as NSString
         guard ns.pathComponents.count > 1 else { return path }
         let name = ns.lastPathComponent
         let volatile = !name.contains(where: \.isLetter) || name.count >= 16 && name.allSatisfy(\.isHexDigit)
-        return normalize(ns.deletingLastPathComponent) + "/" + (volatile ? normalize(name) : name)
+        let out = normalize(ns.deletingLastPathComponent) + "/" + (volatile ? normalize(name) : name)
+        executables.set(path, out)
+        return out
     }
 
     /// Collapses volatile parts of a path: home, temp dirs, UUIDs, hashes, numbers. Pure, and called several
@@ -34,6 +37,7 @@ enum SignatureBuilder {
     }
 
     private static let normalized = MemoCache<String, String>(limit: 50_000)
+    private static let executables = MemoCache<String, String>(limit: 50_000)
     private static let filePatterns = MemoCache<String, (String, PatternRisk, String)>(limit: 50_000)
 
     private static func normalizeUncached(_ path: String) -> String {

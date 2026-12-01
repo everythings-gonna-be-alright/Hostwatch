@@ -352,10 +352,20 @@ final class FirewallMonitor: ObservableObject {
     // MARK: Rules per app (ADR 0020)
 
     /// Your cards per app, in the order you added them.
-    @Published private(set) var apps: [AppRules] = []
+    @Published private(set) var apps: [AppRules] = [] { didSet { cardFor.removeAll() } }
+    /// Which card covers each program, until the cards change. Matching normalizes both paths for every card, and it
+    /// ran for every connection on each redraw of Protection's Found badge: 40% of the main thread on a real Mac.
+    private var cardFor: [String: AppRules?] = [:]
 
     /// The card with this program's own rules, nil if none.
-    func appRules(for program: String) -> AppRules? { apps.isEmpty ? nil : AppRulesList.rules(for: program, in: apps) }
+    func appRules(for program: String) -> AppRules? {
+        guard !apps.isEmpty else { return nil }
+        if let known = cardFor[program] { return known }
+        let card = AppRulesList.rules(for: program, in: apps)
+        if cardFor.count > 5_000 { cardFor.removeAll() }
+        cardFor.updateValue(card, forKey: program)                 // a nil card is remembered too
+        return card
+    }
 
     private func judge(_ f: FirewallFacts, status: SignatureStatus, statusByYou: Bool = false) -> FirewallDecision {
         FirewallPolicy.decide(f, status: status, statusByYou: statusByYou, askAgain: asksAgain(f), threatException: threatAllowed(f), yours: yours(f),
