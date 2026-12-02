@@ -26,6 +26,7 @@ struct PackagesPage: View {
             }
             if !packages.stops.isEmpty { stopped }
             findings
+            if !packages.watches.isEmpty { watches }
             if !packages.quarantined.isEmpty { quarantine }
             containment
             lists
@@ -60,7 +61,13 @@ struct PackagesPage: View {
 
     private var findings: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Found").font(.headline)
+            HStack {
+                Text("Found").font(.headline)
+                Spacer()
+                Toggle("Notify me", isOn: $packages.notifies)
+                    .toggleStyle(.switch).controlSize(.small)
+                    .help("A notification when a malicious package is found in a project, or a package your projects use gets a compromised version")
+            }
             if packages.findings.isEmpty {
                 Text("Nothing found. A package version on the list shows here, and as a story, as soon as it is in a lockfile.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -92,6 +99,43 @@ struct PackagesPage: View {
             }
             Button("Dismiss") { packages.dismiss(f) }.controlSize(.small)
                 .help("Hide it. The same package in this lockfile isn't reported again.")
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .protectionGlass(14)
+    }
+
+    // MARK: Compromised versions of packages you use
+
+    private var watches: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Compromised versions of packages you use").font(.headline)
+            Text("A malicious release of a package your projects depend on. The versions you have aren't affected: don't "
+                 + "update to the listed ones until a clean release is out.")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            ForEach(packages.watches) { w in watchRow(w) }
+        }
+    }
+
+    private func watchRow(_ w: PackageWatch) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(DS.attention).frame(width: 22)
+                .accessibilityLabel("Compromised version published")
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(w.name).font(.body.monospaced()).fontWeight(.medium)
+                    Text(w.ecosystem.title).font(.caption).foregroundStyle(.secondary)
+                }
+                Text("Malicious: \(w.listed). You have \(w.installed.joined(separator: ", ")) in \(w.projects.joined(separator: ", ")).")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text("Listed \(w.found.formatted(.relative(presentation: .named)))").font(.caption).foregroundStyle(.tertiary)
+            }
+            Spacer()
+            if let url = w.advisory {
+                Button("Advisory") { NSWorkspace.shared.open(url) }.controlSize(.small)
+                    .help("What OSV.dev knows about \(w.malwareID)")
+            }
+            Button("Dismiss") { packages.dismissWatch(w) }.controlSize(.small)
+                .help("Hide it. This listing isn't shown again.")
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .protectionGlass(14)

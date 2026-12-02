@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Compromised packages notify you** – a malicious version in a project, or a bad release of a package you use.
+
 ## 0.25.1 – Quiet questions
 
 ### Faster and lighter

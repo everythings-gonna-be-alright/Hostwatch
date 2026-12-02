@@ -16,8 +16,50 @@ struct PackageFinding: Codable, Identifiable, Equatable, Sendable {
     var advisory: URL? { URL(string: "https://osv.dev/vulnerability/\(malwareID)") }
 }
 
+/// A package your projects use got a compromised version listed, while the versions you have aren't among them (a
+/// hijacked maintainer account publishes a bad release of a real package). Nothing to remove yet: don't update to it.
+struct PackageWatch: Codable, Identifiable, Equatable, Sendable {
+    var ecosystem: PackageEcosystem
+    var name: String
+    var malwareID: String
+    /// Which versions are malicious, in words ("5.6.1 and 5.6.2").
+    var listed: String
+    /// The versions your projects have, and which projects.
+    var installed: [String]
+    var projects: [String]
+    var found: Date
+
+    var id: String { ecosystem.rawValue + "\t" + name + "\t" + malwareID }
+    var advisory: URL? { URL(string: "https://osv.dev/vulnerability/\(malwareID)") }
+}
+
 /// Decisions over paths and lists, without I/O.
 enum PackageScan {
+    /// Packages your projects use with a newly listed malicious version they don't have. `fresh` is what the last list
+    /// update added, by package key. A version that is covered is a finding instead, so it isn't here.
+    static func watches(fresh: [String: [MalwareRecord]], byLockfile: [String: [PackageRef]], now: Date = Date()) -> [PackageWatch] {
+        guard !fresh.isEmpty else { return [] }
+        var out: [String: PackageWatch] = [:]
+        for (path, refs) in byLockfile {
+            for ref in refs {
+                for record in fresh[ref.key] ?? [] where !record.covers(ref.version) {
+                    let id = ref.key + "\t" + record.id
+                    var w = out[id] ?? PackageWatch(ecosystem: ref.ecosystem, name: ref.name, malwareID: record.id,
+                                                    listed: record.summary, installed: [], projects: [], found: now)
+                    if !w.installed.contains(ref.version) { w.installed.append(ref.version) }
+                    let project = projectName(path)
+                    if !w.projects.contains(project) { w.projects.append(project) }
+                    out[id] = w
+                }
+            }
+        }
+        // A version you do have that is covered makes it a finding: not a watch as well.
+        let covered = Set(byLockfile.values.joined().filter { ref in (fresh[ref.key] ?? []).contains { $0.covers(ref.version) } }.map(\.key))
+        return out.values.filter { !covered.contains($0.ecosystem.rawValue + "\t" + $0.ecosystem.normalize($0.name)) }
+            .map { var w = $0; w.installed.sort(); w.projects.sort(); return w }
+            .sorted { $0.name < $1.name }
+    }
+
     /// Lockfiles that belong to a project you work on, not to a package, a cache or an app.
     static func isProjectLockfile(_ path: String) -> Bool {
         let name = (path as NSString).lastPathComponent
@@ -85,6 +127,8 @@ final class PackageGuard: ObservableObject {
         var stops: [PackageStop]? = []
         var quarantined: [QuarantinedPackage]? = []
         var projectNames: [String: [String]]? = [:]
+        var watches: [PackageWatch]? = []
+        var dismissedWatches: [String]? = []
     }
 
     @Published private(set) var findings: [PackageFinding] = []
@@ -120,6 +164,17 @@ final class PackageGuard: ObservableObject {
 
     /// A new finding: the app raises its story.
     var onFinding: ((PackageFinding) -> Void)?
+    /// Packages you use that got a compromised version you don't have, newest first (`PackageWatch`).
+    @Published private(set) var watches: [PackageWatch] = []
+    /// A new watch: the app notifies you.
+    var onWatch: ((PackageWatch) -> Void)?
+    /// A macOS notification for a malicious package found in a project, and for a package you use getting a
+    /// compromised version. On by default: this is news you act on (remove it, or don't update).
+    @Published var notifies: Bool { didSet { defaults.set(notifies, forKey: "packageNotifications") } }
+    /// What the last list updates added, by package key, until the next full scan checks your projects against it.
+    /// Only the day-to-day changes: a whole list downloaded (the first time, after a long gap) is the baseline.
+    private var freshlyListed: [String: [MalwareRecord]] = [:]
+    private var dismissedWatches = Set<String>()
 
     let directory: URL
     private let defaults: UserDefaults
@@ -145,6 +200,7 @@ final class PackageGuard: ObservableObject {
         self.defaults = defaults
         let enabledBefore = defaults.object(forKey: "packageGuardEnabled") as? Bool ?? true
         ageCheck = defaults.bool(forKey: "packageAgeCheck")
+        notifies = defaults.object(forKey: "packageNotifications") as? Bool ?? true
         mode = defaults.string(forKey: "packageGuardMode").flatMap(ProtectionMode.init(rawValue:)) ?? (enabledBefore ? .ask : .off)
         folders = defaults.stringArray(forKey: "packageGuardFolders") ?? []
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -153,6 +209,7 @@ final class PackageGuard: ObservableObject {
             dismissed = Set(saved.dismissed); discovered = saved.discovered
             stops = saved.stops ?? []; quarantined = saved.quarantined ?? []
             projectNames = saved.projectNames ?? [:]
+            watches = saved.watches ?? []; dismissedWatches = Set(saved.dismissedWatches ?? [])
         }
     }
 
@@ -216,6 +273,20 @@ final class PackageGuard: ObservableObject {
     }
 
     /// You dealt with it: gone, and the same package in the same lockfile isn't reported again.
+    /// Index lines a list update added: the next full scan checks your projects against them.
+    func noteFreshlyListed(_ lines: [String], ecosystem: PackageEcosystem) {
+        for line in lines {
+            if let (key, record) = MalwareRecord.parse(line: line, ecosystem: ecosystem) { freshlyListed[key, default: []].append(record) }
+        }
+    }
+
+    /// Read: it leaves the list and doesn't come back for this record.
+    func dismissWatch(_ watch: PackageWatch) {
+        dismissedWatches.insert(watch.id)
+        watches.removeAll { $0.id == watch.id }
+        save()
+    }
+
     func dismiss(_ finding: PackageFinding) {
         dismissed.insert(finding.id)
         findings.removeAll { $0.id == finding.id }
@@ -239,6 +310,7 @@ final class PackageGuard: ObservableObject {
                     lines += record.lines
                     newest = max(newest, record.modified)
                 }
+                noteFreshlyListed(lines, ecosystem: eco)
                 let old = Vault.shared.read(indexURL(eco)) ?? Data()
                 let merged = MalwareIndex.merged(old, replacing: Set(ids), with: lines)
                 try Vault.shared.write(merged, to: indexURL(eco))
@@ -341,7 +413,11 @@ final class PackageGuard: ObservableObject {
         let due = lockfiles.filter { path, scanned in all || (PackageScan.stamp(path) ?? .distantPast) > scanned }.map(\.key)
         guard !due.isEmpty else { return }
         let directory = self.directory
-        let result = await Task.detached(priority: .utility) { () -> (found: [PackageFinding], stamps: [String: Date], shared: [String: [String]]) in
+        // Only a full scan sees every project: the fresh listings wait for one.
+        let fresh = all ? freshlyListed : [:]
+        if all { freshlyListed = [:] }
+        let result = await Task.detached(priority: .utility) { () -> (found: [PackageFinding], stamps: [String: Date], shared: [String: [String]],
+                                                                       watches: [PackageWatch]) in
             var byLockfile: [String: [PackageRef]] = [:], stamps: [String: Date] = [:]
             for path in due {
                 stamps[path] = PackageScan.stamp(path) ?? Date()
@@ -367,8 +443,13 @@ final class PackageGuard: ObservableObject {
                     if parts.count == 2 { shared[String(parts[0]), default: []].append(String(parts[1])) }
                 }
             }
-            return (found, stamps, shared)
+            return (found, stamps, shared, PackageScan.watches(fresh: fresh, byLockfile: byLockfile))
         }.value
+        for w in result.watches where !dismissedWatches.contains(w.id) && !watches.contains(where: { $0.id == w.id }) {
+            watches.insert(w, at: 0)
+            onWatch?(w)
+        }
+        if watches.count > 50 { watches.removeLast(watches.count - 50) }
         if all { projectNames = result.shared.mapValues { $0.sorted() }; sendToCollector() }
         let scanned = Set(due)
         let previous = Dictionary(findings.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -387,7 +468,8 @@ final class PackageGuard: ObservableObject {
 
     func save() {
         let saved = Saved(lists: lists, lockfiles: lockfiles, findings: findings, dismissed: Array(dismissed), discovered: discovered,
-                          stops: stops, quarantined: quarantined, projectNames: projectNames)
+                          stops: stops, quarantined: quarantined, projectNames: projectNames,
+                          watches: watches, dismissedWatches: Array(dismissedWatches))
         if let data = try? JSONEncoder().encode(saved) { try? Vault.shared.write(data, to: stateURL) }
     }
 
