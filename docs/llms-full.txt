@@ -2083,8 +2083,11 @@ Hostwatch checks every project on your Mac against the list of known malicious p
   tells you not to update to it. Protection ▸ Packages lists it under *Compromised versions of packages you use*, with
   the listed versions, the ones you have and where, the advisory, and Dismiss. Only what a daily update adds counts:
   the first download of a list is the baseline, not news.
-- **Notifications:** a match and a compromised release each show a macOS notification, one each. Clicking it opens
-  Protection ▸ Packages. *Notify me* beside *Found* turns them off. The story stays either way.
+- **Notifications:** a match, a compromised release, and what *Stopped and contained* records (a listed package's
+  install stopped, an install script reading, changing, starting or connecting to something it shouldn't) each show
+  a macOS notification. One install script's attempts are one notification, updated with how many there were in the
+  last 10 minutes. A lookalike name or a brand-new package is a sign, so only its story shows. Clicking a
+  notification opens Protection ▸ Packages. *Notify me* beside *Found* turns them off. The story stays either way.
 
 **Stopping installs.** Packages has the modes of the other areas. Watch only finds. In **Ask** (the default),
 Hostwatch also stops a listed package before its code runs:

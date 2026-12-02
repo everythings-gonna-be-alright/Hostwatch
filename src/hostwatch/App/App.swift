@@ -348,15 +348,23 @@ extension AppDelegate {
             stories.raise(.maliciousPackage, origin: stop.package.name,
                           note: "\(stop.sentence) (\(stop.package.ecosystem.title)). It is on \(listed).",
                           target: stop.args.isEmpty ? stop.program : stop.args, severity: .dangerous, kind: .exec)
+            notifyPackageStop(stop)
         case "guard_contain":
             guard let stop = packages.contained(obj) else { return }
             let sign = stop.what == "lookalike" || stop.what == "connect"
             stories.raise(stop.what == "lookalike" ? .packageSign : .installScript, origin: stop.package.name,
                           note: "\(stop.sentence) (\(stop.package.ecosystem.title))", target: stop.target ?? stop.program,
                           severity: sign ? .suspicious : .dangerous, kind: .exec)
+            notifyPackageStop(stop)
         case "guard_install":
             packages.installSeen(obj)
         default: break
         }
+    }
+
+    /// What an install did, as a notification too (PackageStopAlert decides which, and folds a burst into one).
+    private func notifyPackageStop(_ stop: PackageStop) {
+        guard packages.notifies, let alert = PackageStopAlert.text(stop, recent: packages.stops) else { return }
+        criticalAlerts.packageAlert(id: alert.id, title: alert.title, body: alert.body)
     }
 }

@@ -4,7 +4,7 @@
 
 ### New
 
-- **Compromised packages notify you** – a malicious version in a project, or a bad release of a package you use.
+- **Compromised packages notify you** – a malicious version in a project, a bad release of a package you use, or an install reaching for your secrets.
 
 ## 0.25.1 – Quiet questions
 

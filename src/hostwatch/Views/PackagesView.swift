@@ -66,7 +66,7 @@ struct PackagesPage: View {
                 Spacer()
                 Toggle("Notify me", isOn: $packages.notifies)
                     .toggleStyle(.switch).controlSize(.small)
-                    .help("A notification when a malicious package is found in a project, or a package your projects use gets a compromised version")
+                    .help("A notification when a malicious package is found in a project, an install is stopped or reaches for your secrets, or a package your projects use gets a compromised version")
             }
             if packages.findings.isEmpty {
                 Text("Nothing found. A package version on the list shows here, and as a story, as soon as it is in a lockfile.")
