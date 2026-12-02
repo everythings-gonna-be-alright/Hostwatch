@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **AI checks connections too** – new connections are looked at first, like launches and files, with a clearer notice.
+
+### Fixes
+
+- **The AI check works on brand-new programs and files** – it said no model was ready instead of looking.
+
 ## 0.25.1 – Quiet questions
 
 ### Faster and lighter
