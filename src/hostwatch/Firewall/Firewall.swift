@@ -81,6 +81,11 @@ struct FirewallPrompt: Identifiable {
     var context: String? = nil
     var patternKey: String { event.signatureKey }
     var destination: String { event.host.isEmpty ? (event.remoteHost ?? event.target) : event.host }
+    /// The AI is looking at it (LiveAICheck): no question yet, a notice instead. Then what it said, for the card.
+    var checking = false
+    var aiNote: String? = nil
+    var aiVerdict: LocalVerdict? = nil
+    var aiLimit: String? = nil
     /// "Docker container" when a VM gateway carries it, else the program's name.
     var who: String { SignatureBuilder.vmGateway(event.proc) ?? (event.name == "?" || event.name.isEmpty ? "Unknown program" : event.name) }
 }
@@ -237,6 +242,12 @@ final class FirewallMonitor: ObservableObject {
     // Set by the app.
     var onModeChange: ((FirewallMode) -> Void)?
     var onPromptsChange: (() -> Void)?
+    /// The fast AI's look at a new connection before you are asked (LiveAICheck), nil when no model is ready.
+    var aiCheck: (@Sendable (ActivityEvent) async -> LiveAICheck.Outcome?)?   // run in a task group, off the main actor
+    /// The AI let one through this time: the notice says so.
+    var onAIAllowed: ((FirewallPrompt, String) -> Void)?
+    /// Whether the AI looks first (Settings ▸ AI ▸ Protection): the same switch as launches and files.
+    var aiChecks: () -> Bool = { LiveAICheck.enabled() }
     /// Tells the collector: (key, pass, for how many seconds).
     var answer: ((String, Bool, TimeInterval) -> Void)?
     var status: (ActivityEvent) -> SignatureStatus = { _ in .unclassified }
@@ -646,7 +657,10 @@ final class FirewallMonitor: ObservableObject {
             }
             guard !prompts.contains(where: { $0.key == key }) else { return }
             // The connection waits until you answer: no time limit.
-            prompts.append(FirewallPrompt(key: key, event: e, reason: d.reason, since: Date()))
+            var prompt = FirewallPrompt(key: key, event: e, reason: d.reason, since: Date())
+            prompt.checking = aiCheck != nil && aiChecks()
+            prompts.append(prompt)
+            if prompt.checking { checkWithAI(prompt.id) }
             onPromptsChange?()
         }
     }
@@ -662,6 +676,41 @@ final class FirewallMonitor: ObservableObject {
         adviceWatch[id] = analysis.$state.sink { [weak analysis] state in
             if state == .ready { DispatchQueue.main.async { analysis?.ask() } }
         }
+    }
+
+    /// The AI looks first. A clear, confident Safe lets this connection through, and the rest of this run's same
+    /// pattern for a moment, this time only: nothing is decided, the pattern stays New for you, and it isn't your
+    /// answer (the Decision Log). Anything else becomes your question with what the AI said.
+    private func checkWithAI(_ id: UUID) {
+        guard let prompt = prompts.first(where: { $0.id == id }), let check = aiCheck else { return }
+        Task { @MainActor [weak self] in
+            let outcome = await ProtectionMonitor.withTimeLimit(LiveAICheck.timeLimit) { await check(prompt.event) }
+            guard let self, let i = self.prompts.firstIndex(where: { $0.id == id }) else { return }
+            switch outcome {
+            case .allow(let note)?:
+                self.allowOnceByAI(self.prompts[i], note: note)
+            case .ask(let note, let verdict, let limit)?:
+                self.prompts[i].checking = false
+                self.prompts[i].aiNote = note
+                self.prompts[i].aiVerdict = verdict
+                self.prompts[i].aiLimit = limit
+                self.onPromptsChange?()
+            case nil:
+                self.prompts[i].checking = false
+                self.prompts[i].aiNote = "No fast AI model is ready (Settings ▸ AI), so you decide."
+                self.onPromptsChange?()
+            }
+        }
+    }
+
+    private func allowOnceByAI(_ prompt: FirewallPrompt, note: String) {
+        let same = prompts.filter { $0.patternKey == prompt.patternKey && $0.event.pid == prompt.event.pid }
+        prompts.removeAll { p in same.contains { $0.id == p.id } }
+        dropAdvice(same.map(\.id))
+        onceAnswers[Self.onceKey(prompt.patternKey, pid: prompt.event.pid)] = (true, Date().addingTimeInterval(Self.onceSeconds))
+        for p in same { answer?(p.key, true, 0) }
+        onPromptsChange?()
+        onAIAllowed?(prompt, note)
     }
 
     private func dropAdvice(_ ids: [UUID]) {

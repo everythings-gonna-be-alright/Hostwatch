@@ -77,8 +77,8 @@ struct ProtectionPromptView: View {
 }
 
 /// The AI's conclusion, as a card the eye finds: the verdict as a headline in its colour, the confidence, the reason,
-/// and, when the case is yours whatever the AI says, why.
-private struct AIConclusion: View {
+/// and, when the case is yours whatever the AI says, why. Shared by every question (launch, file, connection).
+struct AIConclusion: View {
     let verdict: LocalVerdict
     let limit: String?
 

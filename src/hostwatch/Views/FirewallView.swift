@@ -155,6 +155,13 @@ struct FirewallPromptView: View {
                         Label(context, systemImage: "checkmark.circle.fill")
                             .font(.callout.weight(.medium)).foregroundStyle(.green)
                     }
+                    if let verdict = prompt.aiVerdict {
+                        AIConclusion(verdict: verdict, limit: prompt.aiLimit)
+                    } else if let note = prompt.aiNote {
+                        Label(note, systemImage: "sparkles")                 // no answer, or no model: one quiet line
+                            .font(.callout).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if let analysis = firewall.advice[prompt.id] {
                         FirewallAdviceView(analysis: analysis)
                     } else {

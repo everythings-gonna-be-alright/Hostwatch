@@ -214,3 +214,16 @@ extension SignatureStore {
         }
     }
 }
+
+extension SignatureEntry {
+    /// A pattern not recorded yet, as the AI check reads it: a launch, file access or connection held before the
+    /// event stream saw it. Without it the check gave up on exactly the new things it is for.
+    static func seen(_ e: ActivityEvent, now: Date = Date()) -> SignatureEntry {
+        let s = SignatureBuilder.signature(for: e)
+        return SignatureEntry(id: s.key, kind: e.kind, process: s.process, pattern: s.pattern, count: 1, risk: s.risk,
+                              firstSeen: now, lastSeen: now, status: .unclassified, note: s.reason.isEmpty ? nil : s.reason,
+                              exampleName: e.name, examplePid: e.pid, exampleProc: e.proc, exampleTarget: e.target,
+                              exampleExtra: e.extra, exampleParent: e.parent, exampleHost: e.host.isEmpty ? nil : e.host,
+                              exampleHostSource: e.hostSource.isEmpty ? nil : e.hostSource)
+    }
+}

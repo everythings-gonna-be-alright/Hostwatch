@@ -199,6 +199,9 @@ extension AppDelegate {
         }
         firewall.answer = { [weak self] key, pass, ttl in self?.model.sendFirewallAnswer(key: key, pass: pass, ttl: ttl) }
         firewall.onPromptsChange = { [weak self] in self?.refreshFirewallPanels() }
+        // New connections are looked at by the fast AI first, as launches and files are (LiveAICheck).
+        firewall.aiCheck = { [weak self] event in await self?.checkWithAI(event) }
+        firewall.onAIAllowed = { [weak self] prompt, note in self?.aiNotices.allowed(.connection(prompt), note: note) }
         firewall.flushAnswers = { [weak self] in self?.model.sendFirewall(flush: true) }
         signatures.onYouDecided = { [weak firewall, weak protection] keys in
             firewall?.decided(patternKeys: keys)
@@ -223,6 +226,10 @@ extension AppDelegate {
         // A connection from a program whose launch you're being asked about waits for that answer.
         let launching = Set(protection.prompts.filter { $0.area == .launches }.map(\.event.pid))
         if questions.held != launching { questions.held = launching }
+        let decided = firewall.prompts.filter { !$0.checking && ($0.aiVerdict != nil || $0.aiNote != nil) }
+        aiNotices.update([.connection], checking: firewall.prompts.filter(\.checking).map(AICheckNotices.Item.connection),
+                         waiting: Dictionary(decided.map { ("n\($0.id.uuidString)", AICheckNotices.summary($0.aiVerdict, $0.aiNote)) },
+                                             uniquingKeysWith: { a, _ in a }))
         firewallQuestions.refresh()
     }
 
