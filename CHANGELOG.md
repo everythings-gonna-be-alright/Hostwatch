@@ -5,6 +5,8 @@
 ### Fixes
 
 - **Firewall stays on under heavy UDP** – the collector may open 8,192 files, not 256, so a burst of connections no longer fails the relay's web check and turns the firewall off.
+- **Lighter firewall under UDP** – one read of pf's table serves every UDP connection arriving together, not one `pfctl` each.
+- **A firewall shut-off says why** – the collector log records the web check's HTTP code and error, what the relay did with it and how many files were open.
 
 ## 0.25.1 – Quiet questions
 

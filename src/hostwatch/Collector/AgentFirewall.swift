@@ -31,6 +31,10 @@ final class AgentFirewall: @unchecked Sendable {
     /// so the program's next connection asks again (kept as an answer, a second run within its time passed unasked).
     private var released: [Int: (pass: Bool, left: Int)] = [:]
     private var canaryUntil: TimeInterval = 0
+    /// While a web check runs: what the relay did with it, and how many other connections it took meanwhile.
+    private var canaryWatch = false
+    private var canaryNotes: [String] = []
+    private var canaryOthers = 0
     private var healthRunning = false
     private(set) var state = "off"
     /// Turning the redirect on (tests replace it: no pf without root).
@@ -158,15 +162,27 @@ final class AgentFirewall: @unchecked Sendable {
             var failures = 0
             while !agent.wait(30) {
                 guard isOn else { failures = 0; continue }
-                lock.lock(); canaryUntil = now + 10; lock.unlock()
+                lock.lock(); canaryUntil = now + 10; canaryWatch = true; canaryNotes = []; canaryOthers = 0; lock.unlock()
                 let out = runOurs("/usr/bin/sudo", ["-n", "-u", "nobody", "/usr/bin/curl", "-s", "-m", "8", "-o", "/dev/null",
-                                                    "-w", "%{http_code}", Self.canaryURL])
-                lock.lock(); canaryUntil = 0; lock.unlock()
+                                                    "-w", Self.curlReport, Self.canaryURL])
                 let relayOK = Self.webOK(out)
+                if !relayOK { usleep(300_000) }        // a timed-out check's flow ends just after curl gives up
+                lock.lock(); canaryUntil = 0; canaryWatch = false; let notes = canaryNotes, others = canaryOthers; lock.unlock()
                 // Only on a failure: the direct check is the second request, so a healthy relay costs nothing more.
-                let directOK = relayOK ? true : Self.webOK(runOurs("/usr/bin/curl", ["-s", "-m", "8", "-o", "/dev/null",
-                                                                                   "-w", "%{http_code}", Self.canaryURL]))
+                let direct = relayOK ? "" : runOurs("/usr/bin/curl", ["-s", "-m", "8", "-o", "/dev/null",
+                                                                    "-w", Self.curlReport, Self.canaryURL])
+                let directOK = relayOK || Self.webOK(direct)
                 let verdict = Self.health(relayOK: relayOK, directOK: directOK, failures: failures)
+                if !relayOK, directOK {
+                    // Why, so a shut-off states its own cause: curl's code and error both ways, what the relay did
+                    // with the check, and whether the collector was short of files.
+                    let saw = notes.isEmpty ? "nothing (the check never reached it)" : notes.joined(separator: "; ")
+                    Agent.logError("firewall: web check through the relay failed (\(verdict.turnOff ? "second" : "first") in a row): "
+                                   + "relay [\(out.trimmingCharacters(in: .whitespacesAndNewlines))], "
+                                   + "direct [\(direct.trimmingCharacters(in: .whitespacesAndNewlines))]; relay saw \(saw); "
+                                   + "\(others) other connections meanwhile, \(relay?.activeCount ?? 0) open through it; "
+                                   + "\(Self.openFiles()) files open of \(Self.fileLimit())")
+                }
                 failures = verdict.failures
                 if verdict.turnOff {
                     Agent.logError("firewall: web check through the relay failed twice; turning the redirect off")
@@ -178,7 +194,32 @@ final class AgentFirewall: @unchecked Sendable {
         }
     }
 
-    static func webOK(_ httpCode: String) -> Bool { httpCode.hasPrefix("2") || httpCode.hasPrefix("3") }
+    /// curl's `-w`: the HTTP code first (what `webOK` reads), then its exit code and error ("000 28 Operation timed out…").
+    static let curlReport = "%{http_code} %{exitcode} %{errormsg}"
+
+    static func webOK(_ report: String) -> Bool { report.hasPrefix("2") || report.hasPrefix("3") }
+
+    /// This process's open files, and the most it may have.
+    static func openFiles() -> Int {
+        let bytes = proc_pidinfo(getpid(), PROC_PIDLISTFDS, 0, nil, 0)
+        return bytes > 0 ? Int(bytes) / MemoryLayout<proc_fdinfo>.size : -1
+    }
+
+    static func fileLimit() -> String {
+        var rl = rlimit()
+        return getrlimit(RLIMIT_NOFILE, &rl) == 0 ? "\(rl.rlim_cur)" : "?"
+    }
+
+    /// Whether a flow during a web check is the check itself (by program, name or server name).
+    static func looksLikeCheck(_ f: RelayFlow) -> Bool {
+        f.host == canaryHost || f.program.hasSuffix("/curl") || f.name == "curl"
+    }
+
+    static func describe(_ f: RelayFlow) -> String {
+        let who = f.program.isEmpty ? (f.name.isEmpty ? "unknown program" : f.name) : f.program
+        let to = f.host.isEmpty ? (f.original?.description ?? "unknown destination") : "\(f.host) (\(f.original?.description ?? "?"))"
+        return "\(who) to \(to) via \(f.method.isEmpty ? "nothing" : f.method)"
+    }
 
     /// One web check's effect: a relay failure counts only when the web works directly (otherwise the network is
     /// down, not the relay), and an outage keeps the count as it was.
@@ -210,6 +251,12 @@ final class AgentFirewall: @unchecked Sendable {
         if let blocked = containment(flow) { return blocked }
         lock.lock()
         let mode = self.mode
+        if canaryWatch {
+            if Self.looksLikeCheck(flow) {
+                let isCheck = flow.program == "/usr/bin/curl" && flow.host == Self.canaryHost && now < canaryUntil
+                canaryNotes.append("\(Self.describe(flow)): \(isCheck ? "passed as the check" : "not recognised as the check, judged like any connection")")
+            } else { canaryOthers += 1 }
+        }
         if flow.program == "/usr/bin/curl", flow.host == Self.canaryHost, now < canaryUntil { lock.unlock(); return .pass }
         if agent.isOurs(Int(flow.pid)) { lock.unlock(); return .pass }                 // Hostwatch itself
         if let a = answers[key], a.until > now { lock.unlock(); return a.pass ? .pass : .block }
@@ -295,6 +342,12 @@ final class AgentFirewall: @unchecked Sendable {
 
     /// A finished flow the other sources may have missed (UDP above all) becomes an ordinary net event.
     private func report(_ flow: RelayFlow) {
+        lock.lock()
+        if canaryWatch, Self.looksLikeCheck(flow) {
+            let outcome = flow.blocked ? "blocked" : !flow.error.isEmpty ? flow.error : "ended, \(flow.up) bytes up, \(flow.down) down"
+            canaryNotes.append("\(Self.describe(flow)): \(outcome) after \(String(format: "%.1f", Date().timeIntervalSince(flow.started))) s")
+        }
+        lock.unlock()
         guard flow.pid > 0, let dst = flow.original, !agent.isOurs(Int(flow.pid)) else { return }
         let target = dst.isV6 ? "[\(dst.address)]:\(dst.port)" : "\(dst.address):\(dst.port)"
         // The program found when it connected: by the end of the flow a short-lived one has usually quit.

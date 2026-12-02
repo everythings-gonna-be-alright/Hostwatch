@@ -65,10 +65,12 @@ enum PFRedirect {
                 }
             }
         }
-        if let d = stateTable(tcp: tcp, client: client) {
+        if let d = states.lookup(tcp: tcp, client: client) {
             let n = stateTableUses.add()
-            // Each one starts pfctl and reads every pf state: logged (first, then every 100th) to know how often.
-            if n == 1 || n % 100 == 0 { Agent.log("relay: destination from pf's state table, \(n) so far (latest \(client.isV6 ? "IPv6" : "IPv4") \(tcp ? "TCP" : "UDP"))") }
+            // Logged (first, then every 100th) to know how often, and how many pfctl reads served them.
+            if n == 1 || n % 100 == 0 {
+                Agent.log("relay: destination from pf's state table, \(n) so far in \(states.reads) reads (latest \(client.isV6 ? "IPv6" : "IPv4") \(tcp ? "TCP" : "UDP"))")
+            }
             return (d, "state table")
         }
         return nil
@@ -104,17 +106,60 @@ enum PFRedirect {
         return out
     }
 
-    /// `pfctl -s state`: "ALL udp 127.0.0.1:46100 <- 1.1.1.1:53 <- 192.168.1.50:57916 …" (IPv6 as addr[port]).
-    static func stateTable(tcp: Bool, client: IPEndpoint) -> IPEndpoint? {
-        let proto = tcp ? " tcp " : " udp "
-        let me = client.isV6 ? "\(client.address)[\(client.port)]" : "\(client.address):\(client.port)"
-        let out = run("/sbin/pfctl", ["-s", "state"]).out
-        for line in out.split(separator: "\n") where line.contains(proto) && (line.hasSuffix(me) || line.contains("<- \(me) ")) {
-            let parts = line.components(separatedBy: " <- ")
-            guard parts.count >= 3, let e = parseEndpoint(parts[1].trimmingCharacters(in: .whitespaces)) else { continue }
-            return e
+    /// pf's state table, read once for every flow waiting at that moment. natlook never finds UDP, so each UDP flow
+    /// used to start its own `pfctl -s state`: thousands per session, each reading a table that grows with them.
+    static let states = StateTable { run("/sbin/pfctl", ["-s", "state"]).out }
+
+    /// A flow is looked up in a read that began after it arrived (its state was in pf before it reached the relay),
+    /// so a read in progress that began earlier can't answer it: it waits for the next one. One read at a time.
+    final class StateTable: @unchecked Sendable {   // every field only touched under `cond`
+        private let read: @Sendable () -> String
+        private let cond = NSCondition()
+        private var table: [String: IPEndpoint] = [:]
+        private var takenAt: TimeInterval = -1
+        private var reading = false
+        private var readCount = 0
+        /// How many times pf's table was read.
+        var reads: Int { cond.lock(); defer { cond.unlock() }; return readCount }
+
+        init(read: @escaping @Sendable () -> String) { self.read = read }
+
+        func lookup(tcp: Bool, client: IPEndpoint) -> IPEndpoint? {
+            let key = PFRedirect.stateKey(tcp: tcp, client: client)
+            let arrived = ProcessInfo.processInfo.systemUptime
+            cond.lock()
+            defer { cond.unlock() }
+            while takenAt < arrived {
+                if reading { cond.wait(); continue }
+                reading = true
+                let started = ProcessInfo.processInfo.systemUptime
+                cond.unlock()
+                let parsed = PFRedirect.parseStates(read())
+                cond.lock()
+                table = parsed; takenAt = started; readCount += 1; reading = false
+                cond.broadcast()
+            }
+            return table[key]
         }
-        return nil
+    }
+
+    static func stateKey(tcp: Bool, client: IPEndpoint) -> String {
+        "\(tcp ? "tcp" : "udp") " + (client.isV6 ? "\(client.address)[\(client.port)]" : "\(client.address):\(client.port)")
+    }
+
+    /// `pfctl -s state`: "ALL udp 127.0.0.1:46100 <- 1.1.1.1:53 <- 192.168.1.50:57916  MULTIPLE:SINGLE" (IPv6 as
+    /// addr[port]): the client's key to where it was going.
+    static func parseStates(_ out: String) -> [String: IPEndpoint] {
+        var table: [String: IPEndpoint] = [:]
+        for line in out.split(separator: "\n") {
+            let parts = line.components(separatedBy: " <- ")
+            guard parts.count >= 3, let proto = parts[0].split(separator: " ").dropFirst().first,
+                  proto == "tcp" || proto == "udp",
+                  let client = parts[2].split(separator: " ").first,
+                  let dst = parseEndpoint(parts[1].trimmingCharacters(in: .whitespaces)) else { continue }
+            table["\(proto) \(client)"] = dst
+        }
+        return table
     }
 
     static func parseEndpoint(_ s: String) -> IPEndpoint? {
