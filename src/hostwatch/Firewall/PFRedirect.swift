@@ -157,7 +157,10 @@ enum PFRedirect {
                   proto == "tcp" || proto == "udp",
                   let client = parts[2].split(separator: " ").first,
                   let dst = parseEndpoint(parts[1].trimmingCharacters(in: .whitespaces)) else { continue }
-            table["\(proto) \(client)"] = dst
+            // The first entry wins, as when each flow searched the output itself (a port reused while its old
+            // state lingers has two).
+            let key = "\(proto) \(client)"
+            if table[key] == nil { table[key] = dst }
         }
         return table
     }

@@ -20,6 +20,11 @@ import Testing
         #expect(t[PFRedirect.stateKey(tcp: true, client: IPEndpoint("192.168.1.50", port: 57916)!)] == nil)   // UDP, not TCP
     }
 
+    @Test func aReusedPortKeepsTheFirstEntry() {
+        let t = PFRedirect.parseStates(Self.sample + "\nALL udp 127.0.0.1:46110 <- 8.8.8.8:53 <- 192.168.1.50:57916       MULTIPLE:SINGLE")
+        #expect(t[PFRedirect.stateKey(tcp: false, client: IPEndpoint("192.168.1.50", port: 57916)!)]?.description == "1.1.1.1:53")
+    }
+
     @Test func manyFlowsAtOnceShareAFewReads() {
         let calls = Calls(), found = Calls()
         let table = PFRedirect.StateTable { calls.add(); usleep(50_000); return Self.sample }
