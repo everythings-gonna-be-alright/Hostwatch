@@ -38,7 +38,7 @@ struct ProtectionPromptView: View {
                     Text(ask.reason).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 if let verdict = ask.aiVerdict {
-                    AIConclusion(verdict: verdict, limit: ask.aiLimit)
+                    AIConclusion(verdict: verdict, limit: ask.aiLimit, why: ask.aiWhy)
                 } else if let note = ask.aiNote {
                     Label(note, systemImage: "sparkles")                     // no answer, or no model: one quiet line
                         .font(.callout).foregroundStyle(.secondary)
@@ -77,10 +77,12 @@ struct ProtectionPromptView: View {
 }
 
 /// The AI's conclusion, as a card the eye finds: the verdict as a headline in its colour, the confidence, the reason,
-/// and, when the case is yours whatever the AI says, why.
-private struct AIConclusion: View {
+/// and, when the case is yours whatever the AI says, why. Shared by every question (launch, file, connection).
+struct AIConclusion: View {
     let verdict: LocalVerdict
     let limit: String?
+    /// What Hostwatch checked itself and showed the AI: the facts behind the verdict.
+    var why: LiveAICheck.AIWhy? = nil
 
     private var headline: String {
         switch verdict.verdict {
@@ -104,6 +106,20 @@ private struct AIConclusion: View {
             }
             if !verdict.reason.isEmpty {
                 Text(verdict.reason).font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
+            if let why, !(why.signs.isEmpty && why.risk.isEmpty && why.origin.isEmpty) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Why").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    ForEach(why.signs, id: \.self) { sign in
+                        Label(sign.prefix(1).uppercased() + sign.dropFirst(), systemImage: "exclamationmark.triangle.fill")
+                    }
+                    if !why.risk.isEmpty { Label(why.risk.prefix(1).uppercased() + why.risk.dropFirst(), systemImage: "shield.lefthalf.filled") }
+                    if !why.origin.isEmpty { Label(why.origin, systemImage: "arrow.triangle.branch") }
+                }
+                .font(.caption)
+                .symbolRenderingMode(.hierarchical)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 2)
             }
             if let limit {
                 Label("Yours to decide: \(limit).", systemImage: "hand.raised")

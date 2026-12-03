@@ -331,7 +331,7 @@ import Testing
 
     @Test func shellsSensitiveFilesHighRiskAndWarningsStayYours() {
         let sure = verdict(.safe, .high)
-        for case .ask(let note, _, _) in [
+        for case .ask(let note, _, _, _) in [
             LiveAICheck.outcome(verdict: sure, risk: .normal, warned: false, refusal: "python runs whatever it is told"),
             LiveAICheck.outcome(verdict: sure, risk: .high, warned: false, refusal: nil),
             LiveAICheck.outcome(verdict: sure, risk: .normal, warned: true, refusal: nil),
@@ -472,7 +472,7 @@ import Testing
 
     @Test func theConclusionCarriesTheVerdictAndWhyItsYours() {
         let v = LocalVerdict(verdict: .safe, confidence: .high, reason: "ordinary")
-        guard case .ask(_, let verdict, let limit) = LiveAICheck.outcome(verdict: v, risk: .normal, warned: false,
+        guard case .ask(_, let verdict, let limit, _) = LiveAICheck.outcome(verdict: v, risk: .normal, warned: false,
                                                                           refusal: "curl runs whatever it is told") else {
             Issue.record("a refused Safe must be asked"); return
         }

@@ -1052,6 +1052,9 @@ connections wait. The answer:
 All the questions share one window, in the middle of the screen. With one question it is just that question's card.
 When more wait, a list of them slides in beside the card, and the window stays in the middle of the screen:
 
+- **AI first:** a new connection waits while the AI you chose looks at it, as launches and files do (see *AI checks
+  first* under Protection modes). A clear Safe lets it through this time without deciding anything, otherwise the
+  card shows the AI's conclusion. *Ask Claude* still asks Claude for the longer explanation.
 - **Pick one:** click it in the list and the card shows it.
 - **Several at once:** ⇧ or ⌘ click to choose several, then answer them together.
 - **The same program:** *Block All Once* and *Allow All Once* under the card answer every waiting connection of that
@@ -1147,7 +1150,9 @@ The Protection sidebar has these pages:
 - **Decision Log:** every decision you made, newest first, with its time and where you made it. That covers your
   answers to the firewall's, Protection's and the Claude Code guard's questions (Once answers included), the patterns
   you marked anywhere, and the rules, modes and pauses you changed. An answer's own effects, like the pattern it
-  marks, are part of it and not listed again. Click a decision for its details, as they were when you decided: the
+  marks, are part of it and not listed again. What was decided without you is there too and says so: what the AI let
+  through this time (*By AI*, with what it said), and a question that ran out of time (*No answer in time*, blocked or
+  let go on). *Show ▸ Without You* lists only those. Click a decision for its details, as they were when you decided: the
   program, its command line and who started it, the destination or file it wanted, why you were asked, what the AI
   said and how long the question waited. A pattern shows its status before, a rule how it read before and after, a
   mode what it was. *Show Pattern* opens the pattern in Patterns, and *Decided Patterns* shows where every pattern stands now, whoever
@@ -1218,11 +1223,14 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
 - **A burst is one window:** launch and file questions share one window, like the firewall's. When more wait, a list
   of them slides in beside the card with each one's time left. Pick one to see it, ⇧ or ⌘ click several to answer
   them together, or answer all of a program's at once under the card. The list stays until the last is answered.
-- **AI checks first (Ask):** a paused launch or file access is first looked at by the AI you chose (the on-device
-  model or your own server, within 12 seconds). If it is sure it's safe, the program goes on, this time only, and a
-  glass notice at the top right says so. It also shows "Checking … with AI" while it looks, whether or not a window
-  is open. Otherwise you're asked, with the AI's conclusion as a card (its verdict in colour, its confidence and its
-  reason). The question offers *Always Block* (marks the pattern Dangerous), *Block Once* (stops it this time only),
+- **AI checks first (Ask):** a paused launch or file access, and a new connection the firewall asks about, is first
+  looked at by the AI you chose (the on-device model or your own server, within 12 seconds), new patterns included.
+  If it is sure it's safe, it goes on, this time only. A glass notice at the top right shows each check while it
+  runs, whether or not a window is open: the program with its kind (launch, file, network), what it wants (the
+  command, the file, the destination), which AI is looking, and a ring counting down the seconds. Then for a moment
+  the outcome: *allowed this time* with the AI's reason, or *needs you* with what it concluded. Otherwise you're asked, with the AI's conclusion as a card (its verdict in colour, its confidence and its
+  reason) and under *Why* the facts behind it: the warning signs Hostwatch found itself, why the pattern is risky,
+  and where the program was started. Your answer keeps them in the Decision Log. The question offers *Always Block* (marks the pattern Dangerous), *Block Once* (stops it this time only),
   *Allow Once* and *Always Allow*. Shells, interpreters, high-risk programs and your sensitive files are always
   yours. The pattern stays New for your own decision. Turn it off in *Settings ▸ AI ▸ Protection*.
 - **When the app is busy:** if the app doesn't answer within a moment, the launch goes on and Hostwatch pauses it

@@ -17,7 +17,8 @@ struct DecisionLogPage: View {
                      subtitle: "\(log.decisions.count.formatted()) decision\(log.decisions.count == 1 ? "" : "s") · newest first") {
             HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
                 Text("Every answer you gave, every pattern you marked, every rule and mode you changed, with its time. An "
-                     + "answer's own effects (the pattern it marks, the rule it adds) are part of it, not listed again. Where "
+                     + "answer's own effects (the pattern it marks, the rule it adds) are part of it, not listed again. What "
+                     + "was decided without you, let through by the AI or left unanswered, is here too and says so. Where "
                      + "each pattern stands now, whoever decided it, is in Decided Patterns.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
@@ -80,14 +81,15 @@ struct DecisionLogPage: View {
 /// What the page shows: a search and the kind of decision. Kept between visits to the page while the app runs.
 @MainActor final class DecisionLogFilter: ObservableObject {
     enum Show: String, CaseIterable {
-        case all = "All", answers = "Answers", patterns = "Patterns", rules = "Rules and Modes"
+        case all = "All", answers = "Answers", patterns = "Patterns", rules = "Rules and Modes", withoutYou = "Without You"
 
-        func includes(_ area: LoggedDecision.Area) -> Bool {
+        func includes(_ d: LoggedDecision) -> Bool {
             switch self {
             case .all: true
-            case .answers: [.connection, .launch, .file, .claudeCode].contains(area)
-            case .patterns: area == .pattern
-            case .rules: area == .rule || area == .mode
+            case .answers: d.by == nil && [.connection, .launch, .file, .claudeCode].contains(d.area)
+            case .patterns: d.area == .pattern
+            case .rules: d.area == .rule || d.area == .mode
+            case .withoutYou: d.by != nil
             }
         }
     }
@@ -102,7 +104,7 @@ struct DecisionLogPage: View {
     func apply(_ all: [LoggedDecision]) -> [LoggedDecision] {
         let needle = search.trimmingCharacters(in: .whitespaces).lowercased()
         return all.filter { d in
-            show.includes(d.area) && (needle.isEmpty || [d.subject, d.action, d.place, d.area.title]
+            show.includes(d) && (needle.isEmpty || [d.subject, d.action, d.place, d.area.title, d.by?.title ?? ""]
                 .contains { $0.lowercased().contains(needle) })
         }
     }
@@ -115,7 +117,8 @@ private struct DecisionRow: View {
     let toggle: () -> Void
 
     private var symbol: String {
-        switch decision.allow {
+        if let by = decision.by { return by == .ai ? "sparkles" : "clock.badge.exclamationmark" }
+        return switch decision.allow {
         case true?: "checkmark.circle.fill"
         case false?: "nosign"
         case nil: decision.area == .mode ? "slider.horizontal.3" : "pencil.circle"
@@ -151,7 +154,8 @@ private struct DecisionRow: View {
                         Text(decision.subject)
                             .font(.system(size: 12, design: .monospaced))
                             .lineLimit(1).truncationMode(.middle)
-                        Text("\(decision.area.title) · \(decision.place)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(([decision.area.title, decision.by?.title, decision.place] as [String?]).compactMap { $0 }.joined(separator: " · "))
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }

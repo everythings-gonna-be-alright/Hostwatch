@@ -24,7 +24,7 @@ typealias FirewallQuestionsView = QuestionInboxView<FirewallPrompt, FirewallQues
     override var waiting: [FirewallPrompt] { Self.waiting(firewall.prompts, held: held) }
 
     static func waiting(_ prompts: [FirewallPrompt], held: Set<Int>) -> [FirewallPrompt] {
-        prompts.filter { !held.contains($0.event.pid) }
+        prompts.filter { !held.contains($0.event.pid) && !$0.checking }        // the AI is still looking: a notice
     }
 
     /// The same program's waiting connections, the shown one first: a burst is usually one program fetching a lot.

@@ -142,6 +142,8 @@ final class ThreatIntel: ObservableObject {
     var now: () -> Date = { Date() }
     /// A match on a connection or a program: the app adds the story stage.
     var onHit: ((ThreatHit, ActivityEvent?) -> Void)?
+    /// The lists are loaded (at launch, after an update): patterns reopened by a match they no longer make are freed.
+    var onLoaded: (() -> Void)?
     /// Domains seen before (registrable, with their programs), for the retro-check after an update.
     var seenDomains: () -> [(domain: String, programs: [String])] = { [] }
 
@@ -349,6 +351,18 @@ final class ThreatIntel: ObservableObject {
         (domains, ips, c2, hashes, vulns) = (built.0, built.1, built.2, built.3, built.4)
         for (feed, n) in built.5 { states[feed, default: FeedState()].count = n }
         revision &+= 1
+        onLoaded?()
+    }
+
+    /// Whether today's lists still name this indicator, as a connection would be checked: a local or shared address
+    /// never. Nil when there is nothing to judge by (the lists are off or not downloaded yet).
+    func stillListed(_ indicator: String) -> Bool? {
+        guard enabled, !c2.isEmpty || domains.count > 0 else { return nil }
+        if Self.isAddress(indicator) {
+            let ip = indicator.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+            return !FeedCheck.localAddress(ip) && !FeedCheck.sharedNetwork(ip) && (c2[ip] != nil || ips.contains(ip))
+        }
+        return listedDomain(indicator) != nil
     }
 
     private func save() {
@@ -451,6 +465,10 @@ final class ThreatIntel: ObservableObject {
     /// The listed domain this host falls under: "a.b.evil.com" → "evil.com" when that's listed.
     func listedDomain(_ host: String) -> (domain: String, detail: String)? {
         var h = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".~≈"))
+        // An address is not a domain: as a "host" (a name a program sent itself over TLS) it matched ThreatFox's IP
+        // entries here without the local and shared-network checks `check` makes, and its "parents" (10.1.2.3 → 1.2.3)
+        // matched nonsense. Addresses go through `listedIP` only.
+        if Self.isAddress(h) { return nil }
         while h.contains(".") {
             if FeedCheck.neverFlag(h) || FeedCheck.sharedHost(h) { return nil }   // a platform's own host: never by a parent match
             if let d = c2[h] { return (h, d) }
@@ -458,6 +476,11 @@ final class ThreatIntel: ObservableObject {
             h = String(h.drop { $0 != "." }.dropFirst())
         }
         return nil
+    }
+
+    nonisolated static func isAddress(_ host: String) -> Bool {
+        let bare = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        return NetMapParse.ipv4(bare) != nil || (bare.contains(":") && bare.allSatisfy { $0.isHexDigit || $0 == ":" || $0 == "." })
     }
 
     func listedIP(_ ip: String, port: String) -> String? {

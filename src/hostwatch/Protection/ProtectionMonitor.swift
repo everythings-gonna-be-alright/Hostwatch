@@ -80,6 +80,8 @@ struct ProtectionAsk: Identifiable, Sendable {
     /// The AI's verdict, for the question's conclusion card, and why it couldn't allow it alone.
     var aiVerdict: LocalVerdict? = nil
     var aiLimit: String? = nil
+    /// What Hostwatch checked itself and showed the AI: the card's "Why".
+    var aiWhy: LiveAICheck.AIWhy? = nil
 }
 
 @MainActor
@@ -588,11 +590,12 @@ final class ProtectionMonitor: ObservableObject {
                 self.onPromptsChange?()
                 self.onAIAllowed?(done, note)
                 if done.area == .launches { self.onLaunchAnswered?(done.event, true) }
-            case .ask(let note, let verdict, let limit)?:
+            case .ask(let note, let verdict, let limit, let why)?:
                 self.prompts[i].checking = false
                 self.prompts[i].aiNote = note
                 self.prompts[i].aiVerdict = verdict
                 self.prompts[i].aiLimit = limit
+                self.prompts[i].aiWhy = why
                 self.onPromptsChange?()
             case nil:
                 self.prompts[i].checking = false
@@ -617,6 +620,8 @@ final class ProtectionMonitor: ObservableObject {
     enum PromptAnswer { case block, blockOnce, allowOnce, alwaysAllow }
     /// You answered a question: the decision log.
     var onAnswered: ((ProtectionAsk, PromptAnswer) -> Void)?
+    /// A question ran out of time unanswered: the decision log, as decided without you.
+    var onExpired: ((ProtectionAsk) -> Void)?
 
     /// Your answer in the panel. Block and Always Allow stick as pattern decisions, as in the firewall.
     func respond(_ id: Int, _ choice: PromptAnswer) {
@@ -649,6 +654,7 @@ final class ProtectionMonitor: ObservableObject {
 
     /// No answer in time: the collector decides by the mode, a program Hostwatch paused goes on (as Hold does).
     func expire(_ id: Int) {
+        if let ask = prompts.first(where: { $0.id == id }) { onExpired?(ask) }
         if let ask = prompts.first(where: { $0.id == id }), ask.reactive {
             engine.release(pid: ask.event.pid, path: Self.subject(ask.event), stop: false)
             record(area: ask.area, event: ask.event, decision: .init(verdict: .ask, reason: "no answer: it went on", group: ask.group),
