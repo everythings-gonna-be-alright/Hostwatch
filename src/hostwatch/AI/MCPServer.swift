@@ -122,12 +122,12 @@ final class MCPServer {
     }
 
     // The tools' descriptions: constants built once, never changed, read by the one request loop.
-    nonisolated(unsafe) static let since: [String: Any] = ["type": "string",
+    nonisolated(unsafe) static let since: [String: Any] = ["type": "string",   // constant
         "description": "Start of the time range: relative (\"30m\", \"24h\", \"7d\"), \"today\", \"yesterday\" or an ISO 8601 date. Default 24h."]
-    nonisolated(unsafe) static let until: [String: Any] = ["type": "string", "description": "End of the time range (same formats). Default now."]
-    nonisolated(unsafe) static let limit: [String: Any] = ["type": "integer", "description": "Maximum results (default 50, max 300)."]
+    nonisolated(unsafe) static let until: [String: Any] = ["type": "string", "description": "End of the time range (same formats). Default now."]   // constant
+    nonisolated(unsafe) static let limit: [String: Any] = ["type": "integer", "description": "Maximum results (default 50, max 300)."]   // constant
 
-    nonisolated(unsafe) static let tools: [Tool] = [
+    nonisolated(unsafe) static let tools: [Tool] = [   // constant, built once and only read
         Tool(name: "hostwatch_overview", title: "Overview",
              description: "Collector state, pattern counts by status and risk, open stories, new domains, recorded history span and the AI engine.",
              properties: [:], required: []),
@@ -267,7 +267,7 @@ final class MCPServer {
     }
 
     // ISO8601DateFormatter is thread-safe (Apple's documentation); these are set up once and only read.
-    nonisolated(unsafe) private static let isoFormatters: [ISO8601DateFormatter] = {
+    nonisolated(unsafe) private static let isoFormatters: [ISO8601DateFormatter] = {   // thread-safe, set up once
         let full = ISO8601DateFormatter()
         full.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let plain = ISO8601DateFormatter()

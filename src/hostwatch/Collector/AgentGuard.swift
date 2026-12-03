@@ -125,7 +125,7 @@ struct HoldConfig: Equatable, Sendable {
 /// The holds: who decides, what waits, the answers to reuse, and the clock. Each request is answered exactly once:
 /// by a local rule, a reused answer, the app, the app's silence (it goes on, and the app pauses it the old way), or
 /// macOS's deadline once you're being asked (blocked, your choice).
-final class AgentGuard: @unchecked Sendable {
+final class AgentGuard: @unchecked Sendable {   // holds under `lock`, ES clients under `clientsLock`, hooks set at init
     /// The app answers what it can settle in a few milliseconds; silence this long means it's busy or gone, and the
     /// launch goes on rather than every program on the Mac waiting for Hostwatch.
     static let quickAnswer: TimeInterval = 0.15
@@ -290,6 +290,9 @@ extension AgentGuard {
         clientsLock.lock(); esState = state; esDetail = detail; clientsLock.unlock()
         applyClients()
     }
+
+    /// `esState` for another thread (the hello to a new client): a String read while it's written can crash.
+    var endpointSecurity: String { clientsLock.withLock { esState } }
 
     /// Starts and stops the holding clients for the config: nothing is held without the app or outside Ask and
     /// Strict. All or nothing: with one missing, the app pauses programs the old way for both.

@@ -6,6 +6,10 @@
 
 - **Connection scans format addresses about a third faster.**
 
+### Fixes
+
+- **Four rare thread races in the collector closed**, two of which could crash it.
+
 ## 0.26.0 – AI looks first
 
 ### New

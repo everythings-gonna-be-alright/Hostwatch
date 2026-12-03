@@ -450,7 +450,7 @@ final class ClaudeGuard: ObservableObject {
         _ = UnixSocket.send(fd, data)
     }
 
-    private final class ReplyBox: @unchecked Sendable { var reply: GuardReply? }
+    private final class ReplyBox: @unchecked Sendable { var reply: GuardReply? }   // written once, read after a wait
 
     /// Every call the hook reports, before it's judged (the app ties it to an agent session).
     var onRequest: ((GuardRequest) -> Void)?

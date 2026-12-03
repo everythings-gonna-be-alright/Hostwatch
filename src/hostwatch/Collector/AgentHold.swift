@@ -6,7 +6,7 @@ import Foundation
 /// "Job has stopped" and take the terminal back. macOS refuses that for its own programs (curl, python…): those are
 /// paused with SIGSTOP, as before, and the app says so. Only the connected user's processes, never pid 1 or ours, and
 /// every hold ends: on the app's answer, when the app goes away, or after the time limit. source: docs/adr/0011-protection.md
-final class AgentHold: @unchecked Sendable {
+final class AgentHold: @unchecked Sendable {   // every field under `lock`
     enum Method: String { case task, signal, none }
 
     /// The app's own limit is 30 s; this one only catches an app that never answered.

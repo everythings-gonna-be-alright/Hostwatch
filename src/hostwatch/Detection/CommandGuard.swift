@@ -559,7 +559,7 @@ struct CommandGuard {
 }
 
 /// A compiled pattern with the small API the guard needs.
-struct Regex: @unchecked Sendable {
+struct Regex: Sendable {
     let regex: NSRegularExpression
     let group: Int
     var pattern: String { regex.pattern }

@@ -29,7 +29,7 @@ enum ProcessList {
 
     /// When the process started (wall clock, seconds since 1970, 0.01 s precision): with the pid, one
     /// exact process even when a pid is reused. Tests set `startLookup` to keep output deterministic.
-    nonisolated(unsafe) static var startLookup: (Int) -> Double? = realStart
+    nonisolated(unsafe) static var startLookup: (Int) -> Double? = realStart   // test seam, set once before any collector work
     static func realStart(_ pid: Int) -> Double? {
         bsdInfo(pid).map { (Double($0.pbi_start_tvsec) * 100 + Double($0.pbi_start_tvusec) / 10_000).rounded() / 100 }
     }
@@ -595,7 +595,7 @@ extension Agent {
     func sayHello(to client: AgentClient) {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let ev = AgentEvent([("kind", .str("guard_hello")), ("version", .str(version)),
-                             ("app", .str(AppPaths.outerApp.path)), ("es", .str(guardian.esState))])
+                             ("app", .str(AppPaths.outerApp.path)), ("es", .str(guardian.endpointSecurity))])
         client.lock.lock(); _ = client.send(ev.jsonLine()); client.lock.unlock()
     }
 }

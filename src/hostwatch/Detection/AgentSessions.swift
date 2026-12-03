@@ -402,7 +402,7 @@ final class AgentSessions: ObservableObject {
     /// Claude Code keeps a session's transcript under `~/.claude/projects/<working directory, "/" and "." as "-">/`:
     /// the one that started with the session (created within 3 minutes of it, else the newest written since) is its
     /// transcript, so a session can be named without the guard hook. `projectsRoot` is for tests.
-    nonisolated(unsafe) static var projectsRoot = URL(fileURLWithPath: AppPaths.userHome).appendingPathComponent(".claude/projects")
+    nonisolated(unsafe) static var projectsRoot = URL(fileURLWithPath: AppPaths.userHome).appendingPathComponent(".claude/projects")   // test seam
 
     nonisolated static func transcriptPath(cwd: String, started: Date) -> String? {
         guard !cwd.isEmpty else { return nil }

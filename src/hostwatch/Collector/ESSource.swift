@@ -25,7 +25,7 @@ enum ESStartFailure: Error, Equatable {
     }
 }
 
-final class ESSource: @unchecked Sendable {
+final class ESSource: @unchecked Sendable {   // `client` only touched by start and stop, on the owner's thread
     private var client: OpaquePointer?
 
     /// Subscribes to `events` (eslogger's names: exec, exit, open) and calls `handler` with each message in
@@ -185,7 +185,7 @@ enum ESShape {
 /// to deliver opens under these prefixes alone) and passes each to `AgentGuard`. Every message is answered once,
 /// and always before macOS's deadline, which would otherwise end the client: a last-resort timer lets it go just
 /// before, whatever the guard is doing.
-final class ESAuthClient: @unchecked Sendable {
+final class ESAuthClient: @unchecked Sendable {   // `outstanding` under `lock`; `client` set in start, cleared by the owner
     enum Kind { case exec, open }
     private var client: OpaquePointer?
     /// Held messages not answered yet: stopping answers them first (answering after the client is gone would crash).
@@ -293,9 +293,10 @@ final class ESAuthClient: @unchecked Sendable {
         es_retain_message(message)
         let held = Held(client: c, message: message, flags: kind == .open)
         let id = ObjectIdentifier(held)
+        // Set before `outstanding` shares it: stop() may answer it on another thread as soon as the lock is free.
+        held.onDone = { [weak self] in self?.lock.lock(); self?.outstanding[id] = nil; self?.lock.unlock() }
         outstanding[id] = held
         lock.unlock()
-        held.onDone = { [weak self] in self?.lock.lock(); self?.outstanding[id] = nil; self?.lock.unlock() }
         let respond: @Sendable (Bool) -> Void = { held.respond($0) }
         // Last resort, whatever happens in the guard: let it go just before macOS's deadline.
         DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + max(0, seconds - 0.4)) { respond(true) }
@@ -326,7 +327,7 @@ final class ESAuthClient: @unchecked Sendable {
     }
 
     /// One retained message, answered the first time only, then released.
-    private final class Held: @unchecked Sendable {
+    private final class Held: @unchecked Sendable {   // `done` under `lock`; `onDone` set before it is shared
         private let lock = NSLock()
         private var done = false
         private let client: OpaquePointer

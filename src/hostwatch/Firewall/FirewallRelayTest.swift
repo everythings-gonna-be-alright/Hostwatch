@@ -10,7 +10,7 @@ enum FirewallRelayTest {
     static let flag = "--firewall-relay-test"
     static let port: UInt16 = 46_101
 
-    final class Log: @unchecked Sendable {
+    final class Log: @unchecked Sendable {   // `flows` under `lock`
         let lock = NSLock()
         var flows: [RelayFlow] = []
         func add(_ f: RelayFlow) { lock.lock(); if flows.count < 50_000 { flows.append(f) }; lock.unlock() }

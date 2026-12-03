@@ -7,7 +7,7 @@ import Foundation
 enum Migration {
     static let markerKey = "migratedFromBundleID"
     /// Set when this launch moved settings over: the keychain item is re-stored under the new identity too.
-    nonisolated(unsafe) private(set) static var changedIdentity = false
+    nonisolated(unsafe) private(set) static var changedIdentity = false   // set once in main before any thread starts
 
     /// Runs before anything reads `UserDefaults.standard`.
     static func run(defaults: UserDefaults = .standard, old: String = AppPaths.oldBundleID) {

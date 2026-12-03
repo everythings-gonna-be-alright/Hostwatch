@@ -5,7 +5,7 @@ import Foundation
 // source: docs/adr/0017-network-map.md
 
 /// Hardware address prefix -> maker.
-final class MakerTable: @unchecked Sendable {
+final class MakerTable: @unchecked Sendable {   // `table` under `lock`, `load` immutable
     static let shared = MakerTable(url: Bundle.main.url(forResource: "oui", withExtension: "tsv"))
 
     private let lock = NSLock()

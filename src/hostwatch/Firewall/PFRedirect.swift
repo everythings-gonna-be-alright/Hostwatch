@@ -261,6 +261,6 @@ enum TLSClientHello {
 
 /// A value one thread writes once and another reads after waiting for it (a DispatchGroup, a semaphore): the wait
 /// orders the two, which the compiler can't see.
-final class WrittenOnce<T>: @unchecked Sendable {
+final class WrittenOnce<T>: @unchecked Sendable {   // written once, read after a wait
     var value: T?
 }

@@ -45,7 +45,7 @@ struct Sparkline: View {
 }
 
 /// The startup disk's capacity and free space (read at most every 30 s: the query touches the file system).
-final class DiskSpace: @unchecked Sendable {
+final class DiskSpace: @unchecked Sendable {   // `cached` under `lock`
     static let shared = DiskSpace()
     private let lock = NSLock()
     private var cached: (at: Date, free: Int64, total: Int64)?

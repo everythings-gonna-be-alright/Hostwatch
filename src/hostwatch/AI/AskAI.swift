@@ -460,7 +460,7 @@ final class AIAnalysis: ObservableObject {
 }
 
 /// Parses `claude -p --output-format stream-json` lines into text deltas and the final result.
-final class StreamParser: @unchecked Sendable {
+final class StreamParser: @unchecked Sendable {   // `buffer` under `lock`; `emit` immutable
     enum Update {
         case text(String)
         case result(text: String?, isError: Bool, seconds: Double?, cost: Double?, run: ClaudeRun?)

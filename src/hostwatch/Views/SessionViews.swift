@@ -164,7 +164,7 @@ extension AgentSession {
 
 extension RelativeDateTimeFormatter {
     // Formatters are thread-safe (Apple, since macOS 10.9) and this one is set up once: shared by models and views.
-    nonisolated(unsafe) static let short: RelativeDateTimeFormatter = { let f = RelativeDateTimeFormatter(); f.unitsStyle = .abbreviated; return f }()
+    nonisolated(unsafe) static let short: RelativeDateTimeFormatter = { let f = RelativeDateTimeFormatter(); f.unitsStyle = .abbreviated; return f }()   // thread-safe, set up once
 }
 
 /// Sessions replayed from the Time Travel window, once per window (not on every redraw).

@@ -247,7 +247,7 @@ enum NetMapParse {
 // MARK: - The collector's side
 
 /// Incoming attempts gathered between reports, names already looked up, and this Mac's own addresses.
-final class NetMapState: @unchecked Sendable {
+final class NetMapState: @unchecked Sendable {   // every field under `lock`
     private let lock = NSLock()
     private var inbound: [String: NetInbound] = [:]
     private var names: [String: (name: String, at: TimeInterval)] = [:]

@@ -10,7 +10,7 @@ import Foundation
 /// What the app answered for a destination, until when.
 struct FirewallAnswer: Sendable { var pass: Bool; var until: TimeInterval }
 
-final class AgentFirewall: @unchecked Sendable {
+final class AgentFirewall: @unchecked Sendable {   // state under `lock`; `turnOn` is a test hook set before use
     static let port: UInt16 = 46_110
     static let canaryURL = "https://www.apple.com/library/test/success.html"
     static let canaryHost = "www.apple.com"

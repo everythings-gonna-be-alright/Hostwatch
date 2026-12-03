@@ -27,7 +27,7 @@ struct PatternMerge: Codable, Equatable {
 }
 
 /// The combined patterns, readable from any thread (events get their pattern as they're decoded).
-final class PatternMerges: @unchecked Sendable {
+final class PatternMerges: @unchecked Sendable {   // both maps only touched under `lock`
     static let shared = PatternMerges()
     private let lock = NSLock()
     /// By "kind|program" for an exact program (most, and every fold); the rest scanned.

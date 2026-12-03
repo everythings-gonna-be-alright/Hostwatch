@@ -49,7 +49,7 @@ enum VerifiedAgent {
 }
 
 /// Every execution the collector has seen, and who is behind each. Thread-safe.
-final class Lineage: @unchecked Sendable {
+final class Lineage: @unchecked Sendable {   // every map under `lock`
     private let lock = NSLock()                     // guards both maps
     // A Mac runs about a thousand processes: 16,384 executions hold them and the ancestors they need many times over.
     private var facts = BoundedMap<ExecID, ExecFacts>(limit: 16_384)

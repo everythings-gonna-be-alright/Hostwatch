@@ -4,7 +4,7 @@ import Foundation
 /// What you blocked on the network map: addresses (both ways) and ports (incoming from other machines), as pf rules
 /// in an anchor of their own. They hold whatever the firewall's mode, and go when the collector does (the same
 /// watchdog as the firewall's). source: docs/adr/0017-network-map.md
-final class AddressBlock: @unchecked Sendable {
+final class AddressBlock: @unchecked Sendable {   // every field under `lock`
     static let anchor = "com.apple/hostwatch-block"
     private let lock = NSLock()
     private var loaded: PFRedirect.Loaded?

@@ -23,7 +23,7 @@ struct RelayFlow: Sendable {
 /// The firewall's relay: connections pf redirects to 127.0.0.1/::1 on `port` arrive here. It finds where each
 /// was going and which program made it, asks `decide`, and passes the bytes on (or closes it). Nothing is
 /// decrypted: TLS is relayed as it is; only the server name the client announces is read.
-final class FirewallRelay: @unchecked Sendable {
+final class FirewallRelay: @unchecked Sendable {   // hooks set before start(); counts and sessions under `lock`
     enum Decision: Sendable { case pass, block }
 
     let port: UInt16
@@ -176,7 +176,7 @@ final class FirewallRelay: @unchecked Sendable {
     }
 
     /// Copies one direction until end of data (then half-closes the other side) or an error (then closes both).
-    final class Pump: @unchecked Sendable {
+    final class Pump: @unchecked Sendable {   // one thread writes; the reader waits on `done` first
         let from: Int32, to: Int32
         var bytes = 0
         var error = ""
@@ -306,7 +306,7 @@ final class FirewallRelay: @unchecked Sendable {
 }
 
 /// UDP: one flow per client address and port; datagrams both ways; ends when quiet.
-private final class UDPRelaySession: @unchecked Sendable {
+private final class UDPRelaySession: @unchecked Sendable {   // touched only on `queue`, after start() sets it up
     let relay: FirewallRelay
     let inbound: NWConnection
     var upstream: NWConnection?

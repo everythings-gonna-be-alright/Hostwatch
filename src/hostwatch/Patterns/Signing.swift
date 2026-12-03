@@ -54,7 +54,7 @@ struct FileStamp: Equatable {
     }
 }
 
-final class SigningCache: @unchecked Sendable {
+final class SigningCache: @unchecked Sendable {   // maps under `lock`; `live`, `enabled` set at startup, `onChange` read on main
     static let shared = SigningCache()
 
     private let lock = NSLock()

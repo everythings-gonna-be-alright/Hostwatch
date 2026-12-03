@@ -2,7 +2,7 @@ import Foundation
 
 /// A small thread-safe memo for pure functions; forgets everything when full (cheap, and the working set
 /// refills in milliseconds).
-final class MemoCache<Key: Hashable, Value>: @unchecked Sendable {
+final class MemoCache<Key: Hashable, Value>: @unchecked Sendable {   // `store` under `lock`
     private var store: [Key: Value] = [:]
     private let lock = NSLock()
     private let limit: Int

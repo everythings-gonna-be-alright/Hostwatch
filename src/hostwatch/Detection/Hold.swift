@@ -123,7 +123,7 @@ final class ProcessHold: ObservableObject {
     /// Apple's own code, a Mac App Store app, or a Developer ID application (Apple's published certificate markers).
     nonisolated static let distributionRequirement = "anchor apple or anchor apple generic and (certificate leaf[field.1.2.840.113635.100.6.1.9] "
         + "or certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13])"
-    nonisolated(unsafe) private static var genuineCache: [String: (stamp: FileStamp, genuine: Bool)] = [:]
+    nonisolated(unsafe) private static var genuineCache: [String: (stamp: FileStamp, genuine: Bool)] = [:]   // under `genuineLock`
     nonisolated private static let genuineLock = NSLock()
 
     // MARK: Holding
