@@ -183,6 +183,8 @@ final class AgentClient: @unchecked Sendable {
 
     /// The user the kernel says is connected: the hold service acts only on this user's processes.
     var uid: uid_t = 0
+    /// Its process, from the kernel: whether the app still runs once its connection closes.
+    var pid = 0
 
     init(fd: Int32) { self.fd = fd }
 

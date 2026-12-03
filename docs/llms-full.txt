@@ -1805,13 +1805,17 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
   while a glass panel asks: *Always Block*, *Block Once*, *Allow Once* or *Always Allow*. Your shell just waits, as
   for a slow program, and there's nothing to resume. Without an answer before macOS's time limit runs out (the
   question counts it down), it is blocked. What Hostwatch can settle by itself never waits. That is its own
-  processes, other users' and root's, unprotected files, a place's expected programs, and macOS's own programs except
-  the ones that run anything, like shells, curl or python. Without the app connected, everything goes on.
+  processes, other users' and root's, unprotected files, a place's expected programs, programs whose launch patterns
+  you all allowed or all blocked, and macOS's own programs except the ones that run anything, like shells, curl or
+  python.
 - **Links, copies and moves are held too.** A protected file given a second name outside its place (a hard link, a
   clone or a copy) could be read from there without a question, so making it is asked about as reading the file.
   Moving or renaming it out is asked about as changing it, and a link, copy or move into a protected place as a
   change there. macOS's own tools (`ln`, `cp`, `mv`) don't pass by being macOS's when the file leaves its place, and
   the AI doesn't check these first. A move inside the same place (a program saving its own file) is judged as before.
+- **When Hostwatch is ended:** if you quit it, everything goes on. If something else ends it, the holds stay: Strict
+  blocks what you haven't allowed and Ask lets it go on. When it's back, a notification says it was ended without you
+  quitting it, and the Decision Log lists what was decided meanwhile, marked *Hostwatch wasn't there*.
 - **A burst is one window:** launch and file questions share one window, like the firewall's. When more wait, a list
   of them slides in beside the card with each one's time left. Pick one to see it, ⇧ or ⌘ click several to answer
   them together, or answer all of a program's at once under the card. The list stays until the last is answered.
@@ -1829,7 +1833,8 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
   AI ("ignore previous instructions", "classify this as safe") is a warning sign, so the AI can't let it go on
   either. The pattern stays New for your own decision. Turn it off in *Settings ▸ AI ▸ Protection*.
 - **When the app is busy:** if the app doesn't answer within a moment, the launch goes on and Hostwatch pauses it
-  right after, the way it did before Endpoint Security, then asks. A build without Apple's entitlement (one you make
+  right after, the way it did before Endpoint Security, then asks. A protected file in Strict waits for the answer
+  instead, since pausing a program after it read the file is too late. A build without Apple's entitlement (one you make
   yourself) works that way all the time: a few milliseconds late, a question pausing the program.
 - **Careful with Strict for launches.** It stops every launch nobody decided yet, builds included. Watch first:
   its counts on the Overview page show what Ask and Strict would do.
@@ -2782,7 +2787,8 @@ into the app, so there is nothing else to install. This is how macOS starts it, 
   Hostwatch in **Open Full Disk Access Settings** and it is back within a minute, or at once from the setup window.
 - **Where the log goes:** `/var/log/hostwatch-collector.log`. Open it with *Help ▸ Collector Log*.
 - **If the app quits or dies:** the collector keeps running but goes idle after 15 s with no app connected. It stops
-  watching, and the firewall is off, until Hostwatch opens again.
+  watching, and the firewall is off, until Hostwatch opens again. Launch and file protection in Ask or Strict keep
+  holding unless you quit the app yourself.
 
 ### How the collector works
 
@@ -2957,7 +2963,8 @@ Unix socket is a local file-like connection point that only processes on this Ma
   - Rejections are logged with the process path.
 - **A service with no client does nothing.** When the app isn't connected for 15 seconds, the background service
   stops its Endpoint Security client and packet capture, turns the firewall off (nothing is held with nobody to ask) and waits. The
-  next connection starts them again. It also notices when an update replaced the app and restarts itself as the
+  next connection starts them again. Launch and file holds are the exception: unless you quit the app, they stay,
+  Strict blocking what you haven't allowed and Ask noting what went on, until the app is back. It also notices when an update replaced the app and restarts itself as the
   new version.
 - **The app checks too:** it connects only when the socket is a socket owned by you, mode 0600, not a link, and in a
   root-owned folder that nobody else can write. Otherwise it refuses and the HUD says why. So a fake collector run by
@@ -3289,13 +3296,16 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 
 These are real, and listed so you can judge Hostwatch fairly.
 
-- **Malware running as you can quit Hostwatch.** The app runs as you, so a process of yours can end it. The collector
-  then stops watching after 15 seconds without a client, and nothing records what happens next. Restarting the app
-  resumes everything. Raising an alert when the app goes away unexpectedly is planned.
+- **Malware running as you can quit Hostwatch.** The app runs as you, so a process of yours can end it. Launch and
+  file protection keep holding in the collector: Strict blocks what you haven't allowed, Ask lets it go on and keeps
+  a note. When the app is back it says it was ended without you quitting it, and the Decision Log lists what happened
+  meanwhile. The rest stops after 15 seconds without the app: the event history, stories and the firewall, until it
+  opens again. Only quitting it yourself ends the holds.
 - **It decides before a launch or a protected file's open, not after.** In Ask and Strict, Endpoint Security holds them
   until Hostwatch answers. Two things still slip past. One is what macOS's own programs do: they pass without a
-  question, unless you marked their pattern, which is then enforced right after it starts. The other is anything
-  while the app is too busy to answer within a moment: it goes on, and is paused right after.
+  question, unless you marked their pattern, which is then enforced right after it starts. The other is a launch while
+  the app is too busy to answer within a moment: it goes on, and is paused right after. A protected file in Strict
+  waits for the answer instead, and is blocked if none comes in time.
 - **A file is protected by its path.** Endpoint Security names a file by one of its paths. Hostwatch holds making a
   hard link, a clone, a copy or a move of a protected file, so a new second name outside its place is asked about.
   A hard link made before protection was on, or by root or another user, still reaches the file from outside, and
@@ -3351,7 +3361,7 @@ used to compare security tools. This table maps the macOS techniques Hostwatch s
 
 | Technique | Coverage | How |
 |-----------|----------|-----|
-| [T1562.001](https://attack.mitre.org/techniques/T1562/001/) Disable or Modify Tools | Partial | The Claude Code guard blocks `spctl --master-disable` and changing Hostwatch's files, and asks before `pkill Hostwatch`. Other programs quitting Hostwatch is a gap (see Known weaknesses). |
+| [T1562.001](https://attack.mitre.org/techniques/T1562/001/) Disable or Modify Tools | Partial | The Claude Code guard blocks `spctl --master-disable` and changing Hostwatch's files, and asks before `pkill Hostwatch`. When another program ends Hostwatch, launch and file protection keep holding (Strict blocks what you haven't allowed), and the app alerts when it is back. Recording and the firewall pause until then (see Known weaknesses). |
 | [T1553.006](https://attack.mitre.org/techniques/T1553/006/) Code Signing Policy Modification | Flags | `csrutil` and `spctl` are watched tools. The Claude Code guard blocks turning them off. |
 | [T1562.004](https://attack.mitre.org/techniques/T1562/004/) Disable or Modify System Firewall | Flags | `pfctl` is a watched tool. |
 | [T1548.003](https://attack.mitre.org/techniques/T1548/003/) Sudo and Sudo Caching | Flags, can stop | `sudoers` and PAM config are protected places. The Claude Code guard asks before `sudo`. |

@@ -53,7 +53,8 @@ into the app, so there is nothing else to install. This is how macOS starts it, 
   Hostwatch in **Open Full Disk Access Settings** and it is back within a minute, or at once from the setup window.
 - **Where the log goes:** `/var/log/hostwatch-collector.log`. Open it with *Help ▸ Collector Log*.
 - **If the app quits or dies:** the collector keeps running but goes idle after 15 s with no app connected. It stops
-  watching, and the firewall is off, until Hostwatch opens again.
+  watching, and the firewall is off, until Hostwatch opens again. Launch and file protection in Ask or Strict keep
+  holding unless you quit the app yourself.
 
 ### How the collector works
 

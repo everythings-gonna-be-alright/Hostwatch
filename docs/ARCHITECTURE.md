@@ -76,7 +76,9 @@ and edges: pure, ADR 0017). The map is `Views/NetworkMapView.swift` with `Networ
 **`Protection/`** — `ProtectionPolicy.swift` (modes, protected-file cards, what a launch or file access gets: pure),
 `ProtectionMonitor.swift` (the Watch rehearsal on the live feed, findings, the collector's settings and questions,
 ADR 0011), `AppFileRules.swift` (one card per app with its own places, and the collector's lists from them: pure,
-ADR 0021), `ReactiveEnforcer.swift` (Ask and Strict until Endpoint Security: stop or pause right after the event).
+ADR 0021), `ReactiveEnforcer.swift` (Ask and Strict until Endpoint Security: stop or pause right after the event),
+`HoldPrograms.swift` (programs the collector settles itself) and `AwayReport.swift` (what it decided while the app was
+away), both ADR 0029.
 The page is `Views/ProtectionView.swift` (Rules ▸ Protection) with `Views/AppFileRulesView.swift`, the question panel
 `Views/ProtectionPromptView.swift`, the wiring `App/AppDelegate+Protection.swift`.
 
@@ -88,7 +90,8 @@ decision you made, with its time: answers, marks, rules, modes).
 **`Collector/`** (runs as root, no UI) — `Agent.swift` (loop, sources, JSON out), `AgentNet.swift` (parsers, pure),
 `ESSource.swift` (the Endpoint Security client: exec, exit, open; `eslogger` without the entitlement),
 `AgentSystem.swift` (libproc), `AgentProcesses.swift`, `AgentFirewall.swift`, `AgentWatch.swift`, `NetStats.swift`,
-`AgentNetMap.swift` (the network map's facts: incoming tries, listeners, neighbours, routes);
+`AgentNetMap.swift` (the network map's facts: incoming tries, listeners, neighbours, routes), `AgentGuard.swift` and
+`HoldAway.swift` (the Endpoint Security holds, and what they get while the app is away, ADR 0029);
 `Collector.swift` (start and stop from the app), `CollectorDaemon.swift` (the background service: `SMAppService`
 registration and status), `CollectorLauncher.swift`, `CollectorSocket.swift`.
 

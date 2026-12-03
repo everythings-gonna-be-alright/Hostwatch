@@ -401,6 +401,7 @@ extension Agent {
             setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
             let client = AgentClient(fd: fd)
             client.uid = peer.uid
+            client.pid = peer.pid
             addClient(client)
             sayHello(to: client)
             Thread.detachNewThread { [self] in readClient(client) }
@@ -441,6 +442,7 @@ extension Agent {
                 if let b = cfg["block"] as? [String: Any] { blocks.set(b); return }
                 if let h = cfg["hold"] as? [String: Any] { hold.hold(h, from: client); return }
                 if let g = cfg["guard"] as? [String: Any] { guardian.configure(g, from: client); return }
+                if cfg["guard_bye"] != nil { guardian.bye(from: client); return }
                 if let p = cfg["packages"] as? [String: Any] { guardian.packages.configure(p); guardian.applyClients(); return }
                 if let a = cfg["guard_answer"] as? [String: Any] { guardian.answer(a); return }
                 if let w = cfg["guard_wait"] as? [String: Any] { guardian.wait(w); return }

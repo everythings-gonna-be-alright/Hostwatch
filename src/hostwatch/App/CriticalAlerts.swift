@@ -141,6 +141,13 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
         CriticalAlerts.center?.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
     }
 
+    /// Hostwatch was ended without you quitting it (ADR 0029), said when it is back: it couldn't say so while gone.
+    /// No red dot, since nothing is wrong any more.
+    func appEnded(title: String, body: String) {
+        guard enabled else { return }
+        postAny("hostwatch.app-ended", title, body)
+    }
+
     /// The network filter stopped by itself while it was stopping or asking about connections.
     func filterStopped(why: String) {
         notify(.filterStopped, "The network filter stopped",
