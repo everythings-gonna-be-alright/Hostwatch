@@ -71,6 +71,25 @@ struct MalwareRecord: Equatable, Sendable {
         return parts.joined(separator: "|")
     }
 
+    /// Which versions, in words for a notification: "5.6.1", "1.0.1 and 1.0.2", "from 2.0.0 up to 2.0.3".
+    var summary: String {
+        if allVersions { return "every version" }
+        var parts = versions.sorted { PackageVersion.compare($0, $1) < 0 }
+        for r in ranges {
+            let from = r.introduced == "0" ? "every version" : "from \(r.introduced)"
+            parts.append(r.fixed.map { "\(from) up to \($0)" } ?? r.lastAffected.map { "\(from) to \($0)" } ?? "\(from) on")
+        }
+        guard parts.count > 1 else { return parts.first ?? "" }
+        return parts.dropLast().joined(separator: ", ") + " and " + parts[parts.count - 1]
+    }
+
+    /// An index line ("name\tMAL-…\tspec") back as the package's key and its record.
+    static func parse(line: String, ecosystem: PackageEcosystem) -> (key: String, record: MalwareRecord)? {
+        let parts = line.split(separator: "\t", omittingEmptySubsequences: false)
+        guard parts.count == 3, let record = MalwareRecord(id: String(parts[1]), spec: String(parts[2])) else { return nil }
+        return (ecosystem.rawValue + "\t" + String(parts[0]), record)
+    }
+
     init(id: String, allVersions: Bool = false, versions: Set<String> = [], ranges: [Range] = []) {
         self.id = id; self.allVersions = allVersions; self.versions = versions; self.ranges = ranges
     }

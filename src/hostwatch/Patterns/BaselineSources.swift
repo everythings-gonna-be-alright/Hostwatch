@@ -9,22 +9,23 @@ extension BaselinePolicy {
     static let identifyOnDisk: Identify = { path in
         guard var id = SigningCache.shared.identity(path) else { return (nil, false) }
         var used = path
-        if id.missing, let now = VersionedPath.current(path), let found = SigningCache.shared.identity(now) {
+        if id.missing, let now = VersionedPath.cached(path), let found = SigningCache.shared.identity(now) {
             id = found
             used = now
         }
         return (id, SigningCache.shared.trusts(used, id))
     }
 
-    /// The Needs You row and reason a listed pattern goes under: Homebrew's tools as one row, the programs built in
-    /// one place as one row, a developer you haven't trusted named. Nil for a decision that isn't listed this way.
+    /// The Needs You row and reason a listed pattern goes under: a Homebrew tool by its own name (one row for them all
+    /// hid which tool did what, and gave every one the same reason), the programs built in one place as one row, a
+    /// developer you haven't trusted named. Nil for a decision that isn't listed this way.
     static func row(_ e: SignatureEntry, decision: BaselineDecision, identify: Identify) -> (app: String, reason: String)? {
         switch decision {
         case .onDevice(let app):
             return (app, untrustedReason(e, identify: identify))
         case .review(let app, let reason):
             let subject = SignatureStore.subjectPath(e)
-            if isHomebrew(subject) { return ("Homebrew tools", "\(app): ad-hoc signed by Homebrew") }
+            if isHomebrew(subject) { return (homebrewRow(subject), reason) }
             if let group = buildGroup(subject, identity: identify(subject).identity) {
                 return (group, reason.hasPrefix(app) ? reason : "\(app): \(reason)")
             }
@@ -33,6 +34,9 @@ extension BaselinePolicy {
             return nil
         }
     }
+
+    /// A Homebrew tool's row, named like its baseline rule ("jq (Homebrew)").
+    static func homebrewRow(_ path: String) -> String { "\(appName(path)) (Homebrew)" }
 
     /// Why a pattern of a developer you haven't trusted is listed, naming the program that isn't trusted: an Apple
     /// tool is listed for the program that started it, and saying "signed by Apple" there was untrue.
@@ -52,7 +56,7 @@ extension BaselinePolicy {
 
     /// Provenance on disk: the installed version of a remembered path (`brew upgrade` moved it), then its receipt.
     static let homebrewOnDisk: Provenance = { path, identity in
-        let real = FileManager.default.fileExists(atPath: path) ? path : VersionedPath.current(path) ?? path
+        let real = FileManager.default.fileExists(atPath: path) ? path : VersionedPath.cached(path) ?? path
         return HomebrewProvenance.verify(real, identity: identity)
     }
 

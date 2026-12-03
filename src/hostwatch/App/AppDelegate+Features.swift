@@ -199,6 +199,9 @@ extension AppDelegate {
         }
         firewall.answer = { [weak self] key, pass, ttl in self?.model.sendFirewallAnswer(key: key, pass: pass, ttl: ttl) }
         firewall.onPromptsChange = { [weak self] in self?.refreshFirewallPanels() }
+        // New connections are looked at by the fast AI first, as launches and files are (LiveAICheck).
+        firewall.aiCheck = { [weak self] event in await self?.checkWithAI(event) }
+        firewall.onAIAllowed = { [weak self] prompt, note in self?.aiNotices.allowed(.connection(prompt), note: note) }
         firewall.flushAnswers = { [weak self] in self?.model.sendFirewall(flush: true) }
         signatures.onYouDecided = { [weak firewall, weak protection] keys in
             firewall?.decided(patternKeys: keys)
@@ -223,6 +226,10 @@ extension AppDelegate {
         // A connection from a program whose launch you're being asked about waits for that answer.
         let launching = Set(protection.prompts.filter { $0.area == .launches }.map(\.event.pid))
         if questions.held != launching { questions.held = launching }
+        let decided = firewall.prompts.filter { !$0.checking && ($0.aiVerdict != nil || $0.aiNote != nil) }
+        aiNotices.update([.connection], checking: firewall.prompts.filter(\.checking).map(AICheckNotices.Item.connection),
+                         waiting: Dictionary(decided.map { ("n\($0.id.uuidString)", AICheckNotices.summary($0.aiVerdict, $0.aiNote)) },
+                                             uniquingKeysWith: { a, _ in a }))
         firewallQuestions.refresh()
     }
 
@@ -269,12 +276,21 @@ extension AppDelegate {
     // MARK: History
 
     func setUpHistory() {
-        // Keep the recorder's filters in sync for "Apply Exclusions to History".
-        // Kind toggles only change what is shown, so history always records every kind.
-        model.$exclusionText
-            .sink { [weak self] text in
-                self?.history.updateFilters(exclusions: ExclusionRules(text: text).lines,
-                                            kinds: EventKind.allCases.map(\.rawValue))
+        // Keep the recorder's filters in sync for "Leave out of history what isn't watched": your lines and the
+        // cards'. Kind toggles only change what is shown, so history always records every kind.
+        let notWatched = model.notWatched
+        let sync = { [weak self] in
+            self?.history.updateFilters(exclusions: notWatched.allLines, kinds: EventKind.allCases.map(\.rawValue))
+        }
+        sync()
+        notWatched.objectWillChange.receive(on: RunLoop.main).sink { sync() }.store(in: &cancellables)
+        // The apps' cards in Files and Network say what of theirs isn't watched (ADR 0028).
+        protection.notWatched = notWatched
+        protection.$appFiles.combineLatest(protection.$customPlaces, firewall.$apps)
+            .receive(on: RunLoop.main)
+            .sink { files, places, apps in
+                notWatched.cardLines = NotWatched.cardLines(files: files, network: apps, places: places,
+                                                            home: NSHomeDirectory())
             }
             .store(in: &cancellables)
         history.start()

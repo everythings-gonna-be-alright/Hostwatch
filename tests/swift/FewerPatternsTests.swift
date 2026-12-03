@@ -197,3 +197,29 @@ import Testing
         #expect(s.entry(e.signatureKey)?.count == 3)
     }
 }
+
+/// A pattern a known-bad match reopened, when today's lists no longer make that match, loses the stale reason: it
+/// read as "contacted ThreatFox" to the AI on every new question about the program.
+@MainActor @Suite struct StaleThreatReopens {
+    @Test func theReasonGoesWhenTheMatchNoLongerHolds() throws {
+        _ = TestEnv.ready
+        #expect(SignatureStore.threatIndicator(inReopenReason: "python3 contacted 10.0.0.5 (ThreatFox)") == "10.0.0.5")
+        #expect(SignatureStore.threatIndicator(inReopenReason: "part of a story: Steals credentials") == nil)
+        let s = SignatureStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("hw-stale-\(UUID().uuidString)"))
+        func reopened(_ target: String, _ reason: String) -> String {
+            let e = ActivityEvent(kind: .file, time: "12:00:00", pid: 7, ppid: 1, name: "python3", proc: "/opt/homebrew/bin/python3",
+                                  target: target, extra: "r", parent: "/bin/zsh")
+            _ = s.observe(e)
+            s.set(.safe, keys: [e.signatureKey])
+            s.reopen(keys: [e.signatureKey], reason: reason)
+            return e.signatureKey
+        }
+        let local = reopened(NSHomeDirectory() + "/.aws/credentials", "python3 contacted 10.0.0.5 (ThreatFox)")
+        let real = reopened(NSHomeDirectory() + "/.kube/config", "python3 contacted c2.bad.example (ThreatFox)")
+        let story = reopened(NSHomeDirectory() + "/.ssh/id_rsa", "part of a story: Steals credentials")
+        let freed = s.dropStaleThreatReopens { $0 == "c2.bad.example" ? true : $0 == "10.0.0.5" ? false : nil }
+        #expect(freed == 1)
+        #expect(s.entry(local)?.reopened == nil && s.entry(local)?.status == .unclassified)   // still yours to decide
+        #expect(s.entry(real)?.reopened != nil && s.entry(story)?.reopened != nil)
+    }
+}

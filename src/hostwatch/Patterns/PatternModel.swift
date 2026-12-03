@@ -192,6 +192,29 @@ func versionedProgramName(_ path: String) -> String? {
 }
 
 extension SignatureStore {
+    /// The indicator a known-bad match reopened a pattern for ("python3 contacted 10.0.0.5 (ThreatFox)" → "10.0.0.5").
+    nonisolated static func threatIndicator(inReopenReason reason: String) -> String? {
+        guard let r = reason.range(of: " contacted ") else { return nil }
+        let rest = reason[r.upperBound...]
+        guard let end = rest.range(of: " (") else { return nil }
+        let indicator = String(rest[..<end.lowerBound])
+        return indicator.isEmpty || indicator.contains(" ") ? nil : indicator
+    }
+
+    nonisolated static func rank(_ s: SignatureStatus) -> Int {
+        switch s {
+        case .dangerous: return 0
+        case .suspicious: return 1
+        case .unclassified: return 2
+        case .safe: return 3
+        }
+    }
+
+    nonisolated static func isOneOff(_ e: SignatureEntry, status: SignatureStatus, reviewed: Bool, combined: Bool) -> Bool {
+        e.count <= 1 && e.risk != .high && e.reopened == nil && !reviewed && (status == .unclassified || status == .safe)
+            && !combined
+    }
+
     /// Who decided a pattern, in the words the Decided By column and the reports use ("You", "Rule: …", "AI (Claude)").
     nonisolated static func decidedBy(_ e: SignatureEntry, status: SignatureStatus) -> String {
         if status == .unclassified {
@@ -212,5 +235,18 @@ extension SignatureStore {
         case "auto": return "Automatic (routine)"
         default: return e.source ?? ""
         }
+    }
+}
+
+extension SignatureEntry {
+    /// A pattern not recorded yet, as the AI check reads it: a launch, file access or connection held before the
+    /// event stream saw it. Without it the check gave up on exactly the new things it is for.
+    static func seen(_ e: ActivityEvent, now: Date = Date()) -> SignatureEntry {
+        let s = SignatureBuilder.signature(for: e)
+        return SignatureEntry(id: s.key, kind: e.kind, process: s.process, pattern: s.pattern, count: 1, risk: s.risk,
+                              firstSeen: now, lastSeen: now, status: .unclassified, note: s.reason.isEmpty ? nil : s.reason,
+                              exampleName: e.name, examplePid: e.pid, exampleProc: e.proc, exampleTarget: e.target,
+                              exampleExtra: e.extra, exampleParent: e.parent, exampleHost: e.host.isEmpty ? nil : e.host,
+                              exampleHostSource: e.hostSource.isEmpty ? nil : e.hostSource)
     }
 }

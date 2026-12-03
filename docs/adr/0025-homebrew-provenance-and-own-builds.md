@@ -38,3 +38,6 @@ builds, while every launch, connection and sensitive read stays a question. The 
 the user, so malware already running as you can forge a formula folder and receipt. It gains little from that, since
 only the forged tool's own files and project reads would pass, never a launch or a connection, and stories still
 watch it. Building from untrusted source stays your decision, row by row.
+
+**Update (0.26.0).** Homebrew tools no longer share one Needs You row. One row hid which tool did what and gave
+every tool the same reason. Each one is listed by name, like its rule ("jq (Homebrew)"), with its own reason.

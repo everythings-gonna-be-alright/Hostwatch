@@ -72,7 +72,7 @@ The app's menus are available while a Hostwatch window is open.
 | *Edit* | Undo, Redo, Cut, Copy, Paste, Select All, Find (⌘F) |
 | *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns and Protection), Two-Line Rows (Patterns), Running Now (⌥⌘R), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
 | *History* | Time Travel (⌥⌘T), Earlier (⌘[), Later (⌘]), Back to Now, Pause List (⌥⌘P), Clear List (⌘K) |
-| *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Exclude… |
+| *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Stop Watching… |
 | *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Hold Suspicious Processes, Start/Stop Collector, Protection Overview |
 | *Window* | Hostwatch (⌘0), Held Processes |
 | *Help* | **Hostwatch Help** (these docs), Welcome Guide, Threat Model and Coverage, Collector Log, Full Disk Access Settings |
@@ -91,8 +91,9 @@ Each item has a small icon. The menu offers:
   still works after every process in the chain has exited. *Copy* gives it as text, and Ask AI gets the same chain.
 - Mark its pattern, or **Mark All … From This Process** (with *Clear Rule*). With several events selected, the menu
   marks all their patterns at once.
-- **Exclude ▸** by short name, never a full path: *Hide “curl”*, *Hide What “zsh” Starts*, *Hide api.example.com*,
-  *Hide \*.example.com*, *Hide Folder “Documents”*, or *Edit Exclusions*
+- **Don't Watch ▸** by short name, never a full path: *Don't Watch “curl”* (by its path), *Don't Watch What “zsh”
+  Starts*, *Don't Watch api.example.com*, *Don't Watch \*.example.com*, *Don't Watch Folder “Documents”*, or *Edit What
+  Isn't Watched*
 - **Copy Detail**, **Copy Process Path**, **Reveal in Finder**.
 
 #### Details panel
@@ -414,7 +415,7 @@ The timeline floats at the bottom of the window.
 
 The list shows the window of time ending at the playhead: 1 min, 5 min, 15 min or 1 hour.
 
-Newest is first. It uses the same Show filter, kind toggles, exclusions and search as live.
+Newest is first. It uses the same Show filter, kind toggles, what isn't watched and search as live.
 
 The list is read a page at a time, about 3,000 events. Scrolling to the end of the list loads the next older page. A
 very busy window stops at its newest ~20,000 events and says so. A shorter window shows the rest.

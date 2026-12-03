@@ -15,6 +15,13 @@ enum Entry {
         if let i = args.firstIndex(of: FirewallRelayTest.flag) { FirewallRelayTest.run(Array(args[(i + 1)...])) }
         if let i = args.firstIndex(of: AgentWatch.testFlag) { AgentWatch.runTest(Array(args[(i + 1)...])) }
         if args.contains("--mcp") { MCPServer().run() }      // read-only MCP server for Claude Code
+        // The developer's signing key for urgent notices, and signing one (ADR 0027).
+        if args.contains(NoticeSigning.keyFlag) { NoticeSigning.runKey() }
+        if let i = args.firstIndex(of: NoticeSigning.signFlag) {
+            guard i + 1 < args.count else { print("usage: Hostwatch \(NoticeSigning.signFlag) draft.txt"); exit(64) }
+            NoticeSigning.runSign(args[i + 1])
+        }
+        if let i = args.firstIndex(of: NoticeSigning.previewFlag), i + 1 < args.count { NoticeSigning.runPreview(args[i + 1]) }
         // Modes that print or send what the key opens: you allow each run (CommandLineAccess).
         let ask = CommandLineAccess.requireYou
         if args.contains("--suggest-rules") {

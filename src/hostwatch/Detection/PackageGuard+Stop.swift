@@ -44,6 +44,28 @@ struct PackageStop: Codable, Identifiable, Equatable, Sendable {
     }
 }
 
+/// The notification for something an install did (Protection ▸ Packages ▸ Stopped and contained). One per package
+/// and script: a script reading fifteen secret files is one notification, replaced as it goes on, with the count.
+/// Lookalike names and new packages are signs, not something the package did: their story is enough.
+enum PackageStopAlert {
+    static let window: TimeInterval = 600
+
+    /// nil when it doesn't notify. `recent` is the list of stops, newest first, this one included.
+    static func text(_ stop: PackageStop, recent: [PackageStop]) -> (id: String, title: String, body: String)? {
+        if let what = stop.what, !["read", "write", "launch", "connect"].contains(what) { return nil }
+        let id = "stop." + stop.package.key + "\t" + stop.detail
+        let name = stop.package.version.isEmpty ? stop.package.name : stop.package.label
+        guard stop.what != nil else {
+            return (id, "Malicious package stopped", stop.sentence + " (\(stop.package.ecosystem.title)). It is on the malicious-package list.")
+        }
+        let more = recent.filter { $0.id != stop.id && $0.package == stop.package && $0.detail == stop.detail
+                                   && $0.what != nil && stop.date.timeIntervalSince($0.date) < window }.count
+        let title = stop.enforced == true ? "\(name) was stopped during install" : "\(name) did something risky during install"
+        let tail = more == 0 ? "" : " \(more) more \(more == 1 ? "attempt" : "attempts") in the last 10 minutes."
+        return (id, title, stop.sentence + tail)
+    }
+}
+
 /// A listed package's folder Strict moved out of a project, and where to put it back.
 struct QuarantinedPackage: Codable, Identifiable, Equatable, Sendable {
     var id: String

@@ -522,6 +522,7 @@ func runCollectorAgent(_ args: [String]) -> Never {
         return (noFiles, noNet, netInterval, socketPath, ownerPid, tokenFile, daemon)
     }()
     signal(SIGPIPE, SIG_IGN)
+    Agent.log(FileLimit.raise())
     let agent = Agent()
     agent.daemon = daemon
     if !tokenFile.isEmpty {

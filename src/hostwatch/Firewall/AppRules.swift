@@ -12,6 +12,9 @@ struct AppRules: Codable, Identifiable, Equatable, Sendable {
     var everywhere: DestinationChoice = .firewall
     /// Its own destinations, each Allow or Block. They win over everything but Hostwatch itself.
     var destinations: [Destination] = []
+    /// Its connections aren't watched, but a threat list's match (ADR 0028). Optional: saved cards from before it
+    /// still read.
+    var notWatched: Bool? = nil
 
     var id: String { app }
     var byPath: Bool { app.contains("/") }
@@ -39,7 +42,7 @@ struct AppRules: Codable, Identifiable, Equatable, Sendable {
                                   : FirewallDecision(verdict: .block, reason: "you block \(name) from \(d.target)")
     }
 
-    var ruleCount: Int { (everywhere == .firewall ? 0 : 1) + destinations.count }
+    var ruleCount: Int { (everywhere == .firewall ? 0 : 1) + destinations.count + (notWatched == true ? 1 : 0) }
 }
 
 enum AppRulesList {

@@ -182,7 +182,7 @@ func runPatternCensus(_ folder: String?) -> Never {
             route["needs you: review", default: 0] += 1
             reviewApps[app, default: 0] += 1
             let subject = SignatureStore.subjectPath(e)
-            rows.insert(BaselinePolicy.isHomebrew(subject) ? "Homebrew tools"
+            rows.insert(BaselinePolicy.isHomebrew(subject) ? BaselinePolicy.homebrewRow(subject)
                         : BaselinePolicy.buildGroup(subject, identity: identify(subject).identity) ?? app)
             if ProcessInfo.processInfo.environment["CENSUS_REVIEW"].map({ why.localizedCaseInsensitiveContains($0) }) == true {
                 reviewSamples.append("\(e.kind.rawValue)  \(e.process)  →  \(e.pattern)  ×\(e.count)")

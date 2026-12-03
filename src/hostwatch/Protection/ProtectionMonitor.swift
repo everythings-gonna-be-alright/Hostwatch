@@ -80,6 +80,8 @@ struct ProtectionAsk: Identifiable, Sendable {
     /// The AI's verdict, for the question's conclusion card, and why it couldn't allow it alone.
     var aiVerdict: LocalVerdict? = nil
     var aiLimit: String? = nil
+    /// What Hostwatch checked itself and showed the AI: the card's "Why".
+    var aiWhy: LiveAICheck.AIWhy? = nil
 }
 
 @MainActor
@@ -107,6 +109,8 @@ final class ProtectionMonitor: ObservableObject {
     }
     /// The kill switch: nothing is stopped (or rehearsed) until then.
     @Published var pausedUntil: Date? { didSet { changed() } }
+    /// What isn't watched, edited on the Overview and in Global rules (ADR 0028). Set by the app.
+    var notWatched: NotWatchedList?
     @Published private(set) var enforcer: EnforcerState = .unknown
     /// Findings and counts changed (at most once a second: they change with events).
     @Published private(set) var revision = 0
@@ -483,17 +487,22 @@ final class ProtectionMonitor: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.publishScheduled = false
-                self.revision += 1
+                UIPresence.shared.whenSeen(self) { [weak self] in self?.revision += 1 }   // findings' counts: views only
                 self.save()
             }
         }
     }
 
-    func save() {
-        guard dirty, let data = try? Self.encoder.encode(Array(findings.values)) else { return }
+    func save(sync: Bool = false) {
+        guard dirty else { return }
         dirty = false
-        try? Vault.shared.write(data, to: fileURL)
-        if let hours = try? JSONEncoder().encode(hourly) { try? Vault.shared.write(hours, to: hourlyURL) }
+        let findings = Array(findings.values), hourly = hourly, fileURL = fileURL, hourlyURL = hourlyURL
+        DiskWriter.write(sync: sync) {
+            let encoder = JSONEncoder()                  // made here: JSONEncoder isn't for sharing across threads
+            encoder.dateEncodingStrategy = .secondsSince1970
+            if let data = try? encoder.encode(findings) { try? Vault.shared.write(data, to: fileURL) }
+            if let hours = try? JSONEncoder().encode(hourly) { try? Vault.shared.write(hours, to: hourlyURL) }
+        }
     }
 
 
@@ -588,11 +597,12 @@ final class ProtectionMonitor: ObservableObject {
                 self.onPromptsChange?()
                 self.onAIAllowed?(done, note)
                 if done.area == .launches { self.onLaunchAnswered?(done.event, true) }
-            case .ask(let note, let verdict, let limit)?:
+            case .ask(let note, let verdict, let limit, let why)?:
                 self.prompts[i].checking = false
                 self.prompts[i].aiNote = note
                 self.prompts[i].aiVerdict = verdict
                 self.prompts[i].aiLimit = limit
+                self.prompts[i].aiWhy = why
                 self.onPromptsChange?()
             case nil:
                 self.prompts[i].checking = false
@@ -617,6 +627,8 @@ final class ProtectionMonitor: ObservableObject {
     enum PromptAnswer { case block, blockOnce, allowOnce, alwaysAllow }
     /// You answered a question: the decision log.
     var onAnswered: ((ProtectionAsk, PromptAnswer) -> Void)?
+    /// A question ran out of time unanswered: the decision log, as decided without you.
+    var onExpired: ((ProtectionAsk) -> Void)?
 
     /// Your answer in the panel. Block and Always Allow stick as pattern decisions, as in the firewall.
     func respond(_ id: Int, _ choice: PromptAnswer) {
@@ -649,6 +661,7 @@ final class ProtectionMonitor: ObservableObject {
 
     /// No answer in time: the collector decides by the mode, a program Hostwatch paused goes on (as Hold does).
     func expire(_ id: Int) {
+        if let ask = prompts.first(where: { $0.id == id }) { onExpired?(ask) }
         if let ask = prompts.first(where: { $0.id == id }), ask.reactive {
             engine.release(pid: ask.event.pid, path: Self.subject(ask.event), stop: false)
             record(area: ask.area, event: ask.event, decision: .init(verdict: .ask, reason: "no answer: it went on", group: ask.group),
@@ -663,6 +676,5 @@ final class ProtectionMonitor: ObservableObject {
         record(area: area, event: event, decision: .init(verdict: .block, reason: reason), verdict: .block, enforced: true)
     }
 
-    private static let encoder: JSONEncoder = { let e = JSONEncoder(); e.dateEncodingStrategy = .secondsSince1970; return e }()
     private static let decoder: JSONDecoder = { let d = JSONDecoder(); d.dateDecodingStrategy = .secondsSince1970; return d }()
 }

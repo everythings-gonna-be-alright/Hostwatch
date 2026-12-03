@@ -27,3 +27,5 @@ Add one when a change settles a question that the next person (or AI) would othe
 | [0024](0024-package-guard.md) | Package guard: a local malicious-package list, every lockfile checked, then install scripts stopped and contained |
 | [0025](0025-homebrew-provenance-and-own-builds.md) | Homebrew provenance trusts a genuine tool's own files, never what calls it, and your builds are grouped, not trusted |
 | [0026](0026-command-shapes-and-local-ports.md) | Calm command lines are one pattern per shape, local ports one per program, and a sweep is a story |
+| [0027](0027-urgent-notices.md) | Urgent notices are signed plain text from the public repository |
+| [0028](0028-not-watched-in-protection.md) | What isn't watched lives in Protection, on the apps' cards |

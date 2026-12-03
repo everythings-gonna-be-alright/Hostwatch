@@ -57,7 +57,7 @@ final class SignatureStore: ObservableObject {
     /// Active rules you approved (Patterns ▸ Rules). Authority: you > your rules > Claude/on-device > auto.
     private(set) var learnedRules: [LearnedRule] = []
     /// Called after you mark something, so rules can re-check themselves against your decisions.
-    var onDecisionsChanged: (() -> Void)?
+    var onDecisionsChanged: (([String]) -> Void)?
     /// You set these patterns' status (status, keys, note, each one's status before): the decision log.
     var onYouSet: ((SignatureStatus, [String], String?, [String: SignatureStatus]) -> Void)?
     /// You decided these patterns (Safe, Suspicious or Dangerous): the firewall stops asking again about them.
@@ -172,6 +172,24 @@ final class SignatureStore: ObservableObject {
         e.note = "Reopened: " + reason
     }
 
+    /// Patterns a known-bad match reopened, when today's lists no longer make that match (a local address an older
+    /// version flagged, an entry since withdrawn): the reason goes, so it stops reading as "contacted ThreatFox" to you
+    /// and to the AI. They stay New for you: who had decided them Safe wasn't kept. Returns how many.
+    @discardableResult
+    func dropStaleThreatReopens(stillListed: (String) -> Bool?) -> Int {
+        var n = 0
+        for (key, var e) in entries {
+            guard let reason = e.reopened, let indicator = Self.threatIndicator(inReopenReason: reason),
+                  stillListed(indicator) == false else { continue }
+            e.reopened = nil
+            if e.note?.hasPrefix("Reopened: ") == true { e.note = nil }
+            entries[key] = e
+            n += 1
+        }
+        if n > 0 { changedNow() }
+        return n
+    }
+
     /// Sends decided-Safe patterns back to you, with why (a story, a known-bad match, an untrusted binary).
     /// Returns how many were reopened.
     @discardableResult
@@ -251,8 +269,7 @@ final class SignatureStore: ObservableObject {
     /// A whole-process rule for this program and who did it, else one for the program from anyone (rules from before
     /// patterns named who keep their meaning).
     func processRule(_ kind: EventKind, _ process: String) -> SignatureEntry? {
-        processRules[SignatureBuilder.processRuleKey(kind: kind, process: process)]
-            ?? processRules[SignatureBuilder.processRuleKey(kind: kind, process: SignatureBuilder.programPath(process))]
+        Self.processRule(kind, process, in: processRules)
     }
 
     func entry(_ key: String) -> SignatureEntry? { entries[resolve(key)] }
@@ -302,7 +319,7 @@ final class SignatureStore: ObservableObject {
             entries[key] = e
         }
         changedNow()
-        if source == "you" { onDecisionsChanged?(); onYouSet?(status, keys, note, before) }
+        if source == "you" { onDecisionsChanged?(keys); onYouSet?(status, keys, note, before) }
         if source == "you", status != .unclassified { onYouDecided?(keys) }
         onStatusSet?(keys)
     }
@@ -453,11 +470,6 @@ final class SignatureStore: ObservableObject {
 
     private func isOneOff(_ e: SignatureEntry, status: SignatureStatus, reviewed: Bool) -> Bool {
         Self.isOneOff(e, status: status, reviewed: reviewed, combined: isCombined(e.id))
-    }
-
-    nonisolated static func isOneOff(_ e: SignatureEntry, status: SignatureStatus, reviewed: Bool, combined: Bool) -> Bool {
-        e.count <= 1 && e.risk != .high && e.reopened == nil && !reviewed && (status == .unclassified || status == .safe)
-            && !combined
     }
 
     /// A one-off nobody decided, or decided Safe only automatically (routine): forgotten after a week. Ones an AI
@@ -804,35 +816,7 @@ final class SignatureStore: ObservableObject {
         return processRule(e.kind, e.process) != nil
     }
 
-    func count(_ status: SignatureStatus) -> Int {
-        entries.values.filter { self.status(forKey: $0.id) == status }.count
-    }
-
-    var total: Int { entries.count }
-
-    func newHighRiskCount() -> Int {
-        entries.values.filter { $0.risk == .high && status(forKey: $0.id) == .unclassified }.count
-    }
-
-    /// High-risk first, then most recent.
-    func unclassifiedForReview(limit: Int) -> [SignatureEntry] {
-        entries.values
-            .filter { status(forKey: $0.id) == .unclassified }
-            .sorted { $0.risk != $1.risk ? $0.risk > $1.risk : $0.lastSeen > $1.lastSeen }
-            .prefix(limit)
-            .map { $0 }
-    }
-
     func rank(_ s: SignatureStatus) -> Int { Self.rank(s) }
-
-    nonisolated static func rank(_ s: SignatureStatus) -> Int {
-        switch s {
-        case .dangerous: return 0
-        case .suspicious: return 1
-        case .unclassified: return 2
-        case .safe: return 3
-        }
-    }
 
     // MARK: Persistence
 
@@ -975,7 +959,14 @@ final class SignatureStore: ObservableObject {
     private var ticks = 0
     private func tick() {
         // Counts and last-seen times reach the views every few seconds: each publish re-renders the window.
-        if pendingRevision, ticks % 5 == 0 { pendingRevision = false; revision += 1 }
+        // Held while no window shows them (UIPresence).
+        if pendingRevision, ticks % 5 == 0 {
+            UIPresence.shared.whenSeen(self) { [weak self] in
+                guard let self, self.pendingRevision else { return }
+                self.pendingRevision = false
+                self.revision += 1
+            }
+        }
         ticks += 1
         if ticks % 10 == 0, dirty { save() }
         if ticks % Self.statsSaveEvery == 0, statsDirty { save() }

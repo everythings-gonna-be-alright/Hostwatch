@@ -266,4 +266,40 @@ import Testing
         #expect(HashedSet.hash("") == 0xcbf2_9ce4_8422_2325)
         #expect(HashedSet.hash("a") == 0xaf63_dc4c_8601_ec8c)
     }
+
+    @MainActor func loaded(_ name: String) async throws -> ThreatIntel {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hw-intel-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let tf = ThreatIntel.parseThreatFox(Data(#"{"query_status":"ok","data":[{"ioc":"104.16.132.229:443","ioc_type":"ip:port","threat_type":"botnet_cc","malware_printable":"AsyncRAT","first_seen":"2026-11-20 10:00:00 UTC"},{"ioc":"203.0.113.7:443","ioc_type":"ip:port","threat_type":"botnet_cc","malware_printable":"Remcos","first_seen":"2026-11-20 10:00:00 UTC"},{"ioc":"c2.bad.example","ioc_type":"domain","threat_type":"botnet_cc","malware_printable":"Lumma","first_seen":"2026-11-20 10:00:00 UTC"}]}"#.utf8))
+        try JSONEncoder().encode(tf).write(to: dir.appendingPathComponent("threatfox"))
+        let intel = ThreatIntel(directory: dir, defaults: scratchDefaults(name))
+        intel.enabled = true
+        await intel.load()
+        return intel
+    }
+
+    /// An address handed over as a connection's host (a name a program sent itself) is not a domain: it matched
+    /// ThreatFox's IP entries by the domain path, past the shared-network check the IP path makes.
+    @MainActor @Test func anAddressAsHostIsNeverADomainMatch() async throws {
+        let intel = try await loaded("hw-intel-addr")
+        for host in ["104.16.132.229", "203.0.113.7", "[::1]", "16.132.229"] {
+            #expect(intel.listedDomain(host) == nil, "\(host)")
+        }
+        #expect(intel.listedDomain("c2.bad.example") != nil)                       // real domains still match
+        // A CDN's shared address is everyone's: as a host or as an address, no match.
+        let cdn = ActivityEvent(kind: .net, time: "", pid: 7, ppid: 1, name: "Python", proc: "/opt/homebrew/bin/python3",
+                                target: "104.16.132.229:443", extra: "TCP", parent: "", host: "104.16.132.229", hostSource: "tls")
+        #expect(intel.check(cdn) == nil)
+    }
+
+    /// Today's lists judge an old match again: a local or shared address never counts, a listed one still does.
+    @MainActor @Test func aMatchIsJudgedAgainByTodaysLists() async throws {
+        let intel = try await loaded("hw-intel-still")
+        #expect(intel.stillListed("10.0.0.5") == false && intel.stillListed("127.0.0.1") == false)
+        #expect(intel.stillListed("104.16.132.229") == false)                      // a CDN's address
+        #expect(intel.stillListed("203.0.113.7") == true && intel.stillListed("c2.bad.example") == true)
+        #expect(intel.stillListed("gone.example") == false)
+        intel.enabled = false
+        #expect(intel.stillListed("10.0.0.5") == nil)                              // nothing to judge by: leave it
+    }
 }

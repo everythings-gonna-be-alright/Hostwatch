@@ -362,7 +362,7 @@ final class BaselineLearner: ObservableObject {
     private var wavesDone: Int { defaults.integer(forKey: "baselineWavesDone") }
 
     /// Patterns the baseline rules trust right now.
-    var trustedCount: Int { store.allEntries.filter { $0.source == "baseline" }.count }
+    var trustedCount: Int { store.baselineTrustedCount }
 
     func keys(_ rule: BaselineRule) -> [String] {
         store.decided(noted: rule.note).filter { $0.source == "baseline" || $0.source == "you" }.map(\.id)
@@ -413,8 +413,13 @@ final class BaselineLearner: ObservableObject {
     }
 
     private var newPatterns: [SignatureEntry] {
-        store.allEntries.filter { $0.status == .unclassified && $0.source == nil && $0.reopened == nil
-            && store.status(forKey: $0.id) == .unclassified }
+        let rules = store.processRulesByKey
+        return store.entriesByKey.values.filter { Self.isNew($0, rules) }
+    }
+
+    nonisolated private static func isNew(_ e: SignatureEntry, _ rules: [String: SignatureEntry]) -> Bool {
+        e.status == .unclassified && e.source == nil && e.reopened == nil
+            && SignatureStore.status(of: e, processRules: rules) == .unclassified
     }
 
     private func scheduleRefresh() {
@@ -430,13 +435,23 @@ final class BaselineLearner: ObservableObject {
     /// Rebuilds Needs You from every New pattern. Ones an active rule will trust on its next pass aren't listed.
     func refreshReview() async {
         var report = BaselineReport(dismissed: self.report?.dismissed ?? [])
-        // Decided patterns sent back because something changed: always listed, with why.
-        for e in store.allEntries where e.reopened != nil && store.status(forKey: e.id) == .unclassified {
+        // Both scans of every pattern run in the background: on the main thread they cost a stall at each store
+        // revision, Needs You open or not, and a window being minimized then waited for it.
+        let entries = store.entriesByKey, processRules = store.processRulesByKey, since = now().addingTimeInterval(-Self.activeWindow)
+        let (reopened, active) = await Task.detached(priority: .userInitiated) {
+            var reopened: [SignatureEntry] = [], active: [SignatureEntry] = []
+            for e in entries.values {
+                // Decided patterns sent back because something changed: always listed, with why.
+                if e.reopened != nil, SignatureStore.status(of: e, processRules: processRules) == .unclassified { reopened.append(e) }
+                // Only what happened lately: something seen once a week ago stays New in Patterns, not here.
+                else if e.lastSeen > since, Self.isNew(e, processRules) { active.append(e) }
+            }
+            return (reopened, active)
+        }.value
+        for e in reopened {
             let path = SignatureStore.subjectPath(e)
             report.add(app: BaselinePolicy.appName(path.isEmpty ? SignatureBuilder.programPath(e.process) : path), reason: "Reopened: " + (e.reopened ?? ""), key: e.id)
         }
-        // Only what happened lately: something seen once a week ago stays New in Patterns, not here.
-        let active = newPatterns.filter { now().timeIntervalSince($0.lastSeen) < Self.activeWindow }
         for (entry, decision, row) in await describe(active) {
             switch decision {
             case .ignore: continue
@@ -672,6 +687,8 @@ final class BaselineLearner: ObservableObject {
             message = "\(group.app) runs any script it's given, so it can't be trusted from here: Dismiss keeps it New."
             return
         }
+        // Gone from Needs You at once, as Dismiss does: the rule and the rebuilt list follow in the background.
+        report?.review.removeAll { $0.id == group.id }
         let entries = group.keys.compactMap { store.entry($0) }
         var madeRule: BaselineRule?
         for (_, decision) in await decide(entries, allowSensitive: true) {

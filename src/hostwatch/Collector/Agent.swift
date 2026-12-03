@@ -163,7 +163,7 @@ enum MemoryFootprint {
 struct PidKey: Hashable { let pid: Int; let text: String }
 
 struct ExclusionRule: Equatable {
-    let scope: String?        // nil, "proc", "net" or "file"
+    let scope: String?        // nil, "proc", "net", "file", "files-of" or "keep" (ADR 0028)
     let pattern: String       // lowercased
     let glob: Bool
 }
@@ -305,24 +305,27 @@ final class Agent: @unchecked Sendable {
     private let clientsLock = NSLock()
     private var clients: [ObjectIdentifier: AgentClient] = [:]
 
+    // Made in init, not lazily: a Swift lazy property isn't thread-safe, and two relay flows reaching `guardian` at
+    // once each made one and freed it under the other (a crash in the gate). Set once in init, never after.
     /// The firewall (Ask and Strict modes): the relay and pf redirect, decisions from the app.
-    lazy var firewall = AgentFirewall(agent: self)
+    private(set) var firewall: AgentFirewall!
     let hold = AgentHold()
     /// Protection with Endpoint Security: launches and protected files held before they happen.
-    lazy var guardian: AgentGuard = {
-        let g = AgentGuard()
-        g.ours = { [unowned self] in self.isOurs($0) }
-        g.send = { [unowned self] client, event in          // a held launch's pattern names who did it, as its event will
+    let guardian = AgentGuard()
+    private(set) var watch: AgentWatch!
+
+    init() {
+        ignoredPids = [selfPid]
+        firewall = AgentFirewall(agent: self)
+        watch = AgentWatch(agent: self)
+        guardian.ours = { [unowned self] in self.isOurs($0) }
+        guardian.send = { [unowned self] client, event in   // a held launch's pattern names who did it, as its event will
             guard let client else { return }
             var ev = event
             self.addWho(&ev)
             client.lock.lock(); _ = client.send(ev.jsonLine()); client.lock.unlock()
         }
-        return g
-    }()
-    lazy var watch = AgentWatch(agent: self)
-
-    init() { ignoredPids = [selfPid] }
+    }
     /// The network map's incoming tries between reports (`runNetMap`).
     let netMap = NetMapState()
     /// Addresses and ports you blocked on the network map.
@@ -584,11 +587,13 @@ final class Agent: @unchecked Sendable {
             var s = "\(line)".trimmingCharacters(in: .whitespaces)
             guard !s.isEmpty, !s.hasPrefix("#") else { continue }
             var scope: String?
-            for prefix in ["proc:", "net:", "file:"] where s.lowercased().hasPrefix(prefix) {
+            for prefix in ["proc:", "net:", "file:"] + ExclusionRules.cardScopes where s.lowercased().hasPrefix(prefix) {
                 scope = String(prefix.dropLast())
                 s = String(s.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
                 break
             }
+            // An app's connections are muted by the app, after the threat lists, which the collector doesn't have.
+            if scope == "net-of" { continue }
             if !s.isEmpty {
                 rules.append(ExclusionRule(scope: scope, pattern: s.lowercased(), glob: s.contains("*") || s.contains("?")))
             }
@@ -599,6 +604,13 @@ final class Agent: @unchecked Sendable {
     static func isExcluded(_ rules: [ExclusionRule], _ ev: AgentEvent) -> Bool {
         let kindScope = scopeForKind[ev.kind]
         for rule in rules {
+            if rule.scope == "keep" { continue }
+            if rule.scope == "files-of" {
+                // An app's file activity, never in a place that is always watched (the `keep` rules).
+                guard ev.kind == "file", ExclusionRules.matches(rule.pattern, glob: rule.glob, ev.string("proc"), identity: true),
+                      !ExclusionRules.kept(ev.string("target"), rules.filter { $0.scope == "keep" }.map(\.pattern)) else { continue }
+                return true
+            }
             let fields: [String]
             if rule.scope == nil {
                 fields = [ev.string("name"), ev.string("proc")]

@@ -71,14 +71,14 @@ background. It only watches and reports, and everything is decided in the app. I
   marked **inferred**, and its destination shows as `≈name`.
 - **Hostnames:** the DNS answers your Mac receives give each connection the name that was looked up, such as
   `www.google.com`. If no answer was seen, for example with encrypted DNS, the name comes from a reverse lookup and
-  shows as `~name`, often a provider's name like `~bt-in-f100.1e100.net`. Exclusions match hostnames, such as
+  shows as `~name`, often a provider's name like `~bt-in-f100.1e100.net`. Not watched lines match hostnames, such as
   `net:*.google.com:*`.
 
 **Hostwatch's own activity is not reported**, live, in history or in stories. That covers the app, the collector's
 own helpers and their children. Other runs of the Hostwatch program, such as the MCP server Claude Code starts, are
 reported like any program, so malware can't hide by starting Hostwatch with injected code.
 
-Exclusions and the kinds of events you turned off are applied in the collector, so they also reduce load.
+What isn't watched and the kinds of events you turned off are applied in the collector, so they also reduce load.
 
 ### Updates
 
@@ -93,3 +93,21 @@ With *Check for updates automatically* (Settings ▸ General, on by default), th
 A newer release appears at the top of the menu bar icon menu and in Settings.
 
 The request is anonymous. It sends only `Hostwatch/<version>` as its user agent.
+
+### Urgent notices
+
+For a serious security problem, Hostwatch's developer can tell everyone running it at once. With *Show urgent
+security notices* (Settings ▸ General, on by default), Hostwatch reads `NOTICE.txt` from the public repository
+(`api.github.com/repos/everythings-gonna-be-alright/Hostwatch/contents/NOTICE.txt`) about 20 seconds after it opens and
+every 3 hours. A new notice opens in a window over your other apps until you choose **I've Read It** or **Remind Me
+Later**.
+
+A notice is text and nothing more. It can't open a link, show a picture or run anything. It is shown only when it is
+signed with the developer's key, which is built into the app, so whoever else could write to the repository can't
+make one. A file with anything but plain text (control characters, invisible ones, more than 8 KB) is ignored. A notice
+can name the version that fixes the problem, and then only older versions show it.
+
+The developer signs one with `Hostwatch --sign-notice draft.txt` (the key from `Hostwatch --notice-key`, kept in the
+login Keychain) and withdraws it by deleting the file.
+`Hostwatch --preview-notice NOTICE.txt` opens the window users will see on this Mac only, and says whether their
+Macs would show the file.

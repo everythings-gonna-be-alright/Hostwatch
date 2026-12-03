@@ -115,4 +115,37 @@ import Testing
         #expect(facts.contains { $0.label == "Protected place" && $0.value == "SSH keys" })
         #expect(facts.contains { $0.label == "Answered" && $0.value.hasPrefix("with ") })
     }
+
+    /// What the AI let through, or what ran out of time, is in the log too, marked as not yours.
+    @Test func decidedWithoutYouIsMarked() {
+        let url = scratch()
+        let log = DecisionLog(fileURL: url)
+        log.recording = true
+        var ai = decision("Allowed This Time", .file)
+        ai.by = .ai
+        log.withoutYou(ai)
+        log.answered(decision("Block Once"))
+        #expect(DecisionLog(fileURL: url).decisions.map(\.by) == [nil, .ai])
+        let f = DecisionLogFilter()
+        f.show = .withoutYou
+        #expect(f.apply(log.decisions).map(\.action) == ["Allowed This Time"])
+        f.show = .answers
+        #expect(f.apply(log.decisions).map(\.action) == ["Block Once"])       // yours only
+    }
+
+    /// A question nobody answered in time reaches the log as decided without you.
+    @Test func anUnansweredQuestionIsReported() {
+        let suite = "dl-expire-\(UUID().uuidString)"
+        let m = ProtectionMonitor(defaults: UserDefaults(suiteName: suite)!,
+                                  fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(suite))
+        m.answer = { _, _, _ in }
+        m.launchMode = .ask
+        var expired: [ProtectionAsk] = []
+        m.onExpired = { expired.append($0) }
+        let e = ActivityEvent(kind: .exec, time: "12:00:00", pid: 4001, ppid: 9, name: "curl", proc: "/usr/bin/curl",
+                              target: "/usr/bin/curl", extra: "", parent: "/bin/zsh", args: "curl https://x.example")
+        m.handleAsk(ProtectionAsk(id: 5, event: e, area: .launches, reason: "", group: nil, deadline: Date()), status: .unclassified)
+        m.expire(5)
+        #expect(expired.map(\.id) == [5] && m.prompts.isEmpty)
+    }
 }

@@ -186,6 +186,7 @@ struct NetworkView: View {
     var travelWindow: DateInterval? = nil
     /// The window shows this tab: off, the map keeps what it last drew.
     var onScreen = true
+    @StateObject private var rowsMemo = ViewMemo<[NetworkRow]>()
 
     private static let relative: RelativeDateTimeFormatter = {
         let f = RelativeDateTimeFormatter()
@@ -224,8 +225,7 @@ struct NetworkView: View {
     }
 
     @ViewBuilder private var list: some View {
-        let _ = domains.revision
-        let all = allRows
+        let all = rowsMemo.value([domains.revision, firewall.changes, signatures.revision], live: onScreen) { allRows }
         let rows = shown(all)
         VStack(spacing: 0) {
             bar

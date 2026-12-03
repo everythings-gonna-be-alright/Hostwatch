@@ -29,7 +29,7 @@ the ones a machine can check.
   `glassEffectID`), as macOS's own toolbar controls do: still no accent colour. The user's accent can be graphite, which made accent-tinted selection
   look unselected.
 - **Status colours are reserved:** red for stopped, blocked or critical, orange for attention and warnings, green for
-  allowed or safe (and the AI check's progress ring, which leads to "allowed"), grey for pending or a question.
+  allowed or safe (and the AI check's draining bar, which leads to "allowed"), grey for pending or a question.
   Never the accent colour for something that must be noticed: it can be graphite. Always with an icon or a word, never colour alone.
   A fill in the attention colour (a count badge) uses `DS.attention`, a deeper orange: the system orange reads as yellow
   in Dark Mode, more so under Liquid Glass.
@@ -82,8 +82,10 @@ the ones a machine can check.
 
 ## 7. Feedback
 
-- **Show waiting.** A check that takes seconds shows it is working and how long it may take (the AI notice's progress
-  ring filling around its pulsing icon).
+- **Show waiting.** A check that takes seconds shows it is working and how long it may take (the AI notice's bar
+  draining along its bottom edge, with the seconds left). Time is shown by one animation, not by redrawing every frame.
+- **Three notices at most.** Floating notices show three cards, newest on top, and stack the rest behind the third
+  with a line that counts them, as macOS groups notifications.
 - **One question at a time.** One action never opens two panels. A second question waits for the first answer and
   says how they relate ("You just allowed curl to run.").
 - **Numbers agree with what they summarise.** A card's figures are the totals of its chart, a badge counts what the
@@ -115,6 +117,7 @@ them.
 | `DS.Radius.card` | 16 | `ListCard`, `SidePanel`, `protectionGlass()` |
 | `DS.Radius.section` | 20 | `GlassSection`, `AreaActivity` |
 | `DS.Radius.hero` | 22 | `AreaHero` |
+| `DS.Radius.notice` | 26 | A notice floating over other apps (the AI check) |
 | `DS.insetFill` | primary at 4.5% | A quiet panel inside glass |
 | `DS.selectionFill` | primary at 16% | A selected row or segment |
 
@@ -148,11 +151,21 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `SidebarRail`, `RailButton` | A sidebar that collapses to icons |
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
+| `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
+| `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |
 
 **One style everywhere.** Every SwiftUI root in the app, each window, panel and hosted row, wears
 `.hostwatchStyle()`: buttons are Liquid Glass capsules, as the toolbar's controls are, never bordered rectangles. A
 new window or panel adds it, and `DesignRules` fails the gate on one that doesn't. A style every view should share
 goes there, not into one view.
+
+**Nothing heavy in `body`.** Every tab stays alive, so a view's `body` runs at each publish of a store it watches,
+hidden and minimized too. A scan of every pattern or connection there goes through `ViewMemo` (or the store's
+`PatternIndex`), and anything bigger runs in the background. Busy redraws held up the window's minimize.
+The window's active state is held steady (`SteadyActivity`): hidden tabs always see an active window, and the visible
+one keeps its look while the window goes into the Dock and back. A view that must follow focus reads it inside the
+visible tab only. A store's display-only announcement (counts, last-seen times, charts) goes through
+`UIPresence.whenSeen`: held while no Hostwatch window is on screen, every 5 s while another app is in front.
 
 **Header actions.** Everything at the trailing edge of a header is one size: the mode switch, a `HeaderButton` such
 as **Check Now**, the help button and a ••• menu. A header's action is a capsule, like the toolbar's controls, never

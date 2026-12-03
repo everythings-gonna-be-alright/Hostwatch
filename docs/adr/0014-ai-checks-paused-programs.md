@@ -15,4 +15,10 @@ answer become your question, with what the AI said in it. While it checks, a gla
 check off. It is on by default. Questions from Endpoint Security, when it comes, wait only seconds and aren't checked.
 
 **Consequences.** A crafted command line can at most get one launch through, of a program that isn't a shell or an
-interpreter and touches nothing sensitive, and the decision stays yours. The firewall's questions aren't checked.
+interpreter and touches nothing sensitive, and the decision stays yours.
+
+**Update (connections, and new patterns).** The firewall's questions are checked the same way: a new connection in
+Ask waits while the fast model looks, a confident Safe lets it (and that run's same pattern, for a moment) through once
+without deciding the pattern, and it isn't your answer, so the Decision Log leaves it out. A launch, file access or
+connection held before the event stream recorded its pattern is checked from the pattern built from the event
+(`SignatureEntry.seen`): the check used to give up on exactly the new things it is for, saying no model was ready.

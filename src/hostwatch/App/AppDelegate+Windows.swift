@@ -136,20 +136,36 @@ extension AppDelegate {
     }
 
     // Minimizing changes the window's occlusion mid-animation, and flipping `windowShown` then rebuilt the whole
-    // window while the Dock animated it. The flip waits until the window is in the Dock.
+    // window while the Dock animated it. The flip waits until the window is in the Dock, and on the way back until
+    // it is out. Its look is held meanwhile (SteadyActivity), so resigning and becoming key update nothing.
     func windowWillMiniaturize(_ notification: Notification) {
         guard notification.object as? NSWindow === activityWindow else { return }
         activityMiniaturizing = true
+        WindowActivity.main.settling = true
     }
 
     func windowDidMiniaturize(_ notification: Notification) {
         guard notification.object as? NSWindow === activityWindow else { return }
         activityMiniaturizing = false
         updateUIVisibility()
+        activityInDock = true
+        updatePresence()
+    }
+
+    func windowDidDeminiaturize(_ notification: Notification) {
+        guard notification.object as? NSWindow === activityWindow else { return }
+        activityInDock = false
+        // After the frame the Dock's animation ends on: the tab comes back to life in the window, not during it.
+        DispatchQueue.main.async { [weak self] in
+            self?.updateUIVisibility()
+            WindowActivity.main.settling = false
+        }
     }
 
     func windowWillClose(_ notification: Notification) {
         guard notification.object as? NSWindow === activityWindow else { return }
+        activityInDock = false                                                   // closed from the Dock
+        WindowActivity.main.settling = false
         DispatchQueue.main.async { [weak self] in self?.updateUIVisibility() }   // after it's gone
         activityFullScreen = false
         refreshOverlayVisibility()
@@ -167,9 +183,9 @@ extension AppDelegate {
         signatures.save(sync: true)
         stories.save()
         domains.save()
-        networkMap.save()
+        networkMap.save(sync: true)
         firewall.save()
-        protection.save()
+        protection.save(sync: true)
         // A background service keeps running after the app quits: nothing to stop.
         guard collector.isRunning, !collector.usesDaemon, !terminating else { return .terminateNow }
         terminating = true

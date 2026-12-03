@@ -33,4 +33,10 @@ import Testing
         #expect(AgentFirewall.health(relayOK: true, directOK: true, failures: 1) == (0, false))
         #expect(AgentFirewall.webOK("204") && AgentFirewall.webOK("301") && !AgentFirewall.webOK("000") && !AgentFirewall.webOK(""))
     }
+
+    @Test func readsCurlsFullReport() {
+        #expect(AgentFirewall.webOK("200 0 "))
+        #expect(!AgentFirewall.webOK("000 28 Operation timed out after 8001 milliseconds with 0 bytes received"))
+        #expect(AgentFirewall.curlReport.hasPrefix("%{http_code} "))
+    }
 }

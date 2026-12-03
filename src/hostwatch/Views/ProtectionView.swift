@@ -93,6 +93,7 @@ struct ProtectionView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             ForEach(protection.customPlaces) { place in customRow(place) }
+            if let list = protection.notWatched { NotWatchedLines(list: list, scope: .files).padding(.top, 8) }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)

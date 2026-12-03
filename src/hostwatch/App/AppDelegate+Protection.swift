@@ -36,7 +36,7 @@ extension AppDelegate {
             self?.firewall.launchAnswered(pid: event.pid, name: event.name, allowed: allowed)
         }
         protection.aiCheck = { [weak self] event in await self?.checkWithAI(event) }
-        protection.onAIAllowed = { [weak self] ask, note in self?.aiNotices.allowed(ask, note: note) }
+        protection.onAIAllowed = { [weak self] ask, note in self?.aiNotices.allowed(.ask(ask), note: note) }
         let adopted = firewall.adoptPrograms(from: protection.destinations)
         if adopted != protection.destinations { protection.destinations = adopted }
         firewall.networkDecision = { [weak self] f in self?.protection.networkDecision(host: f.host, ip: f.ip, program: f.program) }
@@ -82,18 +82,24 @@ extension AppDelegate {
     /// with its context, the rule in LiveAICheck. Nil when no fast model is ready: then you are asked straight away.
     func checkWithAI(_ event: ActivityEvent) async -> LiveAICheck.Outcome? {
         let model = LocalModelChoice.model()
-        guard model.status().isReady, let entry = signatures.entry(event.signatureKey) else { return nil }
+        guard model.status().isReady else { return nil }
+        let entry = signatures.entry(event.signatureKey) ?? SignatureEntry.seen(event)
         let context = classifier.context?(entry)
-        let warned = !TriagePrompt.warningSigns(entry, context: context).isEmpty
+        let signs = TriagePrompt.warningSigns(entry, context: context)
         let verdict = try? await model.triage(TriagePrompt.pattern(entry, context: context))
-        return LiveAICheck.outcome(verdict: verdict, risk: entry.risk, warned: warned,
-                                   refusal: SignatureBuilder.aiSafeRefusal(entry))
+        let why = LiveAICheck.AIWhy(signs: signs, trail: context?.trail ?? "", origin: context?.origin ?? "",
+                                    risk: entry.risk == .high ? (entry.note ?? "") : "")
+        return LiveAICheck.outcome(verdict: verdict, risk: entry.risk, warned: !signs.isEmpty,
+                                   refusal: SignatureBuilder.aiSafeRefusal(entry), why: why)
     }
 
     /// Every waiting launch and file question in one window, like the firewall's: the card for one, a list beside it
     /// for more. What the AI is still checking isn't a question yet: it shows as a notice.
     func refreshProtectionPanels() {
-        aiNotices.setChecking(protection.prompts.filter(\.checking))
+        let decided = protection.prompts.filter { !$0.checking && ($0.aiVerdict != nil || $0.aiNote != nil) }
+        aiNotices.update([.launch, .file], checking: protection.prompts.filter(\.checking).map(AICheckNotices.Item.ask),
+                         waiting: Dictionary(decided.map { ("p\($0.id)", AICheckNotices.summary($0.aiVerdict, $0.aiNote)) },
+                                             uniquingKeysWith: { a, _ in a }))
         let questions = protectionQuestions.questions
         questions.shellPaused = { [weak self] ask in
             guard let self else { return false }

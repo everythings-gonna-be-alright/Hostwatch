@@ -95,7 +95,8 @@ extension AppDelegate {
     /// The event list and HUD redraw only while one of them is visible (not closed, minimised,
     /// hidden or fully covered); the model buffers events meanwhile.
     func updateUIVisibility() {
-        guard !activityMiniaturizing else { return }        // windowDidMiniaturize calls again
+        updatePresence()
+        guard !activityMiniaturizing, !activityInDock else { return }   // windowDid(De)miniaturize calls again
         func onScreen(_ window: NSWindow?) -> Bool {
             guard let window, window.isVisible else { return false }
             return window.occlusionState.contains(.visible)
@@ -103,5 +104,16 @@ extension AppDelegate {
         let window = onScreen(activityWindow)
         if model.windowShown != window { model.windowShown = window }
         model.uiVisible = window || onScreen(panel)
+    }
+
+    /// Any of Hostwatch's windows on screen, and Hostwatch in front (the main one, a story, Settings, the overlay): the stores' display-only
+    /// announcements wait while none is (UIPresence). The menu bar item's window is always "visible" and doesn't count.
+    func updatePresence() {
+        let shown = NSApp.windows.contains { w in
+            w.isVisible && !w.isMiniaturized && w.occlusionState.contains(.visible)
+                && !(w === activityWindow && (activityInDock || activityMiniaturizing))
+                && !String(describing: type(of: w)).contains("StatusBar")
+        }
+        UIPresence.shared.set(visible: shown, active: NSApp.isActive)
     }
 }

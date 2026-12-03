@@ -28,6 +28,8 @@ enum DS {
         static let section: CGFloat = 20
         /// A page's header (`AreaHero`).
         static let hero: CGFloat = 22
+        /// A notice floating over other apps (the AI check), as round as macOS's own notification banners.
+        static let notice: CGFloat = 26
     }
 
     /// The fill of a quiet panel inside glass: glass on glass blurs twice.

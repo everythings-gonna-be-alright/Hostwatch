@@ -1,7 +1,8 @@
 import Foundation
 import UserNotifications
 
-/// The problems worth interrupting you for: protection silently stopped. Nothing else notifies (yet).
+/// The problems worth interrupting you for: protection silently stopped. Compromised packages notify too
+/// (`packageAlert`), each on its own, without the red dot.
 enum CriticalProblem: String, CaseIterable, Sendable {
     case collectorDown = "hostwatch.collector-down"
     case filterStopped = "hostwatch.filter-stopped"
@@ -55,6 +56,9 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     private(set) var since: [CriticalProblem: Date] = [:]
     /// What a click on a notification opens.
     var onOpen: (CriticalProblem) -> Void = { _ in }
+    /// A click on a package notification: Protection ▸ Packages.
+    var onOpenPackages: () -> Void = {}
+    nonisolated static let packagePrefix = "hostwatch.package."
     /// Delivery, replaceable in tests.
     var post: (CriticalProblem, String, String) -> Void
     var remove: (CriticalProblem) -> Void
@@ -115,6 +119,22 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
         }
     }
 
+    /// A compromised package (PackageGuard): one notification each, so a second doesn't replace the first, and no red
+    /// dot (nothing about protection is wrong). Its own switch is on the Packages page, so `enabled` isn't asked.
+    func packageAlert(id: String, title: String, body: String) {
+        requestPermission()
+        postAny(Self.packagePrefix + id, title, body)
+    }
+
+    /// Delivery for any identifier, replaceable in tests.
+    var postAny: (String, String, String) -> Void = { id, title, body in
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        CriticalAlerts.center?.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+    }
+
     /// The network filter stopped by itself while it was stopping or asking about connections.
     func filterStopped(why: String) {
         notify(.filterStopped, "The network filter stopped",
@@ -146,7 +166,9 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
         async -> UNNotificationPresentationOptions { [.banner, .sound, .list] }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let problem = CriticalProblem(rawValue: response.notification.request.identifier) else { return }
+        let id = response.notification.request.identifier
+        if id.hasPrefix(Self.packagePrefix) { await MainActor.run { onOpenPackages() }; return }
+        guard let problem = CriticalProblem(rawValue: id) else { return }
         await MainActor.run { onOpen(problem) }
     }
 }

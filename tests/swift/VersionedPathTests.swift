@@ -27,4 +27,19 @@ import Testing
         #expect(current("/opt/homebrew/Cellar/golang/1.25.1/bin/go") == nil)      // a name without numbers never matches
         #expect(current("relative/1.0/go") == nil)
     }
+
+    @Test func foldWritesDigitRunsAsPatternsDo() {
+        #expect(VersionedPath.fold("go1.25.10") == "go#.#.#")
+        #expect(VersionedPath.fold("2.1.88-beta3") == "#.#.#-beta#")
+        #expect(VersionedPath.fold("ncdu") == "ncdu")
+        #expect(VersionedPath.fold("") == "")
+    }
+
+    @Test func cachedAnswersAreKeptForAWhile() {
+        let path = "/nonexistent-\(UUID().uuidString)/tool/1.2.3/bin/tool"
+        let start = Date()
+        #expect(VersionedPath.cached(path, now: start) == nil)
+        #expect(VersionedPath.cached(path, now: start.addingTimeInterval(VersionedPath.keep - 1)) == nil)
+        #expect(VersionedPath.cached(path, now: start.addingTimeInterval(VersionedPath.keep + 1)) == nil)
+    }
 }

@@ -456,8 +456,9 @@ sort New patterns again and add rules for trusted apps among them. It is local a
     this.
   - **Needs You lists only what's active.** A pattern not seen for 7 days leaves it. It stays New in Patterns and
     comes back if it happens again.
-  - **Homebrew tools share one row, and so do programs built in one place:** *Built in ProcessHUD* for a project's
-    build output, *Go builds*, *Built by Claude Code in a temporary folder*. Grouping isn't trust. Each pattern keeps
+  - **Each Homebrew tool has its own row** (*jq (Homebrew)*), with its own reason. **Programs built in one place share
+    one:** *Built in ProcessHUD* for a project's build output, *Go builds*, *Built by Claude Code in a temporary folder*.
+    Grouping isn't trust. Each pattern keeps
     its own reason and your own decision, since a build is only as safe as its source.
   - **Reasons say what's true:** *no longer on this Mac* for a program that's gone, and *started by X* when an Apple
     tool is listed because of the program that started it.
@@ -1052,6 +1053,9 @@ connections wait. The answer:
 All the questions share one window, in the middle of the screen. With one question it is just that question's card.
 When more wait, a list of them slides in beside the card, and the window stays in the middle of the screen:
 
+- **AI first:** a new connection waits while the AI you chose looks at it, as launches and files do (see *AI checks
+  first* under Protection modes). A clear Safe lets it through this time without deciding anything, otherwise the
+  card shows the AI's conclusion. *Ask Claude* still asks Claude for the longer explanation.
 - **Pick one:** click it in the list and the card shows it.
 - **Several at once:** ⇧ or ⌘ click to choose several, then answer them together.
 - **The same program:** *Block All Once* and *Allow All Once* under the card answer every waiting connection of that
@@ -1147,7 +1151,9 @@ The Protection sidebar has these pages:
 - **Decision Log:** every decision you made, newest first, with its time and where you made it. That covers your
   answers to the firewall's, Protection's and the Claude Code guard's questions (Once answers included), the patterns
   you marked anywhere, and the rules, modes and pauses you changed. An answer's own effects, like the pattern it
-  marks, are part of it and not listed again. Click a decision for its details, as they were when you decided: the
+  marks, are part of it and not listed again. What was decided without you is there too and says so: what the AI let
+  through this time (*By AI*, with what it said), and a question that ran out of time (*No answer in time*, blocked or
+  let go on). *Show ▸ Without You* lists only those. Click a decision for its details, as they were when you decided: the
   program, its command line and who started it, the destination or file it wanted, why you were asked, what the AI
   said and how long the question waited. A pattern shows its status before, a rule how it read before and after, a
   mode what it was. *Show Pattern* opens the pattern in Patterns, and *Decided Patterns* shows where every pattern stands now, whoever
@@ -1202,6 +1208,33 @@ Global rules are for every program. App rules are for one app.
   ways**. Nothing reaches this Mac from it or goes to it, whatever the firewall's mode, with no exceptions (not for
   the router or this Mac). The devices and ports you blocked from the network map are in the same list.
 
+##### Not watched
+
+What Hostwatch leaves out is in Protection, next to the rules it sits beside.
+
+- **An app's file activity:** on its card in *Protected Files and Folders* ▸ App rules, turn off **Watch its file
+  activity**. What it opens isn't recorded and makes no patterns. That is the switch for a tool that reads
+  everywhere, such as a disk usage viewer like `ncdu`. Its reads of sensitive and protected places (SSH keys,
+  credentials, keychains, browser data, your own protected folders) are still watched, and its card's rules still
+  apply.
+- **An app's connections:** on its card in *Network Firewall* ▸ App rules, turn off **Watch its connections**. They
+  aren't recorded and make no patterns. A connection to a threat list's address still shows, and the firewall
+  still applies the card. A card that names a program only by name has no such switch, since a program chooses its
+  own name.
+- **Places and destinations for every program:** **Not watched** at the end of each page's Global rules. In Files,
+  **Add Folder or File…** picks one in the Finder, and **Add Pattern…** takes a pattern (`/Volumes/Backup/*`). In
+  Network, **Add Host…** takes a host or address (`*.example.com:443`). Use `*` for any text. Each line shows as a
+  card in plain words, the line itself on hover. Routine noise comes built in (`/System`, caches, loopback), folded
+  into one card, and **Restore Defaults** on it brings back what you removed.
+- **Programs not watched:** the Overview's Launches card, at the bottom. Nothing these programs do is recorded or
+  judged: launches, files and connections. **Add Program…** picks a program or a folder of programs, **Add
+  Pattern…** takes a path (`/opt/homebrew/Cellar/ncdu`). A bare name matches any program that calls itself that. A line starting `proc:`
+  leaves out only the launches of matching programs.
+- **From a row:** right-click ▸ *Don't Watch ▸* names the program by its path, what it starts, a domain or a folder.
+- **What not watching means:** it isn't in the event list, patterns, stories or alerts. History records it anyway,
+  unless *Leave out of history what isn't watched* is on (Settings ▸ History). Filtering happens in the collector, so
+  it also lowers load. An app's connections are the exception: they are dropped in the app, after the threat lists.
+
 ##### Protection modes: Off, Watch, Ask and Strict
 
 Launches and Files each have four modes. Watch is the default and stops nothing.
@@ -1218,11 +1251,14 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
 - **A burst is one window:** launch and file questions share one window, like the firewall's. When more wait, a list
   of them slides in beside the card with each one's time left. Pick one to see it, ⇧ or ⌘ click several to answer
   them together, or answer all of a program's at once under the card. The list stays until the last is answered.
-- **AI checks first (Ask):** a paused launch or file access is first looked at by the AI you chose (the on-device
-  model or your own server, within 12 seconds). If it is sure it's safe, the program goes on, this time only, and a
-  glass notice at the top right says so. It also shows "Checking … with AI" while it looks, whether or not a window
-  is open. Otherwise you're asked, with the AI's conclusion as a card (its verdict in colour, its confidence and its
-  reason). The question offers *Always Block* (marks the pattern Dangerous), *Block Once* (stops it this time only),
+- **AI checks first (Ask):** a paused launch or file access, and a new connection the firewall asks about, is first
+  looked at by the AI you chose (the on-device model or your own server, within 12 seconds), new patterns included.
+  If it is sure it's safe, it goes on, this time only. A glass notice at the top right shows each check while it
+  runs, whether or not a window is open: the program with its kind (launch, file, network), what it wants (the
+  command, the file, the destination), which AI is looking, and a ring counting down the seconds. Then for a moment
+  the outcome: *allowed this time* with the AI's reason, or *needs you* with what it concluded. Otherwise you're asked, with the AI's conclusion as a card (its verdict in colour, its confidence and its
+  reason) and under *Why* the facts behind it: the warning signs Hostwatch found itself, why the pattern is risky,
+  and where the program was started. Your answer keeps them in the Decision Log. The question offers *Always Block* (marks the pattern Dangerous), *Block Once* (stops it this time only),
   *Allow Once* and *Always Allow*. Shells, interpreters, high-risk programs and your sensitive files are always
   yours. The pattern stays New for your own decision. Turn it off in *Settings ▸ AI ▸ Protection*.
 - **When the app is busy:** if the app doesn't answer within a moment, the launch goes on and Hostwatch pauses it
@@ -1496,7 +1532,7 @@ program connects to, not the file, so matching the whole host would flag everyon
 
 Hostwatch checks every project on your Mac against the list of known malicious packages from npm, PyPI and other registries, and tells you where one is.
 
-- **Where:** *Protection ▸ Packages*, and a **Dangerous** story for a match.
+- **Where:** *Protection ▸ Packages*, a **Dangerous** story for a match, and a notification.
 - **You do:** upgrade or remove the package. Add project folders Spotlight doesn't find.
 - **Default:** Ask, which stops a listed package's install script before its code runs.
 
@@ -1521,6 +1557,16 @@ Hostwatch checks every project on your Mac against the list of known malicious p
   Dismiss.
 - **What to do:** upgrade or remove the package. If its code ran, change the keys and tokens this Mac holds, from
   another computer.
+- **A compromised release of a package you use:** when a package your projects depend on gets a malicious version
+  listed (a hijacked maintainer account publishing a bad release) and the versions you have aren't affected, Hostwatch
+  tells you not to update to it. Protection ▸ Packages lists it under *Compromised versions of packages you use*, with
+  the listed versions, the ones you have and where, the advisory, and Dismiss. Only what a daily update adds counts:
+  the first download of a list is the baseline, not news.
+- **Notifications:** a match, a compromised release, and what *Stopped and contained* records (a listed package's
+  install stopped, an install script reading, changing, starting or connecting to something it shouldn't) each show
+  a macOS notification. One install script's attempts are one notification, updated with how many there were in the
+  last 10 minutes. A lookalike name or a brand-new package is a sign, so only its story shows. Clicking a
+  notification opens Protection ▸ Packages. They always show: each is news you act on.
 
 **Stopping installs.** Packages has the modes of the other areas. Watch only finds. In **Ask** (the default),
 Hostwatch also stops a listed package before its code runs:

@@ -133,6 +133,25 @@ import Testing
         #expect(reloaded.rules.count == 1)
     }
 
+    /// After a decision only the decided patterns are checked against active rules, but a paused rule is checked in
+    /// full: clearing the decision it contradicted brings it back, and an unrelated decision leaves it paused.
+    @Test func clearingTheContradictionResumesARule() throws {
+        let book = RuleBook(store: store, fileURL: dir.appendingPathComponent("rules.json"))
+        let a = seen(keychainRead(parent: git))
+        makeRegular(a)
+        store.set(.safe, keys: [a])
+        book.approve(RuleProposal(rule: gitRule, evaluation: RuleEvaluation.evaluate(gitRule, entries: store.allEntries)))
+        let b = seen(keychainRead(parent: "/usr/local/bin/git-credential-osxkeychain"))
+        store.set(.dangerous, keys: [b])
+        #expect(book.activeCount == 0)
+        let other = seen(exec("/bin/ls", pid: 4242, ppid: 1, parent: "/bin/zsh", args: "ls"))
+        store.set(.safe, keys: [other])
+        #expect(book.activeCount == 0)
+        store.set(.unclassified, keys: [b])
+        #expect(book.activeCount == 1)
+        #expect(store.entry(b)?.source == "rule")                       // the resumed rule applies again
+    }
+
     /// A plain rules file beside a key is one Hostwatch didn't write: another program planting a Safe rule. Ignored.
     /// (Files from before sealing load only in the run that makes the key: VaultTests.)
     @Test func plainRulesFileBesideTheKeyIsIgnored() throws {

@@ -63,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     let history = HistoryRecorder()
     let hold = ProcessHold()
     let updates = UpdateChecker()
+    let notices = NoticeChecker()
     lazy var metrics = MetricsStore(directory: { [history] in history.directory })
     lazy var processRecorder = ProcessRecorder(directory: { [history] in history.directory })
     lazy var travel = TimeTravel(history: history, stories: stories, domains: domains, metrics: metrics)
@@ -73,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var statusItem: NSStatusItem?
     lazy var settings = SettingsWindowController(context: SettingsContext(
         model: model, collector: collector, history: history, hold: hold, domains: domains, stories: stories,
-        signatures: signatures, classifier: classifier, editorDraft: editorDraft, updates: updates,
+        signatures: signatures, classifier: classifier, updates: updates, notices: notices,
         baseline: baseline, intel: intel, claudeGuard: claudeGuard, firewall: firewall, criticalAlerts: criticalAlerts, openBaseline: { [weak self] in self?.openBaselineReport() },
         showNetwork: { [weak self] in self?.openDomains() },
         toggleCollector: { [weak self] in self?.toggleCollector() },
@@ -86,18 +87,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             Reset.run(plan, collector: self.collector, model: self.model, historyDir: self.history.directory)
         }))
     var activityWindow: NSWindow?
-    let editorDraft = EditorDraft()
     var cancellables = Set<AnyCancellable>()
     var activityFullScreen = false
     /// The main window is on its way into the Dock: visibility changes wait until the animation is over.
     var activityMiniaturizing = false
+    /// In the Dock, or on its way back: visibility waits for windowDidDeminiaturize.
+    var activityInDock = false
     var hotKey: GlobalHotKey?
     var terminating = false
 
     lazy var actions = HUDActions(
         openFullScreen: { [weak self] in self?.openActivityWindow(fullScreen: true) },
         openWindow: { [weak self] in self?.openActivityWindow(fullScreen: false) },
-        openExclusions: { [weak self] in self?.openSettings(.exclusions) },
+        openExclusions: { [weak self] in self?.openProtectionOverview() },
         toggleCollector: { [weak self] in self?.toggleCollector() },
         quit: { NSApp.terminate(nil) },
         askAI: { [weak self] event in self?.openAskAI(for: event) },
@@ -158,6 +160,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                                                object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.updateUIVisibility() }
         }
+        // In front or not: the pace of display-only announcements (UIPresence).
+        for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updatePresence() }
+            }
+        }
         model.onTop = { [weak self] procs, read, write in self?.metrics.receiveTop(procs, diskRead: read, diskWrite: write) }
         model.onVitals = { [weak self] samples in self?.vitals.receive(samples) }
         model.onNetMap = { [weak self] m in
@@ -212,6 +220,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         stories.onFired = { [weak self] story in
             self?.signatures.reopen(keys: story.steps.map(\.event.signatureKey), reason: "part of a story: \(story.title)")
         }
+        // A pattern reopened by a match today's lists no longer make (an older version flagged a local address) is
+        // freed of that reason: it read as "contacted ThreatFox" to the AI on every new question.
+        intel.onLoaded = { [weak self] in
+            guard let self else { return }
+            self.signatures.dropStaleThreatReopens { [intel = self.intel] in intel.stillListed($0) }
+        }
         intel.onHit = { [weak self] hit, event in
             guard let self else { return }
             // A program that contacted known malware infrastructure, or is a known malware file: everything it
@@ -234,9 +248,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             }
         }
         packages.onFinding = { [weak self] f in
-            self?.stories.raise(.maliciousPackage, origin: f.project,
-                                note: "\(f.package.label) (\(f.package.ecosystem.title)) is on the malicious-package list (\(f.malwareID))",
-                                target: f.lockfile, severity: .dangerous, kind: .file)
+            guard let self else { return }
+            self.stories.raise(.maliciousPackage, origin: f.project,
+                               note: "\(f.package.label) (\(f.package.ecosystem.title)) is on the malicious-package list (\(f.malwareID))",
+                               target: f.lockfile, severity: .dangerous, kind: .file)
+            self.criticalAlerts.packageAlert(id: f.id, title: "Malicious package in \(f.project)",
+                                             body: "\(f.package.label) (\(f.package.ecosystem.title)) is on the malicious-package "
+                                                 + "list. Remove or upgrade it, then change any keys this Mac holds.")
+        }
+        packages.onWatch = { [weak self] w in
+            guard let self else { return }
+            let projects = w.projects.count == 1 ? w.projects[0] : "\(w.projects.count) projects"
+            self.criticalAlerts.packageAlert(id: w.id, title: "\(w.name) has a compromised version",
+                                             body: "\(w.listed) of \(w.name) (\(w.ecosystem.title)) is malicious. \(projects) "
+                                                 + "\(w.projects.count == 1 ? "uses" : "use") \(w.installed.joined(separator: ", ")), "
+                                                 + "not affected. Don't update until a clean release is out.")
         }
         packages.onCollectorConfig = { [weak self] config in self?.model.packageConfig = config }
         model.onPackageLine = { [weak self] obj in self?.packageLine(obj) }
@@ -274,6 +300,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         if !AppPaths.isDemo {
             updates.schedule()            // daily, if allowed in Settings ▸ General
+            // A signed urgent notice (ADR 0027) opens at once, over other apps.
+            notices.onNew = { [weak self] notice in
+                UrgentNoticeWindow.show(notice) { self?.notices.markRead($0.id) }
+            }
+            notices.schedule()
             model.connect()
         }
         setUpHistory()
@@ -335,15 +366,23 @@ extension AppDelegate {
             stories.raise(.maliciousPackage, origin: stop.package.name,
                           note: "\(stop.sentence) (\(stop.package.ecosystem.title)). It is on \(listed).",
                           target: stop.args.isEmpty ? stop.program : stop.args, severity: .dangerous, kind: .exec)
+            notifyPackageStop(stop)
         case "guard_contain":
             guard let stop = packages.contained(obj) else { return }
             let sign = stop.what == "lookalike" || stop.what == "connect"
             stories.raise(stop.what == "lookalike" ? .packageSign : .installScript, origin: stop.package.name,
                           note: "\(stop.sentence) (\(stop.package.ecosystem.title))", target: stop.target ?? stop.program,
                           severity: sign ? .suspicious : .dangerous, kind: .exec)
+            notifyPackageStop(stop)
         case "guard_install":
             packages.installSeen(obj)
         default: break
         }
+    }
+
+    /// What an install did, as a notification too (PackageStopAlert decides which, and folds a burst into one).
+    private func notifyPackageStop(_ stop: PackageStop) {
+        guard let alert = PackageStopAlert.text(stop, recent: packages.stops) else { return }
+        criticalAlerts.packageAlert(id: alert.id, title: alert.title, body: alert.body)
     }
 }

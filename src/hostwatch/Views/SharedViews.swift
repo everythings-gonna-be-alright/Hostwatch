@@ -1,41 +1,9 @@
 import AppKit
 import SwiftUI
 
-// MARK: - Exclusions editor
-
-/// Holds the unsaved editor text (avoids @State, which needs SwiftUI macro plugins).
+/// Holds unsaved text being typed (avoids @State, which needs SwiftUI macro plugins).
 final class EditorDraft: ObservableObject {
     @Published var text = ""
-}
-
-struct ExclusionsEditor: View {
-    @ObservedObject var model: HUDModel
-    @ObservedObject var draft: EditorDraft
-    var onClose: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(exclusionHelp)
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            TextEditor(text: $draft.text)
-                .font(.system(size: 12, design: .monospaced))
-                .autocorrectionDisabled()
-                .border(Color.secondary.opacity(0.3))
-            HStack {
-                Button("Restore Defaults") { draft.text = defaultExclusions }
-                Spacer()
-                Button("Cancel") { onClose() }
-                    .keyboardShortcut(.cancelAction)
-                Button("Save") { model.exclusionText = draft.text; onClose() }
-                    .keyboardShortcut("s", modifiers: .command)
-                    .buttonStyle(.borderedProminent)
-            }
-        }
-        .padding(14)
-        .frame(minWidth: 480, minHeight: 380)
-    }
 }
 
 /// Read or write as an icon instead of "r" / "w": an eye for reading, a pencil for writing, both for both.

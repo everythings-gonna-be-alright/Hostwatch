@@ -73,13 +73,17 @@ struct RulesView: View {
     var onScreen = true
     /// The detail's visible height, for pages that fill a tall window (the Protection overview).
     @StateObject private var viewport = ViewportState()
+    @StateObject private var found = ViewMemo<[(FirewallEntry, FirewallDecision)]>()
 
     private var review: [BaselineReport.Group] { baseline.report?.review ?? [] }
 
     /// What the firewall would block or ask about (or does): part of Protection's Found and Overview.
     private var connections: () -> [(FirewallEntry, FirewallDecision)] {
-        { [firewall, signatures] in
-            firewall?.list(status: { signatures.status(forKey: $0) }, byYou: { signatures.decidedByYou($0) }) ?? []
+        // Once per change of the firewall or the patterns: the sidebar's badge, the Overview and Found all ask.
+        { [firewall, signatures, found, onScreen] in
+            found.value([firewall?.changes ?? 0, signatures.revision], live: onScreen) {
+                firewall?.list(status: { signatures.status(forKey: $0) }, byYou: { signatures.decidedByYou($0) }) ?? []
+            }
         }
     }
     private var waiting: Int { review.count + book.proposals.count }
@@ -831,9 +835,11 @@ private struct DecidedView: View {
         }
     }
 
+    @StateObject private var grouping = ViewMemo<[Who: [Group]]>()
+    @Environment(\.tabOnScreen) private var onScreen
+
     var body: some View {
-        let _ = signatures.revision
-        let groups = grouped()
+        let groups = grouping.value(signatures.revision, live: onScreen) { grouped() }
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
                 Text("Where every pattern stands now, and who decided it. What you did and when is in the Decision Log.")

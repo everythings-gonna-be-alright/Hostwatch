@@ -480,6 +480,7 @@ private struct AreaCard: View {
             }
             Spacer(minLength: 0)
             CardFooter(title: "Found", count: findings) { go(.protectionFound) }
+            if area == .launches, let list = protection.notWatched { NotWatchedFooter(list: list) }
         }
         .modifier(OverviewCard())
     }

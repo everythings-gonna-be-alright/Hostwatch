@@ -54,12 +54,12 @@ extension ActivityWindowView {
                 })
             }
         }
-        menu.addSubmenu("Exclude", symbol: "eye.slash") { sub in
+        menu.addSubmenu("Don't Watch", symbol: "eye.slash") { sub in
             for (title, pattern) in event.exclusionSuggestions {
                 sub.addItem(ClosureMenuItem(title) { model.addExclusion(pattern) })
             }
             sub.addItem(.separator())
-            sub.addItem(ClosureMenuItem("Edit Exclusions", symbol: "slider.horizontal.3") { actions.openExclusions() })
+            sub.addItem(ClosureMenuItem("Edit What Isn't Watched", symbol: "slider.horizontal.3") { actions.openExclusions() })
         }
         menu.addItem(.separator())
         menu.addItem(ClosureMenuItem("Copy Detail", symbol: "doc.on.doc") { Self.copyToPasteboard(event.target) })
