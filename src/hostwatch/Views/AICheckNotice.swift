@@ -168,10 +168,10 @@ private struct AICheckCard: View {
                         .font(.system(size: 11)).foregroundStyle(.secondary).labelStyle(.titleAndIcon)
                 case .allowed(let note):
                     Text(note).font(.system(size: 11)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    Text("\(engine). Only this time: the pattern stays New for you.")
+                    Text("\(engine) · just this once")
                         .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
                 case .needsYou(let note):
-                    Text(note).font(.system(size: 11)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Text(note).font(.system(size: 11)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                     Text("Answer it in the question window.").font(.system(size: 11)).foregroundStyle(.secondary)
                 }
             }
