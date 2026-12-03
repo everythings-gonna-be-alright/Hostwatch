@@ -108,6 +108,8 @@ final class HUDModel: ObservableObject {
     var onPackageLine: (([String: Any]) -> Void)?
     /// A held launch or open the collector let go because no quick answer came: (id, pid).
     var onGuardLate: ((Int, Int) -> Void)?
+    /// What the collector decided while the app was away (`HoldAway`), sent when the app is back.
+    var onGuardAway: (([String: Any]) -> Void)?
     /// The collector said who it is (`nil`: it said nothing, so it's from before 0.19): version, app path, Endpoint Security.
     var onCollectorHello: (([String: Any]?) -> Void)?
     private var helloTimer: Timer?
@@ -486,6 +488,12 @@ final class HUDModel: ObservableObject {
         send(["guard_answer": ["id": id, "allow": allow, "ttl": ttl]])
     }
 
+    /// You quit Hostwatch: the collector ends the holds with this connection instead of keeping them (ADR 0029).
+    /// `completion` runs once the line is sent, or at once without a connection.
+    func sendGuardBye(completion: @escaping @MainActor @Sendable () -> Void) {
+        send(["guard_bye": true], completion: completion)
+    }
+
     /// You're being asked about a held launch or open: the collector keeps holding it until your answer.
     func sendGuardWait(id: Int) {
         send(["guard_wait": ["id": id]])
@@ -583,6 +591,7 @@ final class HUDModel: ObservableObject {
                     case "guard_block": onGuardBlock?(obj)
                     case "guard_package", "guard_contain", "guard_install": onPackageLine?(obj)
                     case "guard_hello": helloTimer?.invalidate(); onCollectorHello?(obj)
+                    case "guard_away": onGuardAway?(obj)
                     case "guard_late": onGuardLate?((obj["id"] as? NSNumber)?.intValue ?? 0, (obj["pid"] as? NSNumber)?.intValue ?? 0)
                     default: break
                     }

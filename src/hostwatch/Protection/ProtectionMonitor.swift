@@ -134,6 +134,8 @@ final class ProtectionMonitor: ObservableObject {
 
     /// The collector's configuration changed: send it.
     var onConfigChange: (() -> Void)?
+    /// The programs the collector may settle itself, from your launch patterns (set by the app delegate).
+    var launchPrograms: (@MainActor () -> HoldPrograms)?
     /// Answers a held launch or file access: (id, allow, seconds the collector may reuse the answer).
     var answer: ((Int, Bool, TimeInterval) -> Void)?
     /// Tells the collector a held launch or open is now your question (it waits for you, not for a quick answer).
@@ -523,8 +525,9 @@ final class ProtectionMonitor: ObservableObject {
     /// choice for everyone else. Launches it can't settle quickly come back as questions.
     func collectorConfig(home: String = NSHomeDirectory()) -> [String: Any] {
         let cards = FileHoldCards.cards(groups: groups, custom: customPlaces, apps: appFiles, home: home)
+        let programs = !paused && launchMode.enforces ? (launchPrograms?() ?? HoldPrograms()) : HoldPrograms()
         return ["launches": paused ? "off" : launchMode.rawValue, "files": paused ? "off" : fileMode.rawValue,
-                "groups": cards, "hostwatch": Bundle.main.executablePath ?? ""]
+                "groups": cards, "hostwatch": Bundle.main.executablePath ?? "", "programs": programs.config]
     }
 
     /// A launch or file access the collector holds: answered at once by the policy, or asked about in a panel.

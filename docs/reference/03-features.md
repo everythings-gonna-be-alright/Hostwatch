@@ -1246,8 +1246,12 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
   while a glass panel asks: *Always Block*, *Block Once*, *Allow Once* or *Always Allow*. Your shell just waits, as
   for a slow program, and there's nothing to resume. Without an answer before macOS's time limit runs out (the
   question counts it down), it is blocked. What Hostwatch can settle by itself never waits. That is its own
-  processes, other users' and root's, unprotected files, a place's expected programs, and macOS's own programs except
-  the ones that run anything, like shells, curl or python. Without the app connected, everything goes on.
+  processes, other users' and root's, unprotected files, a place's expected programs, programs whose launch patterns
+  you all allowed or all blocked, and macOS's own programs except the ones that run anything, like shells, curl or
+  python.
+- **When Hostwatch is ended:** if you quit it, everything goes on. If something else ends it, the holds stay: Strict
+  blocks what you haven't allowed and Ask lets it go on. When it's back, a notification says it was ended without you
+  quitting it, and the Decision Log lists what was decided meanwhile, marked *Hostwatch wasn't there*.
 - **A burst is one window:** launch and file questions share one window, like the firewall's. When more wait, a list
   of them slides in beside the card with each one's time left. Pick one to see it, ⇧ or ⌘ click several to answer
   them together, or answer all of a program's at once under the card. The list stays until the last is answered.
@@ -1262,7 +1266,8 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
   *Allow Once* and *Always Allow*. Shells, interpreters, high-risk programs and your sensitive files are always
   yours. The pattern stays New for your own decision. Turn it off in *Settings ▸ AI ▸ Protection*.
 - **When the app is busy:** if the app doesn't answer within a moment, the launch goes on and Hostwatch pauses it
-  right after, the way it did before Endpoint Security, then asks. A build without Apple's entitlement (one you make
+  right after, the way it did before Endpoint Security, then asks. A protected file in Strict waits for the answer
+  instead, since pausing a program after it read the file is too late. A build without Apple's entitlement (one you make
   yourself) works that way all the time: a few milliseconds late, a question pausing the program.
 - **Careful with Strict for launches.** It stops every launch nobody decided yet, builds included. Watch first:
   its counts on the Overview page show what Ask and Strict would do.

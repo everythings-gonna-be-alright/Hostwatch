@@ -108,7 +108,8 @@ Unix socket is a local file-like connection point that only processes on this Ma
   - Rejections are logged with the process path.
 - **A service with no client does nothing.** When the app isn't connected for 15 seconds, the background service
   stops its Endpoint Security client and packet capture, turns the firewall off (nothing is held with nobody to ask) and waits. The
-  next connection starts them again. It also notices when an update replaced the app and restarts itself as the
+  next connection starts them again. Launch and file holds are the exception: unless you quit the app, they stay,
+  Strict blocking what you haven't allowed and Ask noting what went on, until the app is back. It also notices when an update replaced the app and restarts itself as the
   new version.
 - **The app checks too:** it connects only when the socket is a socket owned by you, mode 0600, not a link, and in a
   root-owned folder that nobody else can write. Otherwise it refuses and the HUD says why. So a fake collector run by

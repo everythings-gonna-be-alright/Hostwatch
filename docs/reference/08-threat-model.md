@@ -76,13 +76,16 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 
 These are real, and listed so you can judge Hostwatch fairly.
 
-- **Malware running as you can quit Hostwatch.** The app runs as you, so a process of yours can end it. The collector
-  then stops watching after 15 seconds without a client, and nothing records what happens next. Restarting the app
-  resumes everything. Raising an alert when the app goes away unexpectedly is planned.
+- **Malware running as you can quit Hostwatch.** The app runs as you, so a process of yours can end it. Launch and
+  file protection keep holding in the collector: Strict blocks what you haven't allowed, Ask lets it go on and keeps
+  a note. When the app is back it says it was ended without you quitting it, and the Decision Log lists what happened
+  meanwhile. The rest stops after 15 seconds without the app: the event history, stories and the firewall, until it
+  opens again. Only quitting it yourself ends the holds.
 - **It decides before a launch or a protected file's open, not after.** In Ask and Strict, Endpoint Security holds them
   until Hostwatch answers. Two things still slip past. One is what macOS's own programs do: they pass without a
-  question, unless you marked their pattern, which is then enforced right after it starts. The other is anything
-  while the app is too busy to answer within a moment: it goes on, and is paused right after.
+  question, unless you marked their pattern, which is then enforced right after it starts. The other is a launch while
+  the app is too busy to answer within a moment: it goes on, and is paused right after. A protected file in Strict
+  waits for the answer instead, and is blocked if none comes in time.
 - **Only your own processes can be stopped.** Launch and file protection and holds act on processes of your user.
   A root process, or another user's, is reported but not stopped. The firewall judges your programs' connections too:
   root's connections and macOS's DNS service pass without being asked about.
@@ -134,7 +137,7 @@ used to compare security tools. This table maps the macOS techniques Hostwatch s
 
 | Technique | Coverage | How |
 |-----------|----------|-----|
-| [T1562.001](https://attack.mitre.org/techniques/T1562/001/) Disable or Modify Tools | Partial | The Claude Code guard blocks `spctl --master-disable` and changing Hostwatch's files, and asks before `pkill Hostwatch`. Other programs quitting Hostwatch is a gap (see Known weaknesses). |
+| [T1562.001](https://attack.mitre.org/techniques/T1562/001/) Disable or Modify Tools | Partial | The Claude Code guard blocks `spctl --master-disable` and changing Hostwatch's files, and asks before `pkill Hostwatch`. When another program ends Hostwatch, launch and file protection keep holding (Strict blocks what you haven't allowed), and the app alerts when it is back. Recording and the firewall pause until then (see Known weaknesses). |
 | [T1553.006](https://attack.mitre.org/techniques/T1553/006/) Code Signing Policy Modification | Flags | `csrutil` and `spctl` are watched tools. The Claude Code guard blocks turning them off. |
 | [T1562.004](https://attack.mitre.org/techniques/T1562/004/) Disable or Modify System Firewall | Flags | `pfctl` is a watched tool. |
 | [T1548.003](https://attack.mitre.org/techniques/T1548/003/) Sudo and Sudo Caching | Flags, can stop | `sudoers` and PAM config are protected places. The Claude Code guard asks before `sudo`. |

@@ -49,6 +49,26 @@ extension AppDelegate {
             guard let self, let ask = Self.protectionAsk(obj) else { return }
             self.protection.collectorBlocked(ask.event, area: ask.area, reason: obj["reason"] as? String ?? "stopped")
         }
+        model.onGuardAway = { [weak self] obj in
+            guard let self, let report = AwayReport(obj), report.matters else { return }
+            if report.appEnded {
+                let n = report.notification
+                self.criticalAlerts.appEnded(title: n.title, body: n.body)
+            }
+            for d in report.decisions { self.decisions.withoutYou(d) }
+        }
+        protection.launchPrograms = { [weak signatures] in
+            guard let signatures else { return HoldPrograms() }
+            return HoldPrograms.compile(signatures.entriesByKey.values.filter { $0.kind == .exec }.map {
+                HoldPrograms.Seen(target: $0.exampleTarget, status: signatures.status(forKey: $0.id), risk: $0.risk)
+            })
+        }
+        // Your launch decisions change what the collector settles itself: sent again once the patterns are quiet.
+        signatures.$revision.debounce(for: .seconds(3), scheduler: RunLoop.main).sink { [weak self] _ in
+            guard let self else { return }
+            let config = self.protection.collectorConfig()
+            if !NSDictionary(dictionary: config).isEqual(to: self.model.guardConfig) { self.model.guardConfig = config }
+        }.store(in: &cancellables)
         model.guardConfig = protection.collectorConfig()
     }
 

@@ -95,6 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var activityInDock = false
     var hotKey: GlobalHotKey?
     var terminating = false
+    var terminateReplied = false
 
     lazy var actions = HUDActions(
         openFullScreen: { [weak self] in self?.openActivityWindow(fullScreen: true) },
