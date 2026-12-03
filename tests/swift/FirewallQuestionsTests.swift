@@ -26,6 +26,12 @@ extension QuestionWindowSuites {
             try? await Task.sleep(for: .milliseconds(900))
         }
 
+        /// Until `done`, up to 5 s: a fixed pause failed when the whole suite ran beside a release build.
+        func settle(until done: () -> Bool) async {
+            let end = Date().addingTimeInterval(5)
+            while !done(), Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
+        }
+
         @Test func oneQuestionIsTodaysCardAtItsSize() async throws {
             let fw = firewall()
             ask(fw, "/usr/bin/curl", pid: 7, 1)
@@ -50,7 +56,7 @@ extension QuestionWindowSuites {
             for n in 1...10 { ask(fw, n <= 6 ? "/opt/homebrew/bin/node" : "/usr/bin/curl", pid: n <= 6 ? 7 : 8, n) }
             let window = FirewallQuestionsPanel(questions: FirewallQuestions(firewall: fw))
             window.refresh()
-            await settle()
+            await settle { window.questions.showList && window.panel?.frame.width == QuestionCard.width + FirewallQuestionsView.listWidth }
             defer { fw.prompts.forEach { fw.resolve($0.id, allow: false, once: true) }; window.refresh() }
             let panel = try #require(window.panel)
             #expect(window.questions.showList)
