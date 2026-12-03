@@ -20,6 +20,7 @@
 
 ### Fixes
 
+- **AI notices fit on screen** – many checks no longer clip: four cards at most, then "N more being checked". Rounder cards and a draining bar with the seconds left.
 - **Firewall stays on under heavy UDP** – the collector may open 8,192 files, not 256, so a burst of connections no longer fails the relay's web check and turns the firewall off.
 - **Lighter firewall under UDP** – one read of pf's table serves every UDP connection arriving together, not one `pfctl` each.
 - **Each Homebrew tool has its own row in Needs You** – not one "Homebrew tools" row, and each keeps its real reason.

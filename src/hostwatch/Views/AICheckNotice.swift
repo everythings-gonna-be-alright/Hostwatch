@@ -18,7 +18,7 @@ final class AICheckNotices: ObservableObject {
         /// What waits: the command, the file, the destination.
         let subject: String
         var state: State
-        /// When the check began: the ring counts down from here over LiveAICheck.timeLimit.
+        /// When the check began: the bar drains from here over LiveAICheck.timeLimit.
         var started = Date()
 
         var eventKind: EventKind { kind == .launch ? .exec : kind == .file ? .file : .net }
@@ -93,21 +93,36 @@ final class AICheckNotices: ObservableObject {
         }
     }
 
+    /// The panel is a fixed column down the right of the screen, as tall as it, so cards come and go inside it: sized
+    /// to its content, it was resized before the list's animation ended, and cards and the glass's soft edge were cut
+    /// off at its border. It never takes clicks, so the empty part covers nothing.
     private func show() {
-        guard !items.isEmpty else { panel?.orderOut(nil); return }
+        guard !items.isEmpty else {
+            // After the last card has slid out, not before: hidden at once, its exit was cut off.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+                if self?.items.isEmpty == true { self?.panel?.orderOut(nil) }
+            }
+            return
+        }
         let panel = self.panel ?? Self.makePanel(self)
         self.panel = panel
-        panel.setContentSize(panel.contentView?.fittingSize ?? NSSize(width: 360, height: 80))
-        if let screen = NSScreen.main?.visibleFrame {
-            panel.setFrameTopLeftPoint(NSPoint(x: screen.maxX - panel.frame.width - 12, y: screen.maxY - 12))
+        if let screen = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame {
+            let frame = NSRect(x: screen.maxX - Self.columnWidth, y: screen.minY, width: Self.columnWidth, height: screen.height)
+            if panel.frame != frame { panel.setFrame(frame, display: false) }
         }
         panel.orderFrontRegardless()
     }
 
+    /// A card's width and the room around it for the glass's edge.
+    static let cardWidth: CGFloat = 360
+    static let margin: CGFloat = 14
+    static var columnWidth: CGFloat { cardWidth + 2 * margin }
+    /// More than this at once: the rest as one line, "3 more being checked".
+    static let shownAtOnce = 4
+
     private static func makePanel(_ notices: AICheckNotices) -> NSPanel {
         let host = NSHostingView(rootView: AICheckNoticeView(notices: notices).hostwatchStyle())
-        host.sizingOptions = [.intrinsicContentSize]
-        let panel = NSPanel(contentRect: NSRect(origin: .zero, size: host.fittingSize),
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: columnWidth, height: 600),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.contentView = host
         panel.isOpaque = false
@@ -125,22 +140,37 @@ struct AICheckNoticeView: View {
     @ObservedObject var notices: AICheckNotices
 
     var body: some View {
+        // Newest outcomes and checks first, a few at a time: a burst of checks made a column taller than the screen.
+        let shown = Array(notices.items.suffix(AICheckNotices.shownAtOnce).reversed())
+        let more = notices.items.count - shown.count
         VStack(alignment: .trailing, spacing: DS.Space.s) {
-            ForEach(notices.items) { item in AICheckCard(item: item, engine: notices.engine) }
+            ForEach(shown) { item in
+                AICheckCard(item: item, engine: notices.engine)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+            if more > 0 {
+                Label("\(more) more being checked", systemImage: "sparkles")
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                    .padding(.horizontal, DS.Space.m).padding(.vertical, 6)
+                    .glassEffect(.regular, in: Capsule())
+                    .transition(.opacity)
+            }
+            Spacer(minLength: 0)
         }
-        .padding(6)
-        .animation(.snappy(duration: 0.25), value: notices.items)
+        .padding(AICheckNotices.margin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        .animation(.snappy(duration: 0.3), value: notices.items)
     }
 }
 
-/// One check: the program with its kind, what waits, which AI looks, and the time left, then the outcome.
+/// One check: the program and what it waits to do, which AI looks, and the time left, then the outcome.
 private struct AICheckCard: View {
     let item: AICheckNotices.Item
     let engine: String
 
     private var title: String {
         switch item.state {
-        case .checking: "Checking \(item.name)"
+        case .checking: item.name
         case .allowed: "\(item.name) allowed this time"
         case .needsYou: "\(item.name) needs you"
         }
@@ -154,48 +184,77 @@ private struct AICheckCard: View {
         }
     }
 
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous) }
+
     var body: some View {
-        HStack(alignment: .top, spacing: DS.Space.m) {
-            ProgramBadge(path: item.path, kind: item.eventKind)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+        VStack(alignment: .leading, spacing: DS.Space.s + 2) {
+            HStack(alignment: .center, spacing: DS.Space.m) {
+                ProgramBadge(path: item.path, kind: item.eventKind)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                    EngineChip(engine: engine, state: item.state)
+                }
+                Spacer(minLength: DS.Space.s)
                 switch item.state {
-                case .checking:
-                    Text("Wants to \(item.verb) \(item.subject)")
-                        .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                case .checking: SecondsLeft(started: item.started)
+                case .allowed:
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 24)).foregroundStyle(.green)
+                        .symbolEffect(.bounce, value: item.state)
+                case .needsYou:
+                    Image(systemName: "hand.raised.circle.fill").font(.system(size: 24)).foregroundStyle(DS.attention)
+                        .symbolEffect(.bounce, value: item.state)
+                }
+            }
+            switch item.state {
+            case .checking:
+                // What waits, quietly inset: the command, the file or the destination.
+                HStack(spacing: 6) {
+                    Text("Wants to \(item.verb)").foregroundStyle(.secondary)
+                    Text(item.subject).font(.system(size: 11, design: .monospaced))
                         .lineLimit(1).truncationMode(.middle)
-                    Label("\(engine) is looking. It waits a moment.", systemImage: "sparkles")
-                        .font(.system(size: 11)).foregroundStyle(.secondary).labelStyle(.titleAndIcon)
-                case .allowed(let note):
-                    Text(note).font(.system(size: 11)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    Text("\(engine) · just this once")
-                        .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
-                case .needsYou(let note):
-                    Text(note).font(.system(size: 11)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.system(size: 11))
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(DS.insetFill, in: RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
+            case .allowed(let note), .needsYou(let note):
+                Text(note).font(.system(size: 11)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                if case .needsYou = item.state {
                     Text("Answer it in the question window.").font(.system(size: 11)).foregroundStyle(.secondary)
                 }
             }
-            .frame(width: 250, alignment: .leading)
-            Spacer(minLength: 0)
-            switch item.state {
-            case .checking: CountdownRing(started: item.started)
-            case .allowed:
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 22)).foregroundStyle(.green)
-                    .symbolEffect(.bounce, value: item.state)
-            case .needsYou:
-                Image(systemName: "hand.raised.circle.fill").font(.system(size: 22)).foregroundStyle(DS.attention)
-                    .symbolEffect(.bounce, value: item.state)
-            }
         }
-        .padding(.horizontal, 14).padding(.vertical, 12)
-        .frame(width: 360)
+        .padding(.horizontal, DS.Space.l).padding(.top, 14).padding(.bottom, 16)
+        .frame(width: AICheckNotices.cardWidth, alignment: .leading)
+        .overlay(alignment: .bottom) {
+            if item.state == .checking { DrainBar(started: item.started, tint: .green).padding(.horizontal, 22).padding(.bottom, 6) }
+        }
         .background {
             // The kind's colour, or the outcome's, as a faint wash from the leading edge: the glass picks it up.
-            LinearGradient(colors: [tint.opacity(0.22), tint.opacity(0.04), .clear], startPoint: .leading, endPoint: .trailing)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            LinearGradient(colors: [tint.opacity(0.22), tint.opacity(0.05), .clear], startPoint: .leading, endPoint: .trailing)
+                .clipShape(shape)
         }
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .glassEffect(.regular, in: shape)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Which AI looks, as a small chip: the engine, and "just this once" for what it let go on.
+private struct EngineChip: View {
+    let engine: String
+    let state: AICheckNotices.Item.State
+
+    var body: some View {
+        let text: String = switch state {
+        case .checking: "\(engine) is looking"
+        case .allowed: "\(engine) · just this once"
+        case .needsYou: engine
+        }
+        Label(text, systemImage: "sparkles")
+            .font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
+            .labelStyle(.titleAndIcon).lineLimit(1)
+            .padding(.horizontal, 7).padding(.vertical, 2)
+            .background(DS.insetFill, in: Capsule())
     }
 }
 
@@ -205,7 +264,7 @@ private struct ProgramBadge: View {
     let kind: EventKind
 
     var body: some View {
-        Image(nsImage: ProcessIcons.icon(path)).resizable().frame(width: 30, height: 30)
+        Image(nsImage: ProcessIcons.icon(path)).resizable().frame(width: 34, height: 34)
             .overlay(alignment: .bottomTrailing) {
                 Image(systemName: kind.symbol)
                     .font(.system(size: 8, weight: .bold)).foregroundStyle(.white)
@@ -218,26 +277,48 @@ private struct ProgramBadge: View {
     }
 }
 
-/// How long the AI may still take: a ring emptying over LiveAICheck.timeLimit with the seconds left inside it.
-private struct CountdownRing: View {
+/// The seconds left, once a second (a ring redrawn 30 times a second cost a frame each, for one number).
+private struct SecondsLeft: View {
     let started: Date
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
-            let gone = context.date.timeIntervalSince(started)
-            let left = max(0, LiveAICheck.timeLimit - gone)
-            ZStack {
-                Circle().stroke(Color.primary.opacity(0.12), lineWidth: 3)
-                Circle()
-                    .trim(from: 0, to: max(0.02, left / LiveAICheck.timeLimit))
-                    // Green, not the accent colour: a graphite accent made it grey, and the check leads to "allowed".
-                    .stroke(Color.green, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text("\(Int(left.rounded(.up)))")
-                    .font(.system(size: 11, weight: .semibold).monospacedDigit())
-            }
-            .frame(width: 28, height: 28)
+        TimelineView(.periodic(from: started, by: 1)) { context in
+            let left = max(0, LiveAICheck.timeLimit - context.date.timeIntervalSince(started))
+            Text("\(Int(left.rounded(.up))) s")
+                .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(DS.insetFill, in: Capsule())
+                .contentTransition(.numericText(countsDown: true))
         }
         .accessibilityLabel("Checking with AI")
+    }
+}
+
+/// How long the AI may still take, as a thin bar draining along the card's bottom edge: one linear animation to
+/// empty, set going when the card appears, so it costs no redraws while it runs.
+private struct DrainBar: View {
+    let started: Date
+    let tint: Color
+    @StateObject private var drain = Drain()
+
+    final class Drain: ObservableObject {
+        @Published var fraction: CGFloat = 1
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.08))
+                Capsule().fill(tint.opacity(0.85)).frame(width: geo.size.width * drain.fraction)
+            }
+        }
+        .frame(height: 3)
+        .onAppear {
+            let left = max(0, LiveAICheck.timeLimit - Date().timeIntervalSince(started))
+            drain.fraction = CGFloat(left / LiveAICheck.timeLimit)
+            withAnimation(.linear(duration: left)) { drain.fraction = 0 }
+        }
+        .accessibilityHidden(true)
     }
 }

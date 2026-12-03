@@ -29,7 +29,7 @@ the ones a machine can check.
   `glassEffectID`), as macOS's own toolbar controls do: still no accent colour. The user's accent can be graphite, which made accent-tinted selection
   look unselected.
 - **Status colours are reserved:** red for stopped, blocked or critical, orange for attention and warnings, green for
-  allowed or safe (and the AI check's progress ring, which leads to "allowed"), grey for pending or a question.
+  allowed or safe (and the AI check's draining bar, which leads to "allowed"), grey for pending or a question.
   Never the accent colour for something that must be noticed: it can be graphite. Always with an icon or a word, never colour alone.
   A fill in the attention colour (a count badge) uses `DS.attention`, a deeper orange: the system orange reads as yellow
   in Dark Mode, more so under Liquid Glass.
@@ -82,8 +82,8 @@ the ones a machine can check.
 
 ## 7. Feedback
 
-- **Show waiting.** A check that takes seconds shows it is working and how long it may take (the AI notice's progress
-  ring filling around its pulsing icon).
+- **Show waiting.** A check that takes seconds shows it is working and how long it may take (the AI notice's bar
+  draining along its bottom edge, with the seconds left). Time is shown by one animation, not by redrawing every frame.
 - **One question at a time.** One action never opens two panels. A second question waits for the first answer and
   says how they relate ("You just allowed curl to run.").
 - **Numbers agree with what they summarise.** A card's figures are the totals of its chart, a badge counts what the
@@ -115,6 +115,7 @@ them.
 | `DS.Radius.card` | 16 | `ListCard`, `SidePanel`, `protectionGlass()` |
 | `DS.Radius.section` | 20 | `GlassSection`, `AreaActivity` |
 | `DS.Radius.hero` | 22 | `AreaHero` |
+| `DS.Radius.notice` | 26 | A notice floating over other apps (the AI check) |
 | `DS.insetFill` | primary at 4.5% | A quiet panel inside glass |
 | `DS.selectionFill` | primary at 16% | A selected row or segment |
 
