@@ -672,6 +672,8 @@ final class BaselineLearner: ObservableObject {
             message = "\(group.app) runs any script it's given, so it can't be trusted from here: Dismiss keeps it New."
             return
         }
+        // Gone from Needs You at once, as Dismiss does: the rule and the rebuilt list follow in the background.
+        report?.review.removeAll { $0.id == group.id }
         let entries = group.keys.compactMap { store.entry($0) }
         var madeRule: BaselineRule?
         for (_, decision) in await decide(entries, allowSensitive: true) {

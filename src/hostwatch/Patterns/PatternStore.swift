@@ -57,7 +57,7 @@ final class SignatureStore: ObservableObject {
     /// Active rules you approved (Patterns ▸ Rules). Authority: you > your rules > Claude/on-device > auto.
     private(set) var learnedRules: [LearnedRule] = []
     /// Called after you mark something, so rules can re-check themselves against your decisions.
-    var onDecisionsChanged: (() -> Void)?
+    var onDecisionsChanged: (([String]) -> Void)?
     /// You set these patterns' status (status, keys, note, each one's status before): the decision log.
     var onYouSet: ((SignatureStatus, [String], String?, [String: SignatureStatus]) -> Void)?
     /// You decided these patterns (Safe, Suspicious or Dangerous): the firewall stops asking again about them.
@@ -320,7 +320,7 @@ final class SignatureStore: ObservableObject {
             entries[key] = e
         }
         changedNow()
-        if source == "you" { onDecisionsChanged?(); onYouSet?(status, keys, note, before) }
+        if source == "you" { onDecisionsChanged?(keys); onYouSet?(status, keys, note, before) }
         if source == "you", status != .unclassified { onYouDecided?(keys) }
         onStatusSet?(keys)
     }

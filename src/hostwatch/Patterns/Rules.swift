@@ -124,15 +124,16 @@ struct RuleEvaluation: Equatable {
     }
 
     /// The rule's own regression test: still matches its examples, never its counter-examples,
-    /// and contradicts none of your current decisions.
-    static func regression(_ rule: LearnedRule, entries: [String: SignatureEntry]) -> String? {
+    /// and contradicts none of your current decisions (`decided`: only these, the ones just changed).
+    static func regression(_ rule: LearnedRule, entries: [String: SignatureEntry], decided: [SignatureEntry]? = nil) -> String? {
         for key in rule.counterExamples {
             if let e = entries[key], rule.matches(e) { return "now matches a pattern it must not: \(e.pattern)" }
         }
         for key in rule.examples {
             if let e = entries[key], !rule.matches(e) { return "no longer matches its example \(e.pattern)" }
         }
-        if let e = entries.values.first(where: { Decision.isYours($0) && rule.matches($0) && $0.status != rule.action }) {
+        let contradicts = { (e: SignatureEntry) in Decision.isYours(e) && rule.matches(e) && e.status != rule.action }
+        if let e = decided.map({ $0.first(where: contradicts) }) ?? entries.values.first(where: contradicts) {
             return "contradicts your decision on \(displayProcessName(e.process)) → \(e.pattern)"
         }
         return nil
@@ -198,7 +199,7 @@ final class RuleBook: ObservableObject {
             if !rules.isEmpty, Vault.shared.isSealed, Vault.isPlainFile(fileURL) { save() }
         }
         recheck()
-        store.onDecisionsChanged = { [weak self] in self?.recheck() }
+        store.onDecisionsChanged = { [weak self] keys in self?.recheck(changed: keys) }
     }
 
     var activeCount: Int { rules.filter(\.isActive).count }
@@ -245,18 +246,26 @@ final class RuleBook: ObservableObject {
         saveAndApply()
     }
 
-    /// Runs every rule's regression check; a failing rule is paused with the reason.
-    func recheck() {
+    /// Runs every rule's regression check; a failing rule is paused with the reason. After your decisions on `keys`,
+    /// an active rule is checked against those only: a rule's match doesn't depend on status, so nothing else can have
+    /// started to contradict it. Every rule against every pattern took 1.4 s on the main thread for each Trust, with
+    /// 28,000 patterns. A rule paused by its check gets the full check, your change may have cleared it.
+    func recheck(changed keys: [String]? = nil) {
         let entries = store.entriesByKey
+        let decided = keys.map { $0.compactMap { entries[$0] } }
         var changed = false
         for i in rules.indices where rules[i].pausedReason != "paused by you" {
-            let reason = RuleEvaluation.regression(rules[i], entries: entries)
+            let reason = RuleEvaluation.regression(rules[i], entries: entries,
+                                                   decided: rules[i].pausedReason == nil ? decided : nil)
             if reason != rules[i].pausedReason { rules[i].pausedReason = reason; changed = true }
         }
-        let all = store.allEntries
-        proposals = proposals.map { RuleProposal(rule: $0.rule, evaluation: RuleEvaluation.evaluate($0.rule, entries: all)) }
+        if !proposals.isEmpty {
+            let all = store.allEntries
+            proposals = proposals.map { RuleProposal(rule: $0.rule, evaluation: RuleEvaluation.evaluate($0.rule, entries: all)) }
+        }
         if changed { save() }
-        store.applyRules(rules)
+        // Nothing to apply again when no rule changed: your decisions already left the rules' reach (source "you").
+        if changed || keys == nil { store.applyRules(rules) }
     }
 
     private func refresh(_ id: UUID, _ evaluation: RuleEvaluation) {

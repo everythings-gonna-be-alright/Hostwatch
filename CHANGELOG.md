@@ -11,6 +11,10 @@
 - **Why the AI thinks so** – a question shows the facts behind the AI's verdict, and your answer keeps them.
 - **The Decision Log shows what was decided without you** – what the AI let through, and questions left unanswered.
 
+### Faster and lighter
+
+- **Trust in Needs You answers at once** – the row goes as you press, and a decision checks your rules against what it changed, not all 28,000 patterns (1.4 s to 11 ms).
+
 ### Fixes
 
 - **Firewall stays on under heavy UDP** – the collector may open 8,192 files, not 256, so a burst of connections no longer fails the relay's web check and turns the firewall off.
