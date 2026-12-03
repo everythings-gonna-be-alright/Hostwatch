@@ -1,33 +1,33 @@
 # Changelog
 
-## Unreleased
+## 0.26.0 – AI looks first
 
 ### New
 
-- **Not watched, in Protection** – a switch on an app's card leaves out its file reads or connections, sensitive places still watched. Exclusions moved here from Settings.
-- **Urgent security notices** – a notice signed by Hostwatch's developer opens at once over other apps, as plain text only.
-- **Compromised packages notify you** – a malicious version in a project, a bad release of a package you use, or an install reaching for your secrets. Always, with no switch to miss.
-- **AI checks connections too** – new connections are looked at first, like launches and files, with a clearer notice.
-- **Why the AI thinks so** – a question shows the facts behind the AI's verdict, and your answer keeps them.
-- **The Decision Log shows what was decided without you** – what the AI let through, and questions left unanswered.
+- **AI checks connections too** – new connections are looked at first, like launches and files.
+- **Why the AI thinks so** – a question shows the facts behind the verdict, and your answer keeps them.
+- **Decision Log shows what was decided without you** – what the AI let through, and questions left unanswered.
+- **Not watched, in Protection** – a switch on an app's card leaves out its reads or connections, sensitive places still watched.
+- **Urgent security notices** – signed by Hostwatch's developer, plain text only, shown at once.
+- **Compromised packages always notify you** – a malicious version in a project, a bad release you use, an install reaching for secrets.
 
 ### Faster and lighter
 
-- **Lower CPU in the background** – nothing redraws while no Hostwatch window is on screen, updates slow to every 5 s while another app is in front, and a program's upgraded version is looked up once, not at every Needs You refresh.
-- **Minimize and restore without the stall** – the window's focus change no longer redraws all five tabs, and the network map, Protection and Claude Code sessions save or read files off the main thread.
-- **Lighter main window, smoother minimize** – Needs You is worked out in the background, and Decided Patterns, app rules and connection lists once per change, not at every redraw or in hidden tabs.
-- **Trust in Needs You answers at once** – the row goes as you press, and a decision checks your rules against what it changed, not all 28,000 patterns (1.4 s to 11 ms).
+- **Lower CPU in the background** – nothing redraws while no window is on screen, and updates slow to every 5 s behind another app.
+- **Minimize and restore without the stall** – a focus change no longer redraws all five tabs, and saves run off the main thread.
+- **Lighter main window** – Needs You is worked out in the background, lists once per change, not at every redraw.
+- **Trust in Needs You answers at once** – a decision checks only the rules it touched (1.4 s to 11 ms).
 
 ### Fixes
 
-- **AI notices fit on screen** – many checks no longer clip: three cards at most, the rest stacked behind the third. Rounder cards and a draining bar with the seconds left.
-- **Firewall stays on under heavy UDP** – the collector may open 8,192 files, not 256, so a burst of connections no longer fails the relay's web check and turns the firewall off.
-- **Lighter firewall under UDP** – one read of pf's table serves every UDP connection arriving together, not one `pfctl` each.
-- **Each Homebrew tool has its own row in Needs You** – not one "Homebrew tools" row, and each keeps its real reason.
-- **A firewall shut-off says why** – the collector log records the web check's HTTP code and error, what the relay did with it and how many files were open.
-- **The AI check works on brand-new programs and files** – it said no model was ready instead of looking.
-- **No more "contacted ThreatFox" from old false matches** – patterns reopened by a match today's lists don't make are freed.
-- **An address is never a threat-list domain** – a CDN's shared address sent as a host no longer matches.
+- **AI notices fit on screen** – three cards at most, the rest stacked, with rounder cards and a draining time bar.
+- **Firewall stays on under heavy UDP** – a burst of connections no longer runs the collector out of files.
+- **Lighter firewall under UDP** – one read of pf's table serves every UDP connection arriving together.
+- **Each Homebrew tool has its own row in Needs You**, with its real reason.
+- **A firewall shut-off says why** in the collector log.
+- **The AI check works on brand-new programs and files** – it said no model was ready.
+- **No more "contacted ThreatFox" from old false matches.**
+- **An address is never a threat-list domain** – a CDN's shared address no longer matches.
 
 ## 0.25.1 – Quiet questions
 
