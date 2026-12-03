@@ -40,6 +40,65 @@ enum NotWatched {
         return out.filter { seen.insert($0).inserted }
     }
 
+    /// A line as a person reads it: a short title, what it covers and an SF Symbol. The line itself stays the help text.
+    struct Shown: Equatable {
+        let title: String
+        let detail: String
+        let symbol: String
+    }
+
+    static func shown(_ line: String) -> Shown {
+        let l = line.lowercased()
+        if l.hasPrefix("file:") { return file(String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces)) }
+        if l.hasPrefix("net:") { return host(String(line.dropFirst(4)).trimmingCharacters(in: .whitespaces)) }
+        if l.hasPrefix("proc:") {
+            let p = String(line.dropFirst(5)).trimmingCharacters(in: .whitespaces)
+            return Shown(title: last(p), detail: "Only what it starts, " + (p.hasPrefix("/") ? p : "any program called \(p)"),
+                         symbol: "arrow.triangle.branch")
+        }
+        if line.hasPrefix("/") { return Shown(title: last(line), detail: line, symbol: "terminal") }
+        return Shown(title: line, detail: "Any program called \(line)", symbol: "terminal")
+    }
+
+    private static func file(_ p: String) -> Shown {
+        let wild = p.filter { $0 == "*" || $0 == "?" }.count
+        if p.hasSuffix("/*"), wild == 1 {
+            let folder = String(p.dropLast(2))
+            return Shown(title: last(folder), detail: "\(folder) and everything inside", symbol: "folder")
+        }
+        if p.hasPrefix("*/"), p.hasSuffix("/*"), wild == 2 {
+            let folder = String(p.dropFirst(2).dropLast(2))
+            return Shown(title: last(folder), detail: "Any \(folder) folder and everything inside", symbol: "folder")
+        }
+        if p.hasPrefix("*."), wild == 1 {
+            return Shown(title: "Files ending \(p.dropFirst())", detail: "In any folder", symbol: "doc")
+        }
+        if wild == 0 { return Shown(title: last(p), detail: p, symbol: "doc") }
+        return Shown(title: p, detail: "Files matching this pattern", symbol: "asterisk")
+    }
+
+    private static func host(_ t: String) -> Shown {
+        var host = t, port = ""
+        if t.hasPrefix("["), let end = t.firstIndex(of: "]") {
+            host = String(t[t.index(after: t.startIndex)..<end])
+            port = String(t[t.index(after: end)...]).trimmingCharacters(in: CharacterSet(charactersIn: ":"))
+        } else if t.filter({ $0 == ":" }).count == 1, let colon = t.firstIndex(of: ":") {
+            host = String(t[..<colon])
+            port = String(t[t.index(after: colon)...])
+        }
+        let ports = port.isEmpty || port == "*" ? "any port" : "port \(port)"
+        if ["127.0.0.1", "::1", "localhost"].contains(host) {
+            return Shown(title: "This Mac (\(host))", detail: "Its own connections, \(ports)", symbol: "laptopcomputer")
+        }
+        if host.hasPrefix("*.") { return Shown(title: String(host.dropFirst(2)), detail: "And every address under it, \(ports)", symbol: "globe") }
+        return Shown(title: host, detail: ports.prefix(1).uppercased() + ports.dropFirst(), symbol: "globe")
+    }
+
+    private static func last(_ path: String) -> String {
+        let name = (path as NSString).lastPathComponent
+        return name.isEmpty ? path : name
+    }
+
     /// The path an app's events carry: links resolved (`/opt/homebrew/bin/ncdu`), and a Homebrew formula's version
     /// folder left out, so `brew upgrade` doesn't make the line miss.
     static func program(_ app: String) -> String {
@@ -98,7 +157,12 @@ final class NotWatchedList: ObservableObject {
 
     /// The built-in lines of a scope back, keeping yours.
     func restoreDefaults(_ scope: NotWatchedScope) {
-        for line in ExclusionRules(text: defaultExclusions).lines where NotWatchedScope.of(line) == scope { add(line) }
+        for line in Self.defaults(scope) { add(line) }
+    }
+
+    /// The lines Hostwatch comes with, shown folded so yours stand out.
+    nonisolated static func defaults(_ scope: NotWatchedScope) -> [String] {
+        ExclusionRules(text: defaultExclusions).lines.filter { NotWatchedScope.of($0) == scope }
     }
 
     private func rebuild() {

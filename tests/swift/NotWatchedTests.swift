@@ -81,4 +81,22 @@ import Testing
         let e = exec(Self.ncdu, pid: 1, ppid: 0, parent: "/bin/zsh")
         #expect(e.exclusionSuggestions.first?.1 == "/opt/homebrew/Cellar/ncdu")
     }
+
+    @Test func linesReadAsPlainWords() {
+        #expect(NotWatched.shown("file:/System/*") == .init(title: "System", detail: "/System and everything inside", symbol: "folder"))
+        #expect(NotWatched.shown("file:*/Library/Caches/*").detail == "Any Library/Caches folder and everything inside")
+        #expect(NotWatched.shown("file:*.dylib").title == "Files ending .dylib")
+        #expect(NotWatched.shown("net:127.0.0.1:*").title == "This Mac (127.0.0.1)")
+        #expect(NotWatched.shown("net:[::1]:").detail == "Its own connections, any port")
+        #expect(NotWatched.shown("net:*.example.com:443") == .init(title: "example.com", detail: "And every address under it, port 443", symbol: "globe"))
+        #expect(NotWatched.shown("/opt/homebrew/Cellar/ncdu").title == "ncdu")
+        #expect(NotWatched.shown("curl").detail == "Any program called curl")
+        #expect(NotWatched.shown("proc:/usr/bin/make").detail == "Only what it starts, /usr/bin/make")
+    }
+
+    @Test func everyScopeHasDefaultsToFold() {
+        #expect(NotWatchedList.defaults(.files).count == 9)
+        #expect(NotWatchedList.defaults(.network).count == 2)
+        #expect(NotWatchedList.defaults(.programs).count == 3)
+    }
 }
