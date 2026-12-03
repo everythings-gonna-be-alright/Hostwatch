@@ -48,10 +48,11 @@ import Testing
     }
 
     /// Needs You's rows are worked out in the background with the decision, so the list never reads the disk on the
-    /// main thread: Homebrew's tools share a row, a developer you haven't trusted is named, trusted ones aren't listed.
+    /// main thread: a Homebrew tool has its own row, a developer you haven't trusted is named, trusted ones aren't listed.
     @Test func rowsAreWorkedOutWithTheDecision() {
         let brew = entry(.file, pattern: "r ~/x/*", proc: "/opt/homebrew/Cellar/jq/1.7/bin/jq", target: "/x")
-        #expect(BaselinePolicy.row(brew, decision: .review(app: "jq", reason: "jq: ad-hoc"), identify: identify)?.app == "Homebrew tools")
+        let brewRow = BaselinePolicy.row(brew, decision: .review(app: "jq", reason: "Homebrew tool (ad-hoc signed)"), identify: identify)
+        #expect(brewRow?.app == "jq (Homebrew)" && brewRow?.reason == "Homebrew tool (ad-hoc signed)")
         let maker = entry(proc: "/x/signed/maker")
         #expect(BaselinePolicy.row(maker, decision: .onDevice(app: "maker"), identify: identify)?.reason
                 == "signed by Someone, a developer you haven't trusted")
@@ -530,7 +531,7 @@ import Testing
         #expect(learner.report?.review.isEmpty == true)
     }
 
-    @Test func homebrewToolsAreOneRow() async throws {
+    @Test func eachHomebrewToolHasItsOwnRow() async throws {
         let (learner, store, _) = try makeLearner(fresh: false)
         learner.identify = { path in
             path.hasPrefix("/opt/homebrew/") ? (CodeIdentity(signed: true, adhoc: true), false) : self.identify(path)
@@ -540,7 +541,8 @@ import Testing
         }
         await learner.refreshReview()
         let review = try #require(learner.report?.review)
-        #expect(review.count == 1 && review[0].app == "Homebrew tools" && review[0].keys.count == 3)
+        #expect(review.map(\.app).sorted() == ["flux (Homebrew)", "mysql (Homebrew)", "oras (Homebrew)"])
+        #expect(review.allSatisfy { $0.keys.count == 1 })
     }
 }
 

@@ -14,6 +14,7 @@
 
 - **Firewall stays on under heavy UDP** – the collector may open 8,192 files, not 256, so a burst of connections no longer fails the relay's web check and turns the firewall off.
 - **Lighter firewall under UDP** – one read of pf's table serves every UDP connection arriving together, not one `pfctl` each.
+- **Each Homebrew tool has its own row in Needs You** – not one "Homebrew tools" row, and each keeps its real reason.
 - **A firewall shut-off says why** – the collector log records the web check's HTTP code and error, what the relay did with it and how many files were open.
 - **The AI check works on brand-new programs and files** – it said no model was ready instead of looking.
 - **No more "contacted ThreatFox" from old false matches** – patterns reopened by a match today's lists don't make are freed.
