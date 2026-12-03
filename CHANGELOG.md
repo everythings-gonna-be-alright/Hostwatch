@@ -4,26 +4,20 @@
 
 ### New
 
-- **AI checks connections too**, and a question shows why it thinks so.
-- **Decision Log** shows what the AI let through and questions left unanswered.
-- **Not watched, in Protection** – a switch on an app's card, sensitive places still watched.
-- **Urgent security notices** – signed, plain text, shown at once.
-- **Compromised packages always notify you.**
+- **AI looks at connections too**, and its questions show why.
+- **Not watched, in Protection** – a switch on an app's card.
+- **Urgent security notices**, and package alerts that always notify.
+- **Decision Log** shows what the AI let through.
 
 ### Faster and lighter
 
-- **Lower CPU** – nothing redraws while no window is on screen.
-- **Smooth minimize and restore** – focus changes and saves no longer block the window.
-- **Trust in Needs You answers at once** (1.4 s to 11 ms).
+- **Lower CPU, smooth minimize, instant Trust in Needs You.**
 
 ### Fixes
 
 - **AI notices fit on screen** – three at most, the rest stacked.
-- **Firewall stays on under heavy UDP.**
-- **The collector no longer crashes when two connections start together.**
-- **Each Homebrew tool has its own row in Needs You.**
-- **The AI check works on brand-new programs and files.**
-- **Fewer false threat-list matches** – no old "contacted ThreatFox", no CDN addresses.
+- **Firewall stays on under heavy UDP**, and the collector survives a burst of connections.
+- **Fewer false threat-list matches**, and one Needs You row per Homebrew tool.
 
 ## 0.25.1 – Quiet questions
 
