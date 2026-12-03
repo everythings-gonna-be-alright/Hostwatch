@@ -265,6 +265,9 @@ final class FirewallMonitor: ObservableObject {
     private var publishScheduled = false
     /// Bumped when a pattern's status changes, so lists judge again.
     @Published var revision = 0
+    /// Moves with every change views hear of (connections, rules, mode): what a view's worked-out list is keyed on.
+    private(set) var changes = 0
+    private var counting: AnyCancellable?
 
     static let keep: TimeInterval = 7 * 86400
     static let maxEntries = 500
@@ -288,6 +291,7 @@ final class FirewallMonitor: ObservableObject {
             everywhereBlocked = saved.everywhereBlocked ?? false
             askAgain = Set(saved.askAgain ?? [])
         }
+        counting = objectWillChange.sink { [weak self] _ in MainActor.assumeIsolated { self?.changes &+= 1 } }
     }
 
     private struct Saved: Codable {

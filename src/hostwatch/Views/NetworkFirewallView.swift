@@ -15,9 +15,13 @@ struct NetworkFirewallPage: View {
     var networkMap: NetworkMapStore? = nil
     /// For a page without a network map: nothing blocked, nothing offered.
     private static let noMap = NetworkMapStore(fileURL: nil)
+    @StateObject private var memo = ViewMemo<[(FirewallEntry, FirewallDecision)]>()
+    @Environment(\.tabOnScreen) private var onScreen
 
     var body: some View {
-        let found = firewall.list(status: { signatures.status(forKey: $0) }, byYou: { signatures.decidedByYou($0) })
+        let found = memo.value([firewall.changes, signatures.revision], live: onScreen) {
+            firewall.list(status: { signatures.status(forKey: $0) }, byYou: { signatures.decidedByYou($0) })
+        }
         GlassEffectContainer(spacing: 12) {
             VStack(alignment: .leading, spacing: 18) {
                 NetworkFirewallHeader(firewall: firewall, found: found, protection: protection, networkMap: networkMap,

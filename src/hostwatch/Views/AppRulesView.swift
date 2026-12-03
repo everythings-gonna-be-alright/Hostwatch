@@ -8,6 +8,8 @@ struct AppRulesSection: View {
     @ObservedObject var firewall: FirewallMonitor
     @ObservedObject var signatures: SignatureStore
     @StateObject private var state = AppCardsState()
+    @StateObject private var blocked = ViewMemo<[String: [SignatureEntry]]>()
+    @Environment(\.tabOnScreen) private var onScreen
 
     /// Per card: connection patterns marked Suspicious or Dangerous (blocked whatever the domain), newest first.
     private func blockedPatterns() -> [String: [SignatureEntry]] {
@@ -17,8 +19,7 @@ struct AppRulesSection: View {
     }
 
     var body: some View {
-        let _ = signatures.revision
-        let patterns = blockedPatterns()
+        let patterns = blocked.value([signatures.revision, firewall.changes], live: onScreen) { blockedPatterns() }
         let again = Dictionary(grouping: firewall.rules) { firewall.cardKey(for: $0.program) }
         // Cards you made first, then programs known only by what you decided in questions.
         let known = Set(firewall.apps.map(\.app))

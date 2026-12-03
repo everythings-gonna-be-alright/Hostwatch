@@ -269,8 +269,7 @@ final class SignatureStore: ObservableObject {
     /// A whole-process rule for this program and who did it, else one for the program from anyone (rules from before
     /// patterns named who keep their meaning).
     func processRule(_ kind: EventKind, _ process: String) -> SignatureEntry? {
-        processRules[SignatureBuilder.processRuleKey(kind: kind, process: process)]
-            ?? processRules[SignatureBuilder.processRuleKey(kind: kind, process: SignatureBuilder.programPath(process))]
+        Self.processRule(kind, process, in: processRules)
     }
 
     func entry(_ key: String) -> SignatureEntry? { entries[resolve(key)] }

@@ -13,6 +13,7 @@
 
 ### Faster and lighter
 
+- **Lighter main window, smoother minimize** – Needs You is worked out in the background, and Decided Patterns, app rules and connection lists once per change, not at every redraw or in hidden tabs.
 - **Trust in Needs You answers at once** – the row goes as you press, and a decision checks your rules against what it changed, not all 28,000 patterns (1.4 s to 11 ms).
 
 ### Fixes
