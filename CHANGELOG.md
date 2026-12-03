@@ -11,6 +11,8 @@
 ### Fixes
 
 - **The AI check works on brand-new programs and files** – it said no model was ready instead of looking.
+- **No more "contacted ThreatFox" from old false matches** – patterns reopened by a match today's lists don't make are freed.
+- **An address is never a threat-list domain** – a CDN's shared address sent as a host no longer matches.
 
 ## 0.25.1 – Quiet questions
 

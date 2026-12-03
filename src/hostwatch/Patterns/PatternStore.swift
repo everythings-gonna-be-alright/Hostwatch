@@ -172,6 +172,24 @@ final class SignatureStore: ObservableObject {
         e.note = "Reopened: " + reason
     }
 
+    /// Patterns a known-bad match reopened, when today's lists no longer make that match (a local address an older
+    /// version flagged, an entry since withdrawn): the reason goes, so it stops reading as "contacted ThreatFox" to you
+    /// and to the AI. They stay New for you: who had decided them Safe wasn't kept. Returns how many.
+    @discardableResult
+    func dropStaleThreatReopens(stillListed: (String) -> Bool?) -> Int {
+        var n = 0
+        for (key, var e) in entries {
+            guard let reason = e.reopened, let indicator = Self.threatIndicator(inReopenReason: reason),
+                  stillListed(indicator) == false else { continue }
+            e.reopened = nil
+            if e.note?.hasPrefix("Reopened: ") == true { e.note = nil }
+            entries[key] = e
+            n += 1
+        }
+        if n > 0 { changedNow() }
+        return n
+    }
+
     /// Sends decided-Safe patterns back to you, with why (a story, a known-bad match, an untrusted binary).
     /// Returns how many were reopened.
     @discardableResult
@@ -453,11 +471,6 @@ final class SignatureStore: ObservableObject {
 
     private func isOneOff(_ e: SignatureEntry, status: SignatureStatus, reviewed: Bool) -> Bool {
         Self.isOneOff(e, status: status, reviewed: reviewed, combined: isCombined(e.id))
-    }
-
-    nonisolated static func isOneOff(_ e: SignatureEntry, status: SignatureStatus, reviewed: Bool, combined: Bool) -> Bool {
-        e.count <= 1 && e.risk != .high && e.reopened == nil && !reviewed && (status == .unclassified || status == .safe)
-            && !combined
     }
 
     /// A one-off nobody decided, or decided Safe only automatically (routine): forgotten after a week. Ones an AI
@@ -824,15 +837,6 @@ final class SignatureStore: ObservableObject {
     }
 
     func rank(_ s: SignatureStatus) -> Int { Self.rank(s) }
-
-    nonisolated static func rank(_ s: SignatureStatus) -> Int {
-        switch s {
-        case .dangerous: return 0
-        case .suspicious: return 1
-        case .unclassified: return 2
-        case .safe: return 3
-        }
-    }
 
     // MARK: Persistence
 

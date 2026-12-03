@@ -212,6 +212,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         stories.onFired = { [weak self] story in
             self?.signatures.reopen(keys: story.steps.map(\.event.signatureKey), reason: "part of a story: \(story.title)")
         }
+        // A pattern reopened by a match today's lists no longer make (an older version flagged a local address) is
+        // freed of that reason: it read as "contacted ThreatFox" to the AI on every new question.
+        intel.onLoaded = { [weak self] in
+            guard let self else { return }
+            self.signatures.dropStaleThreatReopens { [intel = self.intel] in intel.stillListed($0) }
+        }
         intel.onHit = { [weak self] hit, event in
             guard let self else { return }
             // A program that contacted known malware infrastructure, or is a known malware file: everything it
