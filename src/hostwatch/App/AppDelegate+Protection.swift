@@ -90,7 +90,7 @@ extension AppDelegate {
         let why = LiveAICheck.AIWhy(signs: signs, trail: context?.trail ?? "", origin: context?.origin ?? "",
                                     risk: entry.risk == .high ? (entry.note ?? "") : "")
         return LiveAICheck.outcome(verdict: verdict, risk: entry.risk, warned: !signs.isEmpty,
-                                   refusal: SignatureBuilder.aiSafeRefusal(entry), why: why)
+                                   refusal: SignatureBuilder.aiSafeRefusal(entry, code: CodeOrigin.onDisk), why: why)
     }
 
     /// Every waiting launch and file question in one window, like the firewall's: the card for one, a list beside it

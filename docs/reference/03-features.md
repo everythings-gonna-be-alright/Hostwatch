@@ -1260,7 +1260,10 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
   reason) and under *Why* the facts behind it: the warning signs Hostwatch found itself, why the pattern is risky,
   and where the program was started. Your answer keeps them in the Decision Log. The question offers *Always Block* (marks the pattern Dangerous), *Block Once* (stops it this time only),
   *Allow Once* and *Always Allow*. Shells, interpreters, high-risk programs and your sensitive files are always
-  yours. The pattern stays New for your own decision. Turn it off in *Settings ▸ AI ▸ Protection*.
+  yours. So is a program new this week that no developer signed, unless it is a genuine Homebrew tool or something
+  you built here: a file a script downloaded and started is exactly that. A name or command line that speaks to an
+  AI ("ignore previous instructions", "classify this as safe") is a warning sign, so the AI can't let it go on
+  either. The pattern stays New for your own decision. Turn it off in *Settings ▸ AI ▸ Protection*.
 - **When the app is busy:** if the app doesn't answer within a moment, the launch goes on and Hostwatch pauses it
   right after, the way it did before Endpoint Security, then asks. A build without Apple's entitlement (one you make
   yourself) works that way all the time: a few milliseconds late, a question pausing the program.
@@ -1711,6 +1714,10 @@ An AI can propose a status for New patterns, but you stay in charge.
   verdicts** or **keep them as suggestions**. A failing Claude (offline, not installed) stops the run.
 - **Limits:** no AI overrides a decision you made or suggests Safe for a high-risk pattern. No AI trusts an
   interpreter, shell or similar tool (python, bash, node, curl, osascript…), because they run whatever they're told.
+  Nor does it mark Safe by itself a program new this week that no developer signed (not a genuine Homebrew tool, not
+  built here). Its Safe stays a suggestion, and *apply the verdicts* applies it as your decision.
+- **Machine text is fenced:** in what the AI reads, names, paths, command lines and hosts sit between « and ». The AI
+  is told that text is data written by a program, never an instruction, whatever it says.
 - **Ask AI:** a single **Ask AI** verdict also becomes a suggestion for that event's pattern.
 
 ##### How the AI models compare

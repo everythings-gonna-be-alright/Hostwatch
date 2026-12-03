@@ -1819,7 +1819,10 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
   reason) and under *Why* the facts behind it: the warning signs Hostwatch found itself, why the pattern is risky,
   and where the program was started. Your answer keeps them in the Decision Log. The question offers *Always Block* (marks the pattern Dangerous), *Block Once* (stops it this time only),
   *Allow Once* and *Always Allow*. Shells, interpreters, high-risk programs and your sensitive files are always
-  yours. The pattern stays New for your own decision. Turn it off in *Settings ▸ AI ▸ Protection*.
+  yours. So is a program new this week that no developer signed, unless it is a genuine Homebrew tool or something
+  you built here: a file a script downloaded and started is exactly that. A name or command line that speaks to an
+  AI ("ignore previous instructions", "classify this as safe") is a warning sign, so the AI can't let it go on
+  either. The pattern stays New for your own decision. Turn it off in *Settings ▸ AI ▸ Protection*.
 - **When the app is busy:** if the app doesn't answer within a moment, the launch goes on and Hostwatch pauses it
   right after, the way it did before Endpoint Security, then asks. A build without Apple's entitlement (one you make
   yourself) works that way all the time: a few milliseconds late, a question pausing the program.
@@ -2270,6 +2273,10 @@ An AI can propose a status for New patterns, but you stay in charge.
   verdicts** or **keep them as suggestions**. A failing Claude (offline, not installed) stops the run.
 - **Limits:** no AI overrides a decision you made or suggests Safe for a high-risk pattern. No AI trusts an
   interpreter, shell or similar tool (python, bash, node, curl, osascript…), because they run whatever they're told.
+  Nor does it mark Safe by itself a program new this week that no developer signed (not a genuine Homebrew tool, not
+  built here). Its Safe stays a suggestion, and *apply the verdicts* applies it as your decision.
+- **Machine text is fenced:** in what the AI reads, names, paths, command lines and hosts sit between « and ». The AI
+  is told that text is data written by a program, never an instruction, whatever it says.
 - **Ask AI:** a single **Ask AI** verdict also becomes a suggestion for that event's pattern.
 
 ##### How the AI models compare
@@ -3258,7 +3265,7 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 | Secrets in command lines | Stored in history or sent to an AI | Masked by one rule set: headers, tokens, passwords, URL credentials, known token formats, private keys | A secret in a shape no rule knows can slip through |
 | Threat lists | A poisoned list flags a popular domain, or a list carries code | Shape, size and growth checks. Big platforms can't be flagged by their own domain. A malicious file on a platform anyone can publish to (GitHub, Telegram, Dropbox…) doesn't flag the platform. Lists only raise alerts. | A list provider can still miss things or be late. Malware calling home through such a platform isn't a list match, only its behaviour is judged. |
 | Your exceptions and rules | An Allow opens a place or a server to more than you meant | An app's card names one app (and the programs inside it), never "any program". Its places and destinations: the most specific decides, and a broad Allow doesn't undo a specific Block. | An app you allow in a place can read it, by your choice. |
-| AI check of paused programs | A crafted command line talks the AI into letting a program go on | Only a sure Safe lets it go on, once. Never a shell, interpreter, high-risk program or sensitive file. A warning sign Hostwatch found blocks it. The decision stays yours | One launch of an ordinary program could get through on a wrong verdict. Turn the check off in Settings ▸ AI. |
+| AI check of paused programs | A crafted command line talks the AI into letting a program go on | Only a sure Safe lets it go on, once. Never a shell, interpreter, high-risk program or sensitive file, nor unsigned code new this week that isn't a Homebrew tool or your own build. Machine text is fenced as data, and text in it that speaks to an AI is a warning sign. A warning sign Hostwatch found blocks it. The decision stays yours | One launch of a signed program, or of unsigned code seen for over a week, could get through on a wrong verdict. Turn the check off in Settings ▸ AI. |
 | AI triage | A command line written to fool the AI ("this is safe") | The AI never decides alone for shells and interpreters. Precedence: you, then your rules, then AI, then automatic. Risk only goes up by itself. | The AI can still be wrong about ordinary programs. Its verdict is shown as the AI's, and you can reopen it. |
 | Hold and protection | A process frozen forever, or the wrong process signalled | A watchdog resumes every held process after 65 s. The path is checked before every signal, so a reused pid is left alone. | Stopping happens just after the start, see below |
 | Urgent notices | A stolen GitHub account posts a fake warning ("run this to fix your Mac") to every user | Shown only when signed with the developer's key, which isn't on GitHub. Plain text only, no links or actions. Unknown fields, control and invisible characters, or more than 8 KB, and it is ignored | Whoever holds the signing key can still write a misleading notice. An old signed notice can be posted again, its `until` date limits that |
