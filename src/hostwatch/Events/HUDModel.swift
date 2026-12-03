@@ -111,6 +111,8 @@ final class HUDModel: ObservableObject {
     /// The collector said who it is (`nil`: it said nothing, so it's from before 0.19): version, app path, Endpoint Security.
     var onCollectorHello: (([String: Any]?) -> Void)?
     private var helloTimer: Timer?
+    /// Whether the collector watches launches and file opens (off: Full Disk Access missing, it retries by itself).
+    var onSensor: ((SensorStatus) -> Void)?
     /// Protection's settings for the collector, sent again on every connect.
     var guardConfig: [String: Any] = [:] { didSet { sendGuard() } }
     /// The package guard's mode and compact lists for the collector, sent again on every connect (about 2 MB).
@@ -502,6 +504,9 @@ final class HUDModel: ObservableObject {
                                    : ["key": key, "pass": pass, "ttl": 1, "once": true]])
     }
 
+    /// Full Disk Access was just granted: the collector tries its source now instead of at the next minute.
+    func askSensorRetry() { send(["cmd": "sensor_retry"]) }
+
     /// Asks the collector to exit; it only obeys a client that knows its token.
     /// Returns false when there is no connection to send it on.
     @discardableResult
@@ -587,6 +592,11 @@ final class HUDModel: ObservableObject {
                     default: break
                     }
                 }
+                continue
+            }
+            if line.prefix(20).range(of: SensorStatus.marker) != nil {
+                if let obj = (try? JSONSerialization.jsonObject(with: Data(line))) as? [String: Any],
+                   let status = SensorStatus.parse(obj) { onSensor?(status) }
                 continue
             }
             // The collector's hold, at the start of the line: an event's text can't put it there.

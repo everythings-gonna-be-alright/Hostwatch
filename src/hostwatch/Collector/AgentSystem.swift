@@ -447,6 +447,7 @@ extension Agent {
                 if let r = cfg["release"] as? [String: Any] { hold.release(r, from: client); return }
                 if let w = cfg["watch"] as? [String: Any] { watch.handle(w, from: client) }
                 if cfg["processes"] as? Bool == true { sendProcessList(to: client); return }
+                if cfg["cmd"] as? String == "sensor_retry" { sensor.requestRetry(); return }
                 client.lock.lock()
                 client.configure(cfg)
                 client.lock.unlock()
@@ -596,6 +597,9 @@ extension Agent {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let ev = AgentEvent([("kind", .str("guard_hello")), ("version", .str(version)),
                              ("app", .str(AppPaths.outerApp.path)), ("es", .str(guardian.esState))])
-        client.lock.lock(); _ = client.send(ev.jsonLine()); client.lock.unlock()
+        client.lock.lock()
+        _ = client.send(ev.jsonLine())
+        if let status = sensor.current { _ = client.send(AgentEvent(status.fields).jsonLine()) }   // known only once a source ran
+        client.lock.unlock()
     }
 }
