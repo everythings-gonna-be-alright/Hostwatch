@@ -65,6 +65,14 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
 - **Every file is sealed through `Vault.shared`** (`read`/`write`/`appendLine`/`lines`, history blocks as records):
   never `Data(contentsOf:)` or `write(to:)` a Hostwatch data file directly. Tests get an in-memory key; the real
   key is in the Secure Enclave or a keychain item only Hostwatch's code may read (ADR 0009).
+- **Not watched is not Allow** (ADR 0028). Allow and Block decide and keep watching. Only *Not watched* stops
+  recording and judging: your lines (saved as `exclusions`) and an app card's switch, compiled to `files-of:` and
+  `net-of:` lines. Reads in sensitive and protected places (`keep:`) and threat-list hits are never hidden by a card.
+  The collector never filters `net-of` (threat lists are in the app). A line Hostwatch writes names a program by its
+  path, never a bare name a program could borrow. A new filter form goes into both `ExclusionRules` and
+  `Agent.compileRules`/`isExcluded`, with a parity test.
+- **Urgent notices are signed plain text** (ADR 0027): never Markdown, links or actions, and shown only when they
+  verify against `NoticeFormat.publicKey`. The private key stays in the developer's Keychain, never in the repo.
 - **Patterns are keys.** `kind|process|pattern` is the identity of a decision; changing how a pattern is built
   orphans old decisions unless `SignatureStore.regroup` (or a merge alias) moves them.
 
