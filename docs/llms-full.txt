@@ -84,8 +84,9 @@ More in [Baseline: the learning day](03-features.md#baseline-the-learning-day).
 
 - **Nothing appears, or you see "Collector off".** Start the collector from the menu bar icon, then look at
   *Help ▸ Collector Log*.
-- **The log shows `ERR_NOT_PERMITTED`.** Full Disk Access is missing. Choose *Open Full Disk Access Settings*, turn
-  Hostwatch on, then start the collector again.
+- **"Hostwatch can't see launches or file opens".** Full Disk Access is missing, so only connections are recorded.
+  The menu bar icon shows a red dot and the setup window opens. Turn Hostwatch on in Full Disk Access, then click
+  *Start Watching*. The collector also tries again by itself every minute.
 - **Hostwatch asks for your password again after an update.** macOS refused to start the background service, which
   can happen when the app is replaced. Hostwatch registers it again.
 
@@ -2762,8 +2763,10 @@ into the app, so there is nothing else to install. This is how macOS starts it, 
 
 - **Where Full Disk Access goes:** macOS counts the collector's access as Hostwatch's, so Full Disk Access must be
   granted to **Hostwatch.app**. The app checks for it before asking for your password, and shows a guide if it's
-  missing. If the collector log shows `ERR_NOT_PERMITTED`, use **Open Full Disk Access Settings**, enable Hostwatch,
-  then start the collector again.
+  missing. If it goes missing later (a rebuilt or moved app), the collector keeps running and tells the app: the menu
+  bar icon shows a red dot, the window says *Hostwatch can't see launches or file opens*, and only connections are
+  recorded. It tries again after 10 seconds, then once a minute, and writes the change to its log once. Enable
+  Hostwatch in **Open Full Disk Access Settings** and it is back within a minute, or at once from the setup window.
 - **Where the log goes:** `/var/log/hostwatch-collector.log`. Open it with *Help ▸ Collector Log*.
 - **If the app quits or dies:** the collector keeps running but goes idle after 15 s with no app connected. It stops
   watching, and the firewall is off, until Hostwatch opens again.
@@ -3010,7 +3013,7 @@ Full Disk Access stays granted.
 | What you see | What to do |
 |--------------|------------|
 | **Nothing appears / "Collector off"** | Start it from the menu bar icon. Check *Help ▸ Collector Log*. |
-| **`ERR_NOT_PERMITTED` in the log** | Full Disk Access is missing (see [The collector as a background service](05-advanced-and-command-line.md#the-collector-as-a-background-service)). |
+| **"Hostwatch can't see launches or file opens"** | Full Disk Access is missing, so only connections arrive. Turn it on for Hostwatch. The collector tries again every minute (see [The collector as a background service](05-advanced-and-command-line.md#the-collector-as-a-background-service)). |
 | **The firewall turned itself to Watch** | Its web check through the relay failed twice while the web worked without it. No network at all (lid closed, changing networks) doesn't count. The status line in Protection ▸ Network Firewall says why. |
 
 ### Known limitations
