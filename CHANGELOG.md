@@ -4,30 +4,26 @@
 
 ### New
 
-- **AI checks connections too** – new connections are looked at first, like launches and files.
-- **Why the AI thinks so** – a question shows the facts behind the verdict, and your answer keeps them.
-- **Decision Log shows what was decided without you** – what the AI let through, and questions left unanswered.
-- **Not watched, in Protection** – a switch on an app's card leaves out its reads or connections, sensitive places still watched.
-- **Urgent security notices** – signed by Hostwatch's developer, plain text only, shown at once.
-- **Compromised packages always notify you** – a malicious version in a project, a bad release you use, an install reaching for secrets.
+- **AI checks connections too**, and a question shows why it thinks so.
+- **Decision Log** shows what the AI let through and questions left unanswered.
+- **Not watched, in Protection** – a switch on an app's card, sensitive places still watched.
+- **Urgent security notices** – signed, plain text, shown at once.
+- **Compromised packages always notify you.**
 
 ### Faster and lighter
 
-- **Lower CPU in the background** – nothing redraws while no window is on screen, and updates slow to every 5 s behind another app.
-- **Minimize and restore without the stall** – a focus change no longer redraws all five tabs, and saves run off the main thread.
-- **Lighter main window** – Needs You is worked out in the background, lists once per change, not at every redraw.
-- **Trust in Needs You answers at once** – a decision checks only the rules it touched (1.4 s to 11 ms).
+- **Lower CPU** – nothing redraws while no window is on screen.
+- **Smooth minimize and restore** – focus changes and saves no longer block the window.
+- **Trust in Needs You answers at once** (1.4 s to 11 ms).
 
 ### Fixes
 
-- **AI notices fit on screen** – three cards at most, the rest stacked, with rounder cards and a draining time bar.
-- **Firewall stays on under heavy UDP** – a burst of connections no longer runs the collector out of files.
-- **Lighter firewall under UDP** – one read of pf's table serves every UDP connection arriving together.
-- **Each Homebrew tool has its own row in Needs You**, with its real reason.
-- **A firewall shut-off says why** in the collector log.
-- **The AI check works on brand-new programs and files** – it said no model was ready.
-- **No more "contacted ThreatFox" from old false matches.**
-- **An address is never a threat-list domain** – a CDN's shared address no longer matches.
+- **AI notices fit on screen** – three at most, the rest stacked.
+- **Firewall stays on under heavy UDP.**
+- **The collector no longer crashes when two connections start together.**
+- **Each Homebrew tool has its own row in Needs You.**
+- **The AI check works on brand-new programs and files.**
+- **Fewer false threat-list matches** – no old "contacted ThreatFox", no CDN addresses.
 
 ## 0.25.1 – Quiet questions
 

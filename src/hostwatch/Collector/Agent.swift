@@ -305,24 +305,27 @@ final class Agent: @unchecked Sendable {
     private let clientsLock = NSLock()
     private var clients: [ObjectIdentifier: AgentClient] = [:]
 
+    // Made in init, not lazily: a Swift lazy property isn't thread-safe, and two relay flows reaching `guardian` at
+    // once each made one and freed it under the other (a crash in the gate). Set once in init, never after.
     /// The firewall (Ask and Strict modes): the relay and pf redirect, decisions from the app.
-    lazy var firewall = AgentFirewall(agent: self)
+    private(set) var firewall: AgentFirewall!
     let hold = AgentHold()
     /// Protection with Endpoint Security: launches and protected files held before they happen.
-    lazy var guardian: AgentGuard = {
-        let g = AgentGuard()
-        g.ours = { [unowned self] in self.isOurs($0) }
-        g.send = { [unowned self] client, event in          // a held launch's pattern names who did it, as its event will
+    let guardian = AgentGuard()
+    private(set) var watch: AgentWatch!
+
+    init() {
+        ignoredPids = [selfPid]
+        firewall = AgentFirewall(agent: self)
+        watch = AgentWatch(agent: self)
+        guardian.ours = { [unowned self] in self.isOurs($0) }
+        guardian.send = { [unowned self] client, event in   // a held launch's pattern names who did it, as its event will
             guard let client else { return }
             var ev = event
             self.addWho(&ev)
             client.lock.lock(); _ = client.send(ev.jsonLine()); client.lock.unlock()
         }
-        return g
-    }()
-    lazy var watch = AgentWatch(agent: self)
-
-    init() { ignoredPids = [selfPid] }
+    }
     /// The network map's incoming tries between reports (`runNetMap`).
     let netMap = NetMapState()
     /// Addresses and ports you blocked on the network map.
