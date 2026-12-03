@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Faster and lighter
+
+- **Connection scans format addresses about a third faster.**
+
 ## 0.26.0 – AI looks first
 
 ### New

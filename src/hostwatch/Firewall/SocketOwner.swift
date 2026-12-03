@@ -91,20 +91,26 @@ enum SocketOwner {
 enum NetAddress {
     static func text(v4 a: in_addr, port: UInt16) -> String {
         var a = a
-        var buf = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
-        inet_ntop(AF_INET, &a, &buf, socklen_t(buf.count))
-        return "\(String(cBuffer: buf)):\(port)"
+        return "\(ntop(AF_INET, &a)):\(port)"
     }
 
     static func text(v6 a: in6_addr, port: UInt16) -> String {
-        let b = withUnsafeBytes(of: a) { Array($0) }
-        if b[0..<10].allSatisfy({ $0 == 0 }) && b[10] == 0xff && b[11] == 0xff {
-            return "\(b[12]).\(b[13]).\(b[14]).\(b[15]):\(port)"
-        }
         var a = a
-        var buf = [CChar](repeating: 0, count: Int(INET6_ADDRSTRLEN))
-        inet_ntop(AF_INET6, &a, &buf, socklen_t(buf.count))
-        return "[\(String(cBuffer: buf))]:\(port)"
+        return withUnsafeBytes(of: &a) { b in
+            if b[0..<10].allSatisfy({ $0 == 0 }) && b[10] == 0xff && b[11] == 0xff {
+                return "\(b[12]).\(b[13]).\(b[14]).\(b[15]):\(port)"
+            }
+            return "[\(ntop(AF_INET6, b.baseAddress!))]:\(port)"
+        }
+    }
+
+    /// inet_ntop into a stack buffer: the socket scan formats every connection on every tick, and a heap array
+    /// per address was a third of the cost. "" when the bytes are not an address of `family`.
+    static func ntop(_ family: Int32, _ address: UnsafeRawPointer) -> String {
+        withUnsafeTemporaryAllocation(of: CChar.self, capacity: Int(INET6_ADDRSTRLEN)) { buf in
+            guard let base = buf.baseAddress, inet_ntop(family, address, base, socklen_t(buf.count)) != nil else { return "" }
+            return String(cString: base)
+        }
     }
 
     /// A sockaddr (sockaddr_in / sockaddr_in6 bytes) as text; nil for other families or too short.

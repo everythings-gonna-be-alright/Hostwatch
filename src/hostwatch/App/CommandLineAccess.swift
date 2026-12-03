@@ -38,7 +38,7 @@ enum CommandLineAccess {
     private static func log(_ mode: String, allowed: Bool) {
         var buf = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
         let n = proc_pidpath(getppid(), &buf, UInt32(buf.count))
-        let parent = n > 0 ? String(cString: buf) : "pid \(getppid())"
+        let parent = n > 0 ? String(cBuffer: buf) : "pid \(getppid())"
         let line = "\(Date().ISO8601Format()) \(allowed ? "allowed" : "refused") \(mode) \(parent)"
         Vault.shared.appendLine(Data(line.utf8), to: logFile())
     }

@@ -109,9 +109,7 @@ enum KernelTables {
             var bytes = Array(sa[8..<24])
             // The kernel keeps a link-local address's scope inside it (bytes 2-3): not part of the address.
             if bytes[0] == 0xfe, bytes[1] & 0xc0 == 0x80 { bytes[2] = 0; bytes[3] = 0 }
-            var text = [CChar](repeating: 0, count: Int(INET6_ADDRSTRLEN))
-            guard bytes.withUnsafeBytes({ inet_ntop(AF_INET6, $0.baseAddress, &text, socklen_t(text.count)) }) != nil else { return "" }
-            return String(cString: text)
+            return bytes.withUnsafeBytes { NetAddress.ntop(AF_INET6, $0.baseAddress!) }
         case AF_LINK where sa.count >= 4:
             return "link#\(UInt16(sa[2]) | UInt16(sa[3]) << 8)"
         default:
@@ -146,6 +144,6 @@ enum KernelTables {
 
     private static func name(ofIndex index: UInt16) -> String {
         var buffer = [CChar](repeating: 0, count: Int(IF_NAMESIZE) + 1)
-        return if_indextoname(UInt32(index), &buffer) != nil ? String(cString: buffer) : ""
+        return if_indextoname(UInt32(index), &buffer) != nil ? String(cBuffer: buffer) : ""
     }
 }
