@@ -7,6 +7,7 @@ import Foundation
 final class PatternIndex {
     fileprivate var byNote: (revision: Int, entries: [String: [SignatureEntry]])?
     fileprivate var yours: (revision: Int, count: Int)?
+    fileprivate var baseline: (revision: Int, count: Int)?
 }
 
 extension SignatureStore {
@@ -21,6 +22,12 @@ extension SignatureStore {
     }
 
     /// How many patterns you decided yourself.
+    /// How many patterns baseline rules trusted (the Rules page's status line reads it at every redraw).
+    var baselineTrustedCount: Int {
+        if index.baseline?.revision != revision { index.baseline = (revision, entriesByKey.values.filter { $0.source == "baseline" }.count) }
+        return index.baseline?.count ?? 0
+    }
+
     var yourDecisionCount: Int {
         if index.yours?.revision != revision { index.yours = (revision, entriesByKey.values.filter(Decision.isYours).count) }
         return index.yours?.count ?? 0

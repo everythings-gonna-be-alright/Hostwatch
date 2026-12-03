@@ -493,11 +493,16 @@ final class ProtectionMonitor: ObservableObject {
         }
     }
 
-    func save() {
-        guard dirty, let data = try? Self.encoder.encode(Array(findings.values)) else { return }
+    func save(sync: Bool = false) {
+        guard dirty else { return }
         dirty = false
-        try? Vault.shared.write(data, to: fileURL)
-        if let hours = try? JSONEncoder().encode(hourly) { try? Vault.shared.write(hours, to: hourlyURL) }
+        let findings = Array(findings.values), hourly = hourly, fileURL = fileURL, hourlyURL = hourlyURL
+        DiskWriter.write(sync: sync) {
+            let encoder = JSONEncoder()                  // made here: JSONEncoder isn't for sharing across threads
+            encoder.dateEncodingStrategy = .secondsSince1970
+            if let data = try? encoder.encode(findings) { try? Vault.shared.write(data, to: fileURL) }
+            if let hours = try? JSONEncoder().encode(hourly) { try? Vault.shared.write(hours, to: hourlyURL) }
+        }
     }
 
 
@@ -671,6 +676,5 @@ final class ProtectionMonitor: ObservableObject {
         record(area: area, event: event, decision: .init(verdict: .block, reason: reason), verdict: .block, enforced: true)
     }
 
-    private static let encoder: JSONEncoder = { let e = JSONEncoder(); e.dateEncodingStrategy = .secondsSince1970; return e }()
     private static let decoder: JSONDecoder = { let d = JSONDecoder(); d.dateDecodingStrategy = .secondsSince1970; return d }()
 }

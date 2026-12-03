@@ -362,7 +362,7 @@ final class BaselineLearner: ObservableObject {
     private var wavesDone: Int { defaults.integer(forKey: "baselineWavesDone") }
 
     /// Patterns the baseline rules trust right now.
-    var trustedCount: Int { store.allEntries.filter { $0.source == "baseline" }.count }
+    var trustedCount: Int { store.baselineTrustedCount }
 
     func keys(_ rule: BaselineRule) -> [String] {
         store.decided(noted: rule.note).filter { $0.source == "baseline" || $0.source == "you" }.map(\.id)

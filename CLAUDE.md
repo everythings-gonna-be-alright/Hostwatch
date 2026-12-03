@@ -63,7 +63,8 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   the package age check you turned on (a package name to its public registry, ADR 0024),
   and the network map's Bonjour questions, which stay on the local network (ADR 0017).
 - **Every file is sealed through `Vault.shared`** (`read`/`write`/`appendLine`/`lines`, history blocks as records):
-  never `Data(contentsOf:)` or `write(to:)` a Hostwatch data file directly. Tests get an in-memory key; the real
+  never `Data(contentsOf:)` or `write(to:)` a Hostwatch data file directly. A store's periodic save encodes and writes
+  through `DiskWriter`, off the main thread (`sync: true` only at quit). Tests get an in-memory key; the real
   key is in the Secure Enclave or a keychain item only Hostwatch's code may read (ADR 0009).
 - **Not watched is not Allow** (ADR 0028). Allow and Block decide and keep watching. Only *Not watched* stops
   recording and judging: your lines (saved as `exclusions`) and an app card's switch, compiled to `files-of:` and

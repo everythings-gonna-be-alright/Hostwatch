@@ -659,15 +659,17 @@ final class NetworkMapStore: ObservableObject {
         updateBadge()
     }
 
-    func save() {
+    func save(sync: Bool = false) {
         guard dirty, let fileURL else { return }
         dirty = false
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .secondsSince1970
         let s = Saved(devices: Array(devices.values), inbound: Array(inbound.values), outgoing: Array(outgoing.values),
                       routers: routers, learned: learned, networks: Array(learnedNetworks),
                       blockedAddresses: Array(blockedAddresses), blockedPorts: Array(blockedPorts), seenUntil: seenUntil,
                       started: started, profiles: Array(profiles.values))
-        if let data = try? encoder.encode(s) { try? Vault.shared.write(data, to: fileURL) }
+        DiskWriter.write(sync: sync) {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .secondsSince1970
+            if let data = try? encoder.encode(s) { try? Vault.shared.write(data, to: fileURL) }
+        }
     }
 }

@@ -169,6 +169,7 @@ struct ActivityWindowView: View {
                         // Minimized or covered, no tab follows the window's redraws (it would draw for nobody).
                         HiddenTabGate(shown: model.windowTab == tab && model.windowShown) {
                             tabContent(tab).environment(\.tabOnScreen, model.windowTab == tab && model.windowShown)
+                                .modifier(SteadyActivity(shown: model.windowTab == tab))
                         }
                             .equatable()
                             .frame(width: geo.size.width, height: geo.size.height)

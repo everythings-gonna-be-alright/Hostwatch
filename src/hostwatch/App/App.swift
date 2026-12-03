@@ -91,6 +91,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var activityFullScreen = false
     /// The main window is on its way into the Dock: visibility changes wait until the animation is over.
     var activityMiniaturizing = false
+    /// In the Dock, or on its way back: visibility waits for windowDidDeminiaturize.
+    var activityInDock = false
     var hotKey: GlobalHotKey?
     var terminating = false
 

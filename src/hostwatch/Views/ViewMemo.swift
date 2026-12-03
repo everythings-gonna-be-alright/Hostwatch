@@ -27,3 +27,29 @@ final class ViewMemo<Value>: ObservableObject {
         return value
     }
 }
+
+/// The main window on its way into the Dock or back: its look stays as it was.
+@MainActor
+final class WindowActivity: ObservableObject {
+    static let main = WindowActivity()
+    @Published var settling = false
+}
+
+/// The window's active state, held steady where a change would only cost: a hidden tab always sees an active window,
+/// and the visible one keeps its look while the window goes into the Dock and back. A window that resigns or becomes
+/// key changes `appearsActive` for every view in all five live tabs, glass included: 150 ms of updates and a
+/// relayout of the whole window at the start of each minimize and in the first frame of each restore (a recorded
+/// trace). Held, the value doesn't change, so nothing below updates.
+struct SteadyActivity: ViewModifier {
+    let shown: Bool
+    @ObservedObject var activity = WindowActivity.main
+    @Environment(\.appearsActive) private var appearsActive
+    @Environment(\.controlActiveState) private var controlActiveState
+
+    func body(content: Content) -> some View {
+        let held = !shown || activity.settling
+        content
+            .environment(\.appearsActive, held ? true : appearsActive)
+            .environment(\.controlActiveState, held ? .key : controlActiveState)
+    }
+}

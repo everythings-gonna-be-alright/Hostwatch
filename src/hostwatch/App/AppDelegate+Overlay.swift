@@ -95,7 +95,7 @@ extension AppDelegate {
     /// The event list and HUD redraw only while one of them is visible (not closed, minimised,
     /// hidden or fully covered); the model buffers events meanwhile.
     func updateUIVisibility() {
-        guard !activityMiniaturizing else { return }        // windowDidMiniaturize calls again
+        guard !activityMiniaturizing, !activityInDock else { return }   // windowDid(De)miniaturize calls again
         func onScreen(_ window: NSWindow?) -> Bool {
             guard let window, window.isVisible else { return false }
             return window.occlusionState.contains(.visible)

@@ -128,6 +128,7 @@ final class AgentSessions: ObservableObject {
         self.fileURL = fileURL
     }
     private var timer: Timer?
+    private var lookingUp = false
 
     /// Every 10 s once there is something to follow: sessions whose agent exited end.
     private func startTimerIfNeeded() {
@@ -222,14 +223,8 @@ final class AgentSessions: ObservableObject {
     /// Every 10 s (the app's timer): sessions whose agent process is gone end; old ended ones drop off; a live
     /// Claude session still without a topic looks for its transcript again (Claude titles it a few turns in).
     func checkEnded() {
+        lookUpTranscripts()
         var changed = false
-        for i in store.indices where store[i].ended == nil && store[i].agent == .claude && store[i].title.isEmpty {
-            if let facts = Self.transcriptFacts(cwd: store[i].cwd, started: store[i].started) {
-                if let t = facts.title { store[i].title = t; changed = true }
-                if store[i].firstPrompt.isEmpty, let p = facts.firstPrompt { store[i].firstPrompt = p; changed = true }
-                if store[i].branch.isEmpty, let b = facts.branch { store[i].branch = b; changed = true }
-            }
-        }
         for i in store.indices where store[i].ended == nil && !isAlive(store[i].id) {
             store[i].ended = now(); changed = true
             for pid in store[i].pids { sessionOf[pid] = nil }
@@ -240,6 +235,28 @@ final class AgentSessions: ObservableObject {
             changed = true
         }
         if changed { reindex(); publish(); scheduleSave() }
+    }
+
+    /// Live Claude Code sessions still without a title get theirs from their transcripts, read in the background: a
+    /// folder listing and a file per session every 10 s took up to 100 ms of the main thread (a recorded trace).
+    private func lookUpTranscripts() {
+        let wanted = store.filter { $0.ended == nil && $0.agent == .claude && $0.title.isEmpty }.map { ($0.id, $0.cwd, $0.started) }
+        guard !wanted.isEmpty, !lookingUp else { return }
+        lookingUp = true
+        Task {
+            let found = await Task.detached(priority: .utility) {
+                wanted.compactMap { id, cwd, started in Self.transcriptFacts(cwd: cwd, started: started).map { (id, $0) } }
+            }.value
+            lookingUp = false
+            var changed = false
+            for (id, facts) in found {
+                guard let i = store.firstIndex(where: { $0.id == id && $0.title.isEmpty }) else { continue }
+                if let t = facts.title { store[i].title = t; changed = true }
+                if store[i].firstPrompt.isEmpty, let p = facts.firstPrompt { store[i].firstPrompt = p; changed = true }
+                if store[i].branch.isEmpty, let b = facts.branch { store[i].branch = b; changed = true }
+            }
+            if changed { reindex(); publish(); scheduleSave() }
+        }
     }
 
     /// The session (if any) a destination belongs to: live ones first, then recent.

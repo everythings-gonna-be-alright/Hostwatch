@@ -149,6 +149,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
+| `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |
 
 **One style everywhere.** Every SwiftUI root in the app, each window, panel and hosted row, wears
 `.hostwatchStyle()`: buttons are Liquid Glass capsules, as the toolbar's controls are, never bordered rectangles. A
@@ -158,6 +159,9 @@ goes there, not into one view.
 **Nothing heavy in `body`.** Every tab stays alive, so a view's `body` runs at each publish of a store it watches,
 hidden and minimized too. A scan of every pattern or connection there goes through `ViewMemo` (or the store's
 `PatternIndex`), and anything bigger runs in the background. Busy redraws held up the window's minimize.
+The window's active state is held steady (`SteadyActivity`): hidden tabs always see an active window, and the visible
+one keeps its look while the window goes into the Dock and back. A view that must follow focus reads it inside the
+visible tab only.
 
 **Header actions.** Everything at the trailing edge of a header is one size: the mode switch, a `HeaderButton` such
 as **Check Now**, the help button and a ••• menu. A header's action is a capsule, like the toolbar's controls, never
