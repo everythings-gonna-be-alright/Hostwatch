@@ -27,6 +27,11 @@ import Testing
     }
 
     func settle() async { try? await Task.sleep(for: .milliseconds(300)) }
+    /// Until `done`, up to 5 s: a fixed pause failed when the whole suite ran beside a release build.
+    func settle(until done: () -> Bool) async {
+        let end = Date().addingTimeInterval(5)
+        while !done(), Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
+    }
 
     @Test func aNewPatternIsStillLookedAt() {
         let e = ActivityEvent(kind: .file, time: "12:00:00", pid: 9, ppid: 1, name: "tool", proc: "/tmp/tool",
@@ -42,7 +47,7 @@ import Testing
         fw.handleAsk(key: "k1", event: net("/Applications/App.app/Contents/MacOS/App", pid: 7, to: "93.184.216.34:443", host: "updates.example.com"))
         #expect(fw.prompts.first?.checking == true)
         #expect(FirewallQuestions.waiting(fw.prompts, held: []).isEmpty)          // a notice while it looks, no question
-        await settle()
+        await settle { fw.prompts.isEmpty && !r.allowed.isEmpty }
         #expect(fw.prompts.isEmpty && r.allowed == ["A known update check."])
         #expect(r.answers.count == 1 && r.answers[0].1 && r.answers[0].2 == 0)    // allowed once, nothing remembered
         #expect(r.marked.isEmpty && r.yours == 0)                                 // the pattern stays New, not in your log
