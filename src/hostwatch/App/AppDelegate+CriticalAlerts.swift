@@ -15,6 +15,9 @@ extension AppDelegate {
             guard let self else { return }
             switch problem {
             case .collectorDown: self.openSettings(.general)
+            case .sensorBlind:
+                if self.criticalAlerts.sensorWhy == .fullDiskAccess { self.showFullDiskAccessAlert(afterFailure: true) }
+                else { self.openSettings(.general) }
             case .filterStopped:
                 self.rulesTab.open(.firewall)
                 self.model.windowTab = 4
@@ -23,11 +26,17 @@ extension AppDelegate {
         }
         alertDot = criticalAlerts.$active.receive(on: RunLoop.main).sink { [weak self] problems in
             let why = problems.contains(.collectorDown) ? "Hostwatch isn't watching: the collector stopped"
+                : problems.contains(.sensorBlind) ? "Hostwatch can't see launches or file opens"
                 : problems.contains(.filterStopped) ? "The network filter stopped" : ""
             MenuBarIcon.showAlert(!problems.isEmpty, on: self?.statusItem?.button, why: why)
         }
-        collectorWatch = model.$connected.removeDuplicates().receive(on: RunLoop.main).sink { [weak self] _ in
+        collectorWatch = model.$connected.removeDuplicates().receive(on: RunLoop.main).sink { [weak self] connected in
+            if !connected { self?.criticalAlerts.sensorUnknown() }
             self?.criticalAlerts.connectionChanged()
+        }
+        model.onSensor = { [weak self] status in
+            self?.collector.sensorChanged(status)
+            self?.criticalAlerts.sensor(status)
         }
         firewall.onFilterStopped = { [weak self] why in self?.criticalAlerts.filterStopped(why: why) }
         firewall.onFilterRunning = { [weak self] in self?.criticalAlerts.filterRunning() }

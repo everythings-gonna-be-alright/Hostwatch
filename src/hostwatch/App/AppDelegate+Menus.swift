@@ -604,7 +604,7 @@ extension AppDelegate {
         let close: () -> Void = { [weak window] in window?.close() }
         window.contentView = NSHostingView(rootView: FullDiskAccessView(
             setup: setup,
-            start: { [weak self] in close(); self?.collector.start() },
+            start: { [weak self] in close(); self?.collector.start(); self?.model.askSensorRetry() },
             close: close,
             startAnyway: afterFailure ? nil : { [weak self] in close(); self?.collector.start() }).hostwatchStyle())
         window.center()

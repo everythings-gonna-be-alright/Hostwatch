@@ -177,7 +177,7 @@ Full Disk Access stays granted.
 | What you see | What to do |
 |--------------|------------|
 | **Nothing appears / "Collector off"** | Start it from the menu bar icon. Check *Help ▸ Collector Log*. |
-| **`ERR_NOT_PERMITTED` in the log** | Full Disk Access is missing (see [The collector as a background service](05-advanced-and-command-line.md#the-collector-as-a-background-service)). |
+| **"Hostwatch can't see launches or file opens"** | Full Disk Access is missing, so only connections arrive. Turn it on for Hostwatch. The collector tries again every minute (see [The collector as a background service](05-advanced-and-command-line.md#the-collector-as-a-background-service)). |
 | **The firewall turned itself to Watch** | Its web check through the relay failed twice while the web worked without it. No network at all (lid closed, changing networks) doesn't count. The status line in Protection ▸ Network Firewall says why. |
 
 ### Known limitations
