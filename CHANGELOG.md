@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Holds survive Hostwatch being ended** – Strict keeps blocking, and you're told when it's back.
+- **Links, clones, copies and moves of protected files are held** like opening them.
+- **Hostwatch says when it can't see launches or files**, and the collector stops retrying in a tight loop.
+
+### Fixes
+
+- **No AI lets new unsigned code run by itself**, and machine text in prompts is marked as data.
+- **More secrets masked** – Stripe, Google, Slack, webhooks, logins and random-looking keys sent to an AI.
+
 ## 0.26.0 – AI looks first
 
 ### New
