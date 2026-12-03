@@ -26,7 +26,6 @@ import Testing
         var allowed: [String] = []
     }
 
-    func settle() async { try? await Task.sleep(for: .milliseconds(300)) }
     /// Until `done`, up to 5 s: a fixed pause failed when the whole suite ran beside a release build.
     func settle(until done: () -> Bool) async {
         let end = Date().addingTimeInterval(5)
@@ -58,7 +57,7 @@ import Testing
         let v = LocalVerdict(verdict: .suspicious, confidence: .medium, reason: "An unusual host for this app.")
         let (fw, r) = firewall(.ask("AI: suspicious.", verdict: v, limit: nil))
         fw.handleAsk(key: "k2", event: net("/Applications/App.app/Contents/MacOS/App", pid: 7, to: "203.0.113.9:8443", host: "x.example"))
-        await settle()
+        await settle { fw.prompts.first?.checking == false }
         let p = try #require(fw.prompts.first)
         #expect(!p.checking && p.aiVerdict == v && r.answers.isEmpty)
         #expect(FirewallQuestions.waiting(fw.prompts, held: []).count == 1)
@@ -68,7 +67,7 @@ import Testing
     @Test func noModelReadyMeansYouDecide() async throws {
         let (fw, _) = firewall(nil)
         fw.handleAsk(key: "k3", event: net("/Applications/App.app/Contents/MacOS/App", pid: 7, to: "93.184.216.34:443", host: "a.example"))
-        await settle()
+        await settle { fw.prompts.first?.aiNote != nil }
         #expect(try #require(fw.prompts.first).aiNote?.contains("No fast AI model") == true)
         defer { fw.prompts.forEach { fw.resolve($0.id, allow: false, once: true) } }
     }
@@ -111,7 +110,7 @@ import Testing
         let v = LocalVerdict(verdict: .suspicious, confidence: .high, reason: "Odd host.")
         let (fw, _) = firewall(.ask("AI: suspicious.", verdict: v, limit: nil, why: Self.why))
         fw.handleAsk(key: "k4", event: net("/usr/bin/python3", pid: 8, to: "203.0.113.9:443", host: "y.example"))
-        await settle()
+        await settle { fw.prompts.first?.aiWhy != nil }
         #expect(try #require(fw.prompts.first).aiWhy == Self.why)
         defer { fw.prompts.forEach { fw.resolve($0.id, allow: false, once: true) } }
     }
