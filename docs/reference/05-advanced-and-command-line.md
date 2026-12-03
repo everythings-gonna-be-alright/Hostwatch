@@ -109,3 +109,5 @@ can name the version that fixes the problem, and then only older versions show i
 
 The developer signs one with `Hostwatch --sign-notice draft.txt` (the key from `Hostwatch --notice-key`, kept in the
 login Keychain) and withdraws it by deleting the file.
+`Hostwatch --preview-notice NOTICE.txt` opens the window users will see on this Mac only, and says whether their
+Macs would show the file.

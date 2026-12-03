@@ -21,6 +21,7 @@ enum Entry {
             guard i + 1 < args.count else { print("usage: Hostwatch \(NoticeSigning.signFlag) draft.txt"); exit(64) }
             NoticeSigning.runSign(args[i + 1])
         }
+        if let i = args.firstIndex(of: NoticeSigning.previewFlag), i + 1 < args.count { NoticeSigning.runPreview(args[i + 1]) }
         // Modes that print or send what the key opens: you allow each run (CommandLineAccess).
         let ask = CommandLineAccess.requireYou
         if args.contains("--suggest-rules") {
