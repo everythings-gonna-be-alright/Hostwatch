@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import Darwin
 import Network
 import SwiftUI
@@ -132,13 +133,14 @@ final class HUDModel: ObservableObject {
     /// What the collector's firewall should do: "off", "ask" or "strict" (sent on every connect).
     var firewallMode = "off" { didSet { if firewallMode != oldValue { sendFirewall() } } }
 
-    @Published var exclusionText: String {
-        didSet {
-            UserDefaults.standard.set(exclusionText, forKey: Keys.exclusions)
-            rules = ExclusionRules(text: exclusionText)
-            applyFilters()
-        }
+    /// What isn't watched (Protection, ADR 0028): your lines and the apps' cards'. Its own object, so the Protection
+    /// pages that edit it don't observe this model, which changes on every event.
+    let notWatched = NotWatchedList()
+    var exclusionText: String {
+        get { notWatched.text }
+        set { notWatched.text = newValue }
     }
+    private var notWatchedChange: AnyCancellable?
 
     /// Which kinds the HUD and event list *show*. Display only: the collector, patterns,
     /// stories and recorded history always get every kind.
@@ -187,7 +189,7 @@ final class HUDModel: ObservableObject {
     static let widthRange: ClosedRange<CGFloat> = 240...2400
     static let scaleOptions: [(String, CGFloat)] = [("Small", 0.85), ("Medium", 1.0), ("Large", 1.25), ("Extra Large", 1.5)]
     let historyLimit = 5000
-    private var rules: ExclusionRules
+    private var rules: ExclusionRules { notWatched.rules }
     private var connection: NWConnection?
     private var reconnectScheduled = false
     private let queue = DispatchQueue(label: "hostwatch.network")
@@ -212,7 +214,6 @@ final class HUDModel: ObservableObject {
     private let decoder = JSONDecoder()
 
     private enum Keys {
-        static let exclusions = "exclusions"
         static let kinds = "visibleKinds"
         static let clickThrough = "overlayClickThrough"
         static let overlayEnabled = "overlayEnabled"
@@ -234,11 +235,6 @@ final class HUDModel: ObservableObject {
         signatureFilter = UserDefaults.standard.string(forKey: "signatureFilter")
             .flatMap(SignatureFilter.init(stored:)) ?? .all
         let defaults = UserDefaults.standard
-        let saved = defaults.string(forKey: Keys.exclusions)
-        let text = ExclusionRules.upgradingDefaults(saved ?? defaultExclusions)
-        if let saved, saved != text { defaults.set(text, forKey: Keys.exclusions) }
-        exclusionText = text
-        rules = ExclusionRules(text: text)
         if let stored = defaults.stringArray(forKey: Keys.kinds) {
             visibleKinds = Set(stored.compactMap(EventKind.init(rawValue:)))
         } else {
@@ -263,6 +259,12 @@ final class HUDModel: ObservableObject {
         overlayRows = defaults.object(forKey: Keys.overlayRows) as? Int ?? 24
         overlayWidth = CGFloat(defaults.object(forKey: Keys.overlayWidth) as? Double ?? 360)
         overlayScale = CGFloat(defaults.object(forKey: Keys.overlayScale) as? Double ?? 1.0)
+        // A line or a card changed: the list drops what's no longer watched and the collector gets the new lines.
+        // After the change (objectWillChange comes before it).
+        notWatchedChange = notWatched.objectWillChange.receive(on: RunLoop.main).sink { [weak self] in
+            self?.objectWillChange.send()
+            self?.applyFilters()
+        }
     }
 
     private func passesSignatureFilter(_ e: ActivityEvent) -> Bool { passes(e, signatureFilter) }
@@ -334,7 +336,7 @@ final class HUDModel: ObservableObject {
         let sessionPids = onlySessionPids
         let filter = show ?? signatureFilter
         let visible = events.filter { e in
-            visibleKinds.contains(e.kind) && passes(e, filter) && !(applyExclusions && rules.excludes(e))
+            visibleKinds.contains(e.kind) && passes(e, filter) && !(applyExclusions && rules.hides(e))
                 && (only?.contains(e.pid) ?? true) && (sessionPids?.contains(e.pid) ?? true)
         }
         guard !q.isEmpty else { return visible }
@@ -362,7 +364,7 @@ final class HUDModel: ObservableObject {
     }
 
     private func applyFilters() {
-        live.history.removeAll { rules.excludes($0) }
+        live.history.removeAll { rules.hides($0) }
         sendConfig()
     }
 
@@ -619,6 +621,8 @@ final class HUDModel: ObservableObject {
             guard var event = ActivityEvent.parse(Data(line)),
                   !rules.excludes(event)
             else { continue }
+            // An app's connections you don't watch, unless a threat list knows where it went.
+            if rules.mutesConnection(event), intel?.check(event) == nil { continue }
             event.isFirst = signatures.observe(event)
             nextSeq += 1
             event.seq = nextSeq
@@ -664,7 +668,7 @@ final class HUDModel: ObservableObject {
                 // Newest first; ~600 bytes per event keeps the read small even for busy history.
                 let events = archive.events(segments, from: .distantPast, to: last.addingTimeInterval(1),
                                             maxBytes: Int64(limit) * 600).events
-                return Array(events.filter { !rules.excludes($0) }.prefix(limit))
+                return Array(events.filter { !rules.hides($0) }.prefix(limit))
             }.value
             guard !restored.isEmpty else { completion?(); return }
             var older = restored

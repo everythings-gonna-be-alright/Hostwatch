@@ -186,6 +186,7 @@ struct DestinationsSection: View {
                 BlockedCards(store: networkMap,
                              noDestinations: protection.destinations.isEmpty && !adding.open, showNetwork: showNetwork)
             }
+            if let list = protection.notWatched { NotWatchedLines(list: list, scope: .network).padding(.top, 8) }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)

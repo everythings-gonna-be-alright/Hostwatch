@@ -37,7 +37,7 @@ Here is where everything lives:
 | `…/Hostwatch/ask-claude/` | the empty working folder Claude runs in |
 | `/var/log/hostwatch-collector.log` | the collector service's log (root-owned, readable) |
 | `~/Library/Logs/Hostwatch/` | `agent.log` (the collector's log when it was started with an admin password prompt instead of as a background service) and the `History` folder (by default): `activity-*` events, `metrics-*` resource samples, `processes-*` process lists |
-| `~/Library/Preferences/tech.hostwatch.app.plist` | settings and exclusions (plain) |
+| `~/Library/Preferences/tech.hostwatch.app.plist` | settings and what isn't watched (plain) |
 | `…/Hostwatch/network-map.json` | the network map's devices, incoming tries and outgoing connections (sealed) |
 | `…/Hostwatch/vault.key` | the data key, wrapped by the Secure Enclave (see Encryption at rest) |
 
@@ -103,7 +103,7 @@ Unix socket is a local file-like connection point that only processes on this Ma
   - **And only Hostwatch's own code.** On the real socket the collector also asks the kernel for the peer's audit
     token. Through macOS code signing it checks that the process satisfies the collector's own designated
     requirement: the same Team ID and bundle identifier. Being the right user isn't enough: another program of yours
-    can't read the stream, answer firewall questions or change exclusions. The audit token can't be fooled by a
+    can't read the stream, answer firewall questions or change what isn't watched. The audit token can't be fooled by a
     reused pid.
   - Rejections are logged with the process path.
 - **A service with no client does nothing.** When the app isn't connected for 15 seconds, the background service
@@ -153,7 +153,7 @@ erase:
 
 - **Patterns, decisions and baseline:** `~/Library/Application Support/Hostwatch` and the baseline's state. That
   folder holds patterns, stories, domains, your rules, signing facts and the MCP token.
-- **Settings:** HUD, window, detection, AI, exclusions and history options (`tech.hostwatch.app.plist`).
+- **Settings:** HUD, window, detection, AI, what isn't watched and history options (`tech.hostwatch.app.plist`).
 - **Event history and logs:** `~/Library/Logs/Hostwatch`. In a custom history folder, only Hostwatch's `activity-*`,
   `metrics-*` and `processes-*` files are erased.
 
@@ -191,6 +191,6 @@ The gaps to know about. The [threat model](08-threat-model.md) has the full pict
   without those statistics they arrive about 2 s late, with a destination guessed from the command line.
 - **Unconnected UDP:** UDP sent without connecting (`sendto`) has no destination to show.
 - **Listening sockets:** they aren't connections.
-- **File opens:** they are high volume. The rate cap drops excess file events, so add exclusions for noisy apps.
+- **File opens:** they are high volume. The rate cap drops excess file events, so stop watching noisy apps.
 - **Builds without the entitlement:** a build you make yourself reads macOS's event monitor (`eslogger`), whose
   output can change between macOS releases and may need a Hostwatch update.

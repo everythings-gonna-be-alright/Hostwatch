@@ -71,14 +71,14 @@ background. It only watches and reports, and everything is decided in the app. I
   marked **inferred**, and its destination shows as `≈name`.
 - **Hostnames:** the DNS answers your Mac receives give each connection the name that was looked up, such as
   `www.google.com`. If no answer was seen, for example with encrypted DNS, the name comes from a reverse lookup and
-  shows as `~name`, often a provider's name like `~bt-in-f100.1e100.net`. Exclusions match hostnames, such as
+  shows as `~name`, often a provider's name like `~bt-in-f100.1e100.net`. Not watched lines match hostnames, such as
   `net:*.google.com:*`.
 
 **Hostwatch's own activity is not reported**, live, in history or in stories. That covers the app, the collector's
 own helpers and their children. Other runs of the Hostwatch program, such as the MCP server Claude Code starts, are
 reported like any program, so malware can't hide by starting Hostwatch with injected code.
 
-Exclusions and the kinds of events you turned off are applied in the collector, so they also reduce load.
+What isn't watched and the kinds of events you turned off are applied in the collector, so they also reduce load.
 
 ### Updates
 

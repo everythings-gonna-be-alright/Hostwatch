@@ -96,9 +96,10 @@ Who started a process, step by step from launchd down to it.
 
 Recording one program and everything it starts, then reading a summary of its files, network and system changes.
 
-#### Exclusion
+#### Not watched
 
-A line that hides activity you don't want to see, such as routine system noise.
+Activity Hostwatch leaves out: an app's file activity or connections (a switch on its card), places,
+destinations and programs. It isn't recorded or judged. Called exclusions before 0.26.0.
 
 ### What protects you
 

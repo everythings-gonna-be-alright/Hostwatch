@@ -103,14 +103,15 @@ More in [Patterns](03-features.md#patterns-learn-normal-surface-the-strange).
 
 #### Hide activity I don't care about
 
-Exclude it.
+Stop watching it.
 
-1. Right-click the row and open *Exclude ▸*.
-2. Pick what to hide: the program, what it starts, a domain or a folder.
+1. Right-click the row and open *Don't Watch ▸*.
+2. Pick what: the program, what it starts, a domain or a folder.
 
-*Settings ▸ Exclusions* has the whole list, and **Restore Defaults**.
+For a tool that reads everywhere, such as `ncdu`, turn off **Watch its file activity** on its card in *Protected
+Files and Folders* ▸ App rules instead. Its reads of sensitive places stay watched.
 
-More in [Exclusions](04-settings.md#exclusions).
+More in [Not watched](03-features.md#not-watched).
 
 #### Pause protection for a while
 

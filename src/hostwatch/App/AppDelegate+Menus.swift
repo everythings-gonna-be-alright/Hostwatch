@@ -208,7 +208,7 @@ extension AppDelegate {
             item("Show Launch Chain", #selector(launchChainOfSelection), key: "l", modifiers: [.command, .option]),
             .separator(),
             markAs,
-            item("Exclude…", #selector(excludeSelection)),
+            item("Stop Watching…", #selector(excludeSelection)),
         ])
         submenu("Protection", protectionMenuItems())
         let windowMenu = NSMenu(title: "Window")
@@ -334,20 +334,20 @@ extension AppDelegate {
         signatures.set(status, keys: Array(Set(keys)))
     }
 
-    /// Asks which exclusion to add for the selected event.
+    /// Asks what of the selected event not to watch (Protection, ADR 0028).
     @objc func excludeSelection() {
         guard let e = selectedEvents.first else { return }
         let alert = NSAlert()
-        alert.messageText = "Exclude \(e.name)?"
-        alert.informativeText = "Excluded events are hidden from the HUD and the event list. Edit them any time in "
-            + "Settings ▸ Exclusions."
+        alert.messageText = "Stop Watching \(e.name)?"
+        alert.informativeText = "What isn't watched isn't recorded or judged: no patterns, stories or alerts. Change it "
+            + "any time in Protection: the Overview's Programs not watched, and Not watched in Files and Network."
         let popup = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 360, height: 26), pullsDown: false)
         for (title, pattern) in e.exclusionSuggestions {
             popup.addItem(withTitle: title)
             popup.lastItem?.representedObject = pattern
         }
         alert.accessoryView = popup
-        alert.addButton(withTitle: "Exclude")
+        alert.addButton(withTitle: "Stop Watching")
         alert.addButton(withTitle: "Cancel")
         guard alert.runModal() == .alertFirstButtonReturn,
               let pattern = popup.selectedItem?.representedObject as? String else { return }

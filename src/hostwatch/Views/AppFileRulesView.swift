@@ -52,6 +52,7 @@ private struct AppFileRulesCard: View {
             if state.open.contains(rules.app) {
                 VStack(alignment: .leading, spacing: 8) {
                     everywhere
+                    watching
                     ForEach(rules.places) { p in row(p) }
                     addMenu
                 }
@@ -74,6 +75,7 @@ private struct AppFileRulesCard: View {
         let allowed = rules.places.count - blocked
         if blocked > 0 { parts.append("\(blocked) blocked") }
         if allowed > 0 { parts.append("\(allowed) allowed") }
+        if rules.notWatched == true { parts.append("File activity not watched") }
         return parts.isEmpty ? "No rules yet: Global rules apply" : parts.joined(separator: " · ")
     }
 
@@ -104,6 +106,29 @@ private struct AppFileRulesCard: View {
         case .decides: "Global rules apply: the programs expected there pass, then patterns and each place's choice."
         case .allow: "Allowed in every place Global rules protect, before patterns and each place's choice."
         case .block: "Blocked from every place Global rules protect, even where it's expected, but the places you allow below."
+        }
+    }
+
+    // MARK: Watching
+
+    /// Off: its file activity isn't recorded and makes no patterns, but in sensitive and protected places (ADR 0028).
+    private var watching: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Image(systemName: rules.notWatched == true ? "eye.slash" : "eye").foregroundStyle(.secondary).frame(width: 18)
+                Text("Watch its file activity").font(.callout.weight(.medium))
+                Spacer(minLength: 12)
+                Toggle("Watch its file activity", isOn: Binding(get: { rules.notWatched != true },
+                                                               set: { on in protection.editAppFiles(rules.app) { $0.notWatched = on ? nil : true } }))
+                    .labelsHidden().toggleStyle(.switch).controlSize(.small)
+                    .help("Whether what \(rules.name) opens is recorded and learned as patterns")
+            }
+            Text(rules.notWatched == true
+                 ? "What it opens isn't recorded and makes no patterns. Its reads of sensitive and protected places are still watched, and its rules here still apply."
+                 : "What it opens is recorded and learned as patterns. Turn it off for a tool that reads everywhere, such as a disk usage viewer.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 26)
         }
     }
 

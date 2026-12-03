@@ -109,6 +109,8 @@ final class ProtectionMonitor: ObservableObject {
     }
     /// The kill switch: nothing is stopped (or rehearsed) until then.
     @Published var pausedUntil: Date? { didSet { changed() } }
+    /// What isn't watched, edited on the Overview and in Global rules (ADR 0028). Set by the app.
+    var notWatched: NotWatchedList?
     @Published private(set) var enforcer: EnforcerState = .unknown
     /// Findings and counts changed (at most once a second: they change with events).
     @Published private(set) var revision = 0

@@ -41,10 +41,13 @@ struct AppFileRules: Codable, Identifiable, Equatable, Sendable {
     var app: String                                 // a path: a bundle covers every program inside it
     var everywhere: AppPlaceChoice = .decides
     var places: [AppPlace] = []
+    /// Its file activity isn't watched, but in sensitive and protected places (ADR 0028). Optional: saved cards from
+    /// before it still read.
+    var notWatched: Bool? = nil
 
     var id: String { app }
     var name: String { PlaceExceptions.name(app) }
-    var ruleCount: Int { (everywhere == .decides ? 0 : 1) + places.count }
+    var ruleCount: Int { (everywhere == .decides ? 0 : 1) + places.count + (notWatched == true ? 1 : 0) }
 
     func runs(_ program: String) -> Bool { AccessRules.runs(app, program) }
 

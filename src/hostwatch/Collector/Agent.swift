@@ -163,7 +163,7 @@ enum MemoryFootprint {
 struct PidKey: Hashable { let pid: Int; let text: String }
 
 struct ExclusionRule: Equatable {
-    let scope: String?        // nil, "proc", "net" or "file"
+    let scope: String?        // nil, "proc", "net", "file", "files-of" or "keep" (ADR 0028)
     let pattern: String       // lowercased
     let glob: Bool
 }
@@ -584,11 +584,13 @@ final class Agent: @unchecked Sendable {
             var s = "\(line)".trimmingCharacters(in: .whitespaces)
             guard !s.isEmpty, !s.hasPrefix("#") else { continue }
             var scope: String?
-            for prefix in ["proc:", "net:", "file:"] where s.lowercased().hasPrefix(prefix) {
+            for prefix in ["proc:", "net:", "file:"] + ExclusionRules.cardScopes where s.lowercased().hasPrefix(prefix) {
                 scope = String(prefix.dropLast())
                 s = String(s.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
                 break
             }
+            // An app's connections are muted by the app, after the threat lists, which the collector doesn't have.
+            if scope == "net-of" { continue }
             if !s.isEmpty {
                 rules.append(ExclusionRule(scope: scope, pattern: s.lowercased(), glob: s.contains("*") || s.contains("?")))
             }
@@ -599,6 +601,13 @@ final class Agent: @unchecked Sendable {
     static func isExcluded(_ rules: [ExclusionRule], _ ev: AgentEvent) -> Bool {
         let kindScope = scopeForKind[ev.kind]
         for rule in rules {
+            if rule.scope == "keep" { continue }
+            if rule.scope == "files-of" {
+                // An app's file activity, never in a place that is always watched (the `keep` rules).
+                guard ev.kind == "file", ExclusionRules.matches(rule.pattern, glob: rule.glob, ev.string("proc"), identity: true),
+                      !ExclusionRules.kept(ev.string("target"), rules.filter { $0.scope == "keep" }.map(\.pattern)) else { continue }
+                return true
+            }
             let fields: [String]
             if rule.scope == nil {
                 fields = [ev.string("name"), ev.string("proc")]

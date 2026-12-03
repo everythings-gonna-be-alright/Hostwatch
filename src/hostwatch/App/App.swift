@@ -74,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var statusItem: NSStatusItem?
     lazy var settings = SettingsWindowController(context: SettingsContext(
         model: model, collector: collector, history: history, hold: hold, domains: domains, stories: stories,
-        signatures: signatures, classifier: classifier, editorDraft: editorDraft, updates: updates, notices: notices,
+        signatures: signatures, classifier: classifier, updates: updates, notices: notices,
         baseline: baseline, intel: intel, claudeGuard: claudeGuard, firewall: firewall, criticalAlerts: criticalAlerts, openBaseline: { [weak self] in self?.openBaselineReport() },
         showNetwork: { [weak self] in self?.openDomains() },
         toggleCollector: { [weak self] in self?.toggleCollector() },
@@ -87,7 +87,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             Reset.run(plan, collector: self.collector, model: self.model, historyDir: self.history.directory)
         }))
     var activityWindow: NSWindow?
-    let editorDraft = EditorDraft()
     var cancellables = Set<AnyCancellable>()
     var activityFullScreen = false
     /// The main window is on its way into the Dock: visibility changes wait until the animation is over.
@@ -98,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     lazy var actions = HUDActions(
         openFullScreen: { [weak self] in self?.openActivityWindow(fullScreen: true) },
         openWindow: { [weak self] in self?.openActivityWindow(fullScreen: false) },
-        openExclusions: { [weak self] in self?.openSettings(.exclusions) },
+        openExclusions: { [weak self] in self?.openProtectionOverview() },
         toggleCollector: { [weak self] in self?.toggleCollector() },
         quit: { NSApp.terminate(nil) },
         askAI: { [weak self] event in self?.openAskAI(for: event) },

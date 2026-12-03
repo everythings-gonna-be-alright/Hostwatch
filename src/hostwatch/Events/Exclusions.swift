@@ -4,38 +4,69 @@ import Foundation
 
 struct ExclusionRules {
     private struct Rule {
-        let scope: String?   // nil = whole process, "proc", "net", "file"
+        let scope: String?   // nil = whole process, "proc", "net", "file", "files-of", "net-of"
         let pattern: String
         let isGlob: Bool
     }
 
     private let rules: [Rule]
+    /// Places `files-of:` never hides (sensitive and protected places, ADR 0028), lowercased.
+    private let keeps: [String]
     let lines: [String]
+
+    /// Line forms an app card's switch compiles to (ADR 0028), never typed: an app's file activity but in `keep:`
+    /// places, and an app's connections (applied in the app, after the threat lists).
+    static let cardScopes = ["files-of:", "net-of:", "keep:"]
 
     init(text: String) {
         var rules: [Rule] = []
+        var keeps: [String] = []
         var lines: [String] = []
         for raw in text.split(whereSeparator: \.isNewline) {
             var s = raw.trimmingCharacters(in: .whitespaces)
             if s.isEmpty || s.hasPrefix("#") { continue }
             lines.append(s)
             var scope: String?
-            for prefix in ["proc:", "net:", "file:"] where s.lowercased().hasPrefix(prefix) {
+            for prefix in ["proc:", "net:", "file:"] + Self.cardScopes where s.lowercased().hasPrefix(prefix) {
                 scope = String(prefix.dropLast())
                 s = String(s.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
                 break
             }
             guard !s.isEmpty else { continue }
+            if scope == "keep" { keeps.append(s.lowercased()); continue }
             rules.append(Rule(scope: scope, pattern: s.lowercased(),
                               isGlob: s.contains("*") || s.contains("?")))
         }
         self.rules = rules
+        self.keeps = keeps
         self.lines = lines
+    }
+
+    /// A file activity line of an app whose card says not to watch it, outside the places that are always watched.
+    private func hidesFile(_ rule: Rule, _ e: ActivityEvent) -> Bool {
+        guard e.kind == .file, Self.matches(rule.pattern, glob: rule.isGlob, e.proc, identity: true) else { return false }
+        return !Self.kept(e.target, keeps)
+    }
+
+    /// Inside a place that is always watched (a prefix, or a folder of it).
+    static func kept(_ path: String, _ keeps: [String]) -> Bool {
+        let p = path.lowercased()
+        return keeps.contains { p == $0 || p.hasPrefix($0.hasSuffix("/") ? $0 : $0 + "/") }
+    }
+
+    /// What the filter hides from a list: what it excludes, and a muted app's connections that no threat list knows.
+    func hides(_ e: ActivityEvent) -> Bool { excludes(e) || mutesConnection(e) && e.knownBad.isEmpty }
+
+    /// A connection of an app whose card says not to watch its connections. Checked by the app after the threat
+    /// lists, so a listed destination still shows: the collector never sees these lines as rules.
+    func mutesConnection(_ e: ActivityEvent) -> Bool {
+        e.kind == .net && rules.contains { $0.scope == "net-of" && Self.matches($0.pattern, glob: $0.isGlob, e.proc, identity: true) }
     }
 
     func excludes(_ e: ActivityEvent) -> Bool {
         let kindScope: String = e.kind == .exec ? "proc" : e.kind.rawValue
         for rule in rules {
+            if rule.scope == "files-of" { if hidesFile(rule, e) { return true } else { continue } }
             let fields: [String]
             switch rule.scope {
             case nil: fields = [e.name, e.proc]
@@ -81,16 +112,6 @@ struct ExclusionRules {
 private let spotlightSupport = "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/"
 let spotlightHelpers = ["mdworker", "mdworker_shared", "mds_stores"].map { spotlightSupport + $0 }
 
-let exclusionHelp = """
-One pattern per line, case-insensitive. Lines starting with # are ignored.
-With * or ? it is a glob (whole value must match). Otherwise a program is matched
-by its exact name or its path (or a folder it is in), and a host or file by substring.
-  name-or-path      hide everything from matching processes
-  proc:<pattern>    hide spawns of matching executables
-  net:<pattern>     hide connections to matching remote host:port
-  file:<pattern>    hide opens of matching file paths
-"""
-
 let defaultExclusions = [
     "file:/dev/*",
     "file:/System/*",
@@ -106,29 +127,30 @@ let defaultExclusions = [
 ].joined(separator: "\n") + "\n" + spotlightHelpers.joined(separator: "\n") + "\n"
 
 extension ActivityEvent {
-    /// Ready-made exclusion patterns for this row: (menu title, pattern).
-    /// Menu titles name what each hides by its short name (a command, a host, a folder's name), never a full path.
+    /// Ready-made lines of what not to watch for this row: (menu title, line). Titles name it by its short name (a
+    /// command, a host, a folder's name), never a full path. The program by its path, not its name: a name is chosen by
+    /// the program, so "curl" would also stop watching anything that calls itself curl.
     var exclusionSuggestions: [(String, String)] {
-        var out: [(String, String)] = [("Hide “\(name)”", name)]
+        var out: [(String, String)] = [("Don't Watch “\(name)”", proc.hasPrefix("/") ? NotWatched.program(proc) : name)]
         switch kind {
         case .exec:
-            out.append(("Hide What “\((target as NSString).lastPathComponent)” Starts", "proc:\(target)"))
+            out.append(("Don't Watch What “\((target as NSString).lastPathComponent)” Starts", "proc:\(target)"))
         case .net:
             if !host.isEmpty, hostSource == "dns" {
-                out.append(("Hide \(host)", "net:\(host):*"))
+                out.append(("Don't Watch \(host)", "net:\(host):*"))
                 if let domain = registrableDomain, domain != host {
-                    out.append(("Hide *.\(domain)", "net:*.\(domain):*"))
+                    out.append(("Don't Watch *.\(domain)", "net:*.\(domain):*"))
                 }
             }
             if let host = remoteHost {
                 // IPv6 hosts contain [ ], which glob treats as a class, so use substring form.
-                out.append(("Hide \(host)", host.hasPrefix("[") ? "net:\(host):" : "net:\(host):*"))
+                out.append(("Don't Watch \(host)", host.hasPrefix("[") ? "net:\(host):" : "net:\(host):*"))
             }
-            out.append(("Hide \(target)", "net:\(target)"))
+            out.append(("Don't Watch \(target)", "net:\(target)"))
         case .file:
             let folder = (target as NSString).deletingLastPathComponent
-            out.append(("Hide Folder “\((folder as NSString).lastPathComponent)”", "file:\(folder)/*"))
-            out.append(("Hide “\((target as NSString).lastPathComponent)”", "file:\(target)"))
+            out.append(("Don't Watch Folder “\((folder as NSString).lastPathComponent)”", "file:\(folder)/*"))
+            out.append(("Don't Watch “\((target as NSString).lastPathComponent)”", "file:\(target)"))
         }
         return out
     }

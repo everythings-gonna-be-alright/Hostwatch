@@ -12,7 +12,6 @@ struct SettingsContext {
     let stories: StoryEngine
     let signatures: SignatureStore
     let classifier: PatternClassifier
-    let editorDraft: EditorDraft
     let updates: UpdateChecker
     let notices: NoticeChecker
     let baseline: BaselineLearner
@@ -62,7 +61,7 @@ final class SettingsState: ObservableObject {
 }
 
 enum SettingsPane: Int, CaseIterable {
-    case general, hud, detection, ai, exclusions, history
+    case general, hud, detection, ai, history
 
     var title: String {
         switch self {
@@ -70,7 +69,6 @@ enum SettingsPane: Int, CaseIterable {
         case .hud: return "HUD"
         case .detection: return "Detection"
         case .ai: return "AI"
-        case .exclusions: return "Exclusions"
         case .history: return "History"
         }
     }
@@ -81,7 +79,6 @@ enum SettingsPane: Int, CaseIterable {
         case .hud: return "rectangle.inset.topright.filled"
         case .detection: return "shield.lefthalf.filled"
         case .ai: return "sparkles"
-        case .exclusions: return "eye.slash"
         case .history: return "clock.arrow.circlepath"
         }
     }
@@ -105,7 +102,6 @@ final class SettingsWindowController: NSWindowController {
                                                           signatures: c.signatures, baseline: c.baseline, intel: c.intel,
                                                           openBaseline: c.openBaseline, ui: state))
             case .ai: view = AnyView(AIPane(classifier: c.classifier, signatures: c.signatures, claudeGuard: c.claudeGuard, ui: state))
-            case .exclusions: view = AnyView(ExclusionsPane(model: c.model, draft: c.editorDraft))
             case .history: view = AnyView(HistoryPane(history: c.history, custom: c.customHistorySize,
                                                       changeLocation: c.changeHistoryLocation, clear: c.clearHistory))
             }
@@ -672,39 +668,6 @@ extension AIPane {
     }
 }
 
-private struct ExclusionsPane: View {
-    @ObservedObject var model: HUDModel
-    @ObservedObject var draft: EditorDraft
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(exclusionHelp)
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            TextEditor(text: $draft.text)
-                .font(.system(size: 12, design: .monospaced))
-                .autocorrectionDisabled()
-                .scrollContentBackground(.hidden)
-                .padding(6)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.secondary.opacity(0.08)))
-                .frame(height: 300)
-            HStack {
-                Button("Restore Defaults") { draft.text = defaultExclusions }
-                Spacer()
-                Button("Revert") { draft.text = model.exclusionText }
-                    .disabled(draft.text == model.exclusionText)
-                Button("Save") { model.exclusionText = draft.text }
-                    .keyboardShortcut("s", modifiers: .command)
-                    .buttonStyle(.borderedProminent)
-                    .disabled(draft.text == model.exclusionText)
-            }
-        }
-        .padding(20)
-        .onAppear { if draft.text.isEmpty { draft.text = model.exclusionText } }
-    }
-}
-
 private struct HistoryPane: View {
     @ObservedObject var history: HistoryRecorder
     let custom: () -> Void
@@ -715,7 +678,7 @@ private struct HistoryPane: View {
         Pane {
             Section {
                 Toggle("Record activity history", isOn: $history.enabled)
-                Toggle("Apply exclusions to history", isOn: $history.applyExclusions)
+                Toggle("Leave out of history what isn't watched", isOn: $history.applyExclusions)
                 Picker("Maximum size", selection: Binding(
                     get: { history.maxBytes },
                     set: { if $0 < 0 { custom() } else { history.maxBytes = $0 } })) {

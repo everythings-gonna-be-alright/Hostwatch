@@ -83,6 +83,7 @@ private struct AppRulesCard: View {
             if isOpen {
                 VStack(alignment: .leading, spacing: 8) {
                     everywhere
+                    if rules.byPath { watching }
                     ForEach(rules.destinations) { d in row(d) }
                     ForEach(patterns) { e in patternRow(e) }
                     ForEach(again) { r in againRow(r) }
@@ -116,6 +117,7 @@ private struct AppRulesCard: View {
         if blocked > 0 { parts.append("\(blocked) blocked") }
         if allowed > 0 { parts.append("\(allowed) allowed") }
         if !again.isEmpty { parts.append("\(again.count) asked again") }
+        if rules.notWatched == true { parts.append("Connections not watched") }
         return parts.isEmpty ? "No rules yet: Global rules apply" : parts.joined(separator: " · ")
     }
 
@@ -146,6 +148,30 @@ private struct AppRulesCard: View {
         case .firewall: return "Global rules apply, then threat lists and patterns."
         case .allow: return "Allowed, also past the global Everywhere Block. Not past a threat list or a global destination you block."
         case .block: return "Every connection is blocked, your network too, but the destinations you allow below."
+        }
+    }
+
+    // MARK: Watching
+
+    /// Off: its connections aren't recorded and make no patterns, but a threat list's match (ADR 0028). Only for a card
+    /// by path: a name is chosen by the program itself.
+    private var watching: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Image(systemName: rules.notWatched == true ? "eye.slash" : "eye").foregroundStyle(.secondary).frame(width: 18)
+                Text("Watch its connections").font(.callout.weight(.medium))
+                Spacer(minLength: 12)
+                Toggle("Watch its connections", isOn: Binding(get: { rules.notWatched != true },
+                                                             set: { on in firewall.editApp(rules.app) { $0.notWatched = on ? nil : true } }))
+                    .labelsHidden().toggleStyle(.switch).controlSize(.small)
+                    .help("Whether \(rules.name)'s connections are recorded and learned as patterns")
+            }
+            Text(rules.notWatched == true
+                 ? "Its connections aren't recorded and make no patterns. One to a threat list's address still shows, and the firewall still applies its rules here."
+                 : "Its connections are recorded and learned as patterns.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 26)
         }
     }
 

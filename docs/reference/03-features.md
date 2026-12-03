@@ -1208,6 +1208,31 @@ Global rules are for every program. App rules are for one app.
   ways**. Nothing reaches this Mac from it or goes to it, whatever the firewall's mode, with no exceptions (not for
   the router or this Mac). The devices and ports you blocked from the network map are in the same list.
 
+##### Not watched
+
+What Hostwatch leaves out is in Protection, next to the rules it sits beside.
+
+- **An app's file activity:** on its card in *Protected Files and Folders* ▸ App rules, turn off **Watch its file
+  activity**. What it opens isn't recorded and makes no patterns. That is the switch for a tool that reads
+  everywhere, such as a disk usage viewer like `ncdu`. Its reads of sensitive and protected places (SSH keys,
+  credentials, keychains, browser data, your own protected folders) are still watched, and its card's rules still
+  apply.
+- **An app's connections:** on its card in *Network Firewall* ▸ App rules, turn off **Watch its connections**. They
+  aren't recorded and make no patterns. A connection to a threat list's address still shows, and the firewall
+  still applies the card. A card that names a program only by name has no such switch, since a program chooses its
+  own name.
+- **Places and destinations for every program:** **Not watched** at the end of each page's Global rules. In Files,
+  folders and file patterns (`/Volumes/Backup/*`), in Network, hosts and addresses (`*.example.com:443`). Use `*` for
+  any text. Routine noise comes built in (`/System`, caches, loopback), and **Restore Defaults** brings it back.
+- **Programs not watched:** the Overview's Launches card, at the bottom. Nothing these programs do is recorded or
+  judged: launches, files and connections. Name a program by its path or a folder of programs
+  (`/opt/homebrew/Cellar/ncdu`). A bare name matches any program that calls itself that. A line starting `proc:`
+  leaves out only the launches of matching programs.
+- **From a row:** right-click ▸ *Don't Watch ▸* names the program by its path, what it starts, a domain or a folder.
+- **What not watching means:** it isn't in the event list, patterns, stories or alerts. History records it anyway,
+  unless *Leave out of history what isn't watched* is on (Settings ▸ History). Filtering happens in the collector, so
+  it also lowers load. An app's connections are the exception: they are dropped in the app, after the threat lists.
+
 ##### Protection modes: Off, Watch, Ask and Strict
 
 Launches and Files each have four modes. Watch is the default and stops nothing.

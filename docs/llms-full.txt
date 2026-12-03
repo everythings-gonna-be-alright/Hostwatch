@@ -175,7 +175,7 @@ The app's menus are available while a Hostwatch window is open.
 | *Edit* | Undo, Redo, Cut, Copy, Paste, Select All, Find (⌘F) |
 | *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns and Protection), Two-Line Rows (Patterns), Running Now (⌥⌘R), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
 | *History* | Time Travel (⌥⌘T), Earlier (⌘[), Later (⌘]), Back to Now, Pause List (⌥⌘P), Clear List (⌘K) |
-| *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Exclude… |
+| *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Stop Watching… |
 | *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Hold Suspicious Processes, Start/Stop Collector, Protection Overview |
 | *Window* | Hostwatch (⌘0), Held Processes |
 | *Help* | **Hostwatch Help** (these docs), Welcome Guide, Threat Model and Coverage, Collector Log, Full Disk Access Settings |
@@ -194,8 +194,9 @@ Each item has a small icon. The menu offers:
   still works after every process in the chain has exited. *Copy* gives it as text, and Ask AI gets the same chain.
 - Mark its pattern, or **Mark All … From This Process** (with *Clear Rule*). With several events selected, the menu
   marks all their patterns at once.
-- **Exclude ▸** by short name, never a full path: *Hide “curl”*, *Hide What “zsh” Starts*, *Hide api.example.com*,
-  *Hide \*.example.com*, *Hide Folder “Documents”*, or *Edit Exclusions*
+- **Don't Watch ▸** by short name, never a full path: *Don't Watch “curl”* (by its path), *Don't Watch What “zsh”
+  Starts*, *Don't Watch api.example.com*, *Don't Watch \*.example.com*, *Don't Watch Folder “Documents”*, or *Edit What
+  Isn't Watched*
 - **Copy Detail**, **Copy Process Path**, **Reveal in Finder**.
 
 #### Details panel
@@ -517,7 +518,7 @@ The timeline floats at the bottom of the window.
 
 The list shows the window of time ending at the playhead: 1 min, 5 min, 15 min or 1 hour.
 
-Newest is first. It uses the same Show filter, kind toggles, exclusions and search as live.
+Newest is first. It uses the same Show filter, kind toggles, what isn't watched and search as live.
 
 The list is read a page at a time, about 3,000 events. Scrolling to the end of the list loads the next older page. A
 very busy window stops at its newest ~20,000 events and says so. A shorter window shows the rest.
@@ -1765,6 +1766,31 @@ Global rules are for every program. App rules are for one app.
   ways**. Nothing reaches this Mac from it or goes to it, whatever the firewall's mode, with no exceptions (not for
   the router or this Mac). The devices and ports you blocked from the network map are in the same list.
 
+##### Not watched
+
+What Hostwatch leaves out is in Protection, next to the rules it sits beside.
+
+- **An app's file activity:** on its card in *Protected Files and Folders* ▸ App rules, turn off **Watch its file
+  activity**. What it opens isn't recorded and makes no patterns. That is the switch for a tool that reads
+  everywhere, such as a disk usage viewer like `ncdu`. Its reads of sensitive and protected places (SSH keys,
+  credentials, keychains, browser data, your own protected folders) are still watched, and its card's rules still
+  apply.
+- **An app's connections:** on its card in *Network Firewall* ▸ App rules, turn off **Watch its connections**. They
+  aren't recorded and make no patterns. A connection to a threat list's address still shows, and the firewall
+  still applies the card. A card that names a program only by name has no such switch, since a program chooses its
+  own name.
+- **Places and destinations for every program:** **Not watched** at the end of each page's Global rules. In Files,
+  folders and file patterns (`/Volumes/Backup/*`), in Network, hosts and addresses (`*.example.com:443`). Use `*` for
+  any text. Routine noise comes built in (`/System`, caches, loopback), and **Restore Defaults** brings it back.
+- **Programs not watched:** the Overview's Launches card, at the bottom. Nothing these programs do is recorded or
+  judged: launches, files and connections. Name a program by its path or a folder of programs
+  (`/opt/homebrew/Cellar/ncdu`). A bare name matches any program that calls itself that. A line starting `proc:`
+  leaves out only the launches of matching programs.
+- **From a row:** right-click ▸ *Don't Watch ▸* names the program by its path, what it starts, a domain or a folder.
+- **What not watching means:** it isn't in the event list, patterns, stories or alerts. History records it anyway,
+  unless *Leave out of history what isn't watched* is on (Settings ▸ History). Filtering happens in the collector, so
+  it also lowers load. An app's connections are the exception: they are dropped in the app, after the threat lists.
+
 ##### Protection modes: Off, Watch, Ask and Strict
 
 Launches and Files each have four modes. Watch is the default and stops nothing.
@@ -2607,47 +2633,23 @@ This pane controls how Hostwatch uses AI and how Claude Code can work with it.
 - **Claude usage:** the tokens and cost Hostwatch has used, all-time. The tooltip breaks them down per feature. A Reset
   button clears the count.
 
-### Settings: Exclusions
-
-This pane holds the exclusions editor. See [Exclusions](#exclusions).
-
 ### Settings: History
 
 This pane controls the activity history. See [Activity history](#activity-history).
 
 - **Record activity history:** turns recording on or off.
-- **Exclusions:** *Apply exclusions to history*.
+- **What isn't watched:** *Leave out of history what isn't watched*.
 - **Size limit:** 5 GB by default, or Custom….
 - **Location:** where the history is kept.
 - **Clearing:** you can clear the history from here.
 
-### Exclusions
+### What isn't watched
 
-Exclusions hide activity you don't want to see, such as routine system noise. Write one pattern per line.
+Exclusions moved to Protection, next to the rules they sit beside: a switch on an app's Files and Network cards,
+**Not watched** in each page's Global rules, and **Programs not watched** on the Overview. Your lines kept their
+meaning. See [Not watched](03-features.md#not-watched).
 
-- **Matching:** patterns are case-insensitive.
-- **Comments:** start a comment with `#`.
-- **Globs:** a pattern with `*` or `?` is a glob, a wildcard pattern. It must match the whole value.
-- **Programs:** any other pattern names a program by its exact name (`mdworker` hides `mdworker`, not
-  `mdworker_evil`) or by its path, or a folder it is in (`/opt/tool` hides `/opt/tool/bin/x`). A program chooses its
-  own name, so a word inside a name would let anything hide by borrowing it.
-- **Hosts and files:** `net:` and `file:` patterns without a wildcard match if they appear anywhere in the value. An
-  address pattern such as `net:127.0.0.1:*` is checked against the address reached, never a name.
-
-```
-mdworker              # hide everything from matching processes (exact name, or a path)
-proc:/usr/libexec/*   # hide spawns of matching executables
-net:*:53              # hide connections to matching remote host:port
-net:17.*              # hide connections to Apple's 17.0.0.0/8 range
-file:/System/*        # hide opens of matching file paths
-file:*.plist
-```
-
-Sensible noise defaults come preloaded: `/System`, `/usr/lib`, caches, loopback and Spotlight's helpers, named by their
-paths on the sealed system volume. **Restore Defaults** in the editor brings them back. Older saved lists that named
-the Spotlight helpers by a word are moved to those paths.
-
-Exclusions are saved with your settings, in `~/Library/Preferences/tech.hostwatch.app.plist`.
+They are saved with your settings, in `~/Library/Preferences/tech.hostwatch.app.plist`.
 
 ### Activity history
 
@@ -2668,8 +2670,8 @@ The activity window footer shows how much space it uses now.
 
 Everything, unless you say otherwise.
 
-- **Apply exclusions to history** is off by default, so everything is recorded. Turn it on to record only what passes
-  your exclusions.
+- **Leave out of history what isn't watched** is off by default, so everything is recorded. Turn it on to record
+  only what Hostwatch watches.
 - The history is not limited by the overlay's display rate.
 - It keeps recording while the overlay is paused or a kind is hidden.
 
@@ -2782,14 +2784,14 @@ background. It only watches and reports, and everything is decided in the app. I
   marked **inferred**, and its destination shows as `≈name`.
 - **Hostnames:** the DNS answers your Mac receives give each connection the name that was looked up, such as
   `www.google.com`. If no answer was seen, for example with encrypted DNS, the name comes from a reverse lookup and
-  shows as `~name`, often a provider's name like `~bt-in-f100.1e100.net`. Exclusions match hostnames, such as
+  shows as `~name`, often a provider's name like `~bt-in-f100.1e100.net`. Not watched lines match hostnames, such as
   `net:*.google.com:*`.
 
 **Hostwatch's own activity is not reported**, live, in history or in stories. That covers the app, the collector's
 own helpers and their children. Other runs of the Hostwatch program, such as the MCP server Claude Code starts, are
 reported like any program, so malware can't hide by starting Hostwatch with injected code.
 
-Exclusions and the kinds of events you turned off are applied in the collector, so they also reduce load.
+What isn't watched and the kinds of events you turned off are applied in the collector, so they also reduce load.
 
 ### Updates
 
@@ -2866,7 +2868,7 @@ Here is where everything lives:
 | `…/Hostwatch/ask-claude/` | the empty working folder Claude runs in |
 | `/var/log/hostwatch-collector.log` | the collector service's log (root-owned, readable) |
 | `~/Library/Logs/Hostwatch/` | `agent.log` (the collector's log when it was started with an admin password prompt instead of as a background service) and the `History` folder (by default): `activity-*` events, `metrics-*` resource samples, `processes-*` process lists |
-| `~/Library/Preferences/tech.hostwatch.app.plist` | settings and exclusions (plain) |
+| `~/Library/Preferences/tech.hostwatch.app.plist` | settings and what isn't watched (plain) |
 | `…/Hostwatch/network-map.json` | the network map's devices, incoming tries and outgoing connections (sealed) |
 | `…/Hostwatch/vault.key` | the data key, wrapped by the Secure Enclave (see Encryption at rest) |
 
@@ -2932,7 +2934,7 @@ Unix socket is a local file-like connection point that only processes on this Ma
   - **And only Hostwatch's own code.** On the real socket the collector also asks the kernel for the peer's audit
     token. Through macOS code signing it checks that the process satisfies the collector's own designated
     requirement: the same Team ID and bundle identifier. Being the right user isn't enough: another program of yours
-    can't read the stream, answer firewall questions or change exclusions. The audit token can't be fooled by a
+    can't read the stream, answer firewall questions or change what isn't watched. The audit token can't be fooled by a
     reused pid.
   - Rejections are logged with the process path.
 - **A service with no client does nothing.** When the app isn't connected for 15 seconds, the background service
@@ -2982,7 +2984,7 @@ erase:
 
 - **Patterns, decisions and baseline:** `~/Library/Application Support/Hostwatch` and the baseline's state. That
   folder holds patterns, stories, domains, your rules, signing facts and the MCP token.
-- **Settings:** HUD, window, detection, AI, exclusions and history options (`tech.hostwatch.app.plist`).
+- **Settings:** HUD, window, detection, AI, what isn't watched and history options (`tech.hostwatch.app.plist`).
 - **Event history and logs:** `~/Library/Logs/Hostwatch`. In a custom history folder, only Hostwatch's `activity-*`,
   `metrics-*` and `processes-*` files are erased.
 
@@ -3020,7 +3022,7 @@ The gaps to know about. The [threat model](08-threat-model.md) has the full pict
   without those statistics they arrive about 2 s late, with a destination guessed from the command line.
 - **Unconnected UDP:** UDP sent without connecting (`sendto`) has no destination to show.
 - **Listening sockets:** they aren't connections.
-- **File opens:** they are high volume. The rate cap drops excess file events, so add exclusions for noisy apps.
+- **File opens:** they are high volume. The rate cap drops excess file events, so stop watching noisy apps.
 - **Builds without the entitlement:** a build you make yourself reads macOS's event monitor (`eslogger`), whose
   output can change between macOS releases and may need a Hostwatch update.
 
@@ -3493,9 +3495,10 @@ Who started a process, step by step from launchd down to it.
 
 Recording one program and everything it starts, then reading a summary of its files, network and system changes.
 
-#### Exclusion
+#### Not watched
 
-A line that hides activity you don't want to see, such as routine system noise.
+Activity Hostwatch leaves out: an app's file activity or connections (a switch on its card), places,
+destinations and programs. It isn't recorded or judged. Called exclusions before 0.26.0.
 
 ### What protects you
 
@@ -4017,14 +4020,15 @@ More in [Patterns](03-features.md#patterns-learn-normal-surface-the-strange).
 
 #### Hide activity I don't care about
 
-Exclude it.
+Stop watching it.
 
-1. Right-click the row and open *Exclude ▸*.
-2. Pick what to hide: the program, what it starts, a domain or a folder.
+1. Right-click the row and open *Don't Watch ▸*.
+2. Pick what: the program, what it starts, a domain or a folder.
 
-*Settings ▸ Exclusions* has the whole list, and **Restore Defaults**.
+For a tool that reads everywhere, such as `ncdu`, turn off **Watch its file activity** on its card in *Protected
+Files and Folders* ▸ App rules instead. Its reads of sensitive places stay watched.
 
-More in [Exclusions](04-settings.md#exclusions).
+More in [Not watched](03-features.md#not-watched).
 
 #### Pause protection for a while
 

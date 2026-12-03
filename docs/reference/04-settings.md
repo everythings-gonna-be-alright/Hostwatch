@@ -85,47 +85,23 @@ This pane controls how Hostwatch uses AI and how Claude Code can work with it.
 - **Claude usage:** the tokens and cost Hostwatch has used, all-time. The tooltip breaks them down per feature. A Reset
   button clears the count.
 
-### Settings: Exclusions
-
-This pane holds the exclusions editor. See [Exclusions](#exclusions).
-
 ### Settings: History
 
 This pane controls the activity history. See [Activity history](#activity-history).
 
 - **Record activity history:** turns recording on or off.
-- **Exclusions:** *Apply exclusions to history*.
+- **What isn't watched:** *Leave out of history what isn't watched*.
 - **Size limit:** 5 GB by default, or Custom….
 - **Location:** where the history is kept.
 - **Clearing:** you can clear the history from here.
 
-### Exclusions
+### What isn't watched
 
-Exclusions hide activity you don't want to see, such as routine system noise. Write one pattern per line.
+Exclusions moved to Protection, next to the rules they sit beside: a switch on an app's Files and Network cards,
+**Not watched** in each page's Global rules, and **Programs not watched** on the Overview. Your lines kept their
+meaning. See [Not watched](03-features.md#not-watched).
 
-- **Matching:** patterns are case-insensitive.
-- **Comments:** start a comment with `#`.
-- **Globs:** a pattern with `*` or `?` is a glob, a wildcard pattern. It must match the whole value.
-- **Programs:** any other pattern names a program by its exact name (`mdworker` hides `mdworker`, not
-  `mdworker_evil`) or by its path, or a folder it is in (`/opt/tool` hides `/opt/tool/bin/x`). A program chooses its
-  own name, so a word inside a name would let anything hide by borrowing it.
-- **Hosts and files:** `net:` and `file:` patterns without a wildcard match if they appear anywhere in the value. An
-  address pattern such as `net:127.0.0.1:*` is checked against the address reached, never a name.
-
-```
-mdworker              # hide everything from matching processes (exact name, or a path)
-proc:/usr/libexec/*   # hide spawns of matching executables
-net:*:53              # hide connections to matching remote host:port
-net:17.*              # hide connections to Apple's 17.0.0.0/8 range
-file:/System/*        # hide opens of matching file paths
-file:*.plist
-```
-
-Sensible noise defaults come preloaded: `/System`, `/usr/lib`, caches, loopback and Spotlight's helpers, named by their
-paths on the sealed system volume. **Restore Defaults** in the editor brings them back. Older saved lists that named
-the Spotlight helpers by a word are moved to those paths.
-
-Exclusions are saved with your settings, in `~/Library/Preferences/tech.hostwatch.app.plist`.
+They are saved with your settings, in `~/Library/Preferences/tech.hostwatch.app.plist`.
 
 ### Activity history
 
@@ -146,8 +122,8 @@ The activity window footer shows how much space it uses now.
 
 Everything, unless you say otherwise.
 
-- **Apply exclusions to history** is off by default, so everything is recorded. Turn it on to record only what passes
-  your exclusions.
+- **Leave out of history what isn't watched** is off by default, so everything is recorded. Turn it on to record
+  only what Hostwatch watches.
 - The history is not limited by the overlay's display rate.
 - It keeps recording while the overlay is paused or a kind is hidden.
 

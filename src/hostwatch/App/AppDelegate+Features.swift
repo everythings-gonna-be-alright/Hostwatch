@@ -276,12 +276,21 @@ extension AppDelegate {
     // MARK: History
 
     func setUpHistory() {
-        // Keep the recorder's filters in sync for "Apply Exclusions to History".
-        // Kind toggles only change what is shown, so history always records every kind.
-        model.$exclusionText
-            .sink { [weak self] text in
-                self?.history.updateFilters(exclusions: ExclusionRules(text: text).lines,
-                                            kinds: EventKind.allCases.map(\.rawValue))
+        // Keep the recorder's filters in sync for "Leave out of history what isn't watched": your lines and the
+        // cards'. Kind toggles only change what is shown, so history always records every kind.
+        let notWatched = model.notWatched
+        let sync = { [weak self] in
+            self?.history.updateFilters(exclusions: notWatched.allLines, kinds: EventKind.allCases.map(\.rawValue))
+        }
+        sync()
+        notWatched.objectWillChange.receive(on: RunLoop.main).sink { sync() }.store(in: &cancellables)
+        // The apps' cards in Files and Network say what of theirs isn't watched (ADR 0028).
+        protection.notWatched = notWatched
+        protection.$appFiles.combineLatest(protection.$customPlaces, firewall.$apps)
+            .receive(on: RunLoop.main)
+            .sink { files, places, apps in
+                notWatched.cardLines = NotWatched.cardLines(files: files, network: apps, places: places,
+                                                            home: NSHomeDirectory())
             }
             .store(in: &cancellables)
         history.start()
