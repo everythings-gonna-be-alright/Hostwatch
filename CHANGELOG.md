@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New
+
+- **Compromised packages notify you** – a malicious version in a project, a bad release of a package you use, or an install reaching for your secrets.
+
 ### Fixes
 
 - **Firewall stays on under heavy UDP** – the collector may open 8,192 files, not 256, so a burst of connections no longer fails the relay's web check and turns the firewall off.

@@ -5,6 +5,12 @@ extension AppDelegate {
     /// Watches the collector and the network filter, and opens where to fix it from a click on the notification.
     func setUpCriticalAlerts() {
         guard !AppPaths.isDemo else { return }                   // the demo's collector is made up
+        criticalAlerts.onOpenPackages = { [weak self] in
+            guard let self else { return }
+            self.rulesTab.open(.packages)
+            self.model.windowTab = 4
+            self.openActivityWindow(fullScreen: false)
+        }
         criticalAlerts.onOpen = { [weak self] problem in
             guard let self else { return }
             switch problem {

@@ -234,9 +234,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             }
         }
         packages.onFinding = { [weak self] f in
-            self?.stories.raise(.maliciousPackage, origin: f.project,
-                                note: "\(f.package.label) (\(f.package.ecosystem.title)) is on the malicious-package list (\(f.malwareID))",
-                                target: f.lockfile, severity: .dangerous, kind: .file)
+            guard let self else { return }
+            self.stories.raise(.maliciousPackage, origin: f.project,
+                               note: "\(f.package.label) (\(f.package.ecosystem.title)) is on the malicious-package list (\(f.malwareID))",
+                               target: f.lockfile, severity: .dangerous, kind: .file)
+            guard self.packages.notifies else { return }
+            self.criticalAlerts.packageAlert(id: f.id, title: "Malicious package in \(f.project)",
+                                             body: "\(f.package.label) (\(f.package.ecosystem.title)) is on the malicious-package "
+                                                 + "list. Remove or upgrade it, then change any keys this Mac holds.")
+        }
+        packages.onWatch = { [weak self] w in
+            guard let self, self.packages.notifies else { return }
+            let projects = w.projects.count == 1 ? w.projects[0] : "\(w.projects.count) projects"
+            self.criticalAlerts.packageAlert(id: w.id, title: "\(w.name) has a compromised version",
+                                             body: "\(w.listed) of \(w.name) (\(w.ecosystem.title)) is malicious. \(projects) "
+                                                 + "\(w.projects.count == 1 ? "uses" : "use") \(w.installed.joined(separator: ", ")), "
+                                                 + "not affected. Don't update until a clean release is out.")
         }
         packages.onCollectorConfig = { [weak self] config in self?.model.packageConfig = config }
         model.onPackageLine = { [weak self] obj in self?.packageLine(obj) }
@@ -335,15 +348,23 @@ extension AppDelegate {
             stories.raise(.maliciousPackage, origin: stop.package.name,
                           note: "\(stop.sentence) (\(stop.package.ecosystem.title)). It is on \(listed).",
                           target: stop.args.isEmpty ? stop.program : stop.args, severity: .dangerous, kind: .exec)
+            notifyPackageStop(stop)
         case "guard_contain":
             guard let stop = packages.contained(obj) else { return }
             let sign = stop.what == "lookalike" || stop.what == "connect"
             stories.raise(stop.what == "lookalike" ? .packageSign : .installScript, origin: stop.package.name,
                           note: "\(stop.sentence) (\(stop.package.ecosystem.title))", target: stop.target ?? stop.program,
                           severity: sign ? .suspicious : .dangerous, kind: .exec)
+            notifyPackageStop(stop)
         case "guard_install":
             packages.installSeen(obj)
         default: break
         }
+    }
+
+    /// What an install did, as a notification too (PackageStopAlert decides which, and folds a burst into one).
+    private func notifyPackageStop(_ stop: PackageStop) {
+        guard packages.notifies, let alert = PackageStopAlert.text(stop, recent: packages.stops) else { return }
+        criticalAlerts.packageAlert(id: alert.id, title: alert.title, body: alert.body)
     }
 }

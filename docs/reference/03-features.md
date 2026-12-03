@@ -1496,7 +1496,7 @@ program connects to, not the file, so matching the whole host would flag everyon
 
 Hostwatch checks every project on your Mac against the list of known malicious packages from npm, PyPI and other registries, and tells you where one is.
 
-- **Where:** *Protection ▸ Packages*, and a **Dangerous** story for a match.
+- **Where:** *Protection ▸ Packages*, a **Dangerous** story for a match, and a notification.
 - **You do:** upgrade or remove the package. Add project folders Spotlight doesn't find.
 - **Default:** Ask, which stops a listed package's install script before its code runs.
 
@@ -1521,6 +1521,16 @@ Hostwatch checks every project on your Mac against the list of known malicious p
   Dismiss.
 - **What to do:** upgrade or remove the package. If its code ran, change the keys and tokens this Mac holds, from
   another computer.
+- **A compromised release of a package you use:** when a package your projects depend on gets a malicious version
+  listed (a hijacked maintainer account publishing a bad release) and the versions you have aren't affected, Hostwatch
+  tells you not to update to it. Protection ▸ Packages lists it under *Compromised versions of packages you use*, with
+  the listed versions, the ones you have and where, the advisory, and Dismiss. Only what a daily update adds counts:
+  the first download of a list is the baseline, not news.
+- **Notifications:** a match, a compromised release, and what *Stopped and contained* records (a listed package's
+  install stopped, an install script reading, changing, starting or connecting to something it shouldn't) each show
+  a macOS notification. One install script's attempts are one notification, updated with how many there were in the
+  last 10 minutes. A lookalike name or a brand-new package is a sign, so only its story shows. Clicking a
+  notification opens Protection ▸ Packages. *Notify me* beside *Found* turns them off. The story stays either way.
 
 **Stopping installs.** Packages has the modes of the other areas. Watch only finds. In **Ask** (the default),
 Hostwatch also stops a listed package before its code runs:
