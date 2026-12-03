@@ -620,6 +620,8 @@ final class ProtectionMonitor: ObservableObject {
     enum PromptAnswer { case block, blockOnce, allowOnce, alwaysAllow }
     /// You answered a question: the decision log.
     var onAnswered: ((ProtectionAsk, PromptAnswer) -> Void)?
+    /// A question ran out of time unanswered: the decision log, as decided without you.
+    var onExpired: ((ProtectionAsk) -> Void)?
 
     /// Your answer in the panel. Block and Always Allow stick as pattern decisions, as in the firewall.
     func respond(_ id: Int, _ choice: PromptAnswer) {
@@ -652,6 +654,7 @@ final class ProtectionMonitor: ObservableObject {
 
     /// No answer in time: the collector decides by the mode, a program Hostwatch paused goes on (as Hold does).
     func expire(_ id: Int) {
+        if let ask = prompts.first(where: { $0.id == id }) { onExpired?(ask) }
         if let ask = prompts.first(where: { $0.id == id }), ask.reactive {
             engine.release(pid: ask.event.pid, path: Self.subject(ask.event), stop: false)
             record(area: ask.area, event: ask.event, decision: .init(verdict: .ask, reason: "no answer: it went on", group: ask.group),

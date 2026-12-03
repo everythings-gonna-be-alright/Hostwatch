@@ -1707,7 +1707,9 @@ The Protection sidebar has these pages:
 - **Decision Log:** every decision you made, newest first, with its time and where you made it. That covers your
   answers to the firewall's, Protection's and the Claude Code guard's questions (Once answers included), the patterns
   you marked anywhere, and the rules, modes and pauses you changed. An answer's own effects, like the pattern it
-  marks, are part of it and not listed again. Click a decision for its details, as they were when you decided: the
+  marks, are part of it and not listed again. What was decided without you is there too and says so: what the AI let
+  through this time (*By AI*, with what it said), and a question that ran out of time (*No answer in time*, blocked or
+  let go on). *Show ▸ Without You* lists only those. Click a decision for its details, as they were when you decided: the
   program, its command line and who started it, the destination or file it wanted, why you were asked, what the AI
   said and how long the question waited. A pattern shows its status before, a rule how it read before and after, a
   mode what it was. *Show Pattern* opens the pattern in Patterns, and *Decided Patterns* shows where every pattern stands now, whoever

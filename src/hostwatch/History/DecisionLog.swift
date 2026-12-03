@@ -33,6 +33,14 @@ struct LoggedDecision: Codable, Identifiable, Equatable, Sendable {
     var facts: [Fact]? = nil
     /// The pattern it decided or answered about, to open it in Patterns.
     var patternKey: String? = nil
+    /// Decided without you: the AI let it through this time, or the question ran out of time. Nil: you decided.
+    var by: By? = nil
+
+    enum By: String, Codable, Sendable {
+        case ai, noAnswer
+
+        var title: String { self == .ai ? "By AI" : "No answer in time" }
+    }
 
     struct Fact: Codable, Equatable, Sendable {
         var label: String
@@ -78,6 +86,9 @@ final class DecisionLog: ObservableObject {
         guard !quietTurn else { return }
         add(d)
     }
+
+    /// What happened without you (the AI let it through, a question ran out): recorded as it is, marked by `by`.
+    func withoutYou(_ d: LoggedDecision) { add(d) }
 
     private func add(_ d: LoggedDecision) {
         guard recording else { return }

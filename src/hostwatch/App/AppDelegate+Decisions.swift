@@ -40,10 +40,47 @@ extension AppDelegate {
                                       facts: DecisionFacts.pattern(entry, key: key, before: before[key], note: nil), patternKey: key))
             }
         }
+        watchWithoutYou(log)
         watchRules(log)
         watchModes(log)
         // Loading and moving old settings at launch are not your decisions: the log starts once that's done.
         DispatchQueue.main.async { log.recording = true }
+    }
+
+    /// What happened without you: the AI let it through this time, or a question ran out. Marked, so the log shows
+    /// every decision made, and which were yours. Chained after what was set before (the AI notice).
+    private func watchWithoutYou(_ log: DecisionLog) {
+        let noticeProtection = protection.onAIAllowed
+        protection.onAIAllowed = { [weak log, weak protection] ask, note in
+            noticeProtection?(ask, note)
+            log?.withoutYou(Self.protectionEntry(ask, action: "Allowed This Time", allow: true, by: .ai, aiNote: note,
+                                                 place: ask.group.flatMap { protection?.placeTitle(group: $0) }))
+        }
+        let noticeFirewall = firewall.onAIAllowed
+        firewall.onAIAllowed = { [weak log] p, note in
+            noticeFirewall?(p, note)
+            log?.withoutYou(LoggedDecision(date: Date(), area: .connection, action: "Allowed This Time",
+                                           subject: "\(p.who) → \(p.destination):\(p.event.remotePort)", place: "Firewall question",
+                                           allow: true, facts: [LoggedDecision.Fact(label: "AI said", value: note)] + DecisionFacts.connection(p),
+                                           patternKey: p.patternKey, by: .ai))
+        }
+        protection.onExpired = { [weak log, weak protection] ask in
+            // Paused by Hostwatch: it goes on without an answer. Held by Endpoint Security: macOS blocks it.
+            log?.withoutYou(Self.protectionEntry(ask, action: ask.reactive ? "No Answer: Went On" : "No Answer: Blocked",
+                                                 allow: ask.reactive, by: .noAnswer, aiNote: nil,
+                                                 place: ask.group.flatMap { protection?.placeTitle(group: $0) }))
+        }
+    }
+
+    private static func protectionEntry(_ ask: ProtectionAsk, action: String, allow: Bool, by: LoggedDecision.By,
+                                        aiNote: String?, place: String?) -> LoggedDecision {
+        let e = ask.event
+        let subject = ask.area == .launches ? (e.args.isEmpty ? e.target : e.args)
+            : "\(e.name) → \((e.target as NSString).abbreviatingWithTildeInPath)"
+        let said = aiNote.map { [LoggedDecision.Fact(label: "AI said", value: $0)] } ?? []
+        return LoggedDecision(date: Date(), area: ask.area == .launches ? .launch : .file, action: action, subject: subject,
+                              place: "Protection question", allow: allow,
+                              facts: said + DecisionFacts.protection(ask, place: place), patternKey: e.signatureKey, by: by)
     }
 
     static func answer(allow: Bool, once: Bool) -> String {

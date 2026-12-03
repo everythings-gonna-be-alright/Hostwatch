@@ -6,6 +6,7 @@
 
 - **AI checks connections too** – new connections are looked at first, like launches and files, with a clearer notice.
 - **Why the AI thinks so** – a question shows the facts behind the AI's verdict, and your answer keeps them.
+- **The Decision Log shows what was decided without you** – what the AI let through, and questions left unanswered.
 
 ### Fixes
 
