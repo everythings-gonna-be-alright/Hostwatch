@@ -55,7 +55,6 @@ import Testing
         let dir = scratch()
         let defaults = UserDefaults(suiteName: "hw-pkg-alerts-\(UUID().uuidString)")!
         let g = PackageGuard(directory: dir, defaults: defaults)
-        #expect(g.notifies)                                                   // on by default
         g.seed([try project(dir, "shop", ["chalk": "5.3.0", "ok": "1.0.0"])])
         var told: [PackageWatch] = []
         g.onWatch = { told.append($0) }

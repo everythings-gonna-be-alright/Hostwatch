@@ -6,7 +6,7 @@
 
 - **Not watched, in Protection** – a switch on an app's card leaves out its file reads or connections, sensitive places still watched. Exclusions moved here from Settings.
 - **Urgent security notices** – a notice signed by Hostwatch's developer opens at once over other apps, as plain text only.
-- **Compromised packages notify you** – a malicious version in a project, a bad release of a package you use, or an install reaching for your secrets.
+- **Compromised packages notify you** – a malicious version in a project, a bad release of a package you use, or an install reaching for your secrets. Always, with no switch to miss.
 - **AI checks connections too** – new connections are looked at first, like launches and files, with a clearer notice.
 - **Why the AI thinks so** – a question shows the facts behind the AI's verdict, and your answer keeps them.
 - **The Decision Log shows what was decided without you** – what the AI let through, and questions left unanswered.

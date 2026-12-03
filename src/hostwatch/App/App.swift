@@ -252,13 +252,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             self.stories.raise(.maliciousPackage, origin: f.project,
                                note: "\(f.package.label) (\(f.package.ecosystem.title)) is on the malicious-package list (\(f.malwareID))",
                                target: f.lockfile, severity: .dangerous, kind: .file)
-            guard self.packages.notifies else { return }
             self.criticalAlerts.packageAlert(id: f.id, title: "Malicious package in \(f.project)",
                                              body: "\(f.package.label) (\(f.package.ecosystem.title)) is on the malicious-package "
                                                  + "list. Remove or upgrade it, then change any keys this Mac holds.")
         }
         packages.onWatch = { [weak self] w in
-            guard let self, self.packages.notifies else { return }
+            guard let self else { return }
             let projects = w.projects.count == 1 ? w.projects[0] : "\(w.projects.count) projects"
             self.criticalAlerts.packageAlert(id: w.id, title: "\(w.name) has a compromised version",
                                              body: "\(w.listed) of \(w.name) (\(w.ecosystem.title)) is malicious. \(projects) "
@@ -383,7 +382,7 @@ extension AppDelegate {
 
     /// What an install did, as a notification too (PackageStopAlert decides which, and folds a burst into one).
     private func notifyPackageStop(_ stop: PackageStop) {
-        guard packages.notifies, let alert = PackageStopAlert.text(stop, recent: packages.stops) else { return }
+        guard let alert = PackageStopAlert.text(stop, recent: packages.stops) else { return }
         criticalAlerts.packageAlert(id: alert.id, title: alert.title, body: alert.body)
     }
 }

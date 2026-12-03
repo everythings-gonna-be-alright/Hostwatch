@@ -168,9 +168,6 @@ final class PackageGuard: ObservableObject {
     @Published private(set) var watches: [PackageWatch] = []
     /// A new watch: the app notifies you.
     var onWatch: ((PackageWatch) -> Void)?
-    /// A macOS notification for a malicious package found in a project, and for a package you use getting a
-    /// compromised version. On by default: this is news you act on (remove it, or don't update).
-    @Published var notifies: Bool { didSet { defaults.set(notifies, forKey: "packageNotifications") } }
     /// What the last list updates added, by package key, until the next full scan checks your projects against it.
     /// Only the day-to-day changes: a whole list downloaded (the first time, after a long gap) is the baseline.
     private var freshlyListed: [String: [MalwareRecord]] = [:]
@@ -200,7 +197,6 @@ final class PackageGuard: ObservableObject {
         self.defaults = defaults
         let enabledBefore = defaults.object(forKey: "packageGuardEnabled") as? Bool ?? true
         ageCheck = defaults.bool(forKey: "packageAgeCheck")
-        notifies = defaults.object(forKey: "packageNotifications") as? Bool ?? true
         mode = defaults.string(forKey: "packageGuardMode").flatMap(ProtectionMode.init(rawValue:)) ?? (enabledBefore ? .ask : .off)
         folders = defaults.stringArray(forKey: "packageGuardFolders") ?? []
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

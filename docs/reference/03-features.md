@@ -1566,7 +1566,7 @@ Hostwatch checks every project on your Mac against the list of known malicious p
   install stopped, an install script reading, changing, starting or connecting to something it shouldn't) each show
   a macOS notification. One install script's attempts are one notification, updated with how many there were in the
   last 10 minutes. A lookalike name or a brand-new package is a sign, so only its story shows. Clicking a
-  notification opens Protection ▸ Packages. *Notify me* beside *Found* turns them off. The story stays either way.
+  notification opens Protection ▸ Packages. They always show: each is news you act on.
 
 **Stopping installs.** Packages has the modes of the other areas. Watch only finds. In **Ask** (the default),
 Hostwatch also stops a listed package before its code runs:
