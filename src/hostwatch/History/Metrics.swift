@@ -262,7 +262,10 @@ struct MetricsArchive: Sendable {
 @MainActor
 final class MetricsStore: ObservableObject {
     static let interval: TimeInterval = 5
-    @Published private(set) var recent: [MetricSample] = []
+    /// Not @Published: a sample every few seconds redrew the strip of a window nobody saw (UIPresence).
+    private(set) var recent: [MetricSample] = [] {
+        didSet { UIPresence.shared.whenSeen(self) { [weak self] in self?.objectWillChange.send() } }
+    }
     @Published var showTop = false                       // the strip's "busiest processes" popover
     @Published var showDisk = false                      // the strip's disk space popover
     var latest: MetricSample? { recent.last }

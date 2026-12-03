@@ -816,25 +816,6 @@ final class SignatureStore: ObservableObject {
         return processRule(e.kind, e.process) != nil
     }
 
-    func count(_ status: SignatureStatus) -> Int {
-        entries.values.filter { self.status(forKey: $0.id) == status }.count
-    }
-
-    var total: Int { entries.count }
-
-    func newHighRiskCount() -> Int {
-        entries.values.filter { $0.risk == .high && status(forKey: $0.id) == .unclassified }.count
-    }
-
-    /// High-risk first, then most recent.
-    func unclassifiedForReview(limit: Int) -> [SignatureEntry] {
-        entries.values
-            .filter { status(forKey: $0.id) == .unclassified }
-            .sorted { $0.risk != $1.risk ? $0.risk > $1.risk : $0.lastSeen > $1.lastSeen }
-            .prefix(limit)
-            .map { $0 }
-    }
-
     func rank(_ s: SignatureStatus) -> Int { Self.rank(s) }
 
     // MARK: Persistence
@@ -978,7 +959,14 @@ final class SignatureStore: ObservableObject {
     private var ticks = 0
     private func tick() {
         // Counts and last-seen times reach the views every few seconds: each publish re-renders the window.
-        if pendingRevision, ticks % 5 == 0 { pendingRevision = false; revision += 1 }
+        // Held while no window shows them (UIPresence).
+        if pendingRevision, ticks % 5 == 0 {
+            UIPresence.shared.whenSeen(self) { [weak self] in
+                guard let self, self.pendingRevision else { return }
+                self.pendingRevision = false
+                self.revision += 1
+            }
+        }
         ticks += 1
         if ticks % 10 == 0, dirty { save() }
         if ticks % Self.statsSaveEvery == 0, statsDirty { save() }

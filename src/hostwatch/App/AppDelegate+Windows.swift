@@ -149,6 +149,7 @@ extension AppDelegate {
         activityMiniaturizing = false
         updateUIVisibility()
         activityInDock = true
+        updatePresence()
     }
 
     func windowDidDeminiaturize(_ notification: Notification) {

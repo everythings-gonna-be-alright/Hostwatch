@@ -487,7 +487,7 @@ final class ProtectionMonitor: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.publishScheduled = false
-                self.revision += 1
+                UIPresence.shared.whenSeen(self) { [weak self] in self?.revision += 1 }   // findings' counts: views only
                 self.save()
             }
         }

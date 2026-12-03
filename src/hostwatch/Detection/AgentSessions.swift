@@ -342,11 +342,14 @@ final class AgentSessions: ObservableObject {
         }
     }
 
-    func save() {
+    func save(sync: Bool = false) {
         guard let fileURL else { return }
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        if let data = try? encoder.encode(store) { try? Vault.shared.write(data, to: fileURL) }
+        let sessions = store
+        DiskWriter.write(sync: sync) {
+            let encoder = JSONEncoder()
+            encoder.dateEncodingStrategy = .iso8601
+            if let data = try? encoder.encode(sessions) { try? Vault.shared.write(data, to: fileURL) }
+        }
     }
 
     /// The saved list (the MCP server reads it while the app runs).

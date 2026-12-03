@@ -135,7 +135,9 @@ final class ProcessVitals: ObservableObject {
                 ?? (!tr.wasHeavy && tr.samples.allSatisfy { $0.cpu == 0 })
             tracked[pid] = stale ? nil : tr
         }
-        if hadTracked || !tracked.isEmpty { revision &+= 1 }    // nothing followed: no redraw
+        if hadTracked || !tracked.isEmpty {                     // nothing followed: no redraw
+            UIPresence.shared.whenSeen(self) { [weak self] in self?.revision &+= 1 }
+        }
     }
 
     // MARK: Questions

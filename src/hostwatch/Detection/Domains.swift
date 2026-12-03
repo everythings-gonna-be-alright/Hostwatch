@@ -124,7 +124,11 @@ final class DomainRegistry: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.revisionTimer = nil
-                if self.pendingRevision { self.pendingRevision = false; self.revision += 1 }
+                UIPresence.shared.whenSeen(self) { [weak self] in
+                    guard let self, self.pendingRevision else { return }
+                    self.pendingRevision = false
+                    self.revision += 1
+                }
             }
         }
     }

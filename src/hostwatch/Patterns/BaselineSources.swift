@@ -9,7 +9,7 @@ extension BaselinePolicy {
     static let identifyOnDisk: Identify = { path in
         guard var id = SigningCache.shared.identity(path) else { return (nil, false) }
         var used = path
-        if id.missing, let now = VersionedPath.current(path), let found = SigningCache.shared.identity(now) {
+        if id.missing, let now = VersionedPath.cached(path), let found = SigningCache.shared.identity(now) {
             id = found
             used = now
         }
@@ -56,7 +56,7 @@ extension BaselinePolicy {
 
     /// Provenance on disk: the installed version of a remembered path (`brew upgrade` moved it), then its receipt.
     static let homebrewOnDisk: Provenance = { path, identity in
-        let real = FileManager.default.fileExists(atPath: path) ? path : VersionedPath.current(path) ?? path
+        let real = FileManager.default.fileExists(atPath: path) ? path : VersionedPath.cached(path) ?? path
         return HomebrewProvenance.verify(real, identity: identity)
     }
 

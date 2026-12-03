@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// The installed version of a program whose remembered path an update replaced: the folders that differ only in
 /// their numbers (`go/1.25.1` and `go/1.25.4`) are the same place to a pattern, which writes them `go/#.#.#`.
@@ -26,8 +27,36 @@ enum VersionedPath {
         return replaced && exists(built) ? built : nil
     }
 
-    /// Digit runs as "#", as patterns write them.
+    /// `current` remembered for a while: Needs You asks for every recent pattern of a gone program at each rebuild,
+    /// and each answer lists a folder and folds every name in it (3% of a core in a recorded trace). An update
+    /// installed meanwhile is found when the answer runs out.
+    static func cached(_ path: String, now: Date = Date()) -> String? {
+        if let hit = memory.withLock({ $0[path] }), now.timeIntervalSince(hit.at) < keep { return hit.path }
+        let found = current(path)
+        memory.withLock { cache in
+            if cache.count > 4096 { cache.removeAll() }
+            cache[path] = (found, now)
+        }
+        return found
+    }
+
+    static let keep: TimeInterval = 300
+    private static let memory = OSAllocatedUnfairLock(initialState: [String: (path: String?, at: Date)]())
+
+    /// Digit runs as "#", as patterns write them (a plain loop: a regular expression per folder name was the cost).
     static func fold(_ s: String) -> String {
-        s.replacingOccurrences(of: #"\d+"#, with: "#", options: .regularExpression)
+        var out = ""
+        out.reserveCapacity(s.utf8.count)
+        var inDigits = false
+        for c in s {
+            if c.isASCII && c.isNumber {
+                if !inDigits { out.append("#") }
+                inDigits = true
+            } else {
+                out.append(c)
+                inDigits = false
+            }
+        }
+        return out
     }
 }

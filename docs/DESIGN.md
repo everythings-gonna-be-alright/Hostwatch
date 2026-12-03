@@ -161,7 +161,8 @@ hidden and minimized too. A scan of every pattern or connection there goes throu
 `PatternIndex`), and anything bigger runs in the background. Busy redraws held up the window's minimize.
 The window's active state is held steady (`SteadyActivity`): hidden tabs always see an active window, and the visible
 one keeps its look while the window goes into the Dock and back. A view that must follow focus reads it inside the
-visible tab only.
+visible tab only. A store's display-only announcement (counts, last-seen times, charts) goes through
+`UIPresence.whenSeen`: held while no Hostwatch window is on screen, every 5 s while another app is in front.
 
 **Header actions.** Everything at the trailing edge of a header is one size: the mode switch, a `HeaderButton` such
 as **Check Now**, the help button and a ••• menu. A header's action is a capsule, like the toolbar's controls, never

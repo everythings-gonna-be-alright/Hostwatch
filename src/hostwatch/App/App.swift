@@ -160,6 +160,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                                                object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.updateUIVisibility() }
         }
+        // In front or not: the pace of display-only announcements (UIPresence).
+        for name in [NSApplication.didBecomeActiveNotification, NSApplication.didResignActiveNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updatePresence() }
+            }
+        }
         model.onTop = { [weak self] procs, read, write in self?.metrics.receiveTop(procs, diskRead: read, diskWrite: write) }
         model.onVitals = { [weak self] samples in self?.vitals.receive(samples) }
         model.onNetMap = { [weak self] m in

@@ -155,7 +155,7 @@ final class NetworkMapStore: ObservableObject {
         updateBadge()
         sendBlocks()
         dirty = true
-        revision += 1
+        UIPresence.shared.whenSeen(self) { [weak self] in self?.revision += 1 }   // traffic: views only
         if now.timeIntervalSince(lastSave) > 60 { save(); lastSave = now }
     }
 

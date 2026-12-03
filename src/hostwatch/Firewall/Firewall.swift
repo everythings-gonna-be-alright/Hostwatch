@@ -788,8 +788,9 @@ final class FirewallMonitor: ObservableObject {
         publishScheduled = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
             MainActor.assumeIsolated {
-                self?.publishScheduled = false
-                self?.objectWillChange.send()
+                guard let self else { return }
+                self.publishScheduled = false
+                UIPresence.shared.whenSeen(self) { [weak self] in self?.objectWillChange.send() }
             }
         }
     }
