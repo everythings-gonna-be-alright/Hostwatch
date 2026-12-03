@@ -84,6 +84,8 @@ the ones a machine can check.
 
 - **Show waiting.** A check that takes seconds shows it is working and how long it may take (the AI notice's bar
   draining along its bottom edge, with the seconds left). Time is shown by one animation, not by redrawing every frame.
+- **Three notices at most.** Floating notices show three cards, newest on top, and stack the rest behind the third
+  with a line that counts them, as macOS groups notifications.
 - **One question at a time.** One action never opens two panels. A second question waits for the first answer and
   says how they relate ("You just allowed curl to run.").
 - **Numbers agree with what they summarise.** A card's figures are the totals of its chart, a badge counts what the

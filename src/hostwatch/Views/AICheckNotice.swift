@@ -117,8 +117,8 @@ final class AICheckNotices: ObservableObject {
     static let cardWidth: CGFloat = 360
     static let margin: CGFloat = 14
     static var columnWidth: CGFloat { cardWidth + 2 * margin }
-    /// More than this at once: the rest as one line, "3 more being checked".
-    static let shownAtOnce = 4
+    /// Cards side by side at most. More than this: the last one becomes a stack, the rest behind it.
+    static let shownAtOnce = 3
 
     private static func makePanel(_ notices: AICheckNotices) -> NSPanel {
         let host = NSHostingView(rootView: AICheckNoticeView(notices: notices).hostwatchStyle())
@@ -140,19 +140,27 @@ struct AICheckNoticeView: View {
     @ObservedObject var notices: AICheckNotices
 
     var body: some View {
-        // Newest outcomes and checks first, a few at a time: a burst of checks made a column taller than the screen.
-        let shown = Array(notices.items.suffix(AICheckNotices.shownAtOnce).reversed())
-        let more = notices.items.count - shown.count
+        // Newest first, three at most: a burst of checks made a column taller than the screen. The rest wait behind
+        // the third card as a stack, the way macOS groups notifications, and come forward as the ones in front end.
+        let newest = Array(notices.items.reversed())
+        let shown = Array(newest.prefix(AICheckNotices.shownAtOnce))
+        let behind = newest.count - shown.count
         VStack(alignment: .trailing, spacing: DS.Space.s) {
             ForEach(shown) { item in
+                let stacked = behind > 0 && item.id == shown.last?.id
                 AICheckCard(item: item, engine: notices.engine)
+                    .overlay(alignment: .bottom) {
+                        if stacked { StackedBehind(count: behind).offset(y: StackedBehind.depth(behind)) }
+                    }
+                    .padding(.bottom, stacked ? StackedBehind.depth(behind) : 0)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
-            if more > 0 {
-                Label("\(more) more being checked", systemImage: "sparkles")
+            if behind > 0 {
+                Label("\(behind) more being checked", systemImage: "square.stack")
                     .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
-                    .padding(.horizontal, DS.Space.m).padding(.vertical, 6)
+                    .padding(.horizontal, DS.Space.m).padding(.vertical, 5)
                     .glassEffect(.regular, in: Capsule())
+                    .contentTransition(.numericText())
                     .transition(.opacity)
             }
             Spacer(minLength: 0)
@@ -160,6 +168,42 @@ struct AICheckNoticeView: View {
         .padding(AICheckNotices.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         .animation(.snappy(duration: 0.3), value: notices.items)
+    }
+}
+
+/// The edges of the cards waiting behind the last one: one or two rounded lips below it, each narrower, as macOS
+/// draws a group of notifications. Only the part below the card is drawn: whole plates behind it showed through
+/// its glass.
+private struct StackedBehind: View {
+    let count: Int
+    static let step: CGFloat = 8
+    static func depth(_ count: Int) -> CGFloat { CGFloat(min(count, 2)) * step }
+
+    var body: some View {
+        let levels = min(count, 2)
+        VStack(spacing: 0) {
+            ForEach(1...levels, id: \.self) { level in
+                Lip(level: level).frame(width: AICheckNotices.cardWidth - CGFloat(level) * 56, height: Self.step)
+            }
+        }
+        .frame(height: Self.depth(count), alignment: .top)
+        .accessibilityHidden(true)
+    }
+
+    /// The bottom of a card: a full notice shape shown only along its last few points, so its corners stay round.
+    private struct Lip: View {
+        let level: Int
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous)
+            shape.fill(Color.primary.opacity(level == 1 ? 0.12 : 0.07))
+                .overlay(shape.strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5))
+                .glassEffect(.regular, in: shape)
+                .frame(height: DS.Radius.notice * 2)
+                .frame(height: StackedBehind.step, alignment: .bottom)
+                .clipped()
+                .opacity(level == 1 ? 1 : 0.7)
+        }
     }
 }
 
