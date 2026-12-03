@@ -1248,6 +1248,11 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
   question counts it down), it is blocked. What Hostwatch can settle by itself never waits. That is its own
   processes, other users' and root's, unprotected files, a place's expected programs, and macOS's own programs except
   the ones that run anything, like shells, curl or python. Without the app connected, everything goes on.
+- **Links, copies and moves are held too.** A protected file given a second name outside its place (a hard link, a
+  clone or a copy) could be read from there without a question, so making it is asked about as reading the file.
+  Moving or renaming it out is asked about as changing it, and a link, copy or move into a protected place as a
+  change there. macOS's own tools (`ln`, `cp`, `mv`) don't pass by being macOS's when the file leaves its place, and
+  the AI doesn't check these first. A move inside the same place (a program saving its own file) is judged as before.
 - **A burst is one window:** launch and file questions share one window, like the firewall's. When more wait, a list
   of them slides in beside the card with each one's time left. Pick one to see it, ⇧ or ⌘ click several to answer
   them together, or answer all of a program's at once under the card. The list stays until the last is answered.
@@ -1276,6 +1281,7 @@ The places a stealer comes for are protected as cards, and you can add any folde
 - **Protected files:** cards for SSH keys, developer credentials (cloud, Kubernetes, registries, GitHub, GPG),
   keychains, browser passwords and cookies, Messages and Mail, privacy settings and accounts, and autostart locations
   (writes only). The programs expected there pass. For everyone else a card asks, or blocks. A card can be off.
+  The question says when a program links, copies or moves a file rather than opening it, and where to.
 - **Your folders and files:** *Add Folder or File…* protects any folder (and everything inside it) or a single file.
   Only macOS's own programs (Finder, Spotlight, backups) pass without asking. Each has its own switch, Ask or Block,
   and a remove button. Allow a program there on its card under App rules, or by marking its pattern Safe.

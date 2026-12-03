@@ -142,8 +142,8 @@ The collector listens. It stops something only when protection is in Ask or Stri
 
 - **Network:** to find connections, the collector runs `tcpdump` as root. It reads only DNS answers and TCP SYN
   headers, no payloads. It also reads macOS's connection statistics, read-only. Nothing is captured to disk.
-- **Processes and files:** in Ask and Strict, the collector holds a launch, or an open in a protected place, until
-  you or your rules answer, and denies what's blocked before it happens (see Protection). In Watch and Off it only
+- **Processes and files:** in Ask and Strict, the collector holds a launch, or an open, link, copy or move in a
+  protected place, until you or your rules answer, and denies what's blocked before it happens (see Protection). In Watch and Off it only
   listens.
 
 ### Reset Hostwatch

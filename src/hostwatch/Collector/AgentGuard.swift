@@ -20,16 +20,22 @@ struct HoldRequest: Sendable {
     var seconds: TimeInterval   // until macOS's deadline
     var installs: [InstallTarget] = []   // launches: the packages it installs or runs (read only while packages are guarded)
     var argv: [String] = []              // launches: the words, while packages are guarded (containment reads them)
+    var op: HoldOp = .open               // files: an open, or a link, clone, copy, move or swap (HoldFileOps)
+    var other = ""                       // an operation's destination (a swap's second file)
+    var otherMode = ""
+    var asksOther = false                // the destination decides: the app is asked about it (HoldConfig.focused)
+    var escapes = false                  // the file gets a name outside its protected place
 
     /// The same launch or open again: what an answer may be reused for (exact, so `curl a` never answers `curl b`).
     var key: String {
-        what == .exec ? "x\0\(parent)\0\(path)\0\(args)" : "o\0\(path)\0\(file)\0\(mode)"
+        what == .exec ? "x\0\(parent)\0\(path)\0\(args)"
+            : "o\0\(path)\0\(file)\0\(mode)" + (op == .open ? "" : "\0\(op.rawValue)\0\(other)")
     }
 
     var fields: [(String, JValue)] {
         var f: [(String, JValue)] = [("what", .str(what.rawValue)), ("path", .str(path)), ("pid", .int(pid)),
                                      ("ppid", .int(ppid)), ("parent", .str(parent))]
-        if what == .exec { f.append(("args", .str(args))) } else { f += [("file", .str(file)), ("mode", .str(mode))] }
+        if what == .exec { f.append(("args", .str(args))) } else { f += fileFields }
         return f
     }
 }
@@ -104,13 +110,7 @@ struct HoldConfig: Equatable, Sendable {
             return nil
         case .open:
             if !files || r.path == hostwatch { return (true, "") }
-            guard let place = places.compactMap({ p in p.depth(r.file).map { (p, $0) } }).max(by: { $0.1 < $1.1 })?.0
-            else { return (true, "") }
-            if !place.names.isEmpty, !place.names.contains((r.file as NSString).lastPathComponent) { return (true, "") }
-            if place.writesOnly, !r.mode.contains("w") { return (true, "") }
-            if HoldPlace.names(place.blocked, r.path) { return (false, "you always block it there") }
-            if HoldPlace.names(place.owners, r.path) || Self.systemProgram(r.path) || place.othersPass { return (true, "") }
-            return nil
+            return localFileRequest(r)
         }
     }
 
@@ -189,6 +189,7 @@ final class AgentGuard: @unchecked Sendable {
             return
         }
         lock.lock()
+        let r = config.focused(r)                     // a link or move: asked about the path that decides
         if let (allow, reason) = config.local(r, userUID: deciderUID, ours: ours) {
             let client = decider
             lock.unlock()

@@ -83,6 +83,10 @@ These are real, and listed so you can judge Hostwatch fairly.
   until Hostwatch answers. Two things still slip past. One is what macOS's own programs do: they pass without a
   question, unless you marked their pattern, which is then enforced right after it starts. The other is anything
   while the app is too busy to answer within a moment: it goes on, and is paused right after.
+- **A file is protected by its path.** Endpoint Security names a file by one of its paths. Hostwatch holds making a
+  hard link, a clone, a copy or a move of a protected file, so a new second name outside its place is asked about.
+  A hard link made before protection was on, or by root or another user, still reaches the file from outside, and
+  opening it there isn't held.
 - **Only your own processes can be stopped.** Launch and file protection and holds act on processes of your user.
   A root process, or another user's, is reported but not stopped. The firewall judges your programs' connections too:
   root's connections and macOS's DNS service pass without being asked about.
@@ -150,7 +154,7 @@ used to compare security tools. This table maps the macOS techniques Hostwatch s
 | [T1555.001](https://attack.mitre.org/techniques/T1555/001/) Keychain | Alerts, can stop | *Credential access* for keychain files and `security find-generic-password`. Keychains are a protected group. |
 | [T1555.003](https://attack.mitre.org/techniques/T1555/003/) Credentials from Web Browsers | Alerts, can stop | Browser password and cookie stores are a protected group. |
 | [T1539](https://attack.mitre.org/techniques/T1539/) Steal Web Session Cookie | Alerts, can stop | `~/Library/Cookies` and browser cookie stores. |
-| [T1552.004](https://attack.mitre.org/techniques/T1552/004/) Private Keys | Alerts, can stop | `~/.ssh`, `~/.gnupg`, `/etc/ssh`. |
+| [T1552.004](https://attack.mitre.org/techniques/T1552/004/) Private Keys | Alerts, can stop | `~/.ssh`, `~/.gnupg`, `/etc/ssh`. Hard links, clones, copies and moves of them are held like reads. |
 | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) Credentials In Files | Alerts, can stop | AWS, Azure, Google Cloud, GitHub, Docker, Kubernetes, `.netrc`, `.npmrc`, `.pypirc`, `.git-credentials`, `pass`. |
 | [T1005](https://attack.mitre.org/techniques/T1005/) Data from Local System | Partial, can stop | Messages and Mail are a protected group, and you can add your own folders and files. Other files: recorded. |
 | [T1056.002](https://attack.mitre.org/techniques/T1056/002/) GUI Input Capture | Flags | A fake password dialog needs `osascript`, a watched tool. |

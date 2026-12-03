@@ -15,7 +15,8 @@ struct ProtectionPromptView: View {
     private var title: String {
         let name = ask.event.name
         if ask.area == .launches { return "\(name) wants to run" }
-        return "\(name) wants to \(ask.event.extra.contains("w") ? "change" : "read") \(place ?? "a protected file")"
+        let verb = ask.into ? nil : ask.op.title
+        return "\(name) wants to \(verb ?? (ask.event.extra.contains("w") ? "change" : "read")) \(place ?? "a protected file")"
     }
 
     private var detail: String {
@@ -36,6 +37,9 @@ struct ProtectionPromptView: View {
             VStack(alignment: .leading, spacing: 12) {
                 QuestionSubject(icon: ProcessIcons.icon(ask.event.proc), title: title) {
                     Text(ask.reason).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    if let what = ask.op.sentence(other: ask.other, into: ask.into) {
+                        Text(what).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 if let verdict = ask.aiVerdict {
                     AIConclusion(verdict: verdict, limit: ask.aiLimit, why: ask.aiWhy)
