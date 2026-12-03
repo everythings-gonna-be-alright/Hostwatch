@@ -14,8 +14,9 @@ enum DecisionFacts {
             Fact(label: "Address", value: "\(e.remoteHost ?? e.target):\(e.remotePort)", data: true),
             Fact(label: "Protocol", value: e.extra.uppercased()),
             Fact(label: "Why you were asked", value: p.reason),
+            Fact(label: "AI said", value: aiSaid(p.aiVerdict, note: p.aiNote)),
             Fact(label: "Waited", value: waited(answeredAt.timeIntervalSince(p.since))),
-        ].filter { !$0.value.isEmpty } + pattern(e.signatureKey)
+        ].filter { !$0.value.isEmpty } + aiWhy(p.aiWhy) + pattern(e.signatureKey)
     }
 
     static func protection(_ ask: ProtectionAsk, place: String?, answeredAt: Date = Date()) -> [Fact] {
@@ -26,11 +27,8 @@ enum DecisionFacts {
             if let place { facts.append(Fact(label: "Protected place", value: place)) }
         }
         facts.append(Fact(label: "Why you were asked", value: ask.reason))
-        if let verdict = ask.aiVerdict {
-            facts.append(Fact(label: "AI said", value: "\(String(describing: verdict.verdict).capitalized), \(verdict.confidence.rawValue) confidence. \(verdict.reason)"))
-        } else if let note = ask.aiNote {
-            facts.append(Fact(label: "AI said", value: note))
-        }
+        facts.append(Fact(label: "AI said", value: aiSaid(ask.aiVerdict, note: ask.aiNote)))
+        facts += aiWhy(ask.aiWhy)
         let left = Int(ask.deadline.timeIntervalSince(answeredAt).rounded())
         facts.append(Fact(label: "Answered", value: left > 0 ? "with \(left) s left" : "as time ran out"))
         return facts.filter { !$0.value.isEmpty } + pattern(e.signatureKey)
@@ -100,6 +98,19 @@ enum DecisionFacts {
 
     private static func pattern(_ key: String) -> [Fact] {
         key.isEmpty ? [] : [Fact(label: "Pattern key", value: key, data: true)]
+    }
+
+    private static func aiSaid(_ verdict: LocalVerdict?, note: String?) -> String {
+        guard let v = verdict else { return note ?? "" }
+        return "\(String(describing: v.verdict).capitalized), \(v.confidence.rawValue) confidence. \(v.reason)"
+    }
+
+    /// The facts behind the AI's verdict, kept with your answer.
+    private static func aiWhy(_ why: LiveAICheck.AIWhy?) -> [Fact] {
+        guard let why else { return [] }
+        return why.signs.map { Fact(label: "Warning sign", value: $0.prefix(1).uppercased() + $0.dropFirst()) }
+            + [Fact(label: "Risk", value: why.risk), Fact(label: "Started", value: why.origin),
+               Fact(label: "Launch trail", value: why.trail, data: true)].filter { !$0.value.isEmpty }
     }
 
     private static func exceptions(_ x: PlaceExceptions) -> String {

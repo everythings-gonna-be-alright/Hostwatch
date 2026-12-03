@@ -1784,7 +1784,8 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
   runs, whether or not a window is open: the program with its kind (launch, file, network), what it wants (the
   command, the file, the destination), which AI is looking, and a ring counting down the seconds. Then for a moment
   the outcome: *allowed this time* with the AI's reason, or *needs you* with what it concluded. Otherwise you're asked, with the AI's conclusion as a card (its verdict in colour, its confidence and its
-  reason). The question offers *Always Block* (marks the pattern Dangerous), *Block Once* (stops it this time only),
+  reason) and under *Why* the facts behind it: the warning signs Hostwatch found itself, why the pattern is risky,
+  and where the program was started. Your answer keeps them in the Decision Log. The question offers *Always Block* (marks the pattern Dangerous), *Block Once* (stops it this time only),
   *Allow Once* and *Always Allow*. Shells, interpreters, high-risk programs and your sensitive files are always
   yours. The pattern stays New for your own decision. Turn it off in *Settings ▸ AI ▸ Protection*.
 - **When the app is busy:** if the app doesn't answer within a moment, the launch goes on and Hostwatch pauses it

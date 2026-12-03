@@ -86,6 +86,7 @@ struct FirewallPrompt: Identifiable {
     var aiNote: String? = nil
     var aiVerdict: LocalVerdict? = nil
     var aiLimit: String? = nil
+    var aiWhy: LiveAICheck.AIWhy? = nil
     /// "Docker container" when a VM gateway carries it, else the program's name.
     var who: String { SignatureBuilder.vmGateway(event.proc) ?? (event.name == "?" || event.name.isEmpty ? "Unknown program" : event.name) }
 }
@@ -689,11 +690,12 @@ final class FirewallMonitor: ObservableObject {
             switch outcome {
             case .allow(let note)?:
                 self.allowOnceByAI(self.prompts[i], note: note)
-            case .ask(let note, let verdict, let limit)?:
+            case .ask(let note, let verdict, let limit, let why)?:
                 self.prompts[i].checking = false
                 self.prompts[i].aiNote = note
                 self.prompts[i].aiVerdict = verdict
                 self.prompts[i].aiLimit = limit
+                self.prompts[i].aiWhy = why
                 self.onPromptsChange?()
             case nil:
                 self.prompts[i].checking = false

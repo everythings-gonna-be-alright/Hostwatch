@@ -85,10 +85,12 @@ extension AppDelegate {
         guard model.status().isReady else { return nil }
         let entry = signatures.entry(event.signatureKey) ?? SignatureEntry.seen(event)
         let context = classifier.context?(entry)
-        let warned = !TriagePrompt.warningSigns(entry, context: context).isEmpty
+        let signs = TriagePrompt.warningSigns(entry, context: context)
         let verdict = try? await model.triage(TriagePrompt.pattern(entry, context: context))
-        return LiveAICheck.outcome(verdict: verdict, risk: entry.risk, warned: warned,
-                                   refusal: SignatureBuilder.aiSafeRefusal(entry))
+        let why = LiveAICheck.AIWhy(signs: signs, trail: context?.trail ?? "", origin: context?.origin ?? "",
+                                    risk: entry.risk == .high ? (entry.note ?? "") : "")
+        return LiveAICheck.outcome(verdict: verdict, risk: entry.risk, warned: !signs.isEmpty,
+                                   refusal: SignatureBuilder.aiSafeRefusal(entry), why: why)
     }
 
     /// Every waiting launch and file question in one window, like the firewall's: the card for one, a list beside it

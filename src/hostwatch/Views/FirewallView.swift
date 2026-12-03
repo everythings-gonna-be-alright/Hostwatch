@@ -156,7 +156,7 @@ struct FirewallPromptView: View {
                             .font(.callout.weight(.medium)).foregroundStyle(.green)
                     }
                     if let verdict = prompt.aiVerdict {
-                        AIConclusion(verdict: verdict, limit: prompt.aiLimit)
+                        AIConclusion(verdict: verdict, limit: prompt.aiLimit, why: prompt.aiWhy)
                     } else if let note = prompt.aiNote {
                         Label(note, systemImage: "sparkles")                 // no answer, or no model: one quiet line
                             .font(.callout).foregroundStyle(.secondary)

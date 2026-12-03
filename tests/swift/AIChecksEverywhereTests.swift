@@ -86,4 +86,42 @@ import Testing
         #expect(AICheckNotices.summary(v, nil) == "The AI thinks it's dangerous, high confidence. Reads keys.")
         #expect(!AICheckNotices.summary(v, nil).contains(";"))
     }
+
+    static let why = LiveAICheck.AIWhy(signs: ["python runs whatever it is told, so its Apple signature says nothing: judge the command"],
+                                       trail: "iTerm › fish › Python", origin: "Started from iTerm, a terminal",
+                                       risk: "Developer credentials: not a program expected there")
+
+    /// The facts behind a verdict travel with it, and only to a question: an allowed one needs none.
+    @Test func theWhyTravelsWithTheVerdict() {
+        let v = LocalVerdict(verdict: .suspicious, confidence: .high, reason: "Python accesses cloud credentials.")
+        guard case .ask(_, _, _, let why) = LiveAICheck.outcome(verdict: v, risk: .high, warned: true, refusal: nil, why: Self.why) else {
+            Issue.record("expected a question"); return
+        }
+        #expect(why == Self.why)
+        let safe = LocalVerdict(verdict: .safe, confidence: .high, reason: "Ordinary.")
+        #expect(LiveAICheck.outcome(verdict: safe, risk: .normal, warned: false, refusal: nil, why: Self.why) == .allow("Ordinary."))
+    }
+
+    @Test func aConnectionQuestionShowsWhy() async throws {
+        let v = LocalVerdict(verdict: .suspicious, confidence: .high, reason: "Odd host.")
+        let (fw, _) = firewall(.ask("AI: suspicious.", verdict: v, limit: nil, why: Self.why))
+        fw.handleAsk(key: "k4", event: net("/usr/bin/python3", pid: 8, to: "203.0.113.9:443", host: "y.example"))
+        await settle()
+        #expect(try #require(fw.prompts.first).aiWhy == Self.why)
+        defer { fw.prompts.forEach { fw.resolve($0.id, allow: false, once: true) } }
+    }
+
+    /// Your answer keeps what the AI said and why, in the Decision Log.
+    @Test func yourAnswerKeepsTheAIsWhy() {
+        let e = ActivityEvent(kind: .file, time: "12:00:00", pid: 9, ppid: 1, name: "Python", proc: "/usr/bin/python3",
+                              target: NSHomeDirectory() + "/.config/gcloud/active_config", extra: "r", parent: "/bin/fish")
+        var ask = ProtectionAsk(id: 1, event: e, area: .files, reason: "Developer credentials: not a program expected there",
+                                group: "credentials", deadline: Date().addingTimeInterval(5))
+        ask.aiVerdict = LocalVerdict(verdict: .suspicious, confidence: .high, reason: "Python accesses cloud credentials.")
+        ask.aiWhy = Self.why
+        let facts = DecisionFacts.protection(ask, place: "Developer credentials")
+        #expect(facts.contains { $0.label == "AI said" && $0.value.hasPrefix("Suspicious, high confidence.") })
+        #expect(facts.contains { $0.label == "Warning sign" && $0.value.hasPrefix("Python runs whatever") })
+        #expect(facts.contains { $0.label == "Started" && $0.value == "Started from iTerm, a terminal" })
+    }
 }
