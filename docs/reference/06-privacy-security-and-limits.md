@@ -125,8 +125,12 @@ history**. So Hostwatch masks secrets first, with one set of rules. It masks:
 - `name=value` and `--name value` for password, token, secret, API/access/private key, auth, session and signature,
   including `GITHUB_TOKEN=`, `?token=` and `--password`
 - URL credentials: `user:pass@` and `token@`
-- `curl -u`, `security … -w`, `sshpass -p` and `mysql -p…`
-- known token formats: `ghp_`, `github_pat_`, `glpat-`, `xox…`, `sk-`, `AKIA`/`ASIA`, `AIza`, `npm_`, `hf_`
+- `PGPASSWORD=` and other names ending in password, secret or token
+- `curl -u`, `security … -w`, `sshpass -p`, `mysql -p…` and `docker login -p`
+- `aws configure set` and `npm config set` with a secret, key or token setting
+- known token formats: `ghp_`, `github_pat_`, `glpat-`, `xox…`, `xapp-`, `sk-`, Stripe's `sk_live_`, `rk_live_` and
+  `whsec_`, Google's `ya29.`, `AKIA`/`ASIA`, `AIza`, `npm_`, `hf_`
+- Slack and Discord webhook addresses
 - JWTs and private key blocks
 
 History shows a masked secret as `***`. AI prompts show `[REDACTED]`.
@@ -134,7 +138,11 @@ History shows a masked secret as `***`. AI prompts show `[REDACTED]`.
 - **Nothing unmasked goes to an AI:** every prompt is masked again right before it's sent, whatever built it. This
   covers Ask AI, pattern suggestions, rule proposals and domain details, on-device or Claude. MCP output is masked
   too.
-- **Limits:** a secret in a shape no rule knows can still slip through. Environment variables are never forwarded.
+- **Unnamed keys too, for the AI:** a long random-looking word that no rule names, such as a key passed as a plain
+  argument, is masked as well. Hashes, IDs, paths and names stay, and so does base64 that decodes to text, since an
+  encoded command is what the AI should see. History keeps such words as they are.
+- **Limits:** a secret in a shape no rule knows can still slip through, most of all a short one. Environment
+  variables are never forwarded.
 
 #### What the collector can and can't do
 
