@@ -82,6 +82,12 @@ struct ProtectionAsk: Identifiable, Sendable {
     var aiLimit: String? = nil
     /// What Hostwatch checked itself and showed the AI: the card's "Why".
     var aiWhy: LiveAICheck.AIWhy? = nil
+    /// A link, copy, move or swap held by Endpoint Security: the other path, whether this file is its destination,
+    /// and whether the file gets a name outside its protected place (HoldFileOps).
+    var op: HoldOp = .open
+    var other = ""
+    var into = false
+    var escapes = false
 }
 
 @MainActor
@@ -286,7 +292,7 @@ final class ProtectionMonitor: ObservableObject {
     }
 
     /// The policy's decision for an event, before the mode: nil for connections (the firewall's) and unprotected files.
-    func decide(_ e: ActivityEvent, status: SignatureStatus) -> (ProtectionArea, ProtectionDecision)? {
+    func decide(_ e: ActivityEvent, status: SignatureStatus, escapes: Bool = false) -> (ProtectionArea, ProtectionDecision)? {
         if Self.isOwnClaudeCall(e, own: Int(getpid())) { return nil }
         switch e.kind {
         case .exec:
@@ -298,7 +304,7 @@ final class ProtectionMonitor: ObservableObject {
             let writes = e.signaturePattern.split(separator: " ").first?.contains("w") == true || e.extra.contains("w")
             return ProtectionPolicy.decideFileAccess(path: e.target, actor: e.proc, pattern: e.signaturePattern, status: status,
                                                      risk: e.signatureRisk, writes: writes, settings: groups,
-                                                     places: customPlaces, apps: appFiles).map { (.files, $0) }
+                                                     places: customPlaces, apps: appFiles, escapes: escapes).map { (.files, $0) }
         case .net:
             return nil
         }
@@ -529,7 +535,7 @@ final class ProtectionMonitor: ObservableObject {
 
     /// A launch or file access the collector holds: answered at once by the policy, or asked about in a panel.
     func handleAsk(_ ask: ProtectionAsk, status: SignatureStatus) {
-        guard let (area, decision) = decide(ask.event, status: status),
+        guard let (area, decision) = decide(ask.event, status: status, escapes: ask.escapes),
               let verdict = ProtectionPolicy.effective(decision.verdict, mode: mode(area)), !paused
         else { answer?(ask.id, true, 60); return }
         noteVerdict(ask.id, verdict, Self.subject(ask.event))
@@ -546,7 +552,8 @@ final class ProtectionMonitor: ObservableObject {
             var held = ask
             held.reason = decision.reason
             held.group = decision.group
-            held.checking = aiCheck != nil && LiveAICheck.enabled(defaults)
+            // A second name outside a protected place is yours to decide: the AI sees a macOS tool and calls it safe.
+            held.checking = aiCheck != nil && LiveAICheck.enabled(defaults) && !ask.escapes
             prompts.append(held)
             onPromptsChange?()
             if held.checking { checkWithAI(ask.id) }

@@ -74,8 +74,15 @@ extension AppDelegate {
             area = .launches
         }
         let seconds = (obj["deadline"] as? NSNumber)?.doubleValue ?? 10
-        return ProtectionAsk(id: int("id"), event: event, area: area, reason: "", group: nil,
-                             deadline: Date().addingTimeInterval(seconds))
+        var ask = ProtectionAsk(id: int("id"), event: event, area: area, reason: "", group: nil,
+                                deadline: Date().addingTimeInterval(seconds))
+        if area == .files, let op = HoldOp(rawValue: str("op")), op != .open {
+            ask.op = op
+            ask.other = str("other")
+            ask.into = obj["into"] as? Bool ?? false
+            ask.escapes = obj["escapes"] as? Bool ?? false
+        }
+        return ask
     }
 
     /// A paused program, as the AI sees it: the fast model you chose (on-device, or your own server), the pattern
