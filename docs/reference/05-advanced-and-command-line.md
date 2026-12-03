@@ -93,3 +93,19 @@ With *Check for updates automatically* (Settings ▸ General, on by default), th
 A newer release appears at the top of the menu bar icon menu and in Settings.
 
 The request is anonymous. It sends only `Hostwatch/<version>` as its user agent.
+
+### Urgent notices
+
+For a serious security problem, Hostwatch's developer can tell everyone running it at once. With *Show urgent
+security notices* (Settings ▸ General, on by default), Hostwatch reads `NOTICE.txt` from the public repository
+(`api.github.com/repos/everythings-gonna-be-alright/Hostwatch/contents/NOTICE.txt`) about 20 seconds after it opens and
+every 3 hours. A new notice opens in a window over your other apps until you choose **I've Read It** or **Remind Me
+Later**.
+
+A notice is text and nothing more. It can't open a link, show a picture or run anything. It is shown only when it is
+signed with the developer's key, which is built into the app, so whoever else could write to the repository can't
+make one. A file with anything but plain text (control characters, invisible ones, more than 8 KB) is ignored. A notice
+can name the version that fixes the problem, and then only older versions show it.
+
+The developer signs one with `Hostwatch --sign-notice draft.txt` (the key from `Hostwatch --notice-key`, kept in the
+login Keychain) and withdraws it by deleting the file.

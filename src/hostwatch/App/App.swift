@@ -63,6 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     let history = HistoryRecorder()
     let hold = ProcessHold()
     let updates = UpdateChecker()
+    let notices = NoticeChecker()
     lazy var metrics = MetricsStore(directory: { [history] in history.directory })
     lazy var processRecorder = ProcessRecorder(directory: { [history] in history.directory })
     lazy var travel = TimeTravel(history: history, stories: stories, domains: domains, metrics: metrics)
@@ -73,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var statusItem: NSStatusItem?
     lazy var settings = SettingsWindowController(context: SettingsContext(
         model: model, collector: collector, history: history, hold: hold, domains: domains, stories: stories,
-        signatures: signatures, classifier: classifier, editorDraft: editorDraft, updates: updates,
+        signatures: signatures, classifier: classifier, editorDraft: editorDraft, updates: updates, notices: notices,
         baseline: baseline, intel: intel, claudeGuard: claudeGuard, firewall: firewall, criticalAlerts: criticalAlerts, openBaseline: { [weak self] in self?.openBaselineReport() },
         showNetwork: { [weak self] in self?.openDomains() },
         toggleCollector: { [weak self] in self?.toggleCollector() },
@@ -293,6 +294,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         if !AppPaths.isDemo {
             updates.schedule()            // daily, if allowed in Settings ▸ General
+            // A signed urgent notice (ADR 0027) opens at once, over other apps.
+            notices.onNew = { [weak self] notice in
+                UrgentNoticeWindow.show(notice) { self?.notices.markRead($0.id) }
+            }
+            notices.schedule()
             model.connect()
         }
         setUpHistory()

@@ -14,6 +14,7 @@ struct SettingsContext {
     let classifier: PatternClassifier
     let editorDraft: EditorDraft
     let updates: UpdateChecker
+    let notices: NoticeChecker
     let baseline: BaselineLearner
     let intel: ThreatIntel
     let claudeGuard: ClaudeGuard
@@ -97,7 +98,7 @@ final class SettingsWindowController: NSWindowController {
         for pane in SettingsPane.allCases {
             let view: AnyView
             switch pane {
-            case .general: view = AnyView(GeneralPane(collector: c.collector, updates: c.updates, alerts: c.criticalAlerts, ui: state,
+            case .general: view = AnyView(GeneralPane(collector: c.collector, updates: c.updates, notices: c.notices, alerts: c.criticalAlerts, ui: state,
                                                       toggleCollector: c.toggleCollector, reset: c.reset))
             case .hud: view = AnyView(HUDPane(model: c.model, reset: c.resetOverlayFrame))
             case .detection: view = AnyView(DetectionPane(hold: c.hold, domains: c.domains, stories: c.stories,
@@ -179,6 +180,7 @@ struct Footnote: View {
 private struct GeneralPane: View {
     @ObservedObject var collector: Collector
     @ObservedObject var updates: UpdateChecker
+    @ObservedObject var notices: NoticeChecker
     @ObservedObject var alerts: CriticalAlerts
     @ObservedObject var ui: SettingsState
     let toggleCollector: () -> Void
@@ -263,11 +265,13 @@ private struct GeneralPane: View {
                     }
                 }
                 Toggle("Check for updates automatically", isOn: $updates.automatic)
+                Toggle("Show urgent security notices", isOn: $notices.enabled)
             } header: {
                 Text("Updates")
             } footer: {
-                Footnote("Once a day Hostwatch asks GitHub (api.github.com) for the latest release. Nothing "
-                         + "about this Mac is sent, and nothing is downloaded or installed by itself.")
+                Footnote("Once a day Hostwatch asks GitHub (api.github.com) for the latest release, and every 3 hours "
+                         + "for an urgent notice from its developer, shown only when signed. Nothing about this Mac is "
+                         + "sent, and nothing is downloaded or installed by itself.")
             }
             Section {
                 LabeledContent("Start over") {

@@ -8,6 +8,8 @@ Hostwatch keeps what it learns on your Mac. Nothing is sent anywhere, with these
 
 - **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac.
 - **Update check:** a daily anonymous check, if it is on.
+- **Urgent notices:** every 3 hours an anonymous request to GitHub for a notice from Hostwatch's developer, if it is on.
+  A notice is plain text signed with the developer's key. Anything else is ignored.
 - **Threat lists:** the daily threat-list downloads, if they are on, and the malicious-package lists for the languages
   your projects use (from OSV.dev: the whole list once, then only what changed. Your projects and packages are never
   sent).
