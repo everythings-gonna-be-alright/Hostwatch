@@ -49,7 +49,7 @@ import Testing
         let curl = ActivityEvent(kind: .net, time: "12:00:00", pid: 501, ppid: 1, name: "curl", proc: "/usr/bin/curl",
                                  target: "93.184.216.34:443", extra: "TCP", parent: "", host: "www.example.com", hostSource: "dns")
         store.observeOutgoing(curl, blocked: false)
-        store.save()
+        store.save(sync: true)                   // the periodic save writes in the background
         let reopened = NetworkMapStore(fileURL: file)
         #expect(reopened.outgoing.values.map(\.program) == ["curl"])
     }
