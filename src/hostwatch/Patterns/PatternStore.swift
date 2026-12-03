@@ -329,6 +329,9 @@ final class SignatureStore: ObservableObject {
         didSet { UserDefaults.standard.set(autoAcceptAI, forKey: "autoAcceptAISuggestions") }
     }
 
+    /// Where an AI's Safe looks up who vouches for a program's code (ADR 0014). Tests give fixed facts.
+    var aiRefusalCode: CodeOrigin.Lookup = CodeOrigin.cached
+
     /// An AI verdict (Claude or on-device), only where nobody (you or a rule) has decided yet. It is kept
     /// as a suggestion for you, or applied when you let AI accept by itself. Never Safe for a high-risk
     /// pattern: event text (paths, names, hosts) can be crafted to talk a model into it.
@@ -336,7 +339,7 @@ final class SignatureStore: ObservableObject {
         let key = resolve(key)
         guard status != .unclassified, self.status(forKey: key) == .unclassified, var e = entries[key] else { return }
         // A Safe no AI may give is kept as a suggestion, never applied by itself: you see it and why, and decide.
-        let refused = status == .safe && SignatureBuilder.aiSafeRefusal(e) != nil
+        let refused = status == .safe && SignatureBuilder.aiSafeRefusal(e, code: aiRefusalCode) != nil
         if autoAcceptAI, !refused, e.risk != .high, e.reopened == nil {
             set(status, keys: [key], source: source, note: note)
             return
@@ -354,10 +357,10 @@ final class SignatureStore: ObservableObject {
             // Automatic runs (`yours: false`) leave reopened patterns to you.
             // Accepting by hand is your decision, so it may take a Safe no AI could apply by itself.
             guard status(forKey: key) == .unclassified, let e = entries[resolve(key)], yours || e.reopened == nil, let s = e.suggestion,
-                  yours || !(s.status == .safe && SignatureBuilder.aiSafeRefusal(e) != nil) else { continue }
+                  yours || !(s.status == .safe && SignatureBuilder.aiSafeRefusal(e, code: aiRefusalCode) != nil) else { continue }
             // A Safe no AI may give by itself, applied because you asked: recorded as yours, so precedence and the
             // launch-time clean-up of AI Safes on run-anything tools treat it as your decision (ADR 0013).
-            if s.status == .safe, let why = SignatureBuilder.aiSafeRefusal(e) {
+            if s.status == .safe, let why = SignatureBuilder.aiSafeRefusal(e, code: aiRefusalCode) {
                 set(.safe, keys: [key], source: "you", note: "Applied from AI (\(s.source)): \(s.note ?? "") · normally yours: \(why)")
             } else {
                 set(s.status, keys: [key], source: s.source, note: s.note)
