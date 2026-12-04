@@ -297,6 +297,8 @@
        only that form (plus opacity) to the GPU. The separate translate property and from-only keyframes ran on the
        main thread there, which stalls while the page scrolls, exactly when this landing plays. */
     .backdrop .win { transform-style: flat; }
+    /* No text over the window here, so it needs none of the desktop's dimming: brighter, still a step behind the words. */
+    .backdrop .part { opacity: 0.85; }
     .backdrop .base { animation-name: hw-show; }
     .backdrop .part:not(.base) { animation: hw-land var(--t) var(--d) cubic-bezier(.22,1,.36,1) both,
                                             hw-show calc(var(--t) * .55) var(--d) cubic-bezier(.33,0,.2,1) both;
@@ -305,7 +307,7 @@
   }
   @keyframes hw-land { from { transform: translate(calc(var(--dx, 0px) * var(--k, 1)), calc(var(--dy, -16px) * var(--k, 1))) scale(1.04); }
                        to   { transform: translate(0, 0) scale(1); } }
-  @keyframes hw-show { from { opacity: 0; } to { opacity: 0.4; } }
+  @keyframes hw-show { from { opacity: 0; } to { opacity: 0.85; } }  /* the phone's resting brightness, above */
   /* Below the headline the window starts out of view: it stays unseen and its landing has not begun until you scroll
      to it (otherwise it played unseen and you found it already at rest). The landing then starts fresh: pausing it
      on its first frame and resuming made iOS Safari skip ahead, so the window just popped in. Only set by the
