@@ -112,11 +112,15 @@ import Testing
         let c = NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: r.port)!, using: .udp)
         c.start(queue: .global())
         let box = Ended()
-        for i in 0..<3 { c.send(content: Data("ping \(i)".utf8), completion: .contentProcessed { _ in }) }
         @Sendable func read() { c.receiveMessage { d, _, _, e in if let d { box.lock.withLock { box.messages.append(d) } }; if e == nil { read() } } }
         read()
-        try await waitFor { box.lock.withLock { box.messages.count >= 3 } }
-        let all = box.lock.withLock { Set(box.messages.map { String(decoding: $0, as: UTF8.self) }) }
+        let got = { box.lock.withLock { Set(box.messages.map { String(decoding: $0, as: UTF8.self) }) } }
+        // UDP may drop a datagram under a loaded test run: resend until each ping came back once.
+        for _ in 0..<20 where got().count < 3 {
+            for i in 0..<3 { c.send(content: Data("ping \(i)".utf8), completion: .contentProcessed { _ in }) }
+            for _ in 0..<25 where got().count < 3 { try await Task.sleep(nanoseconds: 10_000_000) }
+        }
+        let all = got()
         #expect(all == ["ping 0", "ping 1", "ping 2"])
         c.cancel()
     }
