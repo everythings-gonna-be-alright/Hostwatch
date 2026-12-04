@@ -65,18 +65,17 @@ start in *Watch*, and the firewall is off until you turn it on. [All features](h
 
 ## What's new
 
+**0.27.0**
+- 🔒 **Holds without the app** – Strict keeps blocking if Hostwatch is ended.
+- 📎 **Links, copies and moves** of protected files are held too.
+- 👁️ **Says when it's blind** to launches or files.
+- 🔑 **More secrets masked**, and no AI lets new unsigned code run by itself.
+
 **0.26.0**
 - 🤖 **AI looks first** – at connections too, and shows why it thinks so.
 - 🪶 **Lower CPU** – nothing redraws while no window is on screen.
 - 🙈 **Not watched** – a switch on an app's card, sensitive places still watched.
 - 📦 **Compromised packages** always notify you.
-
-**0.25.0** (0.25.1: smooth minimize from Patterns and Protection)
-- 🙋 **One window for questions** – connections, launches and files: a burst fills a list, not ten windows.
-- 🗒️ **Decision Log** – every decision you made, with its time.
-- 🤫 **Quiet** – questions don't take your typing, and a burst chimes once.
-- 🪟 **Smooth minimize** – the window no longer redraws on every connection.
-- 🗺️ **Unblocking on the map** clears the red at once.
 
 Earlier versions: [changelog](CHANGELOG.md).
 
