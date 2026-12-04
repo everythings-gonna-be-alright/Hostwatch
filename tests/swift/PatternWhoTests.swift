@@ -93,8 +93,8 @@ import Testing
         let s = SignatureStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("whoprompt-\(UUID().uuidString)"))
         _ = s.observe(e)
         let prompt = TriagePrompt.pattern(s.entry(e.signatureKey)!, context: nil)
-        #expect(prompt.contains("File access: bash via Claude Code opened"))
-        #expect(prompt.contains("Who did it: Claude Code (this pattern covers bash only when Claude Code is behind it)"))
+        #expect(prompt.contains("File access: « bash via Claude Code » opened"))
+        #expect(prompt.contains("Who did it: « Claude Code » (this pattern covers « bash » only when « Claude Code » is behind it)"))
     }
 }
 

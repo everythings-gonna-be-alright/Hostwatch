@@ -108,7 +108,8 @@ Unix socket is a local file-like connection point that only processes on this Ma
   - Rejections are logged with the process path.
 - **A service with no client does nothing.** When the app isn't connected for 15 seconds, the background service
   stops its Endpoint Security client and packet capture, turns the firewall off (nothing is held with nobody to ask) and waits. The
-  next connection starts them again. It also notices when an update replaced the app and restarts itself as the
+  next connection starts them again. Launch and file holds are the exception: unless you quit the app, they stay,
+  Strict blocking what you haven't allowed and Ask noting what went on, until the app is back. It also notices when an update replaced the app and restarts itself as the
   new version.
 - **The app checks too:** it connects only when the socket is a socket owned by you, mode 0600, not a link, and in a
   root-owned folder that nobody else can write. Otherwise it refuses and the HUD says why. So a fake collector run by
@@ -125,8 +126,12 @@ history**. So Hostwatch masks secrets first, with one set of rules. It masks:
 - `name=value` and `--name value` for password, token, secret, API/access/private key, auth, session and signature,
   including `GITHUB_TOKEN=`, `?token=` and `--password`
 - URL credentials: `user:pass@` and `token@`
-- `curl -u`, `security … -w`, `sshpass -p` and `mysql -p…`
-- known token formats: `ghp_`, `github_pat_`, `glpat-`, `xox…`, `sk-`, `AKIA`/`ASIA`, `AIza`, `npm_`, `hf_`
+- `PGPASSWORD=` and other names ending in password, secret or token
+- `curl -u`, `security … -w`, `sshpass -p`, `mysql -p…` and `docker login -p`
+- `aws configure set` and `npm config set` with a secret, key or token setting
+- known token formats: `ghp_`, `github_pat_`, `glpat-`, `xox…`, `xapp-`, `sk-`, Stripe's `sk_live_`, `rk_live_` and
+  `whsec_`, Google's `ya29.`, `AKIA`/`ASIA`, `AIza`, `npm_`, `hf_`
+- Slack and Discord webhook addresses
 - JWTs and private key blocks
 
 History shows a masked secret as `***`. AI prompts show `[REDACTED]`.
@@ -134,7 +139,11 @@ History shows a masked secret as `***`. AI prompts show `[REDACTED]`.
 - **Nothing unmasked goes to an AI:** every prompt is masked again right before it's sent, whatever built it. This
   covers Ask AI, pattern suggestions, rule proposals and domain details, on-device or Claude. MCP output is masked
   too.
-- **Limits:** a secret in a shape no rule knows can still slip through. Environment variables are never forwarded.
+- **Unnamed keys too, for the AI:** a long random-looking word that no rule names, such as a key passed as a plain
+  argument, is masked as well. Hashes, IDs, paths and names stay, and so does base64 that decodes to text, since an
+  encoded command is what the AI should see. History keeps such words as they are.
+- **Limits:** a secret in a shape no rule knows can still slip through, most of all a short one. Environment
+  variables are never forwarded.
 
 #### What the collector can and can't do
 
@@ -142,8 +151,8 @@ The collector listens. It stops something only when protection is in Ask or Stri
 
 - **Network:** to find connections, the collector runs `tcpdump` as root. It reads only DNS answers and TCP SYN
   headers, no payloads. It also reads macOS's connection statistics, read-only. Nothing is captured to disk.
-- **Processes and files:** in Ask and Strict, the collector holds a launch, or an open in a protected place, until
-  you or your rules answer, and denies what's blocked before it happens (see Protection). In Watch and Off it only
+- **Processes and files:** in Ask and Strict, the collector holds a launch, or an open, link, copy or move in a
+  protected place, until you or your rules answer, and denies what's blocked before it happens (see Protection). In Watch and Off it only
   listens.
 
 ### Reset Hostwatch
@@ -177,7 +186,7 @@ Full Disk Access stays granted.
 | What you see | What to do |
 |--------------|------------|
 | **Nothing appears / "Collector off"** | Start it from the menu bar icon. Check *Help ▸ Collector Log*. |
-| **`ERR_NOT_PERMITTED` in the log** | Full Disk Access is missing (see [The collector as a background service](05-advanced-and-command-line.md#the-collector-as-a-background-service)). |
+| **"Hostwatch can't see launches or file opens"** | Full Disk Access is missing, so only connections arrive. Turn it on for Hostwatch. The collector tries again every minute (see [The collector as a background service](05-advanced-and-command-line.md#the-collector-as-a-background-service)). |
 | **The firewall turned itself to Watch** | Its web check through the relay failed twice while the web worked without it. No network at all (lid closed, changing networks) doesn't count. The status line in Protection ▸ Network Firewall says why. |
 
 ### Known limitations

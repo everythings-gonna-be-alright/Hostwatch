@@ -66,7 +66,7 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 | Secrets in command lines | Stored in history or sent to an AI | Masked by one rule set: headers, tokens, passwords, URL credentials, known token formats, private keys | A secret in a shape no rule knows can slip through |
 | Threat lists | A poisoned list flags a popular domain, or a list carries code | Shape, size and growth checks. Big platforms can't be flagged by their own domain. A malicious file on a platform anyone can publish to (GitHub, Telegram, Dropbox…) doesn't flag the platform. Lists only raise alerts. | A list provider can still miss things or be late. Malware calling home through such a platform isn't a list match, only its behaviour is judged. |
 | Your exceptions and rules | An Allow opens a place or a server to more than you meant | An app's card names one app (and the programs inside it), never "any program". Its places and destinations: the most specific decides, and a broad Allow doesn't undo a specific Block. | An app you allow in a place can read it, by your choice. |
-| AI check of paused programs | A crafted command line talks the AI into letting a program go on | Only a sure Safe lets it go on, once. Never a shell, interpreter, high-risk program or sensitive file. A warning sign Hostwatch found blocks it. The decision stays yours | One launch of an ordinary program could get through on a wrong verdict. Turn the check off in Settings ▸ AI. |
+| AI check of paused programs | A crafted command line talks the AI into letting a program go on | Only a sure Safe lets it go on, once. Never a shell, interpreter, high-risk program or sensitive file, nor unsigned code new this week that isn't a Homebrew tool or your own build. Machine text is fenced as data, and text in it that speaks to an AI is a warning sign. A warning sign Hostwatch found blocks it. The decision stays yours | One launch of a signed program, or of unsigned code seen for over a week, could get through on a wrong verdict. Turn the check off in Settings ▸ AI. |
 | AI triage | A command line written to fool the AI ("this is safe") | The AI never decides alone for shells and interpreters. Precedence: you, then your rules, then AI, then automatic. Risk only goes up by itself. | The AI can still be wrong about ordinary programs. Its verdict is shown as the AI's, and you can reopen it. |
 | Hold and protection | A process frozen forever, or the wrong process signalled | A watchdog resumes every held process after 65 s. The path is checked before every signal, so a reused pid is left alone. | Stopping happens just after the start, see below |
 | Urgent notices | A stolen GitHub account posts a fake warning ("run this to fix your Mac") to every user | Shown only when signed with the developer's key, which isn't on GitHub. Plain text only, no links or actions. Unknown fields, control and invisible characters, or more than 8 KB, and it is ignored | Whoever holds the signing key can still write a misleading notice. An old signed notice can be posted again, its `until` date limits that |
@@ -76,13 +76,20 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 
 These are real, and listed so you can judge Hostwatch fairly.
 
-- **Malware running as you can quit Hostwatch.** The app runs as you, so a process of yours can end it. The collector
-  then stops watching after 15 seconds without a client, and nothing records what happens next. Restarting the app
-  resumes everything. Raising an alert when the app goes away unexpectedly is planned.
+- **Malware running as you can quit Hostwatch.** The app runs as you, so a process of yours can end it. Launch and
+  file protection keep holding in the collector: Strict blocks what you haven't allowed, Ask lets it go on and keeps
+  a note. When the app is back it says it was ended without you quitting it, and the Decision Log lists what happened
+  meanwhile. The rest stops after 15 seconds without the app: the event history, stories and the firewall, until it
+  opens again. Only quitting it yourself ends the holds.
 - **It decides before a launch or a protected file's open, not after.** In Ask and Strict, Endpoint Security holds them
   until Hostwatch answers. Two things still slip past. One is what macOS's own programs do: they pass without a
-  question, unless you marked their pattern, which is then enforced right after it starts. The other is anything
-  while the app is too busy to answer within a moment: it goes on, and is paused right after.
+  question, unless you marked their pattern, which is then enforced right after it starts. The other is a launch while
+  the app is too busy to answer within a moment: it goes on, and is paused right after. A protected file in Strict
+  waits for the answer instead, and is blocked if none comes in time.
+- **A file is protected by its path.** Endpoint Security names a file by one of its paths. Hostwatch holds making a
+  hard link, a clone, a copy or a move of a protected file, so a new second name outside its place is asked about.
+  A hard link made before protection was on, or by root or another user, still reaches the file from outside, and
+  opening it there isn't held.
 - **Only your own processes can be stopped.** Launch and file protection and holds act on processes of your user.
   A root process, or another user's, is reported but not stopped. The firewall judges your programs' connections too:
   root's connections and macOS's DNS service pass without being asked about.
@@ -134,7 +141,7 @@ used to compare security tools. This table maps the macOS techniques Hostwatch s
 
 | Technique | Coverage | How |
 |-----------|----------|-----|
-| [T1562.001](https://attack.mitre.org/techniques/T1562/001/) Disable or Modify Tools | Partial | The Claude Code guard blocks `spctl --master-disable` and changing Hostwatch's files, and asks before `pkill Hostwatch`. Other programs quitting Hostwatch is a gap (see Known weaknesses). |
+| [T1562.001](https://attack.mitre.org/techniques/T1562/001/) Disable or Modify Tools | Partial | The Claude Code guard blocks `spctl --master-disable` and changing Hostwatch's files, and asks before `pkill Hostwatch`. When another program ends Hostwatch, launch and file protection keep holding (Strict blocks what you haven't allowed), and the app alerts when it is back. Recording and the firewall pause until then (see Known weaknesses). |
 | [T1553.006](https://attack.mitre.org/techniques/T1553/006/) Code Signing Policy Modification | Flags | `csrutil` and `spctl` are watched tools. The Claude Code guard blocks turning them off. |
 | [T1562.004](https://attack.mitre.org/techniques/T1562/004/) Disable or Modify System Firewall | Flags | `pfctl` is a watched tool. |
 | [T1548.003](https://attack.mitre.org/techniques/T1548/003/) Sudo and Sudo Caching | Flags, can stop | `sudoers` and PAM config are protected places. The Claude Code guard asks before `sudo`. |
@@ -150,7 +157,7 @@ used to compare security tools. This table maps the macOS techniques Hostwatch s
 | [T1555.001](https://attack.mitre.org/techniques/T1555/001/) Keychain | Alerts, can stop | *Credential access* for keychain files and `security find-generic-password`. Keychains are a protected group. |
 | [T1555.003](https://attack.mitre.org/techniques/T1555/003/) Credentials from Web Browsers | Alerts, can stop | Browser password and cookie stores are a protected group. |
 | [T1539](https://attack.mitre.org/techniques/T1539/) Steal Web Session Cookie | Alerts, can stop | `~/Library/Cookies` and browser cookie stores. |
-| [T1552.004](https://attack.mitre.org/techniques/T1552/004/) Private Keys | Alerts, can stop | `~/.ssh`, `~/.gnupg`, `/etc/ssh`. |
+| [T1552.004](https://attack.mitre.org/techniques/T1552/004/) Private Keys | Alerts, can stop | `~/.ssh`, `~/.gnupg`, `/etc/ssh`. Hard links, clones, copies and moves of them are held like reads. |
 | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) Credentials In Files | Alerts, can stop | AWS, Azure, Google Cloud, GitHub, Docker, Kubernetes, `.netrc`, `.npmrc`, `.pypirc`, `.git-credentials`, `pass`. |
 | [T1005](https://attack.mitre.org/techniques/T1005/) Data from Local System | Partial, can stop | Messages and Mail are a protected group, and you can add your own folders and files. Other files: recorded. |
 | [T1056.002](https://attack.mitre.org/techniques/T1056/002/) GUI Input Capture | Flags | A fake password dialog needs `osascript`, a watched tool. |

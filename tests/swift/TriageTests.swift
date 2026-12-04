@@ -41,8 +41,8 @@ import Testing
         let e = entry(kind: .net, process: "/usr/bin/curl", pattern: "TCP internet:443", risk: .normal,
                       target: "https://api.example.com/x?token=s3cr3t", host: "api.example.com")
         let p = TriagePrompt.pattern(e, context: nil)
-        #expect(p.contains("Program: curl"))
-        #expect(p.contains("connected to TCP internet:443 (host api.example.com)"))
+        #expect(p.contains("Program: « curl »"))
+        #expect(p.contains("connected to « TCP internet:443 » (host « api.example.com »)"))
         #expect(p.contains("Local risk heuristic: normal"))
         #expect(!p.contains("s3cr3t"))
     }

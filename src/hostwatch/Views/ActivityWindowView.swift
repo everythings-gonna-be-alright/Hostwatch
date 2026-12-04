@@ -147,11 +147,14 @@ struct ActivityWindowView: View {
             // Off by your choice (Start), or stopped behind your back while the service still reads as on (the alert).
             let collectorOff = (!collector.isRunning || alerts.active.contains(.collectorDown)) && !model.connected
             let filterStopped = alerts.active.contains(.filterStopped) && firewall.fallback == nil
+            let blind = alerts.active.contains(.sensorBlind) && model.connected
             VStack(spacing: 0) {
                 if collectorOff { collectorBanner }
+                if blind { sensorBanner }
                 if filterStopped { filterBanner }
             }
             .animation(.snappy, value: collectorOff)
+            .animation(.snappy, value: blind)
             .animation(.snappy, value: filterStopped)
             VulnerabilityBanner(intel: intel, sheets: sheets)
             FirewallFallbackBanner(firewall: firewall, openSettings: actions.openFirewallSettings)
@@ -464,6 +467,16 @@ struct ActivityWindowView: View {
                     .controlSize(.large)
                     .disabled(starting)
             }
+        }
+    }
+
+    /// Connected, but launches and file opens don't arrive: the collector retries by itself, the fix is yours.
+    private var sensorBanner: some View {
+        let fullDiskAccess = alerts.sensorWhy == .fullDiskAccess
+        return problemBanner(title: "Hostwatch can't see launches or file opens",
+                             detail: CriticalAlerts.sensorDetail(alerts.sensorWhy ?? .sourceEnded)) {
+            Button(fullDiskAccess ? "Full Disk Access…" : "Collector Settings") { alerts.onOpen(.sensorBlind) }
+                .buttonStyle(.glass).controlSize(.large)
         }
     }
 

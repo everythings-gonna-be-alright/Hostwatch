@@ -214,11 +214,12 @@ enum SignatureBuilder {
 
     /// Why no AI may mark this pattern Safe, in words; nil when one may. High-risk patterns, and what a run-anything
     /// tool (shell, interpreter, curl, codesign…) launches or connects to, stay yours. Its plain reads of an exact
-    /// folder in your own projects (codesign reading a build folder) don't: running code isn't reading a file.
+    /// folder in your own projects (codesign reading a build folder) don't: running code isn't reading a file. New
+    /// unsigned or ad-hoc code nothing vouches for stays yours too (`unvouchedCodeRefusal`, ADR 0014).
     /// source: docs/adr/0013-ai-safe-project-reads.md
-    static func aiSafeRefusal(_ e: SignatureEntry) -> String? {
+    static func aiSafeRefusal(_ e: SignatureEntry, code: CodeOrigin.Lookup = CodeOrigin.cached, now: Date = Date()) -> String? {
         if e.risk == .high { return "it's a high-risk pattern" }
-        guard runsAnyCode(e) else { return nil }
+        guard runsAnyCode(e) else { return unvouchedCodeRefusal(e, origin: code(SignatureStore.subjectPath(e)), now: now) }
         let name = (SignatureStore.subjectPath(e) as NSString).lastPathComponent
         switch e.kind {
         case .exec: return "\(name) runs whatever it is told, and what it launches is yours to decide"
@@ -230,7 +231,7 @@ enum SignatureBuilder {
             if mode.contains("w") { return "\(name) writing files is yours to decide" }
             if !isProjectPlace(path) { return "\(name) reading outside your own project folders is yours to decide" }
             if isTooWide(filePattern: e.pattern) { return "the pattern covers a whole area" }
-            return nil
+            return unvouchedCodeRefusal(e, origin: code(SignatureStore.subjectPath(e)), now: now)
         }
     }
 

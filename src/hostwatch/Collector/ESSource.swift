@@ -226,6 +226,14 @@ final class ESAuthClient: @unchecked Sendable {   // `outstanding` under `lock`;
             es_delete_client(client); me.client = nil
             return .failure(.other("es_subscribe failed"))
         }
+        // A protected file given a second name outside its place (a hard link, a clone, a copy, a move) would be
+        // opened there unheld. The same inverted target muting selects these when either path is protected.
+        if kind == .open {
+            var more = Self.fileOperations
+            if es_subscribe(client, &more, UInt32(more.count)) != ES_RETURN_SUCCESS {
+                Agent.log("Endpoint Security: links, copies and moves of protected files aren't held (es_subscribe failed)")
+            }
+        }
         return .success(me)
     }
 
@@ -277,21 +285,19 @@ final class ESAuthClient: @unchecked Sendable {   // `outstanding` under `lock`;
             }
             request = r
         case .open:
-            let flags = Int(m.event.open.fflag)
-            request = HoldRequest(what: .open, path: ESSource.string(caller.executable.pointee.path),
-                                   pid: Int(caller.audit_token.val.5), ppid: Int(caller.ppid),
-                                   file: ESSource.string(m.event.open.file.pointee.path),
-                                   mode: [1: "r", 2: "w", 3: "rw"][flags & 3] ?? "r", uid: uid, seconds: seconds)
+            request = Self.fileRequest(m, caller: caller, uid: uid, seconds: seconds)
         }
+        // Only an open is answered with flags: a link, clone, copy, move or swap takes an allow or deny.
+        let flags = m.event_type == ES_EVENT_TYPE_AUTH_OPEN
         lock.lock()
         if stopping {
             lock.unlock()
-            if kind == .open { es_respond_flags_result(c, message, UInt32.max, false) }
+            if flags { es_respond_flags_result(c, message, UInt32.max, false) }
             else { es_respond_auth_result(c, message, ES_AUTH_RESULT_ALLOW, false) }
             return
         }
         es_retain_message(message)
-        let held = Held(client: c, message: message, flags: kind == .open)
+        let held = Held(client: c, message: message, flags: flags)
         let id = ObjectIdentifier(held)
         // Set before `outstanding` shares it: stop() may answer it on another thread as soon as the lock is free.
         held.onDone = { [weak self] in self?.lock.lock(); self?.outstanding[id] = nil; self?.lock.unlock() }
@@ -301,6 +307,48 @@ final class ESAuthClient: @unchecked Sendable {   // `outstanding` under `lock`;
         // Last resort, whatever happens in the guard: let it go just before macOS's deadline.
         DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + max(0, seconds - 0.4)) { respond(true) }
         g.request(request, respond: respond)
+    }
+
+    /// The operations on protected files held besides opens (HoldFileOps).
+    static let fileOperations: [es_event_type_t] = [ES_EVENT_TYPE_AUTH_LINK, ES_EVENT_TYPE_AUTH_CLONE,
+                                                    ES_EVENT_TYPE_AUTH_COPYFILE, ES_EVENT_TYPE_AUTH_RENAME,
+                                                    ES_EVENT_TYPE_AUTH_EXCHANGEDATA]
+
+    /// A held open, or a link, clone, copy, move or swap: the source and the full destination path.
+    private static func fileRequest(_ m: es_message_t, caller: es_process_t, uid: uid_t, seconds: TimeInterval) -> HoldRequest {
+        let program = ESSource.string(caller.executable.pointee.path)
+        let pid = Int(caller.audit_token.val.5), ppid = Int(caller.ppid)
+        func path(_ f: UnsafeMutablePointer<es_file_t>) -> String { ESSource.string(f.pointee.path) }
+        func join(_ dir: UnsafeMutablePointer<es_file_t>, _ name: es_string_token_t) -> String {
+            (path(dir) as NSString).appendingPathComponent(ESSource.string(name))
+        }
+        func op(_ o: HoldOp, _ source: String, _ destination: String) -> HoldRequest {
+            HoldRequest.fileOp(o, program: program, pid: pid, ppid: ppid, source: source, destination: destination,
+                               uid: uid, seconds: seconds)
+        }
+        switch m.event_type {
+        case ES_EVENT_TYPE_AUTH_LINK:
+            let e = m.event.link
+            return op(.link, path(e.source), join(e.target_dir, e.target_filename))
+        case ES_EVENT_TYPE_AUTH_CLONE:
+            let e = m.event.clone
+            return op(.clone, path(e.source), join(e.target_dir, e.target_name))
+        case ES_EVENT_TYPE_AUTH_COPYFILE:
+            let e = m.event.copyfile
+            return op(.copy, path(e.source), e.target_file.map(path) ?? join(e.target_dir, e.target_name))
+        case ES_EVENT_TYPE_AUTH_RENAME:
+            let e = m.event.rename
+            let destination = e.destination_type == ES_DESTINATION_TYPE_EXISTING_FILE
+                ? path(e.destination.existing_file) : join(e.destination.new_path.dir, e.destination.new_path.filename)
+            return op(.rename, path(e.source), destination)
+        case ES_EVENT_TYPE_AUTH_EXCHANGEDATA:
+            let e = m.event.exchangedata
+            return op(.exchange, path(e.file1), path(e.file2))
+        default:
+            let flags = Int(m.event.open.fflag)
+            return HoldRequest(what: .open, path: program, pid: pid, ppid: ppid, file: path(m.event.open.file),
+                               mode: [1: "r", 2: "w", 3: "rw"][flags & 3] ?? "r", uid: uid, seconds: seconds)
+        }
     }
 
     /// The few environment variables an install script carries its package in. Every launch on the Mac passes here

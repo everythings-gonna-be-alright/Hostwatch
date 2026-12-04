@@ -186,18 +186,24 @@ extension AppDelegate {
         networkMap.save(sync: true)
         firewall.save()
         protection.save(sync: true)
-        // A background service keeps running after the app quits: nothing to stop.
-        guard collector.isRunning, !collector.usesDaemon, !terminating else { return .terminateNow }
+        // A background service keeps running after the app quits: nothing to stop, but it is told this is a quit,
+        // so it ends the holds instead of keeping them as for a Hostwatch that was ended (ADR 0029).
+        let stopsCollector = collector.isRunning && !collector.usesDaemon
+        guard !terminating, stopsCollector || model.connected else { return .terminateNow }
         terminating = true
-        var replied = false
-        let reply = {
-            guard !replied else { return }
-            replied = true
-            NSApp.reply(toApplicationShouldTerminate: true)
+        model.sendGuardBye { [weak self] in
+            guard let self else { return }
+            if stopsCollector { self.collector.stop(via: self.model) { [weak self] in self?.replyToTerminate() } }
+            else { self.replyToTerminate() }
         }
-        collector.stop(via: model) { reply() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { reply() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.replyToTerminate() }
         return .terminateLater
+    }
+
+    private func replyToTerminate() {
+        guard !terminateReplied else { return }
+        terminateReplied = true
+        NSApp.reply(toApplicationShouldTerminate: true)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {

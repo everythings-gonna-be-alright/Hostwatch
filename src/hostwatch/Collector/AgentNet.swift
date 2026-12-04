@@ -606,12 +606,21 @@ func runCollectorAgent(_ args: [String]) -> Never {
     }
 
     // The source runs while there is someone to tell; a service without a client stops it and waits.
-    // Endpoint Security directly when this build is entitled (ADR 0018), eslogger otherwise.
+    // Endpoint Security directly when this build is entitled (ADR 0018), eslogger otherwise. A source that fails at
+    // once (Full Disk Access missing) is tried again after 10 s, then every minute, and the app is told (SensorHealth).
     var nativeES = true
+    var backoff = SensorBackoff()
+    func record(_ outcome: SensorBackoff.Outcome) -> TimeInterval {
+        let step = backoff.record(outcome)
+        // The app that launched us reads our exit instead: only a service stays to retry and needs to say it.
+        if let status = step.report, daemon || status.watching { agent.reportSensor(status) }
+        return step.delay
+    }
     while !agent.isStopped {
         if daemon, agent.idle || agent.clientCount == 0 {
             guard agent.waitForClient() else { break }
         }
+        var notPermitted = false
         if nativeES {
             switch ESSource.start(events: events, handler: { raw in
                 guard !agent.isStopped, !agent.idle, let ev = agent.normalize(raw) else { return }
@@ -620,6 +629,7 @@ func runCollectorAgent(_ args: [String]) -> Never {
             case .success(let source):
                 Agent.log("Endpoint Security client: \(events.joined(separator: " ")) (no eslogger)")
                 agent.guardian.setEndpointSecurity("available")
+                _ = record(.ran)
                 while !agent.isStopped && !agent.idle { _ = agent.wait(1) }
                 source.stop()
                 Agent.log("Endpoint Security client stopped")
@@ -627,16 +637,18 @@ func runCollectorAgent(_ args: [String]) -> Never {
                 continue
             case .failure(let why):
                 // Not entitled stays so: eslogger from now on. Anything else (Full Disk Access not granted yet)
-                // is tried again next time, after eslogger has run into it and the app has said so.
-                Agent.log("Endpoint Security client unavailable (\(why.text)): using eslogger")
+                // is tried again next time.
+                if !backoff.isOff { Agent.log("Endpoint Security client unavailable (\(why.text)): using eslogger") }
                 if why == .notEntitled { nativeES = false }
+                notPermitted = why == .notPermitted
                 agent.guardian.setEndpointSecurity(why == .notEntitled ? "not_entitled" : why == .notPermitted ? "not_permitted" : "failed",
                                                    detail: why.text)
             }
         }
         let eslogger: Spawned
         do {
-            eslogger = try Spawned.start("/usr/bin/eslogger", events, stderr: .inherit)
+            // Already known to be refused: its refusal once a minute would fill the log again.
+            eslogger = try Spawned.start("/usr/bin/eslogger", events, stderr: backoff.isOff ? .null : .inherit)
         } catch {
             Agent.logError("cannot start eslogger: \(error)")
             if daemon, !agent.wait(5) { continue }
@@ -644,11 +656,15 @@ func runCollectorAgent(_ args: [String]) -> Never {
         }
         agent.ignore(Int(eslogger.pid))
         agent.currentESLogger = eslogger
-        Agent.log("eslogger \(events.joined(separator: " ")) started (PID \(eslogger.pid))")
+        if !backoff.isOff { Agent.log("eslogger \(events.joined(separator: " ")) started (PID \(eslogger.pid))") }
+        let started = ProcessInfo.processInfo.systemUptime
+        var lines = 0
         let reader = LineReader(fd: eslogger.stdout!)
         // One autorelease pool per event: this loop has no run loop to drain one (it kept GBs per hour).
         reader.forEach { line in
             if agent.isStopped || agent.idle { return false }
+            lines += 1
+            if lines == 1 { _ = record(.ran) }
             guard let raw = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any],
                   let ev = agent.normalize(raw) else { return true }
             agent.publish(ev)
@@ -658,7 +674,12 @@ func runCollectorAgent(_ args: [String]) -> Never {
         eslogger.wait()
         agent.currentESLogger = nil
         agent.unignore(Int(eslogger.pid))
+        let outcome = SensorBackoff.outcome(ranFor: ProcessInfo.processInfo.systemUptime - started, lines: lines,
+                                            interrupted: agent.isStopped || agent.idle,
+                                            notPermitted: notPermitted || !SensorReporter.rootHasFullDiskAccess())
+        let delay = record(outcome)
         if !daemon { break }                                  // launched by the app: eslogger ending ends us
+        if delay > 0 { agent.waitBeforeRetry(delay) }
     }
     agent.requestShutdown()
     close(server)

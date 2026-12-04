@@ -6,6 +6,8 @@ import UserNotifications
 enum CriticalProblem: String, CaseIterable, Sendable {
     case collectorDown = "hostwatch.collector-down"
     case filterStopped = "hostwatch.filter-stopped"
+    /// The collector runs but can't watch launches and file opens (Full Disk Access missing): only connections arrive.
+    case sensorBlind = "hostwatch.sensor-blind"
 }
 
 /// When the collector being unreachable counts: at once once it has been connected (a stop you didn't ask for is
@@ -54,6 +56,10 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     @Published private(set) var active: Set<CriticalProblem> = []
     /// When each of them started: the window's banner says it.
     private(set) var since: [CriticalProblem: Date] = [:]
+    /// Why launches and file opens aren't watched, while `sensorBlind` is active.
+    @Published private(set) var sensorWhy: SensorStatus.Why?
+    /// Notified once per outage: a reconnect repeats the collector's state, not the news.
+    private var notifiedBlind: SensorStatus.Why?
     /// What a click on a notification opens.
     var onOpen: (CriticalProblem) -> Void = { _ in }
     /// A click on a package notification: Protection ▸ Packages.
@@ -135,6 +141,13 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
         CriticalAlerts.center?.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
     }
 
+    /// Hostwatch was ended without you quitting it (ADR 0029), said when it is back: it couldn't say so while gone.
+    /// No red dot, since nothing is wrong any more.
+    func appEnded(title: String, body: String) {
+        guard enabled else { return }
+        postAny("hostwatch.app-ended", title, body)
+    }
+
     /// The network filter stopped by itself while it was stopping or asking about connections.
     func filterStopped(why: String) {
         notify(.filterStopped, "The network filter stopped",
@@ -142,6 +155,35 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     }
 
     func filterRunning() { withdraw(.filterStopped) }
+
+    /// The collector's word on launches and file opens (`SensorStatus`).
+    func sensor(_ status: SensorStatus) {
+        guard !status.watching, let why = status.why else {
+            notifiedBlind = nil
+            sensorWhy = nil
+            withdraw(.sensorBlind)
+            return
+        }
+        sensorWhy = why
+        if notifiedBlind == why { since[.sensorBlind] = since[.sensorBlind] ?? Date(); active.insert(.sensorBlind); return }
+        notifiedBlind = why
+        notify(.sensorBlind, "Hostwatch can't see launches or file opens", Self.sensorDetail(why) + " Click to fix it.")
+    }
+
+    /// The collector went away: its word on the sensor no longer holds (the outage alert takes over).
+    func sensorUnknown() {
+        sensorWhy = nil
+        withdraw(.sensorBlind)
+    }
+
+    nonisolated static func sensorDetail(_ why: SensorStatus.Why) -> String {
+        switch why {
+        case .fullDiskAccess:
+            "macOS refuses it without Full Disk Access, so only connections are recorded. It tries again every minute."
+        case .sourceEnded:
+            "Its event source stopped right after it started, so only connections are recorded. It tries again every minute."
+        }
+    }
 
     private func notify(_ problem: CriticalProblem, _ title: String, _ body: String) {
         if since[problem] == nil { since[problem] = Date() }

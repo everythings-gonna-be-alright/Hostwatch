@@ -184,6 +184,8 @@ final class AgentClient: @unchecked Sendable {   // fields under `lock` (callers
 
     /// The user the kernel says is connected: the hold service acts only on this user's processes.
     var uid: uid_t = 0
+    /// Its process, from the kernel: whether the app still runs once its connection closes.
+    var pid = 0
 
     init(fd: Int32) { self.fd = fd }
 
@@ -316,6 +318,8 @@ final class Agent: @unchecked Sendable {   // each field under its named lock or
 
     private let clientsLock = NSLock()
     private var clients: [ObjectIdentifier: AgentClient] = [:]
+    /// Whether launches and file opens are watched, kept for clients that connect later (`SensorHealth.swift`).
+    let sensor = SensorReporter()
 
     // Made in init, not lazily: a Swift lazy property isn't thread-safe, and two relay flows reaching `guardian` at
     // once each made one and freed it under the other (a crash in the gate). Set once in init, never after.
@@ -542,6 +546,20 @@ final class Agent: @unchecked Sendable {   // each field under its named lock or
         for client in targets {
             client.lock.lock()
             let ok = client.wants(ev) ? client.send(payload) : true
+            client.lock.unlock()
+            if !ok { dropClient(client) }
+        }
+    }
+
+    /// A line every client gets, whatever it asked for: the collector's own state, not an event.
+    func sendToAll(_ event: AgentEvent) {
+        let payload = event.jsonLine()
+        clientsLock.lock()
+        let targets = Array(clients.values)
+        clientsLock.unlock()
+        for client in targets {
+            client.lock.lock()
+            let ok = client.send(payload)
             client.lock.unlock()
             if !ok { dropClient(client) }
         }

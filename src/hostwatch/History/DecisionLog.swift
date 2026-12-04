@@ -37,9 +37,15 @@ struct LoggedDecision: Codable, Identifiable, Equatable, Sendable {
     var by: By? = nil
 
     enum By: String, Codable, Sendable {
-        case ai, noAnswer
+        case ai, noAnswer, away
 
-        var title: String { self == .ai ? "By AI" : "No answer in time" }
+        var title: String {
+            switch self {
+            case .ai: "By AI"
+            case .noAnswer: "No answer in time"
+            case .away: "Hostwatch wasn't there"
+            }
+        }
     }
 
     struct Fact: Codable, Equatable, Sendable {

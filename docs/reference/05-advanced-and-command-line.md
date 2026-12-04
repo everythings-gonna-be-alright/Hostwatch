@@ -47,11 +47,14 @@ into the app, so there is nothing else to install. This is how macOS starts it, 
 
 - **Where Full Disk Access goes:** macOS counts the collector's access as Hostwatch's, so Full Disk Access must be
   granted to **Hostwatch.app**. The app checks for it before asking for your password, and shows a guide if it's
-  missing. If the collector log shows `ERR_NOT_PERMITTED`, use **Open Full Disk Access Settings**, enable Hostwatch,
-  then start the collector again.
+  missing. If it goes missing later (a rebuilt or moved app), the collector keeps running and tells the app: the menu
+  bar icon shows a red dot, the window says *Hostwatch can't see launches or file opens*, and only connections are
+  recorded. It tries again after 10 seconds, then once a minute, and writes the change to its log once. Enable
+  Hostwatch in **Open Full Disk Access Settings** and it is back within a minute, or at once from the setup window.
 - **Where the log goes:** `/var/log/hostwatch-collector.log`. Open it with *Help ▸ Collector Log*.
 - **If the app quits or dies:** the collector keeps running but goes idle after 15 s with no app connected. It stops
-  watching, and the firewall is off, until Hostwatch opens again.
+  watching, and the firewall is off, until Hostwatch opens again. Launch and file protection in Ask or Strict keep
+  holding unless you quit the app yourself.
 
 ### How the collector works
 

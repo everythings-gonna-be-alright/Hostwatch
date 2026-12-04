@@ -30,15 +30,15 @@ import Testing
     @Test func withoutContextItSaysSo() {
         let text = TriagePrompt.pattern(entry(), context: nil)
         #expect(text.contains("Started by: not recorded"))
-        #expect(text.contains("Started program: terraform") && text.contains("Its parent: zsh"))
+        #expect(text.contains("Started program: « terraform »") && text.contains("Its parent: « zsh »"))
     }
 
     @Test func withContextTheTrailAndCommand() {
         let c = TriageContext(trail: "Terminal › zsh › terraform", origin: "Started from Terminal, a terminal",
                               session: nil, command: "terraform plan")
         let text = TriagePrompt.pattern(entry(), context: c)
-        #expect(text.contains("Started by: Terminal › zsh › terraform. Started from Terminal, a terminal"))
-        #expect(text.contains("Command line: terraform plan"))
+        #expect(text.contains("Started by: « Terminal › zsh › terraform ». Started from Terminal, a terminal"))
+        #expect(text.contains("Command line: « terraform plan »"))
     }
 
     @Test func aPatternCanNotForgeAStartedByLine() {

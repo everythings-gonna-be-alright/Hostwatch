@@ -62,8 +62,9 @@ More in [Baseline: the learning day](03-features.md#baseline-the-learning-day).
 
 - **Nothing appears, or you see "Collector off".** Start the collector from the menu bar icon, then look at
   *Help ▸ Collector Log*.
-- **The log shows `ERR_NOT_PERMITTED`.** Full Disk Access is missing. Choose *Open Full Disk Access Settings*, turn
-  Hostwatch on, then start the collector again.
+- **"Hostwatch can't see launches or file opens".** Full Disk Access is missing, so only connections are recorded.
+  The menu bar icon shows a red dot and the setup window opens. Turn Hostwatch on in Full Disk Access, then click
+  *Start Watching*. The collector also tries again by itself every minute.
 - **Hostwatch asks for your password again after an update.** macOS refused to start the background service, which
   can happen when the app is replaced. Hostwatch registers it again.
 

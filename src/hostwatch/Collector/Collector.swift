@@ -49,6 +49,8 @@ final class Collector: ObservableObject {
 
     /// Called when eslogger is refused for lack of Full Disk Access.
     var onNeedsFullDiskAccess: (() -> Void)?
+    /// The collector said whether it watches launches and file opens: from then on that, not its log, decides.
+    private(set) var sensorReported = false
 
     init() {
         let fm = FileManager.default
@@ -188,7 +190,8 @@ final class Collector: ObservableObject {
                 if self.daemon.isEnabled {
                     if case .running = self.state {} else { self.state = .running(pid: 0) }
                     // A few seconds in: did it fail for lack of Full Disk Access?
-                    if checks % 3 == 0, self.serviceLogSinceStart().contains("ERR_NOT_PERMITTED") {
+                    // A collector from before the sensor line: its log is the only way to tell.
+                    if checks % 3 == 0, !self.sensorReported, self.serviceLogSinceStart().contains("ERR_NOT_PERMITTED") {
                         self.state = .needsFullDiskAccess
                         self.onNeedsFullDiskAccess?()
                         self.approvalWatch?.invalidate()
@@ -199,6 +202,20 @@ final class Collector: ObservableObject {
                     self.approvalWatch?.invalidate()
                 }
             }
+        }
+    }
+
+    /// The collector's sensor line (`SensorStatus`). Off for lack of Full Disk Access shows the setup window once per
+    /// outage. Back on clears it (only a service retries and reports it: the app's own job exits instead).
+    func sensorChanged(_ status: SensorStatus) {
+        sensorReported = true
+        if !status.watching, status.why == .fullDiskAccess {
+            guard state != .needsFullDiskAccess else { return }
+            approvalWatch?.invalidate()
+            state = .needsFullDiskAccess
+            onNeedsFullDiskAccess?()
+        } else if status.watching, state == .needsFullDiskAccess, usesDaemon {
+            state = .running(pid: 0)
         }
     }
 

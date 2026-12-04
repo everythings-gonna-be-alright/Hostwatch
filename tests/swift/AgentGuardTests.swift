@@ -129,11 +129,12 @@ import Testing
         #expect(rig.g.pendingCount == 0)
     }
 
-    @Test func withoutTheAppEverythingGoesOn() {
+    @Test func quittingHostwatchEndsTheHolds() {
         let rig = Rig()
         rig.hold("held", exec("/usr/bin/curl", args: "curl c"))
+        rig.g.bye(from: rig.client)                                                    // you quit it
         rig.g.clientGone(rig.client)
-        #expect(rig.results["held"] == [true] && rig.g.pendingCount == 0 && !rig.g.isDeciding)
+        #expect(rig.results["held"] == [true] && rig.g.pendingCount == 0 && !rig.g.isDeciding && !rig.g.isAway)
         rig.hold("after", exec("/usr/bin/curl", args: "curl d"))
         #expect(rig.results["after"] == [true])
     }

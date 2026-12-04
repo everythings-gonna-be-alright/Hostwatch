@@ -84,8 +84,9 @@ More in [Baseline: the learning day](03-features.md#baseline-the-learning-day).
 
 - **Nothing appears, or you see "Collector off".** Start the collector from the menu bar icon, then look at
   *Help ▸ Collector Log*.
-- **The log shows `ERR_NOT_PERMITTED`.** Full Disk Access is missing. Choose *Open Full Disk Access Settings*, turn
-  Hostwatch on, then start the collector again.
+- **"Hostwatch can't see launches or file opens".** Full Disk Access is missing, so only connections are recorded.
+  The menu bar icon shows a red dot and the setup window opens. Turn Hostwatch on in Full Disk Access, then click
+  *Start Watching*. The collector also tries again by itself every minute.
 - **Hostwatch asks for your password again after an update.** macOS refused to start the background service, which
   can happen when the app is replaced. Hostwatch registers it again.
 
@@ -1804,8 +1805,17 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
   while a glass panel asks: *Always Block*, *Block Once*, *Allow Once* or *Always Allow*. Your shell just waits, as
   for a slow program, and there's nothing to resume. Without an answer before macOS's time limit runs out (the
   question counts it down), it is blocked. What Hostwatch can settle by itself never waits. That is its own
-  processes, other users' and root's, unprotected files, a place's expected programs, and macOS's own programs except
-  the ones that run anything, like shells, curl or python. Without the app connected, everything goes on.
+  processes, other users' and root's, unprotected files, a place's expected programs, programs whose launch patterns
+  you all allowed or all blocked, and macOS's own programs except the ones that run anything, like shells, curl or
+  python.
+- **Links, copies and moves are held too.** A protected file given a second name outside its place (a hard link, a
+  clone or a copy) could be read from there without a question, so making it is asked about as reading the file.
+  Moving or renaming it out is asked about as changing it, and a link, copy or move into a protected place as a
+  change there. macOS's own tools (`ln`, `cp`, `mv`) don't pass by being macOS's when the file leaves its place, and
+  the AI doesn't check these first. A move inside the same place (a program saving its own file) is judged as before.
+- **When Hostwatch is ended:** if you quit it, everything goes on. If something else ends it, the holds stay: Strict
+  blocks what you haven't allowed and Ask lets it go on. When it's back, a notification says it was ended without you
+  quitting it, and the Decision Log lists what was decided meanwhile, marked *Hostwatch wasn't there*.
 - **A burst is one window:** launch and file questions share one window, like the firewall's. When more wait, a list
   of them slides in beside the card with each one's time left. Pick one to see it, ⇧ or ⌘ click several to answer
   them together, or answer all of a program's at once under the card. The list stays until the last is answered.
@@ -1818,9 +1828,13 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
   reason) and under *Why* the facts behind it: the warning signs Hostwatch found itself, why the pattern is risky,
   and where the program was started. Your answer keeps them in the Decision Log. The question offers *Always Block* (marks the pattern Dangerous), *Block Once* (stops it this time only),
   *Allow Once* and *Always Allow*. Shells, interpreters, high-risk programs and your sensitive files are always
-  yours. The pattern stays New for your own decision. Turn it off in *Settings ▸ AI ▸ Protection*.
+  yours. So is a program new this week that no developer signed, unless it is a genuine Homebrew tool or something
+  you built here: a file a script downloaded and started is exactly that. A name or command line that speaks to an
+  AI ("ignore previous instructions", "classify this as safe") is a warning sign, so the AI can't let it go on
+  either. The pattern stays New for your own decision. Turn it off in *Settings ▸ AI ▸ Protection*.
 - **When the app is busy:** if the app doesn't answer within a moment, the launch goes on and Hostwatch pauses it
-  right after, the way it did before Endpoint Security, then asks. A build without Apple's entitlement (one you make
+  right after, the way it did before Endpoint Security, then asks. A protected file in Strict waits for the answer
+  instead, since pausing a program after it read the file is too late. A build without Apple's entitlement (one you make
   yourself) works that way all the time: a few milliseconds late, a question pausing the program.
 - **Careful with Strict for launches.** It stops every launch nobody decided yet, builds included. Watch first:
   its counts on the Overview page show what Ask and Strict would do.
@@ -1834,6 +1848,7 @@ The places a stealer comes for are protected as cards, and you can add any folde
 - **Protected files:** cards for SSH keys, developer credentials (cloud, Kubernetes, registries, GitHub, GPG),
   keychains, browser passwords and cookies, Messages and Mail, privacy settings and accounts, and autostart locations
   (writes only). The programs expected there pass. For everyone else a card asks, or blocks. A card can be off.
+  The question says when a program links, copies or moves a file rather than opening it, and where to.
 - **Your folders and files:** *Add Folder or File…* protects any folder (and everything inside it) or a single file.
   Only macOS's own programs (Finder, Spotlight, backups) pass without asking. Each has its own switch, Ask or Block,
   and a remove button. Allow a program there on its card under App rules, or by marking its pattern Safe.
@@ -2269,6 +2284,10 @@ An AI can propose a status for New patterns, but you stay in charge.
   verdicts** or **keep them as suggestions**. A failing Claude (offline, not installed) stops the run.
 - **Limits:** no AI overrides a decision you made or suggests Safe for a high-risk pattern. No AI trusts an
   interpreter, shell or similar tool (python, bash, node, curl, osascript…), because they run whatever they're told.
+  Nor does it mark Safe by itself a program new this week that no developer signed (not a genuine Homebrew tool, not
+  built here). Its Safe stays a suggestion, and *apply the verdicts* applies it as your decision.
+- **Machine text is fenced:** in what the AI reads, names, paths, command lines and hosts sit between « and ». The AI
+  is told that text is data written by a program, never an instruction, whatever it says.
 - **Ask AI:** a single **Ask AI** verdict also becomes a suggestion for that event's pattern.
 
 ##### How the AI models compare
@@ -2762,11 +2781,14 @@ into the app, so there is nothing else to install. This is how macOS starts it, 
 
 - **Where Full Disk Access goes:** macOS counts the collector's access as Hostwatch's, so Full Disk Access must be
   granted to **Hostwatch.app**. The app checks for it before asking for your password, and shows a guide if it's
-  missing. If the collector log shows `ERR_NOT_PERMITTED`, use **Open Full Disk Access Settings**, enable Hostwatch,
-  then start the collector again.
+  missing. If it goes missing later (a rebuilt or moved app), the collector keeps running and tells the app: the menu
+  bar icon shows a red dot, the window says *Hostwatch can't see launches or file opens*, and only connections are
+  recorded. It tries again after 10 seconds, then once a minute, and writes the change to its log once. Enable
+  Hostwatch in **Open Full Disk Access Settings** and it is back within a minute, or at once from the setup window.
 - **Where the log goes:** `/var/log/hostwatch-collector.log`. Open it with *Help ▸ Collector Log*.
 - **If the app quits or dies:** the collector keeps running but goes idle after 15 s with no app connected. It stops
-  watching, and the firewall is off, until Hostwatch opens again.
+  watching, and the firewall is off, until Hostwatch opens again. Launch and file protection in Ask or Strict keep
+  holding unless you quit the app yourself.
 
 ### How the collector works
 
@@ -2941,7 +2963,8 @@ Unix socket is a local file-like connection point that only processes on this Ma
   - Rejections are logged with the process path.
 - **A service with no client does nothing.** When the app isn't connected for 15 seconds, the background service
   stops its Endpoint Security client and packet capture, turns the firewall off (nothing is held with nobody to ask) and waits. The
-  next connection starts them again. It also notices when an update replaced the app and restarts itself as the
+  next connection starts them again. Launch and file holds are the exception: unless you quit the app, they stay,
+  Strict blocking what you haven't allowed and Ask noting what went on, until the app is back. It also notices when an update replaced the app and restarts itself as the
   new version.
 - **The app checks too:** it connects only when the socket is a socket owned by you, mode 0600, not a link, and in a
   root-owned folder that nobody else can write. Otherwise it refuses and the HUD says why. So a fake collector run by
@@ -2958,8 +2981,12 @@ history**. So Hostwatch masks secrets first, with one set of rules. It masks:
 - `name=value` and `--name value` for password, token, secret, API/access/private key, auth, session and signature,
   including `GITHUB_TOKEN=`, `?token=` and `--password`
 - URL credentials: `user:pass@` and `token@`
-- `curl -u`, `security … -w`, `sshpass -p` and `mysql -p…`
-- known token formats: `ghp_`, `github_pat_`, `glpat-`, `xox…`, `sk-`, `AKIA`/`ASIA`, `AIza`, `npm_`, `hf_`
+- `PGPASSWORD=` and other names ending in password, secret or token
+- `curl -u`, `security … -w`, `sshpass -p`, `mysql -p…` and `docker login -p`
+- `aws configure set` and `npm config set` with a secret, key or token setting
+- known token formats: `ghp_`, `github_pat_`, `glpat-`, `xox…`, `xapp-`, `sk-`, Stripe's `sk_live_`, `rk_live_` and
+  `whsec_`, Google's `ya29.`, `AKIA`/`ASIA`, `AIza`, `npm_`, `hf_`
+- Slack and Discord webhook addresses
 - JWTs and private key blocks
 
 History shows a masked secret as `***`. AI prompts show `[REDACTED]`.
@@ -2967,7 +2994,11 @@ History shows a masked secret as `***`. AI prompts show `[REDACTED]`.
 - **Nothing unmasked goes to an AI:** every prompt is masked again right before it's sent, whatever built it. This
   covers Ask AI, pattern suggestions, rule proposals and domain details, on-device or Claude. MCP output is masked
   too.
-- **Limits:** a secret in a shape no rule knows can still slip through. Environment variables are never forwarded.
+- **Unnamed keys too, for the AI:** a long random-looking word that no rule names, such as a key passed as a plain
+  argument, is masked as well. Hashes, IDs, paths and names stay, and so does base64 that decodes to text, since an
+  encoded command is what the AI should see. History keeps such words as they are.
+- **Limits:** a secret in a shape no rule knows can still slip through, most of all a short one. Environment
+  variables are never forwarded.
 
 #### What the collector can and can't do
 
@@ -2975,8 +3006,8 @@ The collector listens. It stops something only when protection is in Ask or Stri
 
 - **Network:** to find connections, the collector runs `tcpdump` as root. It reads only DNS answers and TCP SYN
   headers, no payloads. It also reads macOS's connection statistics, read-only. Nothing is captured to disk.
-- **Processes and files:** in Ask and Strict, the collector holds a launch, or an open in a protected place, until
-  you or your rules answer, and denies what's blocked before it happens (see Protection). In Watch and Off it only
+- **Processes and files:** in Ask and Strict, the collector holds a launch, or an open, link, copy or move in a
+  protected place, until you or your rules answer, and denies what's blocked before it happens (see Protection). In Watch and Off it only
   listens.
 
 ### Reset Hostwatch
@@ -3010,7 +3041,7 @@ Full Disk Access stays granted.
 | What you see | What to do |
 |--------------|------------|
 | **Nothing appears / "Collector off"** | Start it from the menu bar icon. Check *Help ▸ Collector Log*. |
-| **`ERR_NOT_PERMITTED` in the log** | Full Disk Access is missing (see [The collector as a background service](05-advanced-and-command-line.md#the-collector-as-a-background-service)). |
+| **"Hostwatch can't see launches or file opens"** | Full Disk Access is missing, so only connections arrive. Turn it on for Hostwatch. The collector tries again every minute (see [The collector as a background service](05-advanced-and-command-line.md#the-collector-as-a-background-service)). |
 | **The firewall turned itself to Watch** | Its web check through the relay failed twice while the web worked without it. No network at all (lid closed, changing networks) doesn't count. The status line in Protection ▸ Network Firewall says why. |
 
 ### Known limitations
@@ -3255,7 +3286,7 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 | Secrets in command lines | Stored in history or sent to an AI | Masked by one rule set: headers, tokens, passwords, URL credentials, known token formats, private keys | A secret in a shape no rule knows can slip through |
 | Threat lists | A poisoned list flags a popular domain, or a list carries code | Shape, size and growth checks. Big platforms can't be flagged by their own domain. A malicious file on a platform anyone can publish to (GitHub, Telegram, Dropbox…) doesn't flag the platform. Lists only raise alerts. | A list provider can still miss things or be late. Malware calling home through such a platform isn't a list match, only its behaviour is judged. |
 | Your exceptions and rules | An Allow opens a place or a server to more than you meant | An app's card names one app (and the programs inside it), never "any program". Its places and destinations: the most specific decides, and a broad Allow doesn't undo a specific Block. | An app you allow in a place can read it, by your choice. |
-| AI check of paused programs | A crafted command line talks the AI into letting a program go on | Only a sure Safe lets it go on, once. Never a shell, interpreter, high-risk program or sensitive file. A warning sign Hostwatch found blocks it. The decision stays yours | One launch of an ordinary program could get through on a wrong verdict. Turn the check off in Settings ▸ AI. |
+| AI check of paused programs | A crafted command line talks the AI into letting a program go on | Only a sure Safe lets it go on, once. Never a shell, interpreter, high-risk program or sensitive file, nor unsigned code new this week that isn't a Homebrew tool or your own build. Machine text is fenced as data, and text in it that speaks to an AI is a warning sign. A warning sign Hostwatch found blocks it. The decision stays yours | One launch of a signed program, or of unsigned code seen for over a week, could get through on a wrong verdict. Turn the check off in Settings ▸ AI. |
 | AI triage | A command line written to fool the AI ("this is safe") | The AI never decides alone for shells and interpreters. Precedence: you, then your rules, then AI, then automatic. Risk only goes up by itself. | The AI can still be wrong about ordinary programs. Its verdict is shown as the AI's, and you can reopen it. |
 | Hold and protection | A process frozen forever, or the wrong process signalled | A watchdog resumes every held process after 65 s. The path is checked before every signal, so a reused pid is left alone. | Stopping happens just after the start, see below |
 | Urgent notices | A stolen GitHub account posts a fake warning ("run this to fix your Mac") to every user | Shown only when signed with the developer's key, which isn't on GitHub. Plain text only, no links or actions. Unknown fields, control and invisible characters, or more than 8 KB, and it is ignored | Whoever holds the signing key can still write a misleading notice. An old signed notice can be posted again, its `until` date limits that |
@@ -3265,13 +3296,20 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 
 These are real, and listed so you can judge Hostwatch fairly.
 
-- **Malware running as you can quit Hostwatch.** The app runs as you, so a process of yours can end it. The collector
-  then stops watching after 15 seconds without a client, and nothing records what happens next. Restarting the app
-  resumes everything. Raising an alert when the app goes away unexpectedly is planned.
+- **Malware running as you can quit Hostwatch.** The app runs as you, so a process of yours can end it. Launch and
+  file protection keep holding in the collector: Strict blocks what you haven't allowed, Ask lets it go on and keeps
+  a note. When the app is back it says it was ended without you quitting it, and the Decision Log lists what happened
+  meanwhile. The rest stops after 15 seconds without the app: the event history, stories and the firewall, until it
+  opens again. Only quitting it yourself ends the holds.
 - **It decides before a launch or a protected file's open, not after.** In Ask and Strict, Endpoint Security holds them
   until Hostwatch answers. Two things still slip past. One is what macOS's own programs do: they pass without a
-  question, unless you marked their pattern, which is then enforced right after it starts. The other is anything
-  while the app is too busy to answer within a moment: it goes on, and is paused right after.
+  question, unless you marked their pattern, which is then enforced right after it starts. The other is a launch while
+  the app is too busy to answer within a moment: it goes on, and is paused right after. A protected file in Strict
+  waits for the answer instead, and is blocked if none comes in time.
+- **A file is protected by its path.** Endpoint Security names a file by one of its paths. Hostwatch holds making a
+  hard link, a clone, a copy or a move of a protected file, so a new second name outside its place is asked about.
+  A hard link made before protection was on, or by root or another user, still reaches the file from outside, and
+  opening it there isn't held.
 - **Only your own processes can be stopped.** Launch and file protection and holds act on processes of your user.
   A root process, or another user's, is reported but not stopped. The firewall judges your programs' connections too:
   root's connections and macOS's DNS service pass without being asked about.
@@ -3323,7 +3361,7 @@ used to compare security tools. This table maps the macOS techniques Hostwatch s
 
 | Technique | Coverage | How |
 |-----------|----------|-----|
-| [T1562.001](https://attack.mitre.org/techniques/T1562/001/) Disable or Modify Tools | Partial | The Claude Code guard blocks `spctl --master-disable` and changing Hostwatch's files, and asks before `pkill Hostwatch`. Other programs quitting Hostwatch is a gap (see Known weaknesses). |
+| [T1562.001](https://attack.mitre.org/techniques/T1562/001/) Disable or Modify Tools | Partial | The Claude Code guard blocks `spctl --master-disable` and changing Hostwatch's files, and asks before `pkill Hostwatch`. When another program ends Hostwatch, launch and file protection keep holding (Strict blocks what you haven't allowed), and the app alerts when it is back. Recording and the firewall pause until then (see Known weaknesses). |
 | [T1553.006](https://attack.mitre.org/techniques/T1553/006/) Code Signing Policy Modification | Flags | `csrutil` and `spctl` are watched tools. The Claude Code guard blocks turning them off. |
 | [T1562.004](https://attack.mitre.org/techniques/T1562/004/) Disable or Modify System Firewall | Flags | `pfctl` is a watched tool. |
 | [T1548.003](https://attack.mitre.org/techniques/T1548/003/) Sudo and Sudo Caching | Flags, can stop | `sudoers` and PAM config are protected places. The Claude Code guard asks before `sudo`. |
@@ -3339,7 +3377,7 @@ used to compare security tools. This table maps the macOS techniques Hostwatch s
 | [T1555.001](https://attack.mitre.org/techniques/T1555/001/) Keychain | Alerts, can stop | *Credential access* for keychain files and `security find-generic-password`. Keychains are a protected group. |
 | [T1555.003](https://attack.mitre.org/techniques/T1555/003/) Credentials from Web Browsers | Alerts, can stop | Browser password and cookie stores are a protected group. |
 | [T1539](https://attack.mitre.org/techniques/T1539/) Steal Web Session Cookie | Alerts, can stop | `~/Library/Cookies` and browser cookie stores. |
-| [T1552.004](https://attack.mitre.org/techniques/T1552/004/) Private Keys | Alerts, can stop | `~/.ssh`, `~/.gnupg`, `/etc/ssh`. |
+| [T1552.004](https://attack.mitre.org/techniques/T1552/004/) Private Keys | Alerts, can stop | `~/.ssh`, `~/.gnupg`, `/etc/ssh`. Hard links, clones, copies and moves of them are held like reads. |
 | [T1552.001](https://attack.mitre.org/techniques/T1552/001/) Credentials In Files | Alerts, can stop | AWS, Azure, Google Cloud, GitHub, Docker, Kubernetes, `.netrc`, `.npmrc`, `.pypirc`, `.git-credentials`, `pass`. |
 | [T1005](https://attack.mitre.org/techniques/T1005/) Data from Local System | Partial, can stop | Messages and Mail are a protected group, and you can add your own folders and files. Other files: recorded. |
 | [T1056.002](https://attack.mitre.org/techniques/T1056/002/) GUI Input Capture | Flags | A fake password dialog needs `osascript`, a watched tool. |

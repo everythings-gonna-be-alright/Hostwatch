@@ -401,6 +401,7 @@ extension Agent {
             setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
             let client = AgentClient(fd: fd)
             client.uid = peer.uid
+            client.pid = peer.pid
             addClient(client)
             sayHello(to: client)
             Thread.detachNewThread { [self] in readClient(client) }
@@ -441,12 +442,14 @@ extension Agent {
                 if let b = cfg["block"] as? [String: Any] { blocks.set(b); return }
                 if let h = cfg["hold"] as? [String: Any] { hold.hold(h, from: client); return }
                 if let g = cfg["guard"] as? [String: Any] { guardian.configure(g, from: client); return }
+                if cfg["guard_bye"] != nil { guardian.bye(from: client); return }
                 if let p = cfg["packages"] as? [String: Any] { guardian.packages.configure(p); guardian.applyClients(); return }
                 if let a = cfg["guard_answer"] as? [String: Any] { guardian.answer(a); return }
                 if let w = cfg["guard_wait"] as? [String: Any] { guardian.wait(w); return }
                 if let r = cfg["release"] as? [String: Any] { hold.release(r, from: client); return }
                 if let w = cfg["watch"] as? [String: Any] { watch.handle(w, from: client) }
                 if cfg["processes"] as? Bool == true { sendProcessList(to: client); return }
+                if cfg["cmd"] as? String == "sensor_retry" { sensor.requestRetry(); return }
                 client.lock.lock()
                 client.configure(cfg)
                 client.lock.unlock()
@@ -596,6 +599,9 @@ extension Agent {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         let ev = AgentEvent([("kind", .str("guard_hello")), ("version", .str(version)),
                              ("app", .str(AppPaths.outerApp.path)), ("es", .str(guardian.endpointSecurity))])
-        client.lock.lock(); _ = client.send(ev.jsonLine()); client.lock.unlock()
+        client.lock.lock()
+        _ = client.send(ev.jsonLine())
+        if let status = sensor.current { _ = client.send(AgentEvent(status.fields).jsonLine()) }   // known only once a source ran
+        client.lock.unlock()
     }
 }

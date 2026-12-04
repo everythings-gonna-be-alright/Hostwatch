@@ -108,9 +108,13 @@ final class HUDModel: ObservableObject {
     var onPackageLine: (([String: Any]) -> Void)?
     /// A held launch or open the collector let go because no quick answer came: (id, pid).
     var onGuardLate: ((Int, Int) -> Void)?
+    /// What the collector decided while the app was away (`HoldAway`), sent when the app is back.
+    var onGuardAway: (([String: Any]) -> Void)?
     /// The collector said who it is (`nil`: it said nothing, so it's from before 0.19): version, app path, Endpoint Security.
     var onCollectorHello: (([String: Any]?) -> Void)?
     private var helloTimer: Timer?
+    /// Whether the collector watches launches and file opens (off: Full Disk Access missing, it retries by itself).
+    var onSensor: ((SensorStatus) -> Void)?
     /// Protection's settings for the collector, sent again on every connect.
     var guardConfig: [String: Any] = [:] { didSet { sendGuard() } }
     /// The package guard's mode and compact lists for the collector, sent again on every connect (about 2 MB).
@@ -486,6 +490,12 @@ final class HUDModel: ObservableObject {
         send(["guard_answer": ["id": id, "allow": allow, "ttl": ttl]])
     }
 
+    /// You quit Hostwatch: the collector ends the holds with this connection instead of keeping them (ADR 0029).
+    /// `completion` runs once the line is sent, or at once without a connection.
+    func sendGuardBye(completion: @escaping @MainActor @Sendable () -> Void) {
+        send(["guard_bye": true], completion: completion)
+    }
+
     /// You're being asked about a held launch or open: the collector keeps holding it until your answer.
     func sendGuardWait(id: Int) {
         send(["guard_wait": ["id": id]])
@@ -501,6 +511,9 @@ final class HUDModel: ObservableObject {
         send(["fw_answer": ttl > 0 ? ["key": key, "pass": pass, "ttl": ttl] as [String: Any]
                                    : ["key": key, "pass": pass, "ttl": 1, "once": true]])
     }
+
+    /// Full Disk Access was just granted: the collector tries its source now instead of at the next minute.
+    func askSensorRetry() { send(["cmd": "sensor_retry"]) }
 
     /// Asks the collector to exit; it only obeys a client that knows its token.
     /// Returns false when there is no connection to send it on.
@@ -583,10 +596,16 @@ final class HUDModel: ObservableObject {
                     case "guard_block": onGuardBlock?(obj)
                     case "guard_package", "guard_contain", "guard_install": onPackageLine?(obj)
                     case "guard_hello": helloTimer?.invalidate(); onCollectorHello?(obj)
+                    case "guard_away": onGuardAway?(obj)
                     case "guard_late": onGuardLate?((obj["id"] as? NSNumber)?.intValue ?? 0, (obj["pid"] as? NSNumber)?.intValue ?? 0)
                     default: break
                     }
                 }
+                continue
+            }
+            if line.prefix(20).range(of: SensorStatus.marker) != nil {
+                if let obj = (try? JSONSerialization.jsonObject(with: Data(line))) as? [String: Any],
+                   let status = SensorStatus.parse(obj) { onSensor?(status) }
                 continue
             }
             // The collector's hold, at the start of the line: an event's text can't put it there.
