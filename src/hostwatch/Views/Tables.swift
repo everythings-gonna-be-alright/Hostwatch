@@ -4,7 +4,7 @@ import SwiftUI
 // Row models for the Events and Patterns tables: each flattens what a column shows into a
 // sortable property, so a column header click is just a KeyPathComparator.
 
-struct PatternItem: Identifiable, @unchecked Sendable {
+struct PatternItem: Identifiable, Sendable {
     let entry: SignatureEntry
     let status: SignatureStatus
     let statusRank: Int          // dangerous 0 … safe 3
@@ -167,7 +167,7 @@ struct PatternItem: Identifiable, @unchecked Sendable {
 }
 
 /// The Patterns tab's inputs, copied from the store: rows and counts are worked out from it on any thread.
-struct PatternListInput: @unchecked Sendable {
+struct PatternListInput: Sendable {
     let entries: [String: SignatureEntry]
     let processRules: [String: SignatureEntry]
     let combined: Set<String>

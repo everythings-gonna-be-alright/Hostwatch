@@ -122,8 +122,8 @@ struct PatternsView: View {
     }
 
     /// Whether the Pattern column wraps. Off: one line per row like the Events list (the tooltip and the
-    /// inspector have the whole pattern). A probe can turn it on to measure.
-    nonisolated(unsafe) static var wrapsPatterns = false
+    /// inspector have the whole pattern).
+    static let wrapsPatterns = false
 
     /// The same band as the Events list's.
     private func band(_ item: PatternItem) -> some View {

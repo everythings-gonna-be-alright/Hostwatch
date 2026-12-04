@@ -308,7 +308,7 @@ struct ProcessHistory: Sendable {
 }
 
 /// The last day read, indexed, so scrubbing doesn't re-read or re-decompress it (today is re-read when stale).
-final class ProcessDayCache: @unchecked Sendable {
+final class ProcessDayCache: @unchecked Sendable {   // every field under `lock`
     private let lock = NSLock()
     private var day = ""
     private var lines: [ProcessHistory.Line] = []

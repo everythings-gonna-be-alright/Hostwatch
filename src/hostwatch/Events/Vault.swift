@@ -5,8 +5,8 @@ import Security
 /// Everything on disk sealed with one data key (AES-256-GCM) kept in the Secure Enclave, else in a keychain item
 /// that only Hostwatch's own code may read. A file or line without the marker is an older, plain one.
 /// source: docs/adr/0009-encryption-at-rest.md
-final class Vault: @unchecked Sendable {
-    nonisolated(unsafe) static var shared = isTestProcess ? Vault(key: SymmetricKey(size: .bits256))
+final class Vault: @unchecked Sendable {   // key state under `lock`; backend, problem written once in the locked first load
+    static let shared = isTestProcess ? Vault(key: SymmetricKey(size: .bits256))
         : AppPaths.isDemo ? Vault(key: demoKey()) : Vault()
 
     /// The demo's own key, kept as a plain file in its folder: made-up data needs no protection, and reaching for
@@ -34,9 +34,9 @@ final class Vault: @unchecked Sendable {
     private static let magic = Data("HWV1".utf8)
     private static let lineMagic = "HWV1:"
     // Variables only so a test can use names of its own: a test must never reach the real key.
-    nonisolated(unsafe) static var keychainService = "tech.hostwatch.vault"
+    nonisolated(unsafe) static var keychainService = "tech.hostwatch.vault"   // test seam: one test swaps it
     static let keychainAccount = "data-key"
-    nonisolated(unsafe) static var enclaveTag = Data("tech.hostwatch.vault.enclave".utf8)
+    nonisolated(unsafe) static var enclaveTag = Data("tech.hostwatch.vault.enclave".utf8)   // test seam: one test swaps it
     static let wrappedKeyFile = "vault.key"
 
     enum Backend: String { case enclave = "Secure Enclave", keychain = "keychain", memory = "in memory", none = "none" }
@@ -54,7 +54,7 @@ final class Vault: @unchecked Sendable {
     /// A key exists that this build can't open: nothing is read or written.
     private var locked = false
     /// Where `vault.key` lives (the support folder); tests point it elsewhere.
-    var directory: URL
+    let directory: URL
 
     init(key: SymmetricKey? = nil, directory: URL = AppPaths.support, trustsPlain: Bool = false) {
         self.directory = directory

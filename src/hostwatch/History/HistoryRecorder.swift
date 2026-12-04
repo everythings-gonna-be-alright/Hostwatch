@@ -4,7 +4,7 @@ import Network
 
 /// Appends every collector event to rotating JSONL files, capped at `maxBytes` in total.
 /// Uses its own unthrottled connection, so history is independent of overlay pause/filters.
-final class HistoryRecorder: ObservableObject, @unchecked Sendable {
+final class HistoryRecorder: ObservableObject, @unchecked Sendable {   // @Published and filters on main, the rest only on `queue`
     static let defaultMaxBytes: Int64 = 5_000_000_000   // 5 GB
     static let sizePresets: [Int64] = [500_000_000, 1_000_000_000, 5_000_000_000,
                                        10_000_000_000, 25_000_000_000, 50_000_000_000]
@@ -148,7 +148,7 @@ final class HistoryRecorder: ObservableObject, @unchecked Sendable {
 
     private func pushConfig() {
         // Built here, then only read on the queue: [String: Any] can't say it's Sendable, this one is never changed.
-        nonisolated(unsafe) let cfg: [String: Any] = applyExclusions
+        nonisolated(unsafe) let cfg: [String: Any] = applyExclusions   // never changed
             ? ["exclude": exclusionLines, "kinds": kinds, "rate_limit": false]
             : ["exclude": [String](), "kinds": EventKind.allCases.map(\.rawValue), "rate_limit": false]
         queue.async {

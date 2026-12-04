@@ -12,7 +12,7 @@ enum FirewallProbe {
     static let relayPort: UInt16 = 46_100
 
     struct Seen { var proto: String; var client: String; var original: String; var method: String; var program: String; var bytes: Int }
-    nonisolated(unsafe) static var seen: [Seen] = []
+    nonisolated(unsafe) static var seen: [Seen] = []   // only touched under `lock`
     static let lock = NSLock()
 
     static func run() -> Never {

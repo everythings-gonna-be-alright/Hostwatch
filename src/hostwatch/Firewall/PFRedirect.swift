@@ -8,9 +8,7 @@ struct IPEndpoint: Hashable, Sendable, CustomStringConvertible {
 
     var isV6: Bool { ip.count == 16 }
     var address: String {
-        var buf = [CChar](repeating: 0, count: Int(INET6_ADDRSTRLEN))
-        _ = ip.withUnsafeBytes { inet_ntop(isV6 ? AF_INET6 : AF_INET, $0.baseAddress, &buf, socklen_t(buf.count)) }
-        return String(cBuffer: buf)
+        ip.withUnsafeBytes { NetAddress.ntop(isV6 ? AF_INET6 : AF_INET, $0.baseAddress!) }
     }
     var description: String { isV6 ? "[\(address)]:\(port)" : "\(address):\(port)" }
 
@@ -263,6 +261,6 @@ enum TLSClientHello {
 
 /// A value one thread writes once and another reads after waiting for it (a DispatchGroup, a semaphore): the wait
 /// orders the two, which the compiler can't see.
-final class WrittenOnce<T>: @unchecked Sendable {
+final class WrittenOnce<T>: @unchecked Sendable {   // written once, read after a wait
     var value: T?
 }

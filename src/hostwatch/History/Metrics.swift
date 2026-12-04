@@ -395,7 +395,7 @@ final class MetricsStore: ObservableObject {
 }
 
 /// Parsed days, kept so scrubbing doesn't re-read files (today is re-read when it changes).
-final class MetricsCache: @unchecked Sendable {
+final class MetricsCache: @unchecked Sendable {   // `days` under `lock`
     private let lock = NSLock()
     private var days: [String: [MetricSample]] = [:]
 

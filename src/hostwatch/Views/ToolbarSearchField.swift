@@ -9,7 +9,7 @@ struct ToolbarSearchField: NSViewRepresentable {
     let prompt: String
 
     /// The field on screen, for Edit ▸ Find. Only one window has it.
-    nonisolated(unsafe) static weak var current: NSSearchField?
+    @MainActor static weak var current: NSSearchField?
 
     func makeNSView(context: Context) -> NSSearchField {
         let field = NSSearchField()

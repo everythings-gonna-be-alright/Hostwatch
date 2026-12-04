@@ -19,7 +19,7 @@ struct WatchMessage: Codable, Sendable {
 /// process tree (lines are checked for its pids before they're parsed), summarised by a BehaviorRecorder and sent
 /// to the app every 2 s. One watch at a time; it ends at its time limit, when you stop it, when every watched
 /// process has exited, or when the app goes away.
-final class AgentWatch: @unchecked Sendable {
+final class AgentWatch: @unchecked Sendable {   // `session` under `lock`
     static let maxSeconds: Double = 300
     static let maxEvents = 2_000_000
 
@@ -27,7 +27,7 @@ final class AgentWatch: @unchecked Sendable {
     private let lock = NSLock()
     private var session: Session?
 
-    final class Session: @unchecked Sendable {
+    final class Session: @unchecked Sendable {   // fields under AgentWatch.lock; `child` set before sharing
         let id: String
         let recorder: BehaviorRecorder
         weak var client: AgentClient?
@@ -271,7 +271,7 @@ enum SCConsoleUser {
 
 /// What `--watch-probe`'s reader thread and its main loop share. Every field is read and written only under `lock`:
 /// that is what makes it safe to send between the two threads.
-final class WatchProbeState: @unchecked Sendable {
+final class WatchProbeState: @unchecked Sendable {   // every field under `lock`
     let lock = NSLock()
     let recorder: BehaviorRecorder
     var parsed = 0

@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Synchronization
 
 // `Hostwatch --collector`: the root collector, run by the collector launcher (launchd job).
 // Sources: Endpoint Security exec/exit/open (eslogger without the entitlement), tcpdump pktap (DNS answers, SYNs), macOS's connection statistics
@@ -129,7 +130,7 @@ struct BoundedMap<Key: Hashable, Value> {
 }
 
 /// Remembers keys for `ttl` seconds, so repeated opens or connections are reported once.
-final class RecentSet<Key: Hashable>: @unchecked Sendable {
+final class RecentSet<Key: Hashable>: @unchecked Sendable {   // `map` under `lock`
     private var map: BoundedMap<Key, TimeInterval>
     private let ttl: TimeInterval
     private let lock = NSLock()
@@ -170,7 +171,7 @@ struct ExclusionRule: Equatable {
 
 // MARK: - Clients
 
-final class AgentClient: @unchecked Sendable {
+final class AgentClient: @unchecked Sendable {   // fields under `lock` (callers take it); `uid` set before sharing
     static let fileRate = 40              // max file events per second per client (display)
     let fd: Int32
     let lock = NSLock()
@@ -228,7 +229,7 @@ final class AgentClient: @unchecked Sendable {
 
 // MARK: - The collector
 
-final class Agent: @unchecked Sendable {
+final class Agent: @unchecked Sendable {   // each field under its named lock or atomic; config set before threads start
     static let allKinds = ["exec", "net", "file"]
     static let scopeForKind = ["exec": "proc", "net": "net", "file": "file"]
 
@@ -240,20 +241,31 @@ final class Agent: @unchecked Sendable {
     /// Started by launchd as a background service (see `--daemon`).
     var daemon = false
     /// Service mode with no client for a while: eslogger and packet capture are stopped until one connects.
-    private(set) var idle = false
+    /// Read by every source loop on each line and set under `clientsLock`: atomic, so the read takes no lock.
+    private let idleFlag = Atomic<Bool>(false)
+    var idle: Bool { idleFlag.load(ordering: .acquiring) }
     private var lastClientSeen = ProcessInfo.processInfo.systemUptime
     /// How long without a client before going idle.
     static let idleAfter: TimeInterval = 15
-    /// The sources an idle service stops (set by the loops that run them).
-    var currentESLogger: Spawned?
-    var currentSniffer: Spawned?
+    /// The sources an idle service stops: set by the loops that run them, stopped by the idle check and at shutdown
+    /// on other threads, so every touch is under `sourcesLock`.
+    var currentESLogger: Spawned? {
+        get { sourcesLock.withLock { runningESLogger } }
+        set { sourcesLock.withLock { runningESLogger = newValue } }
+    }
+    var currentSniffer: Spawned? {
+        get { sourcesLock.withLock { runningSniffer } }
+        set { sourcesLock.withLock { runningSniffer = newValue } }
+    }
+    private let sourcesLock = NSLock()
+    private var runningESLogger: Spawned?, runningSniffer: Spawned?, runningNetStats: NetStats?
 
     /// Service mode: idle once no client has been connected for `idleAfter`. Stops the sources; the loops notice.
     func checkIdle() {
         clientsLock.lock()
         let none = clients.isEmpty, since = ProcessInfo.processInfo.systemUptime - lastClientSeen
         let go = daemon && none && !idle && since >= Self.idleAfter
-        if go { idle = true }
+        if go { idleFlag.store(true, ordering: .releasing) }
         clientsLock.unlock()
         guard go else { return }
         Agent.log("idle: no client for \(Int(Self.idleAfter)) s, stopping eslogger and packet capture until one connects")
@@ -266,7 +278,7 @@ final class Agent: @unchecked Sendable {
         while !isStopped {
             clientsLock.lock()
             let has = !clients.isEmpty
-            if has { idle = false }
+            if has { idleFlag.store(false, ordering: .releasing) }
             clientsLock.unlock()
             if has { return true }
             Thread.sleep(forTimeInterval: 0.5)
@@ -334,8 +346,12 @@ final class Agent: @unchecked Sendable {
     let netMap = NetMapState()
     /// Addresses and ports you blocked on the network map.
     let blocks = AddressBlock()
-    /// macOS's connection statistics, when available: the map asks it for byte counts every report.
-    var netStats: NetStats?
+    /// macOS's connection statistics, when available: set by the statistics thread, asked for byte counts by the
+    /// map's thread (under `sourcesLock`).
+    var netStats: NetStats? {
+        get { sourcesLock.withLock { runningNetStats } }
+        set { sourcesLock.withLock { runningNetStats = newValue } }
+    }
 
     // MARK: Lifecycle
 
@@ -402,7 +418,7 @@ final class Agent: @unchecked Sendable {
         return ours
     }
 
-    nonisolated(unsafe) static var ownExecutable = Bundle.main.executablePath ?? ""
+    static let ownExecutable = Bundle.main.executablePath ?? ""
 
     /// A program the app started is hidden with it only when it is Hostwatch itself or a sealed system program that
     /// isn't a login or interactive shell. Anything else (`~/.local/bin/claude`, `$SHELL -l` reading your startup
@@ -476,7 +492,7 @@ final class Agent: @unchecked Sendable {
         clientsLock.lock()
         clients[ObjectIdentifier(client)] = client
         lastClientSeen = ProcessInfo.processInfo.systemUptime
-        if idle { idle = false; Agent.log("client connected: resuming") }
+        if idle { idleFlag.store(false, ordering: .releasing); Agent.log("client connected: resuming") }
         clientsLock.unlock()
     }
 

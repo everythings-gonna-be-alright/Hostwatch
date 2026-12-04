@@ -7,7 +7,7 @@ import Foundation
 ///
 /// The framework is private, so it's opened at run time: if this macOS lacks any of the functions below, `load()`
 /// returns nil and the collector falls back to running `nettop`.
-final class NetStats: @unchecked Sendable {
+final class NetStats: @unchecked Sendable {   // state only on `queue`; callbacks set before start()
     struct Flow: Equatable { var pid: Int; var name: String; var tcp: Bool; var local: String; var remote: String }
 
     /// Every socket as soon as it has a local port, connected or not (who owns a local port, for the firewall's
@@ -153,7 +153,7 @@ final class NetStats: @unchecked Sendable {
 
 /// Who recently had which local port, from macOS's connection statistics: the firewall's relay asks when a socket
 /// has already closed by the time it looks (a DNS query over UDP lasts a few milliseconds).
-final class RecentSockets: @unchecked Sendable {
+final class RecentSockets: @unchecked Sendable {   // `owners` under `lock`
     struct Owner: Equatable, Sendable { var pid: Int32; var name: String }
 
     private let lock = NSLock()

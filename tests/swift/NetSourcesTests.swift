@@ -62,6 +62,13 @@ import Testing
         inet_pton(AF_INET6, "::ffff:142.250.154.100", &sin6.sin6_addr)          // IPv4 on an IPv6 socket
         #expect(NetAddress.text(sockaddr: Data(bytes: &sin6, count: MemoryLayout<sockaddr_in6>.size)) == "142.250.154.100:443")
         #expect(NetAddress.text(sockaddr: Data([2, 2])) == nil)                 // too short
+        #expect(IPEndpoint("2606:4700::1", port: 443)?.description == "[2606:4700::1]:443")
+        #expect(IPEndpoint("10.0.0.1", port: 53)?.description == "10.0.0.1:53")
+        #expect(NetAddress.ntop(AF_INET6, [UInt8](repeating: 0, count: 16)) == "::")
+        // A system-filled buffer reads up to its first NUL, as UTF-8, and ignores what lies after it.
+        let filled: [CChar] = Array("/Applications/Café.app".utf8CString) + [65, 66, 0]
+        #expect(String(cBuffer: filled) == "/Applications/Café.app")
+        #expect(String(cBuffer: [CChar](repeating: 0, count: 8)) == "")
 
         #expect(NetAddress.isUnspecified("0.0.0.0:0") && NetAddress.isUnspecified("[::]:0") && NetAddress.isUnspecified("1.2.3.4:0"))
         #expect(!NetAddress.isUnspecified("1.2.3.4:443"))
