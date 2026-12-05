@@ -7,6 +7,8 @@ developer tools (`--signature-report`, `--regroup-report`, `--origin-report`, `-
 
 ## The flow
 
+Drawn phase by phase, with the code each step lives in: [docs/pipeline](pipeline/README.md).
+
 ```
  root collector (Agent*.swift)                       app, main actor
  ───────────────────────────                         ───────────────────────────────────────────────────────────
