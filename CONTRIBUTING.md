@@ -65,7 +65,7 @@ built without agreement may be closed however good it is.
 
 1. Open an issue with the **Proposal** template. Say what problem it solves, what you'd build and what it must not
    break.
-2. Wait until the maintainer labels the issue `approved`. The discussion may change the plan, so build only what was
+2. Wait until the maintainer labels the issue `approved`. A decision comes within 30 days. The discussion may change the plan, so build only what was
    approved.
 3. In the pull request, link the issue: "Approved in #12".
 
@@ -223,7 +223,7 @@ names, email addresses, host names, private addresses, home folder paths or secr
 
 A maintainer reviews every pull request, a one-word fix as much as a new feature, and only a pull request a
 maintainer approved can be merged. Design approval in an issue doesn't replace this review. Hostwatch has one
-maintainer, so a reply can take up to a week ([GOVERNANCE.md](GOVERNANCE.md#response-times)). A pull request is merged only when the full test run passes on the
+maintainer, so a review can take up to 30 days ([GOVERNANCE.md](GOVERNANCE.md#response-times)). A pull request is merged only when the full test run passes on the
 merged result.
 
 ### Written with an AI assistant
