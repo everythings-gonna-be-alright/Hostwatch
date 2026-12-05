@@ -2,12 +2,18 @@
 
 ## Unreleased
 
+### New
+
+- **A comet runs round an AI check while it looks**, in place of the green line under it.
+- **Quieter AI check notices.** Settings ▸ AI shows them as cards, one line or not at all, for launches, files and connections each.
+
 ### Fixes
 
 - **Question windows lose their dark frame.**
 - **Connection questions warn when Always Allow covers any website**, and the pattern text above the answers is gone.
 - **An unknown program can't be allowed for good** – only once.
 - **Plain HTTP questions name the site you asked for**, and a server's reverse DNS name never decides what's blocked or allowed.
+- **Claude's advice is one card.** What it suggests leads, the program and the destination are rows, the risks are chips, and the on-device AI is one line under it.
 - **Question windows stay on screen after Ask Claude.** A long answer scrolls inside the card, the title and the buttons stay in view.
 
 ## 0.27.0 – Holds without the app

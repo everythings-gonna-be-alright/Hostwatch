@@ -174,16 +174,17 @@ struct FirewallPromptView: View {
                             Label(context, systemImage: "checkmark.circle.fill")
                                 .font(.callout.weight(.medium)).foregroundStyle(.green)
                         }
-                        if let verdict = prompt.aiVerdict {
-                            AIConclusion(verdict: verdict, limit: prompt.aiLimit, why: prompt.aiWhy)
-                        } else if let note = prompt.aiNote {
-                            Label(note, systemImage: "sparkles")                 // no answer, or no model: one quiet line
-                                .font(.callout).foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
                         if let analysis = firewall.advice[prompt.id] {
-                            FirewallAdviceView(analysis: analysis)
+                            // Claude's card takes the on-device view in as its last line once it has answered.
+                            FirewallAdviceView(analysis: analysis, local: prompt.aiVerdict, limit: prompt.aiLimit, why: prompt.aiWhy)
                         } else {
+                            if let verdict = prompt.aiVerdict {
+                                AIConclusion(verdict: verdict, limit: prompt.aiLimit, why: prompt.aiWhy)
+                            } else if let note = prompt.aiNote {
+                                Label(note, systemImage: "sparkles")             // no answer, or no model: one quiet line
+                                    .font(.callout).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                             Button { firewall.askClaude(prompt.id) } label: { Label("Ask Claude", systemImage: "sparkles") }
                                 .buttonStyle(.glass)
                                 .keyboardShortcut("k", modifiers: .command)
@@ -227,81 +228,6 @@ struct FirewallPromptView: View {
     static func waited(_ s: TimeInterval) -> String {
         let n = Int(s)
         return n < 60 ? "\(n) s" : "\(n / 60) min \(n % 60) s"
-    }
-}
-
-/// Claude's advice inside a firewall question: verdict and risk, then the answer as it streams in.
-struct FirewallAdviceView: View {
-    @ObservedObject var analysis: AIAnalysis
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 5) {
-                Text("✱").font(.system(size: 12, weight: .bold)).foregroundStyle(Color.claude)
-                Text("Claude").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                Spacer()
-                if let verdict = analysis.verdict {
-                    // The status labels' style, not white on a bright fill: coloured words and icon on a light tint.
-                    Label(verdict.rawValue.capitalized + (analysis.aiRisk.map { " · risk \($0)" } ?? ""),
-                          systemImage: Self.symbol(verdict))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Self.color(verdict))
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Capsule().fill(Self.color(verdict).opacity(0.18)))
-                }
-            }
-            switch analysis.state {
-            case .gathering, .ready:
-                ProgressView("Collecting evidence…").controlSize(.small).frame(maxWidth: .infinity, alignment: .leading)
-            case .failed(let why):
-                Text(why).font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
-            case .asking, .done:
-                if body(of: analysis.answer).isEmpty {
-                    ProgressView("Asking Claude…").controlSize(.small).frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    // No scroll of its own: the question's middle scrolls (QuestionMiddle). A capped box here was
-                    // undone by its fixed size and grew the card past the screen.
-                    Text(rendered(body(of: analysis.answer)))
-                        .font(.callout)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.05)))
-    }
-
-    /// The answer without its VERDICT / RISK lines (shown as the badge).
-    private func body(of answer: String) -> String {
-        answer.split(separator: "\n", omittingEmptySubsequences: false)
-            .filter { let u = $0.uppercased().replacingOccurrences(of: "*", with: ""); return !u.hasPrefix("VERDICT:") && !u.hasPrefix("RISK:") && !u.hasPrefix("CONFIDENCE:") }
-            .joined(separator: "\n")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private func rendered(_ markdown: String) -> AttributedString {
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
-        return (try? AttributedString(markdown: markdown, options: options)) ?? AttributedString(markdown)
-    }
-
-    static func symbol(_ v: Verdict) -> String {
-        switch v {
-        case .safe: "checkmark.shield"
-        case .suspicious: "exclamationmark.triangle"
-        case .dangerous: "xmark.octagon"
-        case .unknown: "questionmark.circle"
-        }
-    }
-
-    static func color(_ v: Verdict) -> Color {
-        switch v {
-        case .safe: .green
-        case .suspicious: .orange
-        case .dangerous: .red
-        case .unknown: .gray
-        }
     }
 }
 

@@ -1070,8 +1070,9 @@ so *python3.12* shows the script it runs. Your answer marks the pattern Safe or 
 waiting connections.
 
 *Ask Claude* (⌘K) in a question window gathers the same evidence as Ask AI: signature, location, parent, quarantine
-and the connection, with the firewall's question first. The window then shows Claude's short advice: **Allow** or
-**Block** and why, then the program, the destination and the risks, with a verdict and 0–100 risk badge. It never
+and the connection, with the firewall's question first. The window then shows Claude's short advice as one card:
+what it suggests, **Allow** or **Block**, and why, then the program and the destination, the risks as chips, and a
+verdict with a 0–100 risk badge. What the on-device AI thought becomes one line at the foot of the card. It never
 answers for you.
 
 ##### When the firewall steps back
@@ -1264,8 +1265,8 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
   looked at by the AI you chose (the on-device model or your own server, within 12 seconds), new patterns included.
   If it is sure it's safe, it goes on, this time only. A glass notice at the top right shows each check while it
   runs, whether or not a window is open: the program with its kind (launch, file, network), what it wants (the
-  command, the file, the destination), which AI is looking, and a ring counting down the seconds. Then for a moment
-  the outcome: *allowed this time* with the AI's reason, or *needs you* with what it concluded. Otherwise you're asked, with the AI's conclusion as a card (its verdict in colour, its confidence and its
+  command, the file, the destination), which AI is looking and the seconds left, while a comet of light runs round the card's edge. Then for a moment
+  the outcome: *allowed this time* with the AI's reason, or *needs you* with what it concluded. Settings ▸ AI can make the notices one line or turn them off, for all kinds or some. Otherwise you're asked, with the AI's conclusion as a card (its verdict in colour, its confidence and its
   reason) and under *Why* the facts behind it: the warning signs Hostwatch found itself, why the pattern is risky,
   and where the program was started. Your answer keeps them in the Decision Log. The question offers *Always Block* (marks the pattern Dangerous), *Block Once* (stops it this time only),
   *Allow Once* and *Always Allow*. Shells, interpreters, high-risk programs and your sensitive files are always

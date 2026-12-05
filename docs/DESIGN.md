@@ -149,6 +149,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `KindTile`, `CountCapsule`, `GroupHeader`, `GroupBand` | The Events and Patterns lists |
 | `SearchActiveBar` | What the list is filtered by, and Clear |
 | `QuestionBanner`, `QuestionSubject`, `QuestionAnswers` | A question that waits for your answer |
+| `AIWorkingGlow` | A comet of light round a card or capsule while an AI looks at something (the AI check notices) |
 | `SidebarRail`, `RailButton` | A sidebar that collapses to icons |
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |

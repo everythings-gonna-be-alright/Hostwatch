@@ -78,6 +78,10 @@ This pane controls how Hostwatch uses AI and how Claude Code can work with it.
   address, model, API key and a *Test* button.
 - **Claude:** which Claude model to use: Haiku (the default), Sonnet, Opus or Claude Code's own default.
 - **Suggestions:** *Suggest for new patterns automatically* and *Accept AI suggestions without asking*.
+- **Protection:** *Check new launches, file access and connections with AI first*, then how its notices at the top
+  right show: *Cards* (one for each check, the default), *One line* (every check in one small line, and each outcome
+  as a line for a moment) or *Off*. *Show them for* picks the kinds: launches, files, connections. Only the notices
+  change: the checks still run, and the Decision Log keeps what the AI let go on.
 - **Claude Code guard:** turn it on or off, see the hook fragment, and read the log. See
   [Claude Code guard](03-features.md#claude-code-guard).
 - **Use with Claude Code:** *Allow Claude Code to read Hostwatch data (MCP)*, with its token. The token is shown only

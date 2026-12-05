@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 final class AICheckNotices: ObservableObject {
     struct Item: Identifiable, Equatable {
-        enum Kind: Equatable, Sendable { case launch, file, connection }
+        typealias Kind = AINoticePreference.Kind
         enum State: Equatable { case checking, allowed(String), needsYou(String) }
         let id: String
         let kind: Kind
@@ -39,6 +39,10 @@ final class AICheckNotices: ObservableObject {
 
     @Published private(set) var items: [Item] = []
     private var panel: NSPanel?
+    /// Where your choice of notices is kept (Settings ▸ AI): read at every change, so a new choice applies at once.
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
     static let outcomeSeconds: TimeInterval = 4
 
     /// What the AI concluded, in one line for "needs you".
@@ -54,14 +58,30 @@ final class AICheckNotices: ObservableObject {
         return said + ", \(v.confidence.rawValue) confidence." + (v.reason.isEmpty ? "" : " " + v.reason)
     }
 
+    /// The one line of every check running: "Checking curl", "Checking curl and python3", "Checking curl, python3
+    /// and 2 more". A program checked twice is named once.
+    nonisolated static func checkingLine(_ names: [String]) -> String {
+        var seen = Set<String>()
+        let unique = names.filter { seen.insert($0).inserted }
+        switch unique.count {
+        case 0: return "Checking"
+        case 1: return "Checking \(unique[0])"
+        case 2: return "Checking \(unique[0]) and \(unique[1])"
+        default: return "Checking \(unique[0]), \(unique[1]) and \(unique.count - 2) more"
+        }
+    }
+
     /// Which AI is looking, for the notice.
     var engine: String { LocalModelChoice.current == .apple ? "On-device AI" : "Your AI server" }
 
     /// The checks going on now for these kinds. One that stopped checking and now waits for you (`waiting`: its id and
     /// what the AI said) says so for a moment. One allowed already says so (`allowed`). Any other just goes.
     func update(_ kinds: Set<Item.Kind>, checking: [Item], waiting: [String: String]) {
+        let shown = AINoticePreference.load(defaults)
+        let checking = checking.filter { shown.shows($0.kind) }
         var next: [Item] = []
         for item in items {
+            guard shown.shows(item.kind) else { continue }       // turned off meanwhile: gone now, not at its end
             guard kinds.contains(item.kind), item.state == .checking else { next.append(item); continue }
             if let now = checking.first(where: { $0.id == item.id }) { var kept = now; kept.started = item.started; next.append(kept); continue }
             if let note = waiting[item.id] {
@@ -78,6 +98,11 @@ final class AICheckNotices: ObservableObject {
 
     /// The AI let one go on: say so for a few seconds.
     func allowed(_ item: Item, note: String) {
+        guard AINoticePreference.load(defaults).shows(item.kind) else {
+            items.removeAll { $0.id == item.id }
+            show()
+            return
+        }
         var done = items.first { $0.id == item.id } ?? item
         done.state = .allowed(note)
         items.removeAll { $0.id == item.id }
@@ -138,8 +163,17 @@ final class AICheckNotices: ObservableObject {
 
 struct AICheckNoticeView: View {
     @ObservedObject var notices: AICheckNotices
+    @AppStorage(AINoticePreference.styleKey) private var style = AINoticePreference.Style.cards.rawValue
 
     var body: some View {
+        if style == AINoticePreference.Style.compact.rawValue {
+            CompactNotices(items: notices.items, engine: notices.engine)
+        } else {
+            cards
+        }
+    }
+
+    @ViewBuilder private var cards: some View {
         // Newest first, three at most: a burst of checks made a column taller than the screen. The rest wait behind
         // the third card as a stack, the way macOS groups notifications, and come forward as the ones in front end.
         let newest = Array(notices.items.reversed())
@@ -168,6 +202,64 @@ struct AICheckNoticeView: View {
         .padding(AICheckNotices.margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         .animation(.snappy(duration: 0.3), value: notices.items)
+    }
+}
+
+/// Settings ▸ AI ▸ Notices ▸ One line: every check running as one small capsule ("Checking curl and python3"), and
+/// each outcome as one line for a moment. For when a card per check is too much.
+private struct CompactNotices: View {
+    let items: [AICheckNotices.Item]
+    let engine: String
+
+    var body: some View {
+        let checking = items.filter { $0.state == .checking }
+        let done = items.filter { $0.state != .checking }.reversed()
+        VStack(alignment: .trailing, spacing: DS.Space.s) {
+            if let first = checking.first {
+                HStack(spacing: DS.Space.s) {
+                    Icons(paths: checking.map(\.path))
+                    Text(AICheckNotices.checkingLine(checking.map(\.name)))
+                        .font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                    SecondsLeft(started: first.started)
+                }
+                .padding(.leading, 6).padding(.trailing, 6).padding(.vertical, 5)
+                .glassEffect(.regular, in: Capsule())
+                .overlay { AIWorkingGlow(cornerRadius: .infinity) }
+                .help("\(engine) is looking")
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+            ForEach(Array(done)) { item in
+                let allowed = { if case .allowed = item.state { return true } else { return false } }()
+                HStack(spacing: DS.Space.s) {
+                    Image(nsImage: ProcessIcons.icon(item.path)).resizable().frame(width: 20, height: 20)
+                    Text(allowed ? "\(item.name) allowed this time" : "\(item.name) needs you")
+                        .font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                    Image(systemName: allowed ? "checkmark.circle.fill" : "hand.raised.circle.fill")
+                        .font(.system(size: 16)).foregroundStyle(allowed ? Color.green : DS.attention)
+                }
+                .padding(.leading, 6).padding(.trailing, 8).padding(.vertical, 5)
+                .glassEffect(.regular, in: Capsule())
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(AICheckNotices.margin)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        .animation(.snappy(duration: 0.3), value: items)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Up to three programs' icons, overlapping like a stack of cards.
+    private struct Icons: View {
+        let paths: [String]
+
+        var body: some View {
+            let shown = Array(NSOrderedSet(array: paths).array.compactMap { $0 as? String }.prefix(3))
+            HStack(spacing: -8) {
+                ForEach(shown, id: \.self) { Image(nsImage: ProcessIcons.icon($0)).resizable().frame(width: 20, height: 20) }
+            }
+            .accessibilityHidden(true)
+        }
     }
 }
 
@@ -270,15 +362,17 @@ private struct AICheckCard: View {
         }
         .padding(.horizontal, DS.Space.l).padding(.top, 14).padding(.bottom, 16)
         .frame(width: AICheckNotices.cardWidth, alignment: .leading)
-        .overlay(alignment: .bottom) {
-            if item.state == .checking { DrainBar(started: item.started, tint: .green).padding(.horizontal, 22).padding(.bottom, 6) }
-        }
         .background {
             // The kind's colour, or the outcome's, as a faint wash from the leading edge: the glass picks it up.
             LinearGradient(colors: [tint.opacity(0.22), tint.opacity(0.05), .clear], startPoint: .leading, endPoint: .trailing)
                 .clipShape(shape)
         }
         .glassEffect(.regular, in: shape)
+        .overlay {
+            // While the AI looks: the light round the edge (the seconds are in the corner, a line under them said it twice).
+            if item.state == .checking { AIWorkingGlow(cornerRadius: DS.Radius.notice).transition(.opacity) }
+        }
+        .animation(.easeOut(duration: 0.5), value: item.state == .checking)
         .accessibilityElement(children: .combine)
     }
 }
@@ -336,33 +430,5 @@ private struct SecondsLeft: View {
                 .contentTransition(.numericText(countsDown: true))
         }
         .accessibilityLabel("Checking with AI")
-    }
-}
-
-/// How long the AI may still take, as a thin bar draining along the card's bottom edge: one linear animation to
-/// empty, set going when the card appears, so it costs no redraws while it runs.
-private struct DrainBar: View {
-    let started: Date
-    let tint: Color
-    @StateObject private var drain = Drain()
-
-    final class Drain: ObservableObject {
-        @Published var fraction: CGFloat = 1
-    }
-
-    var body: some View {
-        GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.08))
-                Capsule().fill(tint.opacity(0.85)).frame(width: geo.size.width * drain.fraction)
-            }
-        }
-        .frame(height: 3)
-        .onAppear {
-            let left = max(0, LiveAICheck.timeLimit - Date().timeIntervalSince(started))
-            drain.fraction = CGFloat(left / LiveAICheck.timeLimit)
-            withAnimation(.linear(duration: left)) { drain.fraction = 0 }
-        }
-        .accessibilityHidden(true)
     }
 }

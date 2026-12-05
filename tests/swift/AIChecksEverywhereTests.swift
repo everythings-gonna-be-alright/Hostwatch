@@ -74,7 +74,7 @@ import Testing
 
     /// The notice: checking, then for a moment the outcome (allowed, or yours to answer), then gone.
     @Test func theNoticeSaysHowItEnded() {
-        let n = AICheckNotices()
+        let n = AICheckNotices(defaults: scratchDefaults("hw-notices"))
         let a = AICheckNotices.Item(id: "n1", kind: .connection, name: "curl", path: "/usr/bin/curl",
                                     subject: "example.com:443", state: .checking)
         let b = AICheckNotices.Item(id: "p2", kind: .file, name: "tool", path: "/tmp/tool", subject: "~/.ssh/id_rsa", state: .checking)

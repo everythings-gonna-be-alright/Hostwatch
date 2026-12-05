@@ -866,21 +866,36 @@ private struct AbuseKeySheet: View {
     }
 }
 
-/// Settings ▸ AI: whether a paused launch or file access is checked by AI before you're asked.
+/// Settings ▸ AI: whether a paused launch or file access is checked by AI before you're asked, and how much the
+/// notices of those checks show at the top right (`AINoticePreference`).
 private struct AICheckSettingSection: View {
     @AppStorage(LiveAICheck.settingKey) private var on = true
+    @AppStorage(AINoticePreference.styleKey) private var style = AINoticePreference.Style.cards.rawValue
+    @AppStorage(AINoticePreference.key(.launch)) private var launches = true
+    @AppStorage(AINoticePreference.key(.file)) private var files = true
+    @AppStorage(AINoticePreference.key(.connection)) private var connections = true
 
     var body: some View {
         Section {
-            Toggle("Check new launches and file access with AI first", isOn: $on)
+            Toggle("Check new launches, file access and connections with AI first", isOn: $on)
+            Picker("Notices while the AI checks", selection: $style) {
+                ForEach(AINoticePreference.Style.allCases, id: \.self) { Text($0.title).tag($0.rawValue) }
+            }
+            .pickerStyle(.segmented)
+            .disabled(!on)
+            if style != AINoticePreference.Style.off.rawValue {
+                LabeledContent("Show them for") {
+                    HStack(spacing: DS.Space.l) {
+                        Toggle("Launches", isOn: $launches)
+                        Toggle("Files", isOn: $files)
+                        Toggle("Connections", isOn: $connections)
+                    }
+                    .toggleStyle(.checkbox)
+                }
+                .disabled(!on)
+            }
         } header: {
             Text("Protection")
-        } footer: {
-            Footnote("When Protection is on Ask and a program it doesn't know is paused, the AI you chose looks at it first "
-                     + "(the on-device model or your own server, not Claude: it must answer within seconds). If it is sure "
-                     + "the program is safe, it goes on, this time only, and a notice at the top right says so. Otherwise, "
-                     + "or with no answer in 12 seconds, you're asked, with what the AI said. Shells, interpreters, "
-                     + "high-risk programs and your sensitive files are always yours to decide.")
         }
     }
 }
