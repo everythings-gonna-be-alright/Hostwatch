@@ -502,7 +502,7 @@ def compare_ui(html):
         cards = re.findall(r"<li><b>(Pick [^<]+)</b>(<ul>.*?</ul>)</li>", m.group(1), re.S)
         return '<div class="picks">' + "".join(
             f'<div{" class=ours" if "Hostwatch" in title else ""}><b>{title}</b>{items}</div>' for title, items in cards) + "</div>"
-    return re.sub(r"<ul>((?:<li><b>Pick [^<]+</b><ul>.*?</ul></li>)+)</ul>", picks, html, flags=re.S)
+    return re.sub(r"<ul>((?:<li><b>Pick [^<]+</b><ul>(?:(?!</ul>).)*</ul></li>)+)</ul>", picks, html, flags=re.S)
 
 
 # Small line icons for the card lists of a guide, by the section they sit under.
