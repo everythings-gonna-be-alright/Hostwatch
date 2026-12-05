@@ -37,6 +37,7 @@ struct DeciderLabel: View {
 
 struct StatusPill: View {
     let status: SignatureStatus
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         // Color carries meaning in the icon, tint and hairline; the label stays in the primary
@@ -51,8 +52,9 @@ struct StatusPill: View {
         .labelStyle(.titleAndIcon)
         .padding(.horizontal, 7)
         .padding(.vertical, 2)
-        .background(Capsule().fill(tint.opacity(0.16)))
-        .overlay(Capsule().strokeBorder(tint.opacity(0.45), lineWidth: 0.5))
+        // Light needs a stronger tint and edge: at dark's 16% the pill vanished on a white row.
+        .background(Capsule().fill(tint.opacity(scheme == .dark ? 0.16 : 0.22)))
+        .overlay(Capsule().strokeBorder(tint.opacity(scheme == .dark ? 0.45 : 0.65), lineWidth: scheme == .dark ? 0.5 : 0.75))
         .lineLimit(1)
         .fixedSize()
     }

@@ -37,7 +37,10 @@ enum DS {
     static let floatingRoom: CGFloat = 14
 
     /// The fill of a quiet panel inside glass: glass on glass blurs twice.
-    static let insetFill = Color.primary.opacity(0.045)
+    static let insetFill = Color(nsColor: NSColor(name: NSColor.Name("hostwatch.inset")) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1, alpha: 0.045) : NSColor(white: 0, alpha: 0.06)    // light needs more to read at all
+    })
     /// A selected row or segment: the text colour, never the accent (it can be graphite).
     static let selectionFill = Color.primary.opacity(0.16)
     /// The attention orange for anything filled with it, such as a count badge. The system orange is #FF9F0A in Dark
@@ -63,16 +66,17 @@ struct CardSurface: ViewModifier {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         let dark = scheme == .dark
         return shape
-            // One even fill, measured against real glass in an active window (dark 85 vs 86, light within 3 levels).
-            // A faint gradient across a big card showed as steps on an 8-bit window.
-            .fill(Color.white.opacity(dark ? 0.18 : 0.40))
+            // One even fill (a gradient across a big card showed as steps on an 8-bit window). Dark matches real glass
+            // in an active window (85 vs 86). Light is more solid than glass on purpose: glass's white on a pale page
+            // left cards, text and pills too faint to read.
+            .fill(Color.white.opacity(dark ? 0.18 : 0.66))
             .overlay { if let tint { shape.fill(tint) } }
-            // The rim: light catching the top edge, a hairline below, as glass draws it.
+            // The rim: light catching the top edge, a hairline below. In light, a hairline all round sets the card off.
             .overlay(shape.strokeBorder(LinearGradient(colors: dark
                     ? [.white.opacity(0.24), .white.opacity(0.05), .white.opacity(0.10)]
-                    : [.white.opacity(0.85), .black.opacity(0.05), .black.opacity(0.08)],
+                    : [.black.opacity(0.07), .black.opacity(0.09), .black.opacity(0.13)],
                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
-            .shadow(color: .black.opacity(dark ? 0.22 : 0.06), radius: dark ? 8 : 6, y: 3)
+            .shadow(color: .black.opacity(dark ? 0.22 : 0.08), radius: dark ? 8 : 8, y: 3)
     }
 }
 

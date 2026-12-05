@@ -280,9 +280,13 @@ struct RowBand: NSViewRepresentable {
 
     static let groundID = NSUserInterfaceItemIdentifier("rowbandground")
 
-    /// The lists' ground: the table colour, see-through enough that the card around a list shows, as the
-    /// Protection pages' cards do.
-    static let ground = NSColor.controlBackgroundColor.withAlphaComponent(0.55)
+    /// The lists' ground: the table colour, see-through enough that the card around a list shows. Resolved per
+    /// appearance on every draw: `controlBackgroundColor.withAlphaComponent` kept the look it was made in, so a list
+    /// made in Dark Mode stayed dark grey in light. Light is the more solid sheet, for contrast with the page.
+    static let ground = NSColor(name: NSColor.Name("hostwatch.list.ground")) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 0.118, alpha: 0.55) : NSColor(white: 1, alpha: 0.78)
+    }
 
     /// The Events list's ground (AppKit's table background), behind a SwiftUI table that draws none of its own.
     final class GroundView: NSView {
@@ -659,7 +663,7 @@ struct SoftBackdrop: View {
 enum TableInk {
     static let nsSecondary = NSColor(name: NSColor.Name("hostwatch.table.secondary")) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(white: 1, alpha: 0.70) : NSColor(white: 0, alpha: 0.62)
+            ? NSColor(white: 1, alpha: 0.70) : NSColor(white: 0, alpha: 0.68)
     }
     static let secondary = Color(nsColor: nsSecondary)
 }
