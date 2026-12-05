@@ -92,7 +92,6 @@ struct PatternsView: View {
     var active = true
     @StateObject private var combine = CombineState()
     @StateObject private var inspector = InspectorState()
-    @StateObject private var groups = GroupExpansion()
     @StateObject private var hint = PatternHint()
     /// Two lines per pattern (four columns that fit the window) or the classic one line with ten columns.
     @AppStorage(PatternsView.twoLineKey) private var twoLine = true
@@ -121,10 +120,6 @@ struct PatternsView: View {
         .onChange(of: filter) { list.request(signatures) { filter } }
     }
 
-    /// Whether the Pattern column wraps. Off: one line per row like the Events list (the tooltip and the
-    /// inspector have the whole pattern).
-    static let wrapsPatterns = false
-
     /// The same band as the Events list's.
     private func band(_ item: PatternItem) -> some View {
         GroupBand(title: displayProcessName(item.entry.process), facts: item.groupFacts, agent: item.agent,
@@ -147,24 +142,6 @@ struct PatternsView: View {
         if alert.runModal() == .alertFirstButtonReturn { signatures.set(.safe, keys: keys) }
     }
 
-    /// The status pill (and the flame for high risk); on a group row, the band that carries the whole row.
-    private func statusCell(_ item: PatternItem) -> some View {
-        Group {
-            if item.isGroup {
-                Color.clear.frame(width: 1, height: 30)
-            } else {
-                HStack(spacing: 4) {
-                    StatusPill(status: item.status)
-                    if item.entry.risk == .high {
-                        Image(systemName: "flame.fill").foregroundStyle(.red).help("High-risk pattern")
-                    }
-                }
-            }
-        }
-        .background(RowBand(content: item.isGroup ? AnyView(band(item)) : nil))
-        .font(.system(size: 12))
-    }
-
     /// Who signed the program: a green seal when trusted, an orange shield when unsigned or broken.
     private func signerLabel(_ item: PatternItem) -> some View {
         let id = SigningCache.shared.cached(SignatureStore.subjectPath(item.entry))
@@ -181,196 +158,12 @@ struct PatternsView: View {
     }
 
     private func table(_ rows: [PatternItem]) -> some View {
-            Table(selection: $signatures.selection, sortOrder: $signatures.patternOrder) {
-                if twoLine {
-                    TableColumn("Status", value: \.priority) { item in statusCell(item) }
-                        .width(min: 96, ideal: 104, max: 140)
-                    TableColumn("Pattern", value: \.processName) { item in
-                        if !item.isGroup {
-                            HStack(alignment: .center, spacing: 8) {
-                                KindTile(kind: item.entry.kind, size: 18)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(displayProcessName(item.entry.process)).fontWeight(.semibold)
-                                        .lineLimit(1).help(item.entry.process)
-                                    Text(item.pattern)
-                                        .font(.system(size: 11.5, design: .monospaced))
-                                        .lineLimit(1).truncationMode(.middle)
-                                        .help(RuleText.does(kind: item.entry.kind, pattern: item.pattern))
-                                }
-                            }
-                            .font(.system(size: 12))
-                            .padding(.vertical, 3)
-                        }
-                    }
-                    .width(min: 220, ideal: 520)
-                    TableColumn("Decided By", value: \.decidedBy) { item in
-                        if !item.isGroup {
-                            VStack(alignment: .leading, spacing: 2) {
-                                DeciderLabel(text: item.decidedBy)
-                                HStack(spacing: 4) {
-                                    if !item.signer.isEmpty { signerLabel(item) }
-                                    if !item.reason.isEmpty {
-                                        // the dot only between two values, never in front of one
-                                        Text(item.signer.isEmpty ? item.reason : "· \(item.reason)").lineLimit(1).help(item.reason)
-                                    }
-                                }
-                                .foregroundStyle(TableInk.secondary)
-                            }
-                            .font(.system(size: 12))
-                        }
-                    }
-                    .width(min: 140, ideal: 260)
-                    TableColumn("Seen", value: \.count) { item in
-                        if !item.isGroup {
-                            VStack(alignment: .trailing, spacing: 2) {
-                                Text("\(item.count)×").monospacedDigit()
-                                Text(Self.relative.localizedString(for: item.lastSeen, relativeTo: Date()))
-                                    .foregroundStyle(TableInk.secondary)
-                                    .help("First seen \(item.firstSeen.formatted()), last seen \(item.lastSeen.formatted())")
-                            }
-                            .font(.system(size: 12))
-                            .frame(maxWidth: .infinity, alignment: .trailing)
-                        }
-                    }
-                    .width(min: 70, ideal: 90, max: 120)
-                }
-                if !twoLine {
-                TableColumn("Status", value: \.priority) { item in
-                    Group {
-                    Group {
-                    if item.isGroup {
-                        Color.clear.frame(width: 1, height: 30)        // the band carries the whole row, as tall as on Events
-                    } else {
-                        HStack(spacing: 4) {
-                            StatusPill(status: item.status)
-                            if item.entry.risk == .high {
-                                Image(systemName: "flame.fill").foregroundStyle(.red).help("High-risk pattern")
-                            }
-                        }
-                    }
-                    }
-                    .background(RowBand(content: item.isGroup ? AnyView(band(item)) : nil))
-                    }
-                    .font(.system(size: 12))
-                }
-                .width(min: 100, ideal: 112, max: 160)
-                TableColumn("Kind", value: \.kind) { item in
-                    Group {
-                    if item.isGroup {
-                        EmptyView()                          // the header runs over this cell
-                    } else {
-                        KindTile(kind: item.entry.kind)
-                    }
-                    }
-                    .font(.system(size: 12))
-                }
-                .width(min: 24, ideal: 56, max: 64)
-                TableColumn("Process", value: \.processName) { item in
-                    Group {
-                    if item.isGroup {
-                        EmptyView()
-                    } else {
-                        // Under a group row the names step back, so the groups read first.
-                        let grouped = signatures.groupBySession || signatures.groupByProcess
-                        Text(displayProcessName(item.entry.process)).fontWeight(grouped ? .regular : .semibold)
-                            .lineLimit(1).truncationMode(.tail).help(item.entry.process)
-                    }
-                    }
-                    .font(.system(size: 12))                   // a name: SF Pro, the pattern beside it stays monospaced
-                }
-                .width(min: 60, ideal: signatures.groupBySession ? 260 : 110)
-                TableColumn("Pattern", value: \.pattern) { item in
-                    Group {
-                    if item.isGroup {
-                        EmptyView()
-                    } else {
-                        // Whole, wrapped: a pattern is what you decide on, so it must be readable without
-                        // dragging the column wider. The inspector has it selectable, with the rest.
-                        Text(item.pattern)
-                            .lineLimit(Self.wrapsPatterns ? 3 : 1)
-                            .fixedSize(horizontal: false, vertical: Self.wrapsPatterns)
-                            .truncationMode(.middle)
-                            .help(RuleText.does(kind: item.entry.kind, pattern: item.pattern))
-                    }
-                    }
-                    .font(.system(size: 12, design: .monospaced))          // the pattern is data: monospaced, its neighbours are words
-                }
-                .width(min: 160, ideal: 360)
-                TableColumn("Decided By", value: \.decidedBy) { item in
-                    Group {
-                    if !item.isGroup { DeciderLabel(text: item.decidedBy) }
-                    }
-                    .font(.system(size: 12))
-                }
-                .width(min: 56, ideal: 96, max: 220)
-                TableColumn("Signer", value: \.signer) { item in
-                    Group {
-                    let id = SigningCache.shared.cached(SignatureStore.subjectPath(item.entry))
-                    if !item.isGroup {
-                    HStack(spacing: 4) {
-                        if let id, id.untrustedCode || id.valid == false {
-                            Image(systemName: "exclamationmark.shield").foregroundStyle(.orange)
-                        } else if let id, SigningCache.shared.isTrusted(id) {
-                            Image(systemName: "checkmark.seal").foregroundStyle(.green)
-                        }
-                        Text(item.signer)
-                    }
-                    .help(id.map { "\($0.label) · Team \($0.teamID ?? "none")"
-                        + (SigningCache.shared.isTrusted($0) ? " · trusted" : "") } ?? "not inspected yet")
-                    }
-                    }
-                    .font(.system(size: 12))
-                }
-                .width(min: 70, ideal: 130, max: 220)
-                TableColumn("Reason", value: \.reason) { item in
-                    Group {
-                    if !item.isGroup { Text(item.reason).foregroundStyle(TableInk.secondary).help(item.reason) }
-                    }
-                    .font(.system(size: 12))
-                }
-                .width(min: 60, ideal: 140)
-                TableColumn("Count", value: \.count) { item in
-                    Group {
-                    if !item.isGroup { Text("\(item.count)×").monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing) }
-                    }
-                    .font(.system(size: 12))
-                }
-                .width(min: 50, ideal: 70, max: 100)
-                TableColumn("First Seen", value: \.firstSeen) { item in
-                    Group {
-                    if !item.isGroup {
-                        Text(Self.relative.localizedString(for: item.firstSeen, relativeTo: Date()))
-                            .foregroundStyle(TableInk.secondary).help(item.firstSeen.formatted())
-                    }
-                    }
-                    .font(.system(size: 12))
-                }
-                .width(min: 70, ideal: 90, max: 130)
-                TableColumn("Last Seen", value: \.lastSeen) { item in
-                    Group {
-                    if !item.isGroup {
-                        Text(Self.relative.localizedString(for: item.lastSeen, relativeTo: Date()))
-                            .foregroundStyle(TableInk.secondary).help(item.lastSeen.formatted())
-                    }
-                    }
-                    .font(.system(size: 12))
-                }
-                .width(min: 70, ideal: 90, max: 130)
-                }
-            } rows: {
-                // Group rows start folded; a click on one is remembered while the window lives.
-                ForEach(rows) { item in
-                    if let kids = item.children {
-                        DisclosureTableRow(item, isExpanded: groups.isOpen(item.id)) {
-                            ForEach(kids) { TableRow($0) }
-                        }
-                    } else {
-                        TableRow(item)
-                    }
-                }
-            }
-            .font(.system(size: 11, weight: .bold))                       // the column legend, as AppKit draws it on Events
-            .tableStyle(.inset(alternatesRowBackgrounds: false))           // the zebra is drawn by RowBand, like Events
+        PatternsTable(rows: rows, version: list.version, twoLine: twoLine,
+                      selection: $signatures.selection, sortOrder: $signatures.patternOrder,
+                      cell: { item, column in cell(item, column) },
+                      band: { AnyView(band($0)) },
+                      onDoubleClick: { actions.askAI($0.entry.exampleEvent) },
+                      menu: { id in contextMenu(id) })
             .overlay {
                 if rows.isEmpty && list.built {
                     ContentUnavailableView {
@@ -382,17 +175,94 @@ struct PatternsView: View {
                     }
                 }
             }
-            // A click on the only selected row deselects it (the Table itself can't); Escape clears the selection.
-            .onExitCommand { signatures.selection.removeAll() }
+            // A click on the only selected row deselects it (AppKit keeps it selected otherwise).
             .background(ClickTracker(current: { signatures.selection }, clear: { signatures.selection = [] }))
-            // Double-click (primaryAction) asks AI; right-click acts on the selection.
-            .contextMenu(forSelectionType: String.self) { ids in
-                if let id = ids.first, id.hasPrefix(PatternItem.groupPrefix) || id.hasPrefix(PatternItem.sessionPrefix) {
-                    groupMenu(ids)
-                } else if let id = ids.first, let entry = signatures.entry(id) { menu(for: entry) }
-            } primaryAction: { ids in
-                if let id = ids.first, let entry = signatures.entry(id) { actions.askAI(entry.exampleEvent) }
+    }
+
+    /// Right-click: a group's menu or a pattern's, acting on the selection when the click is inside it.
+    private func contextMenu(_ id: String) -> NSMenu? {
+        if id.hasPrefix(PatternItem.groupPrefix) || id.hasPrefix(PatternItem.sessionPrefix) {
+            let ids = signatures.selection.contains(id) ? signatures.selection : [id]
+            return NSHostingMenu(rootView: groupMenu(ids).hostwatchStyle())
+        }
+        guard let entry = signatures.entry(id) else { return nil }
+        return NSHostingMenu(rootView: menu(for: entry).hostwatchStyle())
+    }
+
+    /// One cell of a pattern row (`column` is the column's sort key, PatternsTable's column ids).
+    private func cell(_ item: PatternItem, _ column: String) -> AnyView {
+        switch (twoLine, column) {
+        case (_, "status"):
+            return AnyView(HStack(spacing: 4) {
+                StatusPill(status: item.status)
+                if item.entry.risk == .high { Image(systemName: "flame.fill").foregroundStyle(.red).help("High-risk pattern") }
             }
+            .font(.system(size: 12)))
+        case (true, "process"):
+            return AnyView(HStack(alignment: .center, spacing: 8) {
+                KindTile(kind: item.entry.kind, size: 18)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(displayProcessName(item.entry.process)).fontWeight(.semibold)
+                        .lineLimit(1).help(item.entry.process)
+                    Text(item.pattern)
+                        .font(.system(size: 11.5, design: .monospaced))
+                        .lineLimit(1).truncationMode(.middle)
+                        .help(RuleText.does(kind: item.entry.kind, pattern: item.pattern))
+                }
+            }
+            .font(.system(size: 12)))
+        case (true, "decided"):
+            return AnyView(VStack(alignment: .leading, spacing: 2) {
+                DeciderLabel(text: item.decidedBy)
+                HStack(spacing: 4) {
+                    if !item.signer.isEmpty { signerLabel(item) }
+                    if !item.reason.isEmpty {
+                        // the dot only between two values, never in front of one
+                        Text(item.signer.isEmpty ? item.reason : "· \(item.reason)").lineLimit(1).help(item.reason)
+                    }
+                }
+                .foregroundStyle(TableInk.secondary)
+            }
+            .font(.system(size: 12)))
+        case (true, "count"):
+            return AnyView(VStack(alignment: .trailing, spacing: 2) {
+                Text("\(item.count)×").monospacedDigit()
+                Text(Self.relative.localizedString(for: item.lastSeen, relativeTo: Date()))
+                    .foregroundStyle(TableInk.secondary)
+                    .help("First seen \(item.firstSeen.formatted()), last seen \(item.lastSeen.formatted())")
+            }
+            .font(.system(size: 12))
+            .frame(maxWidth: .infinity, alignment: .trailing))
+        case (false, "kind"):
+            return AnyView(KindTile(kind: item.entry.kind))
+        case (false, "process"):
+            // Under a group row the names step back, so the groups read first.
+            let grouped = signatures.groupBySession || signatures.groupByProcess
+            return AnyView(Text(displayProcessName(item.entry.process)).fontWeight(grouped ? .regular : .semibold)
+                .lineLimit(1).truncationMode(.tail).help(item.entry.process)
+                .font(.system(size: 12)))                   // a name: SF Pro, the pattern beside it stays monospaced
+        case (false, "pattern"):
+            return AnyView(Text(item.pattern)
+                .lineLimit(1).truncationMode(.middle)
+                .help(RuleText.does(kind: item.entry.kind, pattern: item.pattern))
+                .font(.system(size: 12, design: .monospaced)))  // the pattern is data: monospaced, its neighbours are words
+        case (false, "decided"):
+            return AnyView(DeciderLabel(text: item.decidedBy).font(.system(size: 12)))
+        case (false, "signer"):
+            return AnyView(signerLabel(item).font(.system(size: 12)))
+        case (false, "reason"):
+            return AnyView(Text(item.reason).lineLimit(1).foregroundStyle(TableInk.secondary).help(item.reason).font(.system(size: 12)))
+        case (false, "count"):
+            return AnyView(Text("\(item.count)×").monospacedDigit().frame(maxWidth: .infinity, alignment: .trailing).font(.system(size: 12)))
+        case (false, "first"):
+            return AnyView(Text(Self.relative.localizedString(for: item.firstSeen, relativeTo: Date()))
+                .foregroundStyle(TableInk.secondary).help(item.firstSeen.formatted()).font(.system(size: 12)))
+        case (false, "last"):
+            return AnyView(Text(Self.relative.localizedString(for: item.lastSeen, relativeTo: Date()))
+                .foregroundStyle(TableInk.secondary).help(item.lastSeen.formatted()).font(.system(size: 12)))
+        default:
+            return AnyView(EmptyView())
+        }
     }
 
     private func footer(_ rows: [PatternItem]) -> some View {

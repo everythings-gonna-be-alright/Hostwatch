@@ -14,6 +14,7 @@
 ### Faster and lighter
 
 - **Content cards are drawn once**, not re-blurred every frame – the same look for less work.
+- **Switching tabs is quicker with many patterns** – the Patterns list draws only the rows on screen.
 
 ### Fixes
 

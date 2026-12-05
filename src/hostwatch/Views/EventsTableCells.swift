@@ -202,6 +202,12 @@ final class GroupRowView: NSTableRowView {
         toolTip = item.groupTitle
     }
 
+    /// Any list's band (Patterns draws its own, with its links).
+    func set(band: AnyView, toolTip: String) {
+        host.rootView = AnyView(band.hostwatchStyle())
+        self.toolTip = toolTip
+    }
+
 }
 
 /// A menu item that runs a closure.
