@@ -18,6 +18,7 @@
 
 ### Fixes
 
+- **Light Mode reads clearly** – lists are no longer dark grey, and cards, rows and pills have more contrast.
 - **Fewer false "known malware" stories** – from GitHub release downloads and from pages a browser loads.
 - **Stories mark threat-list entries the list has withdrawn.**
 - **`npm run` in an install script may read `.npmrc`** – publishing and other secrets stay blocked.

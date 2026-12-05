@@ -67,9 +67,12 @@ the ones a machine can check.
   minimize animation, and the map and Stories dropped frames until theirs was grouped.
 - **Content cards wear `cardSurface`, not glass.** Sections, lists, headers and panels beside a list sit on the page's
   fixed backdrop, where real glass looks the same but samples and blurs it again on every frame. `cardSurface` is a
-  see-through fill with a light rim, drawn once. It takes a tint the way glass does. Its fill is one even colour,
-  measured against glass in an active window (18% white in Dark Mode, 40% in light): a gradient across a big card
-  shows as steps, and so does a backdrop flattened with `drawingGroup` (8-bit), so the backdrops aren't.
+  see-through fill with a light rim, drawn once, tinted the way glass is. One even fill (a gradient on a big card
+  shows steps, so does a `drawingGroup` backdrop): 18% white in dark, matched to glass, 66% white and a dark hairline
+  in light, more solid than glass so cards, text and pills read.
+- **Light Mode has its own values where contrast needs them**: `cardSurface`, `DS.insetFill`, the lists' ground
+  (`RowBand.ground`), `TableInk` and `StatusPill`. An AppKit colour with alpha comes from
+  `NSColor(name:dynamicProvider:)`: `withAlphaComponent` on a system colour kept the look it was made in.
 - **Don't put glass on glass.** A form inside a card uses a plain quaternary fill (`InsetPanel`).
 - **Tint a card or glass only to carry state** (the status panel's green, purple or orange, an orange warning panel). The one
   exception is scope: the **Global rules** sections (Protected Files and Folders, Network Firewall) wear a light,
@@ -124,7 +127,7 @@ them.
 | `DS.Radius.hero` | 22 | `AreaHero` |
 | `DS.Radius.notice` | 26 | A notice floating over other apps (the AI check) |
 | `DS.floatingRoom` | 14 | Clear room around glass in a borderless window (questions, AI notices), with no window shadow |
-| `DS.insetFill` | primary at 4.5% | A quiet panel inside a card |
+| `DS.insetFill` | 6% black in light, 4.5% white in dark | A quiet panel inside a card |
 | `DS.selectionFill` | primary at 16% | A selected row or segment |
 
 - **Corners are always `.continuous`**, and a surface inside another has a smaller radius than its parent.
