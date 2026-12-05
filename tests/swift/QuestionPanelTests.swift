@@ -31,6 +31,15 @@ extension QuestionWindowSuites {
             #expect(panel.standardWindowButton(.closeButton)?.isHidden != false && panel.styleMask.contains(.nonactivatingPanel))
         }
 
+        /// The glass draws its own edge: macOS's window shadow traced the window's rectangle into a dark frame around
+        /// the card, and a window as tight as the card cut the glass's edge off at that rectangle.
+        @Test func clearRoomAroundTheGlassAndNoWindowShadow() throws {
+            let (fw, id) = try firewallWithAQuestion()
+            let panel = QuestionPanel.make(FirewallPromptView(firewall: fw, id: id))
+            #expect(!panel.hasShadow && !panel.isOpaque && panel.backgroundColor == .clear)
+            #expect(abs(panel.frame.width - (QuestionCard.width + 2 * DS.floatingRoom)) <= 1, "\(panel.frame.size)")
+        }
+
         /// HOSTWATCH_RENDER=<dir> writes question-firewall.png and question-guard.png there.
         @Test(.enabled(if: ProcessInfo.processInfo.environment["HOSTWATCH_RENDER"] != nil)) func render() throws {
             let (fw, id) = try firewallWithAQuestion()

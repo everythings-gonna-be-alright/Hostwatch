@@ -16,6 +16,8 @@ import SwiftUI
     /// The clear window's width. The card is laid out at this width and draws its glass inside it: the window's own
     /// alignment isn't animated, and a panel aligned by it jumped when the list moved.
     @Published var room: CGFloat = QuestionCard.width
+    /// The card's own height changed (Claude's advice streaming in): the window follows it.
+    var heightChanged: ((CGFloat) -> Void)?
 
     /// The questions to ask now, oldest first.
     var waiting: [Item] { [] }
@@ -102,18 +104,18 @@ import SwiftUI
         host.sizingOptions = []
         let p = QuestionPanel.window(host)
         let size = measure()
-        questions.room = size.width
-        let mouse = NSEvent.mouseLocation
-        let screen = (NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main)?.visibleFrame ?? .zero
-        p.setFrame(NSRect(x: (screen.midX - size.width / 2).rounded(), y: (screen.midY - size.height / 2).rounded(),
-                          width: size.width, height: size.height), display: true)
+        questions.room = size.width - 2 * DS.floatingRoom
+        let screen = QuestionPanel.screen()
+        p.setFrame(QuestionPanel.frame(size, centre: NSPoint(x: screen.midX, y: screen.midY), in: screen), display: true)
         panel = p
+        questions.heightChanged = { [weak self] h in DispatchQueue.main.async { self?.fit(height: h) } }
         p.orderFrontRegardless()                     // not key: it takes no keystrokes until you click it (QuestionPanel.show)
         AlertSound.play("Tink")
         if questions.waiting.count > 1 { DispatchQueue.main.async { [weak self] in self?.refresh() } }
     }
 
     private func close() {
+        questions.heightChanged = nil
         panel?.orderOut(nil)
         panel = nil
         moving = false
@@ -121,10 +123,11 @@ import SwiftUI
         questions.selection = []
     }
 
-    /// The content's own size, with the list or without.
+    /// The window's size: the content's own, with the list or without, and the glass's room around it.
     private func measure(list: Bool? = nil) -> NSSize {
-        NSHostingController(rootView: QuestionInboxView<Item, Inbox>(questions: questions, list: list).hostwatchStyle())
+        let s = NSHostingController(rootView: QuestionInboxView<Item, Inbox>(questions: questions, list: list).hostwatchStyle())
             .view.fittingSize
+        return NSSize(width: s.width + 2 * DS.floatingRoom, height: s.height + 2 * DS.floatingRoom)
     }
 
     /// The centre stays put, like every question window's: the card and the list are centred in it, so changing the
@@ -132,10 +135,17 @@ import SwiftUI
     private func resize(_ p: NSPanel, to size: NSSize) {
         let f = p.frame
         guard f.size != size else { return }
-        questions.room = size.width
-        p.setFrame(NSRect(x: (f.midX - size.width / 2).rounded(), y: (f.midY - size.height / 2).rounded(),
-                          width: size.width, height: size.height), display: true)
-        DispatchQueue.main.async { p.invalidateShadow() }    // the clear window's shadow follows the card's new size
+        questions.room = size.width - 2 * DS.floatingRoom
+        p.setFrame(QuestionPanel.frame(size, centre: NSPoint(x: f.midX, y: f.midY), in: QuestionPanel.screen()), display: true)
+    }
+
+    /// The card grew or shrank by itself (Claude's advice coming in): the window takes its height, on screen. The
+    /// window used to keep its size, and the grown card was cut at both ends, its answers out of view.
+    private func fit(height: CGFloat) {
+        guard let p = panel, !moving else { return }
+        let size = NSSize(width: p.frame.width, height: height + 2 * DS.floatingRoom)
+        guard abs(p.frame.height - size.height) > 1 else { return }
+        p.setFrame(QuestionPanel.frame(size, centre: NSPoint(x: p.frame.midX, y: p.frame.midY), in: QuestionPanel.screen()), display: true)
     }
 }
 
@@ -157,7 +167,10 @@ struct QuestionInboxView<Item: Identifiable, Inbox: QuestionInbox<Item>>: View w
             panel
                 .clipShape(shape)
                 .glassEffect(.regular, in: shape)
+                .fixedSize(horizontal: false, vertical: true)        // its own height: the window follows it
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { questions.heightChanged?($0) }
                 .frame(width: questions.room, alignment: .top)       // centred, as the window is on screen
+                .padding(DS.floatingRoom)
         } else {
             panel
         }

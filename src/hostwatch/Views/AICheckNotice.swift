@@ -115,7 +115,7 @@ final class AICheckNotices: ObservableObject {
 
     /// A card's width and the room around it for the glass's edge.
     static let cardWidth: CGFloat = 360
-    static let margin: CGFloat = 14
+    static let margin = DS.floatingRoom
     static var columnWidth: CGFloat { cardWidth + 2 * margin }
     /// Cards side by side at most. More than this: the last one becomes a stack, the rest behind it.
     static let shownAtOnce = 3

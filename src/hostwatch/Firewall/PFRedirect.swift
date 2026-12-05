@@ -225,6 +225,33 @@ enum PFRedirect {
     }
 }
 
+/// The host name a plain HTTP request asks for (its Host header), from the first bytes of a connection: what TLS's
+/// server name is for HTTPS. Without it a port 80 question named the server's reverse DNS ("ec2-….amazonaws.com")
+/// whenever the lookup came from macOS's cache and no DNS answer passed by.
+enum HTTPRequestHead {
+    static let methods = ["GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"]
+
+    static func host(_ d: [UInt8]) -> String? {
+        let text = String(decoding: d.prefix(8192), as: UTF8.self)
+        guard let first = text.split(separator: "\r\n", maxSplits: 1, omittingEmptySubsequences: false).first,
+              let method = first.split(separator: " ").first, methods.contains(String(method)),
+              first.hasSuffix(" HTTP/1.1") || first.hasSuffix(" HTTP/1.0") else { return nil }
+        for line in text.components(separatedBy: "\r\n").dropFirst() {
+            if line.isEmpty { break }                                          // end of the headers
+            guard line.lowercased().hasPrefix("host:") else { continue }
+            var value = line.dropFirst(5).trimmingCharacters(in: .whitespaces).lowercased()
+            if value.hasPrefix("[") { return nil }                             // an IPv6 address, not a name
+            if let colon = value.lastIndex(of: ":") { value = String(value[..<colon]) }
+            while value.hasSuffix(".") { value.removeLast() }
+            guard !value.isEmpty, value.count <= 253, value.contains("."),
+                  value.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }),
+                  !value.split(separator: ".").allSatisfy({ Int($0) != nil }) else { return nil }   // an IPv4 address
+            return value
+        }
+        return nil
+    }
+}
+
 /// The host name a TLS client asks for (SNI), from the first bytes of a connection.
 enum TLSClientHello {
     static func serverName(_ d: [UInt8]) -> String? {

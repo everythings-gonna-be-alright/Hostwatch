@@ -80,7 +80,9 @@ struct FirewallPrompt: Identifiable {
     /// What you just decided about the same program ("You just allowed curl to run"), so two questions read as one.
     var context: String? = nil
     var patternKey: String { event.signatureKey }
-    var destination: String { event.host.isEmpty ? (event.remoteHost ?? event.target) : event.host }
+    var destination: String {
+        event.host.isEmpty || event.hostSource == "ptr" ? (event.remoteHost ?? event.target) : event.host
+    }
     /// The AI is looking at it (LiveAICheck): no question yet, a notice instead. Then what it said, for the card.
     var checking = false
     var aiNote: String? = nil
@@ -88,7 +90,10 @@ struct FirewallPrompt: Identifiable {
     var aiLimit: String? = nil
     var aiWhy: LiveAICheck.AIWhy? = nil
     /// "Docker container" when a VM gateway carries it, else the program's name.
-    var who: String { SignatureBuilder.vmGateway(event.proc) ?? (event.name == "?" || event.name.isEmpty ? "Unknown program" : event.name) }
+    var who: String { SignatureBuilder.vmGateway(event.proc) ?? (isUnknownProgram ? "Unknown program" : event.name) }
+    /// No program could be named for it: a pattern for it would cover every unnamed connection, so it's never allowed
+    /// for good (`resolve`).
+    var isUnknownProgram: Bool { SignatureBuilder.vmGateway(event.proc) == nil && (event.name == "?" || event.name.isEmpty) }
 }
 
 enum FirewallVerdict: Int, Codable, Comparable {
@@ -311,7 +316,10 @@ final class FirewallMonitor: ObservableObject {
     static func facts(_ e: ActivityEvent) -> FirewallFacts? {
         guard e.kind == .net, let ip = e.remoteHost?.trimmingCharacters(in: CharacterSet(charactersIn: "[]")),
               !ip.isEmpty, ip != "?", e.remotePort != "?" else { return nil }
-        return FirewallFacts(program: e.proc, proto: e.extra.uppercased(), ip: ip, port: e.remotePort, host: e.host,
+        // A reverse DNS name is the provider's ("ec2-….amazonaws.com"), not where the program meant to go: blocking or
+        // allowing it by that name would cover the whole provider. The address decides.
+        return FirewallFacts(program: e.proc, proto: e.extra.uppercased(), ip: ip, port: e.remotePort,
+                             host: e.hostSource == "ptr" ? "" : e.host,
                              risk: e.signatureRisk, riskReason: e.signatureReason, knownBad: e.knownBad, patternKey: e.signatureKey)
     }
 
@@ -748,6 +756,7 @@ final class FirewallMonitor: ObservableObject {
     /// others the same run of the program opens right after: no pattern is marked, so the next time asks.
     func resolve(_ id: UUID, allow: Bool, once: Bool = false) {
         guard let prompt = prompts.first(where: { $0.id == id }) else { return }
+        let once = once || allow && prompt.isUnknownProgram     // its pattern is every unnamed connection's
         onAnswered?(prompt, allow, once)
         // Always Block decides one destination, not the pattern: only the questions about that destination go.
         let facts = !allow && !once ? Self.facts(prompt.event) : nil

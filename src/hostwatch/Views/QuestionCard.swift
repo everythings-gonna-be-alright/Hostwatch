@@ -8,6 +8,27 @@ import SwiftUI
 /// How wide a question is: about as tall as wide with its answers in two rows, not a long strip.
 enum QuestionCard {
     static let width: CGFloat = 520
+
+    /// As tall as the screen allows, with the glass's room and a margin. Taller (Claude's advice, a long launch chain),
+    /// the middle scrolls (`QuestionMiddle`): a card that grew past the screen hid its own answers.
+    @MainActor static var maxHeight: CGFloat {
+        max(360, QuestionPanel.screen().height - 2 * DS.floatingRoom - 2 * DS.Space.xl)
+    }
+}
+
+/// The middle of a question (the AI's view, Claude's advice, who started it): as it is when the card fits the screen,
+/// scrolling between the fixed top and the answers when it doesn't.
+struct QuestionMiddle<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            VStack(alignment: .leading, spacing: 12) { content }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) { content }.padding(.trailing, DS.Space.s)
+            }
+        }
+    }
 }
 
 /// The top of a question: the kind's symbol on its colour, its name in that colour, and how long is left at the right,
@@ -74,9 +95,11 @@ struct QuestionAnswers: View {
     let alwaysAllow: () -> Void
     var blockOnceIsCancel = false
     var help: (alwaysBlock: String, blockOnce: String, allowOnce: String, alwaysAllow: String)
+    /// A word under Always Allow when it covers far more than this, or can't be offered (`AnswerScope`).
+    var scope: AnswerScope.Lines? = nil
 
     var body: some View {
-        HStack(spacing: 16) {
+        HStack(alignment: .top, spacing: 16) {
             VStack(spacing: 8) {
                 Button(action: blockOnce) { Text("Block Once").frame(maxWidth: .infinity) }
                     .keyboardShortcut(blockOnceIsCancel ? .cancelAction : nil)
@@ -92,11 +115,23 @@ struct QuestionAnswers: View {
                     .help(help.allowOnce)
                 Button(action: alwaysAllow) { Text("Always Allow").frame(maxWidth: .infinity) }
                     .buttonStyle(.glassProminent)
-                    .help(help.alwaysAllow)
+                    .disabled(scope?.allowOffered == false)
+                    .help(scope?.allowOffered == false ? AnswerScope.unknownAllow : help.alwaysAllow)
+                if let scope, let note = scope.allow {
+                    // Wider than this destination: the one fact that must not read as fine print.
+                    caption(scope.allowIsWide ? Text("\(Image(systemName: "exclamationmark.triangle.fill")) \(note)") : Text(note),
+                            warn: scope.allowIsWide)
+                }
             }
         }
         .buttonStyle(.glass)
         .fixedSize(horizontal: false, vertical: true)
         .controlSize(.large)
+    }
+
+    private func caption(_ text: Text, warn: Bool = false) -> some View {
+        text.font(.callout).foregroundStyle(warn ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity).fixedSize(horizontal: false, vertical: true)
     }
 }

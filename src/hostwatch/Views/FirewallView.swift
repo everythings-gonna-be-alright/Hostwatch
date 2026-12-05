@@ -42,14 +42,15 @@ final class GlassPanel: NSPanel {
 }
 
 @MainActor enum QuestionPanel {
-    static let corner: CGFloat = 26
+    static let corner = DS.Radius.notice
 
     static func make<V: View>(_ view: V) -> NSPanel {
         // Liquid Glass, as macOS 26's own alerts: no window chrome, the content is a glass card the desktop shows
-        // through. The window is clear, so its shadow follows the card's rounded shape.
+        // through, with clear room around it for the glass's edge (DS.floatingRoom).
         let glass = view
             .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))      // the banner's wash follows the corners
             .glassEffect(.regular, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .padding(DS.floatingRoom)
             .ignoresSafeArea()
         let host = NSHostingController(rootView: glass.hostwatchStyle())
         host.sizingOptions = [.preferredContentSize]
@@ -62,9 +63,8 @@ final class GlassPanel: NSPanel {
             MainActor.assumeIsolated {
                 guard let panel, let centre = centres[ObjectIdentifier(panel)] else { return }
                 let f = panel.frame
-                let origin = NSPoint(x: (centre.x - f.width / 2).rounded(), y: (centre.y - f.height / 2).rounded())
+                let origin = frame(f.size, centre: centre, in: screen()).origin
                 if origin != f.origin { panel.setFrameOrigin(origin) }
-                panel.invalidateShadow()                    // the clear window's shadow follows the card's new size
             }
         }
         return panel
@@ -76,7 +76,7 @@ final class GlassPanel: NSPanel {
                                styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = false                         // the glass draws its own: macOS's traced the window's rectangle
         panel.isMovableByWindowBackground = true
         panel.level = .floating
         panel.isReleasedWhenClosed = false
@@ -108,15 +108,31 @@ final class GlassPanel: NSPanel {
     /// Where each question window is centred (kept when it grows).
     private static var centres: [ObjectIdentifier: NSPoint] = [:]
 
+    /// The visible part of the screen you're working on (under the pointer): where questions open.
+    static func screen() -> NSRect {
+        let mouse = NSEvent.mouseLocation
+        return (NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main)?.visibleFrame ?? .zero
+    }
+
+    /// A window of this size centred on `centre`, moved as little as needed to stay whole on the screen: centred, a
+    /// grown card went past the top and bottom, its answers out of reach.
+    nonisolated static func frame(_ size: NSSize, centre: NSPoint, in screen: NSRect) -> NSRect {
+        var x = (centre.x - size.width / 2).rounded(), y = (centre.y - size.height / 2).rounded()
+        if screen.width > 0 {
+            x = min(max(x, screen.minX), max(screen.minX, screen.maxX - size.width))
+            y = min(max(y, screen.minY), max(screen.minY, screen.maxY - size.height))
+            if size.height > screen.height { y = screen.maxY - size.height }    // the top (the question) stays in view
+        }
+        return NSRect(x: x, y: y, width: size.width, height: size.height)
+    }
+
     private static func place(_ panel: NSPanel, slot: Int) {
         let size = fitting(panel)
-        let mouse = NSEvent.mouseLocation
-        let screen = (NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main)?.visibleFrame ?? .zero
+        let screen = screen()
         let step = CGFloat(slot % 6)
-        centres[ObjectIdentifier(panel)] = NSPoint(x: screen.midX + step * 22, y: screen.midY - step * 22)
-        panel.setFrame(NSRect(x: (screen.midX - size.width / 2 + step * 22).rounded(),
-                              y: (screen.midY - size.height / 2 - step * 22).rounded(),
-                              width: size.width, height: size.height), display: true)
+        let centre = NSPoint(x: screen.midX + step * 22, y: screen.midY - step * 22)
+        centres[ObjectIdentifier(panel)] = centre
+        panel.setFrame(frame(size, centre: centre, in: screen), display: true)
     }
 }
 
@@ -148,42 +164,45 @@ struct FirewallPromptView: View {
                                         ?? (prompt.who == "Unknown program" ? "An unknown program wants to connect to \(prompt.destination)"
                                             : "\(prompt.event.name) wants to connect to \(prompt.destination)")) {
                         Text([prompt.event.extra, "port \(prompt.event.remotePort)",
-                              prompt.event.host.isEmpty ? nil : prompt.event.remoteHost].compactMap { $0 }.joined(separator: " · "))
+                              prompt.destination == prompt.event.remoteHost ? nil : prompt.event.remoteHost,
+                              prompt.event.hostSource == "ptr" && !prompt.event.host.isEmpty ? "server \(prompt.event.host)" : nil]
+                                .compactMap { $0 }.joined(separator: " · "))
                             .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                     }
-                    if let context = prompt.context {
-                        Label(context, systemImage: "checkmark.circle.fill")
-                            .font(.callout.weight(.medium)).foregroundStyle(.green)
+                    QuestionMiddle {
+                        if let context = prompt.context {
+                            Label(context, systemImage: "checkmark.circle.fill")
+                                .font(.callout.weight(.medium)).foregroundStyle(.green)
+                        }
+                        if let verdict = prompt.aiVerdict {
+                            AIConclusion(verdict: verdict, limit: prompt.aiLimit, why: prompt.aiWhy)
+                        } else if let note = prompt.aiNote {
+                            Label(note, systemImage: "sparkles")                 // no answer, or no model: one quiet line
+                                .font(.callout).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let analysis = firewall.advice[prompt.id] {
+                            FirewallAdviceView(analysis: analysis)
+                        } else {
+                            Button { firewall.askClaude(prompt.id) } label: { Label("Ask Claude", systemImage: "sparkles") }
+                                .buttonStyle(.glass)
+                                .keyboardShortcut("k", modifiers: .command)
+                                .help("Claude explains the program, the destination and the risks, and suggests Allow or Block (⌘K)")
+                        }
+                        if let chain, gateway == nil {
+                            LaunchChainStrip(report: chain)
+                        } else {
+                            Text(prompt.event.proc)
+                                .font(.caption).foregroundStyle(.tertiary)
+                                .lineLimit(1).truncationMode(.middle)
+                                .help(prompt.event.proc)
+                        }
+                        if gateway != nil {
+                            Text("It comes through \(prompt.event.name) from inside its virtual machine, so the program behind it can't be seen.")
+                                .font(.callout).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
-                    if let verdict = prompt.aiVerdict {
-                        AIConclusion(verdict: verdict, limit: prompt.aiLimit, why: prompt.aiWhy)
-                    } else if let note = prompt.aiNote {
-                        Label(note, systemImage: "sparkles")                 // no answer, or no model: one quiet line
-                            .font(.callout).foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if let analysis = firewall.advice[prompt.id] {
-                        FirewallAdviceView(analysis: analysis)
-                    } else {
-                        Button { firewall.askClaude(prompt.id) } label: { Label("Ask Claude", systemImage: "sparkles") }
-                            .buttonStyle(.glass)
-                            .keyboardShortcut("k", modifiers: .command)
-                            .help("Claude explains the program, the destination and the risks, and suggests Allow or Block (⌘K)")
-                    }
-                    if let chain, gateway == nil {
-                        LaunchChainStrip(report: chain)
-                    } else {
-                        Text(prompt.event.proc)
-                            .font(.caption).foregroundStyle(.tertiary)
-                            .lineLimit(1).truncationMode(.middle)
-                            .help(prompt.event.proc)
-                    }
-                    Text(gateway.map { "It comes through \(prompt.event.name), from inside its virtual machine; which program made it "
-                                       + "can't be seen. Your answer decides \($0)s → \(pattern) from now on." }
-                         ?? "Always Block blocks \(prompt.event.name) → \(blocks) from now on, Always Allow allows \(pattern). "
-                            + "Once decides only this connection. It waits until you answer.")
-                        .font(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
                     QuestionAnswers(alwaysBlock: { firewall.resolve(prompt.id, allow: false) },
                                     blockOnce: { firewall.resolve(prompt.id, allow: false, once: true) },
                                     allowOnce: { firewall.resolve(prompt.id, allow: true, once: true) },
@@ -192,7 +211,8 @@ struct FirewallPromptView: View {
                                     help: ("Block \(blocks) for \(prompt.event.name) from now on. Its other destinations are asked about as usual",
                                            "Block this connection. Next time you're asked again",
                                            "Let this connection through. Next time you're asked again",
-                                           "Allow it, and every connection of this pattern from now on"))
+                                           "Allow it, and every connection of this pattern from now on"),
+                                    scope: AnswerScope.lines(program: prompt.who, unknown: prompt.isUnknownProgram, pattern: pattern))
                         .padding(.top, 4)
                 }
                 .padding(.horizontal, 22)
@@ -200,6 +220,7 @@ struct FirewallPromptView: View {
                 .padding(.bottom, 22)
             }
             .frame(width: QuestionCard.width)
+            .frame(maxHeight: QuestionCard.maxHeight)
         }
     }
 
@@ -238,14 +259,13 @@ struct FirewallAdviceView: View {
                 if body(of: analysis.answer).isEmpty {
                     ProgressView("Asking Claude…").controlSize(.small).frame(maxWidth: .infinity, alignment: .leading)
                 } else {
-                    ScrollView {
-                        Text(rendered(body(of: analysis.answer)))
-                            .font(.callout)
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(maxHeight: 220)
-                    .fixedSize(horizontal: false, vertical: true)
+                    // No scroll of its own: the question's middle scrolls (QuestionMiddle). A capped box here was
+                    // undone by its fixed size and grew the card past the screen.
+                    Text(rendered(body(of: analysis.answer)))
+                        .font(.callout)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

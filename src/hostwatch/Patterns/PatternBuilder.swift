@@ -683,7 +683,9 @@ enum SignatureBuilder {
             // domain, or the address), never "internet".
             let gateway = vmGateway(rawActor)
             if isLolbin(rawActor) || gateway != nil, !localBuckets.contains(bucket) {
-                bucket = nameBucket(e.host.isEmpty ? host : (DomainRegistry.registrable(e.host) ?? e.host))
+                // Reverse DNS names the provider, not the destination: the address instead.
+                let named = !e.host.isEmpty && e.hostSource != "ptr"
+                bucket = nameBucket(named ? (DomainRegistry.registrable(e.host) ?? e.host) : host)
             }
             let local = ["lan", "loopback", "link-local", "cgnat"].contains(bucket)
             let pattern = "\(e.extra) \(bucket):\(local ? localPortBucket(port) : portBucket(port))"

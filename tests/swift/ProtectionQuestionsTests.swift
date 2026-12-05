@@ -44,7 +44,7 @@ extension QuestionWindowSuites {
             defer { m.prompts.map(\.id).forEach { m.respond($0, .blockOnce) } }
             let panel = try #require(window.panel)
             #expect(m.prompts.count == 3 && window.questions.showList)
-            #expect(panel.frame.width == QuestionCard.width + QuestionInboxView<ProtectionAsk, ProtectionQuestions>.listWidth)
+            #expect(panel.frame.width == QuestionCard.width + QuestionInboxView<ProtectionAsk, ProtectionQuestions>.listWidth + 2 * DS.floatingRoom)
             #expect(window.questions.selection == [1])                              // the oldest, chosen in the list
             #expect(NSApp.windows.filter { $0.isVisible && $0 is GlassPanel }.count == 1)
         }

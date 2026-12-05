@@ -41,28 +41,30 @@ struct ProtectionPromptView: View {
                         Text(what).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                if let verdict = ask.aiVerdict {
-                    AIConclusion(verdict: verdict, limit: ask.aiLimit, why: ask.aiWhy)
-                } else if let note = ask.aiNote {
-                    Label(note, systemImage: "sparkles")                     // no answer, or no model: one quiet line
-                        .font(.callout).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if fgHint {
-                    Label("Your shell shows it as stopped. After Allow it goes on in the background: type fg in your terminal to bring it back.",
-                          systemImage: "terminal")
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                if ask.reactive {
-                    Text(ask.area == .launches ? "It started and is paused until you answer."
-                         : "It opened the file and is paused until you answer. Block stops it.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                LaunchChainStrip(report: chain)
-                if ask.area == .files {
-                    Text(detail)
-                        .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
-                        .lineLimit(2).truncationMode(.middle).textSelection(.enabled)
+                QuestionMiddle {
+                    if let verdict = ask.aiVerdict {
+                        AIConclusion(verdict: verdict, limit: ask.aiLimit, why: ask.aiWhy)
+                    } else if let note = ask.aiNote {
+                        Label(note, systemImage: "sparkles")                     // no answer, or no model: one quiet line
+                            .font(.callout).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if fgHint {
+                        Label("Your shell shows it as stopped. After Allow it goes on in the background: type fg in your terminal to bring it back.",
+                              systemImage: "terminal")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    if ask.reactive {
+                        Text(ask.area == .launches ? "It started and is paused until you answer."
+                             : "It opened the file and is paused until you answer. Block stops it.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    LaunchChainStrip(report: chain)
+                    if ask.area == .files {
+                        Text(detail)
+                            .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                            .lineLimit(2).truncationMode(.middle).textSelection(.enabled)
+                    }
                 }
                 QuestionAnswers(alwaysBlock: { respond(.block) }, blockOnce: { respond(.blockOnce) },
                                 allowOnce: { respond(.allowOnce) }, alwaysAllow: { respond(.alwaysAllow) },
@@ -77,6 +79,7 @@ struct ProtectionPromptView: View {
             .padding(.bottom, 22)
         }
         .frame(width: QuestionCard.width)           // no answer in time: ProtectionQuestions expires it, shown or not
+        .frame(maxHeight: QuestionCard.maxHeight)
     }
 }
 

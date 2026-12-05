@@ -56,11 +56,11 @@ extension QuestionWindowSuites {
             for n in 1...10 { ask(fw, n <= 6 ? "/opt/homebrew/bin/node" : "/usr/bin/curl", pid: n <= 6 ? 7 : 8, n) }
             let window = FirewallQuestionsPanel(questions: FirewallQuestions(firewall: fw))
             window.refresh()
-            await settle { window.questions.showList && window.panel?.frame.width == QuestionCard.width + FirewallQuestionsView.listWidth }
+            await settle { window.questions.showList && window.panel?.frame.width == QuestionCard.width + FirewallQuestionsView.listWidth + 2 * DS.floatingRoom }
             defer { fw.prompts.forEach { fw.resolve($0.id, allow: false, once: true) }; window.refresh() }
             let panel = try #require(window.panel)
             #expect(window.questions.showList)
-            #expect(panel.frame.width == QuestionCard.width + FirewallQuestionsView.listWidth)
+            #expect(panel.frame.width == QuestionCard.width + FirewallQuestionsView.listWidth + 2 * DS.floatingRoom)
             #expect(window.questions.selection == [fw.prompts[0].id])           // the card's question is chosen in the list
             #expect(NSApp.windows.filter { $0.isVisible && $0 is GlassPanel }.count == 1)
         }

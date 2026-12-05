@@ -118,6 +118,7 @@ them.
 | `DS.Radius.section` | 20 | `GlassSection`, `AreaActivity` |
 | `DS.Radius.hero` | 22 | `AreaHero` |
 | `DS.Radius.notice` | 26 | A notice floating over other apps (the AI check) |
+| `DS.floatingRoom` | 14 | Clear room around glass in a borderless window (questions, AI notices), with no window shadow |
 | `DS.insetFill` | primary at 4.5% | A quiet panel inside glass |
 | `DS.selectionFill` | primary at 16% | A selected row or segment |
 

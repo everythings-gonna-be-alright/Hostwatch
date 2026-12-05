@@ -32,6 +32,10 @@ enum DS {
         static let notice: CGFloat = 26
     }
 
+    /// Clear room around glass in a borderless window (questions, AI notices). Liquid Glass draws its edge past its
+    /// shape: a window as tight as the card cut that edge into a hard rectangle, and macOS's window shadow traced it.
+    static let floatingRoom: CGFloat = 14
+
     /// The fill of a quiet panel inside glass: glass on glass blurs twice.
     static let insetFill = Color.primary.opacity(0.045)
     /// A selected row or segment: the text colour, never the accent (it can be graphite).

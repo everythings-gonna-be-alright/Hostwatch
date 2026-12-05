@@ -93,9 +93,6 @@ private struct FirewallSeveralView: View {
                 Text(Set(chosen.map(\.who)).sorted().joined(separator: ", ")).font(.title3.weight(.semibold))
                 Text(chosen.map(\.destination).joined(separator: ", "))
                     .font(.callout).foregroundStyle(.secondary).lineLimit(4)
-                Text("Always Block blocks each program → destination from now on, Always Allow allows each pattern. "
-                     + "Once decides only these connections.")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: DS.Space.m)
                 QuestionAnswers(alwaysBlock: { questions.answer(ids, allow: false, once: false) },
                                 blockOnce: { questions.answer(ids, allow: false, once: true) },
@@ -105,10 +102,21 @@ private struct FirewallSeveralView: View {
                                 help: ("Block each one's destination for its program from now on",
                                        "Block these connections. Next time you're asked again",
                                        "Let these connections through. Next time you're asked again",
-                                       "Allow each one, and every connection of its pattern from now on"))
+                                       "Allow each one, and every connection of its pattern from now on"),
+                                scope: Self.scope(chosen))
             }
             .padding(.horizontal, 22).padding(.top, 4).padding(.bottom, 22)
         }
         .frame(minHeight: 340, alignment: .top)
+    }
+
+    /// Several at once: a word only when one of them would be allowed widely, or some can only be allowed once.
+    static func scope(_ chosen: [FirewallPrompt]) -> AnswerScope.Lines {
+        let named = chosen.filter { !$0.isUnknownProgram }
+        let wide = named.map { AnswerScope.place($0.patternKey.split(separator: "|").last.map(String.init) ?? "") }.filter(\.wide)
+        guard !named.isEmpty else { return AnswerScope.Lines(allow: AnswerScope.unknownAllow, allowIsWide: false, allowOffered: false) }
+        var notes = wide.first.map { ["Some may reach \($0.text)"] } ?? []
+        if named.count < chosen.count { notes.append("Unnamed programs only once") }
+        return AnswerScope.Lines(allow: notes.isEmpty ? nil : notes.joined(separator: ". "), allowIsWide: !wide.isEmpty, allowOffered: true)
     }
 }

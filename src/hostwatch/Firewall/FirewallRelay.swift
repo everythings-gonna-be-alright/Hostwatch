@@ -154,7 +154,9 @@ final class FirewallRelay: @unchecked Sendable {   // hooks set before start(); 
         if poll(&pfd, 1, Int32(peekTimeout * 1000)) > 0 {
             var buf = [UInt8](repeating: 0, count: 16_384)
             let n = recv(c, &buf, buf.count, MSG_PEEK)
-            if n > 0, let host = TLSClientHello.serverName(Array(buf[0..<n])) { flow.host = host }
+            if n > 0, let host = TLSClientHello.serverName(Array(buf[0..<n])) ?? HTTPRequestHead.host(Array(buf[0..<n])) {
+                flow.host = host
+            }
         }
         if decide(flow) == .block { flow.blocked = true; close(c); ended(flow); return }
         let began = Date()

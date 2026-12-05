@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **Question windows lose their dark frame.**
+- **Connection questions warn when Always Allow covers any website**, and the pattern text above the answers is gone.
+- **An unknown program can't be allowed for good** – only once.
+- **Plain HTTP questions name the site you asked for**, and a server's reverse DNS name never decides what's blocked or allowed.
+- **Question windows stay on screen after Ask Claude.** A long answer scrolls inside the card, the title and the buttons stay in view.
+
 ## 0.27.0 – Holds without the app
 
 ### New
