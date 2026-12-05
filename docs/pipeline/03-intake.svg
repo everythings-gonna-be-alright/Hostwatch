@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="767" viewBox="0 0 1320 767" role="img" aria-labelledby="t d">
+<title id="t">2 · Intake: from a line to a signature</title>
+<desc id="d">The app reads each line. Questions and reports go to their owners at once, even while the list is paused. An event is parsed, filtered and given its signature: who did what.</desc>
+<style>
+.bg{fill:#ffffff} .page{fill:#ffffff} .card{fill:#ffffff;stroke:#d0d7de;stroke-width:1}
+.ink{fill:#1f2328} .muted{fill:#59636e} .on-accent{fill:#ffffff}
+.line{stroke:#8c959f} .arrowhead{fill:#8c959f} .lane{fill:#f6f8fa;stroke:#d8dee4;stroke-dasharray:4 4}
+.rule{stroke:#d8dee4}
+.capture-fill{fill:#2563eb} .capture-ink{fill:#2563eb} .capture-tint{fill:#2563eb;fill-opacity:.07} .capture-stroke{stroke:#2563eb;stroke-opacity:.45;stroke-width:1.2} .capture-edge{stroke:#2563eb}
+.intake-fill{fill:#0891b2} .intake-ink{fill:#0891b2} .intake-tint{fill:#0891b2;fill-opacity:.07} .intake-stroke{stroke:#0891b2;stroke-opacity:.45;stroke-width:1.2} .intake-edge{stroke:#0891b2}
+.pattern-fill{fill:#7c3aed} .pattern-ink{fill:#7c3aed} .pattern-tint{fill:#7c3aed;fill-opacity:.07} .pattern-stroke{stroke:#7c3aed;stroke-opacity:.45;stroke-width:1.2} .pattern-edge{stroke:#7c3aed}
+.signal-fill{fill:#d97706} .signal-ink{fill:#d97706} .signal-tint{fill:#d97706;fill-opacity:.07} .signal-stroke{stroke:#d97706;stroke-opacity:.45;stroke-width:1.2} .signal-edge{stroke:#d97706}
+.story-fill{fill:#dc2626} .story-ink{fill:#dc2626} .story-tint{fill:#dc2626;fill-opacity:.07} .story-stroke{stroke:#dc2626;stroke-opacity:.45;stroke-width:1.2} .story-edge{stroke:#dc2626}
+.act-fill{fill:#059669} .act-ink{fill:#059669} .act-tint{fill:#059669;fill-opacity:.07} .act-stroke{stroke:#059669;stroke-opacity:.45;stroke-width:1.2} .act-edge{stroke:#059669}
+.plain-fill{fill:#64748b} .plain-ink{fill:#64748b} .plain-tint{fill:#64748b;fill-opacity:.07} .plain-stroke{stroke:#64748b;stroke-opacity:.45;stroke-width:1.2} .plain-edge{stroke:#64748b}
+@media (prefers-color-scheme: dark) {
+.bg{fill:#0d1117} .page{fill:#0d1117} .card{fill:#151b23;stroke:#3d444d}
+.ink{fill:#e6edf3} .muted{fill:#9198a1} .on-accent{fill:#0d1117}
+.line{stroke:#6e7681} .arrowhead{fill:#6e7681} .lane{fill:#10151c;stroke:#2f363d}
+.rule{stroke:#2f363d}
+.capture-fill{fill:#60a5fa} .capture-ink{fill:#60a5fa} .capture-tint{fill:#60a5fa;fill-opacity:.10} .capture-stroke{stroke:#60a5fa} .capture-edge{stroke:#60a5fa}
+.intake-fill{fill:#22d3ee} .intake-ink{fill:#22d3ee} .intake-tint{fill:#22d3ee;fill-opacity:.10} .intake-stroke{stroke:#22d3ee} .intake-edge{stroke:#22d3ee}
+.pattern-fill{fill:#a78bfa} .pattern-ink{fill:#a78bfa} .pattern-tint{fill:#a78bfa;fill-opacity:.10} .pattern-stroke{stroke:#a78bfa} .pattern-edge{stroke:#a78bfa}
+.signal-fill{fill:#fbbf24} .signal-ink{fill:#fbbf24} .signal-tint{fill:#fbbf24;fill-opacity:.10} .signal-stroke{stroke:#fbbf24} .signal-edge{stroke:#fbbf24}
+.story-fill{fill:#f87171} .story-ink{fill:#f87171} .story-tint{fill:#f87171;fill-opacity:.10} .story-stroke{stroke:#f87171} .story-edge{stroke:#f87171}
+.act-fill{fill:#34d399} .act-ink{fill:#34d399} .act-tint{fill:#34d399;fill-opacity:.10} .act-stroke{stroke:#34d399} .act-edge{stroke:#34d399}
+.plain-fill{fill:#94a3b8} .plain-ink{fill:#94a3b8} .plain-tint{fill:#94a3b8;fill-opacity:.10} .plain-stroke{stroke:#94a3b8} .plain-edge{stroke:#94a3b8}
+}
+</style>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+<filter id="shadow" x="-5%" y="-5%" width="110%" height="120%">
+<feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#000" flood-opacity=".08"/></filter>
+<linearGradient id="band" x1="0" x2="1"><stop offset="0" stop-color="#0891b2"/><stop offset="1" stop-color="#0891b2" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1320" height="767" rx="20" class="page"/>
+<rect x="40" y="26" width="56" height="5" rx="2.5" fill="url(#band)"/>
+<text x="40" y="62" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="26" font-weight="700">2 · Intake: from a line to a signature</text>
+<text x="40" y="88" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.5">The app reads each line. Questions and reports go to their owners at once, even while the list is paused. An event is parsed, filtered and given its signature: who did</text>
+<text x="40" y="107" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.5">what.</text>
+<g filter="url(#shadow)"><rect x="48" y="150" width="250" height="128" rx="14" class="card"/></g>
+<rect x="48" y="150" width="250" height="128" rx="14" class="tint intake-tint"/>
+<path d="M49.5,165 A13.5,13.5 0 0 1 63,151.5 H283 A13.5,13.5 0 0 1 296.5,165" class="intake-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="64.0" y="180.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">A line arrives</text>
+<text x="64.0" y="204.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">JSON, possibly split across</text>
+<text x="64.0" y="223.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">reads: buffered until its newline.</text>
+<text x="64.0" y="248.0" class="intake-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="500" text-anchor="start">HUDModel.consumeLines</text>
+<text x="48.0" y="340.0" class="intake-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" text-anchor="start">CONTROL LINES, BY THEIR FIRST KEY</text>
+<rect x="48" y="356" width="67" height="24" rx="12" class="tint plain-tint plain-stroke"/>
+<text x="59.0" y="372.5" class="plain-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" text-anchor="start">fw_ask</text>
+<text x="124.6" y="372.5" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Firewall question</text>
+<rect x="48" y="388" width="74" height="24" rx="12" class="tint plain-tint plain-stroke"/>
+<text x="59.0" y="404.5" class="plain-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" text-anchor="start">guard_*</text>
+<text x="132.1" y="404.5" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Protection and packages</text>
+<rect x="48" y="420" width="44" height="24" rx="12" class="tint plain-tint plain-stroke"/>
+<text x="59.0" y="436.5" class="plain-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" text-anchor="start">top</text>
+<text x="102.3" y="436.5" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Busiest processes</text>
+<rect x="48" y="452" width="67" height="24" rx="12" class="tint plain-tint plain-stroke"/>
+<text x="59.0" y="468.5" class="plain-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" text-anchor="start">netmap</text>
+<text x="124.6" y="468.5" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Network map</text>
+<rect x="48" y="484" width="67" height="24" rx="12" class="tint plain-tint plain-stroke"/>
+<text x="59.0" y="500.5" class="plain-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" text-anchor="start">sensor</text>
+<text x="124.6" y="500.5" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Collector health</text>
+<rect x="48" y="516" width="96" height="24" rx="12" class="tint plain-tint plain-stroke"/>
+<text x="59.0" y="532.5" class="plain-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="600" text-anchor="start">restarting</text>
+<text x="154.4" y="532.5" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Planned restart</text>
+<path d="M110.0,279.0 L110.0,322.0" class="line" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="124.8" y="294.0" width="50.5" height="17" rx="5" class="bg"/>
+<text x="150.0" y="306.5" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="middle">control</text>
+<g filter="url(#shadow)"><rect x="352" y="150" width="270" height="128" rx="14" class="card"/></g>
+<rect x="352" y="150" width="270" height="128" rx="14" class="tint intake-tint"/>
+<path d="M353.5,165 A13.5,13.5 0 0 1 367,151.5 H607 A13.5,13.5 0 0 1 620.5,165" class="intake-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="368.0" y="180.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">Parse</text>
+<text x="368.0" y="204.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">An ActivityEvent: kind, pid, parent,</text>
+<text x="368.0" y="223.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">program, target, arguments, host.</text>
+<text x="368.0" y="248.0" class="intake-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="500" text-anchor="start">ActivityEvent.parse</text>
+<path d="M300.0,214.0 L350.0,214.0" class="line" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="304.6" y="195.0" width="40.8" height="17" rx="5" class="bg"/>
+<text x="325.0" y="207.5" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="middle">event</text>
+<g filter="url(#shadow)"><rect x="658" y="150" width="270" height="139" rx="14" class="card"/></g>
+<rect x="658" y="150" width="270" height="139" rx="14" class="tint intake-tint"/>
+<path d="M659.5,165 A13.5,13.5 0 0 1 673,151.5 H913 A13.5,13.5 0 0 1 926.5,165" class="intake-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="674.0" y="180.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">Filter</text>
+<text x="674.0" y="204.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Not watched lines again, and an</text>
+<text x="674.0" y="223.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">app&#x27;s muted connections unless a</text>
+<text x="674.0" y="242.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">threat list knows the place.</text>
+<text x="674.0" y="267.0" class="intake-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="500" text-anchor="start">rules.excludes, mutesConnection</text>
+<path d="M624.0,214.0 L656.0,214.0" class="line" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<g filter="url(#shadow)"><rect x="964" y="150" width="270" height="128" rx="14" class="card"/></g>
+<rect x="964" y="150" width="270" height="128" rx="14" class="tint intake-tint"/>
+<path d="M965.5,165 A13.5,13.5 0 0 1 979,151.5 H1219 A13.5,13.5 0 0 1 1232.5,165" class="intake-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="980.0" y="180.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">Signature</text>
+<text x="980.0" y="204.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">The pattern it belongs to, and a</text>
+<text x="980.0" y="223.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">first local risk opinion.</text>
+<text x="980.0" y="248.0" class="intake-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="500" text-anchor="start">SignatureBuilder.signature</text>
+<path d="M930.0,214.0 L962.0,214.0" class="line" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="352.0" y="318.0" class="pattern-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" text-anchor="start">A SIGNATURE IS  kind | process | pattern</text>
+<g filter="url(#shadow)"><rect x="352" y="334" width="470" height="96" rx="14" class="card"/></g>
+<rect x="352" y="334" width="470" height="96" rx="14" class="tint pattern-tint"/>
+<path d="M353.5,349 A13.5,13.5 0 0 1 367,335.5 H807 A13.5,13.5 0 0 1 820.5,349" class="pattern-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="368.0" y="364.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">Launch</text>
+<text x="368.0" y="388.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">parent → program</text>
+<text x="368.0" y="407.0" class="ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" text-anchor="start">Microsoft Excel → /usr/bin/osascript</text>
+<g filter="url(#shadow)"><rect x="352" y="434" width="470" height="96" rx="14" class="card"/></g>
+<rect x="352" y="434" width="470" height="96" rx="14" class="tint pattern-tint"/>
+<path d="M353.5,449 A13.5,13.5 0 0 1 367,435.5 H807 A13.5,13.5 0 0 1 820.5,449" class="pattern-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="368.0" y="464.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">Connection</text>
+<text x="368.0" y="488.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">process → protocol, place, port</text>
+<text x="368.0" y="507.0" class="ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" text-anchor="start">Slack → TCP internet:443</text>
+<g filter="url(#shadow)"><rect x="352" y="534" width="470" height="96" rx="14" class="card"/></g>
+<rect x="352" y="534" width="470" height="96" rx="14" class="tint pattern-tint"/>
+<path d="M353.5,549 A13.5,13.5 0 0 1 367,535.5 H807 A13.5,13.5 0 0 1 820.5,549" class="pattern-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="368.0" y="564.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">File</text>
+<text x="368.0" y="588.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">process → mode, folder or file</text>
+<text x="368.0" y="607.0" class="ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" text-anchor="start">rg → r ~/Documents/work/src/*</text>
+<text x="852.0" y="318.0" class="pattern-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" text-anchor="start">WHAT SHAPES IT</text>
+<g filter="url(#shadow)"><rect x="852" y="334" width="420" height="215" rx="14" class="card"/></g>
+<rect x="852" y="334" width="420" height="215" rx="14" class="tint pattern-tint"/>
+<path d="M853.5,349 A13.5,13.5 0 0 1 867,335.5 H1257 A13.5,13.5 0 0 1 1270.5,349" class="pattern-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="868.0" y="364.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">What a pattern must name</text>
+<text x="868.0" y="388.0" class="pattern-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="880.0" y="388.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Interpreters and shells name the script, the folder or</text>
+<text x="880.0" y="407.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">the destination, never just the program.</text>
+<text x="868.0" y="426.0" class="pattern-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="880.0" y="426.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Tools name who is behind them: node via Cursor, zsh via</text>
+<text x="880.0" y="445.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Claude Code.</text>
+<text x="868.0" y="464.0" class="pattern-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="880.0" y="464.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">No pattern covers a whole area such as ~/* or /tmp/*.</text>
+<text x="868.0" y="483.0" class="pattern-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="880.0" y="483.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">A label ending in ] marks a sensitive place: r ~/.ssh/* [SSH</text>
+<text x="880.0" y="502.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">keys].</text>
+<text x="868.0" y="527.0" class="pattern-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="500" text-anchor="start">isLolbin, withWho, isTooWide</text>
+<g filter="url(#shadow)"><rect x="852" y="550" width="420" height="177" rx="14" class="card"/></g>
+<rect x="852" y="550" width="420" height="177" rx="14" class="tint pattern-tint"/>
+<path d="M853.5,565 A13.5,13.5 0 0 1 867,551.5 H1257 A13.5,13.5 0 0 1 1270.5,565" class="pattern-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="868.0" y="580.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">First risk opinion</text>
+<text x="868.0" y="604.0" class="pattern-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="880.0" y="604.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">routine: a system program started by another, scratch</text>
+<text x="880.0" y="623.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">writes</text>
+<text x="868.0" y="642.0" class="pattern-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="880.0" y="642.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">high: run from a download or temp folder, an app</text>
+<text x="880.0" y="661.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">starting a shell</text>
+<text x="868.0" y="680.0" class="pattern-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="880.0" y="680.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Code signing adjusts it: a swapped binary raises it</text>
+<text x="868.0" y="705.0" class="pattern-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="500" text-anchor="start">PatternRisk, withSigning</text>
+</svg>

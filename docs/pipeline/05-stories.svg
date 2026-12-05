@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="792" viewBox="0 0 1320 792" role="img" aria-labelledby="t d">
+<title id="t">4 + 5 · Signals and stories</title>
+<desc id="d">Each event is checked for signs. Signs from the same process tree are linked into a story, scored, and fired only when two different events agree, or a malware list is sure.</desc>
+<style>
+.bg{fill:#ffffff} .page{fill:#ffffff} .card{fill:#ffffff;stroke:#d0d7de;stroke-width:1}
+.ink{fill:#1f2328} .muted{fill:#59636e} .on-accent{fill:#ffffff}
+.line{stroke:#8c959f} .arrowhead{fill:#8c959f} .lane{fill:#f6f8fa;stroke:#d8dee4;stroke-dasharray:4 4}
+.rule{stroke:#d8dee4}
+.capture-fill{fill:#2563eb} .capture-ink{fill:#2563eb} .capture-tint{fill:#2563eb;fill-opacity:.07} .capture-stroke{stroke:#2563eb;stroke-opacity:.45;stroke-width:1.2} .capture-edge{stroke:#2563eb}
+.intake-fill{fill:#0891b2} .intake-ink{fill:#0891b2} .intake-tint{fill:#0891b2;fill-opacity:.07} .intake-stroke{stroke:#0891b2;stroke-opacity:.45;stroke-width:1.2} .intake-edge{stroke:#0891b2}
+.pattern-fill{fill:#7c3aed} .pattern-ink{fill:#7c3aed} .pattern-tint{fill:#7c3aed;fill-opacity:.07} .pattern-stroke{stroke:#7c3aed;stroke-opacity:.45;stroke-width:1.2} .pattern-edge{stroke:#7c3aed}
+.signal-fill{fill:#d97706} .signal-ink{fill:#d97706} .signal-tint{fill:#d97706;fill-opacity:.07} .signal-stroke{stroke:#d97706;stroke-opacity:.45;stroke-width:1.2} .signal-edge{stroke:#d97706}
+.story-fill{fill:#dc2626} .story-ink{fill:#dc2626} .story-tint{fill:#dc2626;fill-opacity:.07} .story-stroke{stroke:#dc2626;stroke-opacity:.45;stroke-width:1.2} .story-edge{stroke:#dc2626}
+.act-fill{fill:#059669} .act-ink{fill:#059669} .act-tint{fill:#059669;fill-opacity:.07} .act-stroke{stroke:#059669;stroke-opacity:.45;stroke-width:1.2} .act-edge{stroke:#059669}
+.plain-fill{fill:#64748b} .plain-ink{fill:#64748b} .plain-tint{fill:#64748b;fill-opacity:.07} .plain-stroke{stroke:#64748b;stroke-opacity:.45;stroke-width:1.2} .plain-edge{stroke:#64748b}
+@media (prefers-color-scheme: dark) {
+.bg{fill:#0d1117} .page{fill:#0d1117} .card{fill:#151b23;stroke:#3d444d}
+.ink{fill:#e6edf3} .muted{fill:#9198a1} .on-accent{fill:#0d1117}
+.line{stroke:#6e7681} .arrowhead{fill:#6e7681} .lane{fill:#10151c;stroke:#2f363d}
+.rule{stroke:#2f363d}
+.capture-fill{fill:#60a5fa} .capture-ink{fill:#60a5fa} .capture-tint{fill:#60a5fa;fill-opacity:.10} .capture-stroke{stroke:#60a5fa} .capture-edge{stroke:#60a5fa}
+.intake-fill{fill:#22d3ee} .intake-ink{fill:#22d3ee} .intake-tint{fill:#22d3ee;fill-opacity:.10} .intake-stroke{stroke:#22d3ee} .intake-edge{stroke:#22d3ee}
+.pattern-fill{fill:#a78bfa} .pattern-ink{fill:#a78bfa} .pattern-tint{fill:#a78bfa;fill-opacity:.10} .pattern-stroke{stroke:#a78bfa} .pattern-edge{stroke:#a78bfa}
+.signal-fill{fill:#fbbf24} .signal-ink{fill:#fbbf24} .signal-tint{fill:#fbbf24;fill-opacity:.10} .signal-stroke{stroke:#fbbf24} .signal-edge{stroke:#fbbf24}
+.story-fill{fill:#f87171} .story-ink{fill:#f87171} .story-tint{fill:#f87171;fill-opacity:.10} .story-stroke{stroke:#f87171} .story-edge{stroke:#f87171}
+.act-fill{fill:#34d399} .act-ink{fill:#34d399} .act-tint{fill:#34d399;fill-opacity:.10} .act-stroke{stroke:#34d399} .act-edge{stroke:#34d399}
+.plain-fill{fill:#94a3b8} .plain-ink{fill:#94a3b8} .plain-tint{fill:#94a3b8;fill-opacity:.10} .plain-stroke{stroke:#94a3b8} .plain-edge{stroke:#94a3b8}
+}
+</style>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+<path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+<filter id="shadow" x="-5%" y="-5%" width="110%" height="120%">
+<feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#000" flood-opacity=".08"/></filter>
+<linearGradient id="band" x1="0" x2="1"><stop offset="0" stop-color="#dc2626"/><stop offset="1" stop-color="#dc2626" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1320" height="792" rx="20" class="page"/>
+<rect x="40" y="26" width="56" height="5" rx="2.5" fill="url(#band)"/>
+<text x="40" y="62" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="26" font-weight="700">4 + 5 · Signals and stories</text>
+<text x="40" y="88" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.5">Each event is checked for signs. Signs from the same process tree are linked into a story, scored, and fired only when two different events agree, or a malware list is</text>
+<text x="40" y="107" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="14.5">sure.</text>
+<text x="48.0" y="150.0" class="signal-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" text-anchor="start">SIGNALS ON EACH EVENT</text>
+<g filter="url(#shadow)"><rect x="48" y="166" width="330" height="174" rx="14" class="card"/></g>
+<rect x="48" y="166" width="330" height="174" rx="14" class="tint signal-tint"/>
+<path d="M49.5,181 A13.5,13.5 0 0 1 63,167.5 H363 A13.5,13.5 0 0 1 376.5,181" class="signal-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="64.0" y="196.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">Connections</text>
+<text x="64.0" y="220.0" class="signal-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="76.0" y="220.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">New domain for this Mac</text>
+<text x="64.0" y="239.0" class="signal-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="76.0" y="239.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Beaconing: regular calls home</text>
+<text x="64.0" y="258.0" class="signal-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="76.0" y="258.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">A raw IP with no name</text>
+<text x="64.0" y="277.0" class="signal-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="76.0" y="277.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Threat lists: known bad or listed</text>
+<text x="64.0" y="302.0" class="signal-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="500" text-anchor="start">DomainRegistry, NetSignals,</text>
+<text x="64.0" y="318.0" class="signal-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="500" text-anchor="start">ThreatIntel.check</text>
+<g filter="url(#shadow)"><rect x="48" y="356" width="330" height="150" rx="14" class="card"/></g>
+<rect x="48" y="356" width="330" height="150" rx="14" class="tint signal-tint"/>
+<path d="M49.5,371 A13.5,13.5 0 0 1 63,357.5 H363 A13.5,13.5 0 0 1 376.5,371" class="signal-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="64.0" y="386.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">Launches</text>
+<text x="64.0" y="410.0" class="signal-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="76.0" y="410.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">An untrusted program&#x27;s SHA-256 against</text>
+<text x="76.0" y="429.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">the malware file lists</text>
+<text x="64.0" y="448.0" class="signal-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="76.0" y="448.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Which coding-agent session it belongs to</text>
+<text x="64.0" y="473.0" class="signal-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="500" text-anchor="start">ThreatIntel.checkLaunch, AgentSessions</text>
+<g filter="url(#shadow)"><rect x="430" y="166" width="360" height="230" rx="14" class="card"/></g>
+<rect x="430" y="166" width="360" height="230" rx="14" class="tint story-tint"/>
+<path d="M431.5,181 A13.5,13.5 0 0 1 445,167.5 H775 A13.5,13.5 0 0 1 788.5,181" class="story-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="446.0" y="196.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">Linked into a story</text>
+<text x="446.0" y="220.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">A step joins the story of the same process tree</text>
+<text x="446.0" y="239.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">when it is close enough:</text>
+<text x="446.0" y="258.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="458.0" y="258.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">same process: 2 min</text>
+<text x="446.0" y="277.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="458.0" y="277.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">its launch or lineage: 10 min</text>
+<text x="446.0" y="296.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="458.0" y="296.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">a script it wrote: 3 min</text>
+<text x="446.0" y="315.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="458.0" y="315.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">the same new destination: 30 min</text>
+<text x="446.0" y="334.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="458.0" y="334.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">a login item and what it starts: 30 days</text>
+<text x="446.0" y="359.0" class="story-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="500" text-anchor="start">StoryEngine.ingest, related</text>
+<path d="M380.0,253.0 L428.0,281.0" class="line" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<path d="M380.0,431.0 L428.0,281.0" class="line" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="430.0" y="430.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="700" text-anchor="start">STAGES AND THEIR WEIGHT</text>
+<rect x="430" y="446" width="360" height="48" rx="8" class="tint story-tint"/>
+<text x="452.0" y="465.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">1</text>
+<text x="478.0" y="465.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Download, System tool, Outbound connection,</text>
+<text x="478.0" y="483.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">New device</text>
+<rect x="430" y="500" width="360" height="48" rx="8" class="tint story-tint"/>
+<text x="452.0" y="519.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">2</text>
+<text x="478.0" y="519.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Ran a downloaded file, New domain, Raw-IP</text>
+<text x="478.0" y="537.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">connection</text>
+<rect x="430" y="554" width="360" height="66" rx="8" class="tint story-tint"/>
+<text x="452.0" y="573.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">3</text>
+<text x="478.0" y="573.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Quarantine removed, App spawned shell,</text>
+<text x="478.0" y="591.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Encoded command, Credential access, Unsigned</text>
+<text x="478.0" y="609.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">download ran, Beaconing, On a blocklist</text>
+<rect x="430" y="626" width="360" height="48" rx="8" class="tint story-tint"/>
+<text x="452.0" y="645.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">4</text>
+<text x="478.0" y="645.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Autostart write, Port scan, Router changed,</text>
+<text x="478.0" y="663.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Large upload</text>
+<rect x="430" y="680" width="360" height="30" rx="8" class="tint story-tint"/>
+<text x="452.0" y="699.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">5–6</text>
+<text x="478.0" y="699.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Binary replaced, Install script contained</text>
+<rect x="430" y="716" width="360" height="30" rx="8" class="tint story-tint"/>
+<text x="452.0" y="735.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="middle">8</text>
+<text x="478.0" y="735.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Known malware, Malicious package</text>
+<g filter="url(#shadow)"><rect x="850" y="166" width="422" height="196" rx="14" class="card"/></g>
+<rect x="850" y="166" width="422" height="196" rx="14" class="tint story-tint"/>
+<path d="M851.5,181 A13.5,13.5 0 0 1 865,167.5 H1257 A13.5,13.5 0 0 1 1270.5,181" class="story-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="866.0" y="196.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">Does it fire?</text>
+<text x="866.0" y="220.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="878.0" y="220.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Two signs from two different events. A malware</text>
+<text x="878.0" y="239.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">tracker&#x27;s match stands alone.</text>
+<text x="866.0" y="258.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="878.0" y="258.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">From an app or the background: score 5 or more, with a</text>
+<text x="878.0" y="277.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">strong sign or an app starting a shell.</text>
+<text x="866.0" y="296.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="878.0" y="296.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">From your terminal or editor: score 6 or more, with a</text>
+<text x="878.0" y="315.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">strong sign.</text>
+<text x="866.0" y="340.0" class="story-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="500" text-anchor="start">StoryEngine.verdict</text>
+<path d="M792.0,266.0 L848.0,266.0" class="line" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<rect x="799.6" y="247.0" width="40.8" height="17" rx="5" class="bg"/>
+<text x="820.0" y="259.5" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="11" font-weight="500" text-anchor="middle">score</text>
+<g filter="url(#shadow)"><rect x="850" y="386" width="422" height="150" rx="14" class="card"/></g>
+<rect x="850" y="386" width="422" height="150" rx="14" class="tint story-tint"/>
+<path d="M851.5,401 A13.5,13.5 0 0 1 865,387.5 H1257 A13.5,13.5 0 0 1 1270.5,401" class="story-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="866.0" y="416.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">How bad</text>
+<text x="866.0" y="440.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="878.0" y="440.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Dangerous: known malware, score 8 or more, or</text>
+<text x="878.0" y="459.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">autostart with a connection, a downloaded run with</text>
+<text x="878.0" y="478.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">autostart, quarantine removed with a downloaded run.</text>
+<text x="866.0" y="497.0" class="story-ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" text-anchor="start">•</text>
+<text x="878.0" y="497.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Suspicious: everything else that fired.</text>
+<path d="M1061.0,363.0 L1061.0,384.0" class="line" fill="none" stroke-width="1.8" marker-end="url(#arrow)"/>
+<g filter="url(#shadow)"><rect x="850" y="556" width="422" height="139" rx="14" class="card"/></g>
+<rect x="850" y="556" width="422" height="139" rx="14" class="tint plain-tint"/>
+<path d="M851.5,571 A13.5,13.5 0 0 1 865,557.5 H1257 A13.5,13.5 0 0 1 1270.5,571" class="plain-edge" fill="none" stroke-width="3" stroke-linecap="round"/>
+<text x="866.0" y="586.0" class="ink" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15" font-weight="650" text-anchor="start">Raised straight away</text>
+<text x="866.0" y="610.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">The network map, malicious packages, contained install</text>
+<text x="866.0" y="629.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">scripts and a list that fails to update make a story of one</text>
+<text x="866.0" y="648.0" class="muted" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">step.</text>
+<text x="866.0" y="673.0" class="plain-ink" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="500" text-anchor="start">StoryEngine.raise</text>
+</svg>

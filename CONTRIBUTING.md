@@ -54,7 +54,8 @@ swift build
 Set up commit signing once, as described in [Signed commits](#signed-commits).
 
 [For developers](docs/reference/07-for-developers.md) has the rest: signing, running the collector by hand, the
-debug tools and the demo build. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first, it is the map.
+debug tools and the demo build. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first, it is the map, and
+[docs/pipeline](docs/pipeline/README.md) for how an event becomes a decision.
 
 ## Design approval before you build
 
