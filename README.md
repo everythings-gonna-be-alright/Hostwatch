@@ -65,7 +65,7 @@ start in *Watch*, and the firewall is off until you turn it on. [All features](h
 
 ## What's new
 
-**0.28.0**
+**0.28.0** (0.28.1: clearer Light Mode)
 - 🃏 **Question pop-ups in a deck** – one split card each, a burst stepped through with ⌘[ and ⌘].
 - 💬 **Claude's advice is one card**, and Ask AI about a story reads the whole story.
 - 🎯 **Fewer false alarms** – GitHub downloads, page loads in a browser, `npm run` in install scripts, the iOS Simulator.
