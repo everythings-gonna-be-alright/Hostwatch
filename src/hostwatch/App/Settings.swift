@@ -218,7 +218,7 @@ private struct GeneralPane: View {
                        isOn: $collector.startAtLaunch)
                 LabeledContent("Log") { Button("Show Collector Log") { collector.openLog() } }
                 Toggle("Notify me when protection stops", isOn: $alerts.enabled)
-                    .help("A notification when the collector stops, or when the network filter stops by itself in Ask or Strict")
+                    .help("A notification when the collector stops, when the network filter stops by itself in Ask or Strict, or when a threat list can't be updated")
             } header: {
                 Text("Collector")
             } footer: {

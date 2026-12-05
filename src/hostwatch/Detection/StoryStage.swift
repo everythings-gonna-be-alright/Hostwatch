@@ -11,6 +11,8 @@ enum StoryStage: String, Codable, CaseIterable, Comparable {
     case maliciousPackage
     // An install script tried what scripts don't need, or a package's name or age looks wrong (ADR 0024, layer 4).
     case installScript, packageSign
+    // A threat list or a malicious-package list couldn't be updated: detection runs on an old copy.
+    case listUpdateFailed
 
     static func < (a: StoryStage, b: StoryStage) -> Bool {
         allCases.firstIndex(of: a)! < allCases.firstIndex(of: b)!
@@ -18,7 +20,7 @@ enum StoryStage: String, Codable, CaseIterable, Comparable {
 
     var weight: Int {
         switch self {
-        case .drop, .lolbin, .network, .newDevice: return 1
+        case .drop, .lolbin, .network, .newDevice, .listUpdateFailed: return 1
         case .packageSign: return 3
         case .installScript: return 6
         case .runFromDrop, .newDomain, .rawIP: return 2
@@ -61,6 +63,7 @@ enum StoryStage: String, Codable, CaseIterable, Comparable {
         case .maliciousPackage: return "Malicious package"
         case .installScript: return "Install script contained"
         case .packageSign: return "Unusual package"
+        case .listUpdateFailed: return "List update failed"
         }
     }
 
@@ -90,6 +93,7 @@ enum StoryStage: String, Codable, CaseIterable, Comparable {
         case .maliciousPackage: return "shippingbox"
         case .installScript: return "shippingbox.and.arrow.backward"
         case .packageSign: return "questionmark.app"
+        case .listUpdateFailed: return "exclamationmark.arrow.triangle.2.circlepath"
         }
     }
 }

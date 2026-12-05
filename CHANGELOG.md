@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New
+
+- **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
+
 ### Fixes
 
 - **Times read in hours and days** – a threat list updated last week no longer says "10080 min ago".
