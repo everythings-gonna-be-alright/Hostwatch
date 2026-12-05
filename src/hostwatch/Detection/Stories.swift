@@ -936,8 +936,14 @@ final class StoryEngine: ObservableObject {
         if let data = try? encoder.encode(stories) { try? Vault.shared.write(data, to: fileURL) }
     }
 
-    static func ago(_ date: Date, now: Date = Date()) -> String {
-        let s = Int(now.timeIntervalSince(date))
-        return s < 60 ? "\(s)s ago" : "\(s / 60) min ago"
+    /// "40s ago", "12 min ago", "5 h ago", "3 days ago": a list updated last week read as "10080 min ago".
+    nonisolated static func ago(_ date: Date, now: Date = Date()) -> String {
+        let s = max(0, Int(now.timeIntervalSince(date)))
+        switch s {
+        case ..<60: return "\(s)s ago"
+        case ..<3600: return "\(s / 60) min ago"
+        case ..<86400: return "\(s / 3600) h ago"
+        default: return s < 2 * 86400 ? "1 day ago" : "\(s / 86400) days ago"
+        }
     }
 }
