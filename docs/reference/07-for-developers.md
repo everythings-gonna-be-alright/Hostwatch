@@ -73,8 +73,12 @@ cat ~/.zshrc >/dev/null                    # a file
 - **A busy Mac:** CPU time grows when other work runs, so a budget test that fails runs once more on its own. A
   busy moment passes the second time, a real regression fails both.
 - **Merges are gated.** `scripts/hooks/pre-merge-commit` runs the tests on the merged result and refuses the merge
-  if anything fails. Enable it after a fresh clone with `git config core.hooksPath scripts/hooks`. The last full run
-  is kept in `.build/last-gate.log`, so a refused merge says which test failed.
+  if anything fails, or if it brings in an unsigned commit or another branch. The full run is for a merge into
+  `main` that changes code. A merge of words, GitHub files or the contribution checker runs the docs check and the
+  checker's own test, and a merge into another branch only checks the contribution rules. `scripts/hooks/pre-commit` refuses a
+  commit on `main` or on a branch not named `<type>/<short-name>`. Enable both after a fresh clone with
+  `git config core.hooksPath scripts/hooks`. The last full run is kept in `.build/last-gate.log`, so a refused
+  merge says which test failed.
 
 ### Debug tools and environment variables
 

@@ -1,14 +1,30 @@
 #!/bin/bash
-# Local MRs: a merge into main is only recorded when its checks pass on the merged result.
-# A merge that changes only words (README, changelog, docs/, the docs generator) can't break the app, so it runs the
-# docs check instead of the app's tests. Anything else runs the full gate.
+# Local MRs: a merge is only recorded when its checks pass on the merged result. The full test run (about a minute,
+# several with the budgets) runs only where it can catch something: a merge into main that changes the app's code.
+#   - a merge into another branch (main into a version branch): the contribution rules only, the code was gated
+#     when it reached main, and the version branch is gated again when it merges into main
+#   - words, the GitHub files and the contribution checker: the docs check and the checker's self-test, as they apply
 # Skip in an emergency with: git merge --no-verify
 root="$(git rev-parse --show-toplevel)"
+# The contribution rules first, in a second: signed commits from one properly named branch made from main.
+python3 "$root/scripts/check-contribution.py" pre-merge-commit || exit 1
+if [ "$(git symbolic-ref --short -q HEAD)" != "main" ]; then
+  echo "pre-merge-commit: not a merge into main, the tests run when it gets there"
+  exit 0
+fi
 changed=$(git diff --cached --name-only HEAD)
-docs='^([^/]+\.md|LICENSE[^/]*|docs/.*|scripts/build-docs\.py)$'
-if [ -n "$changed" ] && ! grep -qvE "$docs" <<<"$changed"; then
-  echo "pre-merge-commit: only docs changed, checking the docs…"
-  exec "$root/scripts/test.sh" --docs
+light='^([^/]+\.md|LICENSE[^/]*|docs/.*|scripts/build-docs\.py|\.github/.*|scripts/check-contribution\.py|scripts/hooks/.*)$'
+if [ -n "$changed" ] && ! grep -qvE "$light" <<<"$changed"; then
+  status=0
+  if grep -qE '^(docs/|scripts/build-docs\.py)' <<<"$changed"; then
+    echo "pre-merge-commit: docs changed, checking the docs…"
+    "$root/scripts/test.sh" --docs || status=1
+  fi
+  if grep -qE '^scripts/(check-contribution\.py|hooks/)' <<<"$changed"; then
+    python3 "$root/scripts/check-contribution.py" self-test || status=1
+  fi
+  [ $status = 0 ] && echo "pre-merge-commit: no app code changed, no app tests needed"
+  exit $status
 fi
 echo "pre-merge-commit: running tests…"
 exec "$root/scripts/test.sh"

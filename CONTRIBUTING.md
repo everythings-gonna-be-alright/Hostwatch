@@ -5,12 +5,21 @@ stricter than in most projects. They are short, and the test run checks most of 
 
 ## In short
 
-1. Open an issue before anything bigger than a small fix.
-2. Work on a branch, one change per branch.
-3. Add or update tests, and run `./scripts/test.sh` before you send it.
-4. Update the reference and the changelog when behaviour changes.
-5. Keep personal data out: no real names, hosts, paths or secrets.
-6. Open a pull request that says what changed and why.
+1. **Agree on the design of a feature or a significant change before you build it.** Open a proposal issue and
+   wait until the maintainer labels it `approved`.
+2. **Work on a branch of its own, made from `main`.** One change per branch, never on top of another branch.
+3. **Name the branch `<type>/<short-name>`**, such as `feat/port-scan-story` or `fix/menu-bar-dot`.
+4. **Sign every commit.**
+5. Add or update tests, and run `./scripts/test.sh` before you send it.
+6. **Declare every change in the documentation where it's needed**: the reference for behaviour, an ADR for a
+   decision, the changelog for anything people notice. A change that needs none says why.
+7. Keep personal data out: no real names, hosts, paths or secrets.
+8. Open a pull request into `main` that says what changed and why.
+9. **Every pull request is reviewed.** A maintainer reviews and approves each one before it is merged, small fixes
+   included.
+
+The first four, the documentation and the review are checked by a program, on every pull request and in the local git hooks. See
+[How the rules are checked](#how-the-rules-are-checked).
 
 ## What to send, and where
 
@@ -20,7 +29,7 @@ stricter than in most projects. They are short, and the test run checks most of 
 | A bug | Open an issue with your Hostwatch version (*Hostwatch ▸ About*), your macOS version and the steps. |
 | A false alert, or an attack Hostwatch missed | Open an issue. These are the most useful reports. See below. |
 | A small fix (a typo, a wrong word, a clear bug) | Send a pull request. |
-| A new feature, a new detection, or anything you can see in the app | Open an issue first, so we agree on the shape before you write it. |
+| A new feature, a new detection, or anything you can see in the app | Open a proposal issue and wait for the `approved` label before you write it. See [Design approval before you build](#design-approval-before-you-build). |
 
 Mask secrets and personal details in anything you paste. Dummy values are enough.
 
@@ -37,17 +46,102 @@ You need macOS 26 and the Xcode 26 Command Line Tools.
 ```bash
 git clone https://github.com/everythings-gonna-be-alright/Hostwatch.git
 cd Hostwatch
-git config core.hooksPath scripts/hooks    # the merge gate
+git config core.hooksPath scripts/hooks    # the commit and merge checks
 swift build
 ./scripts/test.sh                          # everything, about 30 seconds
 ```
 
+Set up commit signing once, as described in [Signed commits](#signed-commits).
+
 [For developers](docs/reference/07-for-developers.md) has the rest: signing, running the collector by hand, the
 debug tools and the demo build. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first, it is the map.
 
+## Design approval before you build
+
+A new feature or a significant change is agreed with the maintainer before anyone writes it. This is about the
+design: what to build and how. The code is reviewed later, in the pull request, like every change. Hostwatch runs as root
+and makes promises about what it never does, so the shape of a change matters more than its code, and a pull request
+built without agreement may be closed however good it is.
+
+1. Open an issue with the **Proposal** template. Say what problem it solves, what you'd build and what it must not
+   break.
+2. Wait until the maintainer labels the issue `approved`. The discussion may change the plan, so build only what was
+   approved.
+3. In the pull request, link the issue: "Approved in #12".
+
+A change needs design approval when any of these is true:
+
+- its branch is a `feat`, `refactor` or `perf` branch
+- it changes more than 300 lines, not counting the pages `scripts/build-docs.py` writes
+- it changes the collector (`src/hostwatch/Collector/`), `Package.swift`, the git hooks, the checks in
+  `scripts/check-contribution.py` or `.github/`, or the licence
+
+A small fix, a docs change or a test needs no design approval: send the pull request directly. It is still reviewed
+and approved by a maintainer before it is merged, like every pull request. When you aren't sure which it is, ask in
+an issue first.
+
+## Branches
+
+**Every change is made on a branch of its own, made from `main`.** Not on `main`, and not on top of another
+branch that isn't merged yet: each branch can then be reviewed, merged or dropped by itself. To bring in what
+changed on `main` meanwhile, merge `main` into your branch or rebase it on `main`. Merging any other branch into it
+is refused.
+
+**A branch is named `<type>/<short-name>`**, in lowercase, words joined by hyphens:
+
+| Type | For |
+|---|---|
+| `feat` | A new feature or detection |
+| `fix` | A bug fix or a false alert |
+| `docs` | The reference, the README, the website |
+| `chore` | Upkeep that changes no behaviour |
+| `refactor` | Code restructured, same behaviour |
+| `perf` | Faster or lighter |
+| `test` | Tests only |
+| `build` | The build and packaging scripts |
+| `ci` | The checks on GitHub |
+| `style` | Formatting only |
+| `revert` | Undoing an earlier change |
+
+For example `feat/port-scan-story`, `fix/menu-bar-dot`, `docs/firewall-chapter`. Version branches such as `0.28.0`
+are the maintainer's.
+
+## Signed commits
+
+**Every commit is signed**, and GitHub must show it as Verified. A signature proves the commit came from you, which
+matters in a tool that runs as root. An SSH key is the simplest way:
+
+```bash
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519.pub
+git config --global commit.gpgsign true
+```
+
+Then add the same public key to your GitHub account as a **Signing key** (Settings ▸ SSH and GPG keys ▸ New SSH
+key ▸ Key type: Signing Key). A GPG key works too. To sign commits you already made, run
+`git rebase --exec 'git commit --amend --no-edit -S' main` on your branch and push it again.
+
+## How the rules are checked
+
+| Rule | On every pull request | On your Mac |
+|---|---|---|
+| A branch of its own, made from `main` | The pull request goes into `main`, and only `main` is merged into its branch | A merge into `main` that brings in another branch is refused |
+| Branch names | `<type>/<short-name>` | A commit on a badly named branch, or on `main`, is refused |
+| Signed commits | GitHub must show every commit as Verified | A commit is refused while signing is off, and a merge into `main` with an unsigned commit is refused |
+| Design approval first | A change that needs it must link an issue labelled `approved` | |
+| Documentation | A change to `src/` must change the reference, an ADR, the changelog or the README, or say "No docs needed:" and why in the description | The same for a merge into `main`, with the reason in a commit message |
+| Maintainer review | `main` merges a pull request only after a maintainer approved it. The code owners file names who reviews | |
+| Tests pass | The maintainer runs the full test run on the merged result | A merge into `main` runs the full test run |
+
+On GitHub, the **Contribution rules** check runs the rules from `main`, so a pull request can't change the checks
+it is judged by. It runs again when you push or edit the description. When the maintainer approves the issue after
+you opened the pull request, edit the description or push again to run it. On your Mac, the hooks run once you set
+`git config core.hooksPath scripts/hooks`. Run `python3 scripts/check-contribution.py self-test` to see the rules
+checked on examples.
+
 ## Making a change
 
-- **Branch from `main`.** One change per branch. Nothing is committed on `main` directly.
+- **Branch from `main`**, as [Branches](#branches) says. One change per branch.
 - **Tests come with the change.** While you work, run `./scripts/test.sh --changed` or
   `./scripts/test.sh --only 'Name'`. Before you send it, run `./scripts/test.sh`. Tests use scratch folders and
   in-memory stores, never real data.
@@ -57,7 +151,21 @@ debug tools and the demo build. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md
 - **Measure when the change is about volume or speed.** Give the numbers before and after, on real data.
 - **Commit messages** say what changed and why, in plain words.
 
-### Docs and changelog
+### Documentation
+
+**Every change is declared in the documentation where it's needed**, in the same pull request as the code. Docs
+written later never get written, and the reference is the spec the website is made from: a change it doesn't
+mention is a change nobody can find.
+
+| The change | Declare it in |
+|---|---|
+| Behaviour you can see or rely on: a feature, a setting, a detection, what is sent off the Mac | The chapter in `docs/reference/` |
+| A choice between real alternatives | A short ADR in `docs/adr/` |
+| Anything people notice, a fix included | One line in `CHANGELOG.md` |
+| How the code is laid out | `docs/ARCHITECTURE.md` |
+
+A change that needs none of these, such as a refactor with no change in behaviour or a fix to an internal tool,
+says so in the pull request description, with the reason: "No docs needed: a refactor with no change in behaviour".
 
 - **The reference is the spec.** When behaviour changes, update the chapter in `docs/reference/`, then run
   `python3 scripts/build-docs.py` and commit what it writes. Never edit `docs/docs/*.html`, `docs/sitemap.xml` or
@@ -106,14 +214,17 @@ The full list, with the reasons, is in [CLAUDE.md](CLAUDE.md) under "Invariants 
 
 ## The pull request
 
-Say what changed, why, and how you tested it. For a visible change, add a screenshot from the demo build
-(`DEMO=1 ./scripts/build-app.sh`), which shows made-up data only.
+Open it into `main`. The template asks what changed, why, how you tested it and which issue approved its design. For
+a visible change, add a screenshot from the demo build (`DEMO=1 ./scripts/build-app.sh`), which shows made-up data
+only.
 
 Before you send it, check that nothing personal is in the code, the tests, the corpus or the screenshots: no real
 names, email addresses, host names, private addresses, home folder paths or secrets.
 
-Hostwatch has one maintainer, so a reply can take a few days. A pull request is merged only when the full test run
-passes on the merged result.
+A maintainer reviews every pull request, a one-word fix as much as a new feature, and only a pull request a
+maintainer approved can be merged. Design approval in an issue doesn't replace this review. Hostwatch has one
+maintainer, so a reply can take a few days. A pull request is merged only when the full test run passes on the
+merged result.
 
 ### Written with an AI assistant
 

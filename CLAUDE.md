@@ -29,7 +29,13 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
 ## Git workflow (local-only repository)
 
 - Never push. Work on a branch, then `git merge --no-ff` into `main`; the `pre-merge-commit` hook runs the full gate
-  and refuses a failing merge. Don't commit on `main` directly.
+  and refuses a failing merge. Don't commit on `main` directly. The full gate runs only for a merge into `main` that
+  changes app code: words, `.github/` and the contribution checker get their light checks, and a merge into another
+  branch (main into a version branch) gets the contribution rules only. Don't run the full suite by hand on top.
+- The contribution rules (CONTRIBUTING.md) bind us too, and `scripts/check-contribution.py` enforces them in the
+  hooks and on GitHub: a branch made from `main` and named `<type>/<short-name>` (feat, fix, docs, chore, refactor,
+  perf, test, build, ci, style, revert, version branches like `0.28.0` are the maintainer's), every commit signed,
+  only `main` merged into a branch.
 - Commit messages: what changed and why, in plain words. `CHANGELOG.md` is for people: group by New / Faster and
   lighter / Fixes; the top section is "Unreleased" until a release.
 - Before a release, the privacy scan must find no personal names or private hosts in the repo (the Developer ID
@@ -85,6 +91,10 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   that work from 1,240 × 720 to full screen, words, feedback and accessibility. `DesignRules` fails the gate on the
   mechanical ones. Use its tokens (`DS` in `Views/DesignSystem.swift`) instead of fresh numbers, and reuse the components
   it lists (§11) before writing new ones. Windows beside the main one come from `SecondaryWindow.make`.
+
+- **All documentation is minimalist, clean and sharp**, written for the fastest human understanding: the reference,
+  README, changelog, ADRs, CONTRIBUTING, these notes and code comments. The point first, short sentences, no filler,
+  nothing said twice. Length only for a real reason (a security rule, a decision's trade-offs), never by habit.
 
 - **Read `docs/DOCS-DESIGN.md` before writing or changing a chapter in `docs/reference/`.** It is the design system
   of the website docs: the shape of a page, and which plain Markdown becomes steps, cards, rows, keys and folds.

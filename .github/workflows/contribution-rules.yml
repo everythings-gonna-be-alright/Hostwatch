@@ -1,0 +1,36 @@
+# The contribution rules in CONTRIBUTING.md, on every pull request: a branch made from main and named
+# <type>/<short-name>, signed commits, and the maintainer's approval first for features and significant changes.
+#
+# pull_request_target runs this file and the checker from main, never from the pull request: a pull request can't
+# change the checks it is judged by. Nothing from the pull request is executed, its commits are only inspected.
+name: Contribution rules
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+jobs:
+  rules:
+    name: Contribution rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch main and the pull request's commits
+        env:
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git init -q repo
+          git -C repo remote add origin "https://github.com/$REPO.git"
+          git -C repo fetch -q --no-tags --filter=blob:none origin \
+            "+refs/heads/main:refs/remotes/origin/main" "+refs/pull/$NUMBER/head:refs/pr/head"
+          git -C repo show refs/remotes/origin/main:scripts/check-contribution.py > "$RUNNER_TEMP/check-contribution.py"
+      - name: Check the rules
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 "$RUNNER_TEMP/check-contribution.py" pr repo

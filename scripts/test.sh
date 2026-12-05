@@ -57,6 +57,9 @@ status=0
 alone="CollectorLineLoops|PerformanceBudget"
 alone_tests="CollectorLineLoops PerformanceBudget/appEventPipeline PerformanceBudget/historyWriting PerformanceBudget/collectorEsloggerLoop PerformanceBudget/timeTravelReading"
 
+echo "== Contribution rules"
+python3 scripts/check-contribution.py self-test || status=1
+
 echo "== Swift tests"
 if swift test --skip "$alone" >"$log" 2>&1; then
   grep -E "^✔ Test run with" "$log"

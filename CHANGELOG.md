@@ -4,30 +4,28 @@
 
 ### New
 
-- **A comet runs round an AI check while it looks**, in place of the green line under it.
-- **Quieter AI check notices.** Settings ▸ AI shows them as cards, one line or not at all, for launches, files and connections each.
-- **Questions are one split card.** The program and who started it at the left, what the AI thinks and the answers at the right, tinted by its verdict.
-- **Several questions are a deck.** Step through them with ⌘[ and ⌘], or answer a program's together, in a window no wider than one.
+- **Question pop-ups are a split card** – who's asking on the left, the AI's view and your answers on the right.
+- **A burst of question pop-ups is one deck** – step through with ⌘[ and ⌘], or answer one program's all at once.
+- **Claude's advice is one card** – the suggestion first, the risks as chips.
+- **Ask AI about a story** reads the whole story, not only its last step.
+- **Quieter AI notices** – a card, one line or nothing, per kind.
+- **A comet circles an AI check** while it looks.
 
 ### Fixes
 
-- **Question windows lose their dark frame.**
-- **Connection questions warn when Always Allow covers any website**, and the pattern text above the answers is gone.
-- **An unknown program can't be allowed for good** – only once.
-- **Plain HTTP questions name the site you asked for**, and a server's reverse DNS name never decides what's blocked or allowed.
-- **Claude's advice is one card.** What it suggests leads, the program and the destination are rows, the risks are chips, and the on-device AI is one line under it.
-- **Question windows stay on screen after Ask Claude.** A long answer scrolls inside the card, the title and the buttons stay in view.
-- **Two Claude sessions in one folder no longer share a topic** – each reads its own transcript.
-- **No password prompt after an update** – the background service waits until the new version is fully copied before it restarts.
-- **The collector log says when** – every line starts with its date and time.
-- **Ask AI about a story shows the story**, step by step, not just the process of its last step.
-- **Claude's card waits for Claude's answer** – "Asking Claude…" shows until it has one.
-- **The iOS Simulator no longer builds stories** – its system daemons aren't "from a download folder", and your Simulator apps aren't "heavy untrusted" for being ad-hoc signed.
-- **A web page loading a listed file isn't "known malware" in a browser** – it's a sign, and stories mark listings a threat list has since withdrawn.
-- **`npm run` inside an install script may read `.npmrc`** – re2 checking its download was a Dangerous story. Publishing and the rest stay stopped.
-- **Install script stories name the program that tried**, with its pid and launch chain, not pid 0.
-- **No "Hostwatch isn't watching" after an update** – the collector says it restarts as the new version, and only a restart that takes over 20 seconds is an alarm.
-- **GitHub release downloads aren't "known malware"** – one listed file in someone's release flagged every helm, brew or gh download. Such stories go at launch.
+- **Fewer false "known malware" stories** – from GitHub release downloads and from pages a browser loads.
+- **Stories mark threat-list entries the list has withdrawn.**
+- **`npm run` in an install script may read `.npmrc`** – publishing and other secrets stay blocked.
+- **Install script stories name the program that tried.**
+- **The iOS Simulator no longer makes stories.**
+- **An unknown program can be allowed only once.**
+- **Always Allow warns when it covers any website.**
+- **Plain HTTP questions name the site you asked for**, and reverse DNS never decides.
+- **Question pop-ups** lose the dark frame and stay on screen after Ask Claude.
+- **No alarm or password prompt after an update.**
+- **Each Claude session keeps its own topic**, even in a shared folder.
+- **Claude's card says "Asking Claude…"** until it answers.
+- **Collector log lines have timestamps.**
 
 ## 0.27.0 – Holds without the app
 

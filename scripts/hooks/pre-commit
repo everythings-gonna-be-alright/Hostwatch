@@ -1,0 +1,4 @@
+#!/bin/bash
+# The contribution rules (CONTRIBUTING.md): signing on, no commit on main, a branch named <type>/<short-name>.
+# The commit isn't made yet, so it checks that git will sign it. The merge into main refuses unsigned commits anyway.
+exec python3 "$(git rev-parse --show-toplevel)/scripts/check-contribution.py" pre-commit
