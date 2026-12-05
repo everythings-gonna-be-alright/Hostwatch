@@ -22,3 +22,16 @@ import Testing
         #expect(rows[0].steps.map(\.stage) == [.network, .newDomain])
     }
 }
+
+@Suite struct StoryAgo {
+    @Test func scalesFromSecondsToDays() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        func ago(_ s: TimeInterval) -> String { StoryEngine.ago(now.addingTimeInterval(-s), now: now) }
+        #expect(ago(40) == "40s ago")
+        #expect(ago(12 * 60) == "12 min ago")
+        #expect(ago(5 * 3600 + 59 * 60) == "5 h ago")
+        #expect(ago(86400 + 3600) == "1 day ago")
+        #expect(ago(7 * 86400) == "7 days ago")
+        #expect(ago(-30) == "0s ago")   // a clock that moved back never shows a negative time
+    }
+}

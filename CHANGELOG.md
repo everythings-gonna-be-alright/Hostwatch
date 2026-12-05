@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **Times read in hours and days** – a threat list updated last week no longer says "10080 min ago".
+
 ## 0.28.1 – Questions in a deck
 
 ### Fixes
