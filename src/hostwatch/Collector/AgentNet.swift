@@ -566,15 +566,36 @@ func runCollectorAgent(_ args: [String]) -> Never {
     if daemon {
         // No client for a while: nothing is watched until one connects (a service shouldn't work for nobody).
         Thread.detachNewThread { while !agent.wait(2) { agent.checkIdle() } }
-        // An update replaced the app: this process is the old binary. Exit; launchd (KeepAlive) starts the new one.
+        // An update replaced the app: this process is the old binary. Exit once the new app is whole and signed, and
+        // launchd (KeepAlive) starts it. Exiting mid-copy got the service refused (exit 78), see UpdateRestart.
         let me = Bundle.main.executablePath ?? CommandLine.arguments[0]
-        let birth = (try? FileManager.default.attributesOfItem(atPath: me)[.modificationDate] as? Date) ?? .distantPast
+        let app = AppPaths.outerApp
+        let look: @Sendable () -> UpdateRestart.Look? = {
+            guard let a = try? FileManager.default.attributesOfItem(atPath: me), let modified = a[.modificationDate] as? Date
+            else { return nil }
+            return UpdateRestart.Look(modified: modified, size: (a[.size] as? NSNumber)?.intValue ?? 0)
+        }
         Thread.detachNewThread {
-            while !agent.wait(30) {
-                let now = (try? FileManager.default.attributesOfItem(atPath: me)[.modificationDate] as? Date) ?? birth
-                if now != birth {
+            var update = UpdateRestart(birth: look())
+            var saidInvalid = false, saidStuck = false
+            while !agent.wait(update.isPending ? 2 : 30) {
+                let now = Date(), wasPending = update.isPending
+                var step = update.observe(look(), at: now)
+                if !wasPending && update.isPending { Agent.log("the app is being updated: waiting until the new version is complete") }
+                if step == .verify {
+                    step = update.verified(AgentSocket.isIntactOwnApp(app), at: now)
+                    if step == .wait && !saidInvalid {
+                        saidInvalid = true
+                        Agent.log("the new version's signature doesn't check out yet: this version keeps running")
+                    }
+                }
+                if step == .restart {
                     Agent.log("the app was updated: restarting as the new version")
                     agent.requestShutdown()
+                }
+                if !saidStuck && update.isStuck(at: now) {
+                    saidStuck = true
+                    Agent.log("the app changed \(Int(UpdateRestart.stuckAfter / 60)) minutes ago and still isn't a whole, signed Hostwatch: this version keeps running")
                 }
             }
         }

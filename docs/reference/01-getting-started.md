@@ -65,8 +65,9 @@ More in [Baseline: the learning day](03-features.md#baseline-the-learning-day).
 - **"Hostwatch can't see launches or file opens".** Full Disk Access is missing, so only connections are recorded.
   The menu bar icon shows a red dot and the setup window opens. Turn Hostwatch on in Full Disk Access, then click
   *Start Watching*. The collector also tries again by itself every minute.
-- **Hostwatch asks for your password again after an update.** macOS refused to start the background service, which
-  can happen when the app is replaced. Hostwatch registers it again.
+- **Hostwatch asks for your password again after an update.** macOS refused to start the background service. The
+  service now waits until the new version is fully copied and signed before it restarts, so this should be rare. If
+  it happens, Hostwatch registers it again.
 
 More in [Troubleshooting](06-privacy-security-and-limits.md#troubleshooting) and
 [The collector as a background service](05-advanced-and-command-line.md#the-collector-as-a-background-service).

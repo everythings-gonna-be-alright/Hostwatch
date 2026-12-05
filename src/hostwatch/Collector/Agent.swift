@@ -381,8 +381,27 @@ final class Agent: @unchecked Sendable {   // each field under its named lock or
         return isStopped
     }
 
-    static func log(_ text: String) { FileHandle.standardOutput.write(Data((text + "\n").utf8)) }
-    static func logError(_ text: String) { FileHandle.standardError.write(Data((text + "\n").utf8)) }
+    static func log(_ text: String) { FileHandle.standardOutput.write(Data((stamp() + " " + text + "\n").utf8)) }
+    static func logError(_ text: String) { FileHandle.standardError.write(Data((stamp() + " " + text + "\n").utf8)) }
+
+    /// "2026-12-05 14:03:22.481", local time: when a collector line was written. `localtime_r` and not a formatter:
+    /// lines come from many threads, and this must stay cheap and lock-free.
+    static func stamp(_ date: Date = Date()) -> String {
+        let t = date.timeIntervalSince1970
+        var seconds = time_t(t.rounded(.down)), parts = tm()
+        localtime_r(&seconds, &parts)
+        let ms = min(999, Int((t - t.rounded(.down)) * 1000))
+        return String(format: "%04d-%02d-%02d %02d:%02d:%02d.%03d", parts.tm_year + 1900, parts.tm_mon + 1, parts.tm_mday,
+                      parts.tm_hour, parts.tm_min, parts.tm_sec, ms)
+    }
+
+    /// A log line without its stamp (what the app shows when the collector stopped).
+    static func withoutStamp(_ line: Substring) -> Substring {
+        let length = 24                                                    // "2026-12-05 14:03:22.481 "
+        guard line.count >= length, line.dropFirst(23).first == " ", line.prefix(4).allSatisfy(\.isNumber),
+              line.dropFirst(4).first == "-", line.dropFirst(19).first == "." else { return line }
+        return line.dropFirst(length)
+    }
 
     // MARK: Own processes
 

@@ -129,6 +129,9 @@ final class AgentSessions: ObservableObject {
     }
     private var timer: Timer?
     private var lookingUp = false
+    /// Session id -> the transcript it reads its topic from. A file belongs to one session: two Claude sessions in
+    /// one folder used to pick the same file by start time and show the same topic.
+    private var transcriptOf: [Int: String] = [:]
 
     /// Every 10 s once there is something to follow: sessions whose agent exited end.
     private func startTimerIfNeeded() {
@@ -208,6 +211,9 @@ final class AgentSessions: ObservableObject {
         var s = store[i]
         if !sessionID.isEmpty { s.sessionID = sessionID }
         if !cwd.isEmpty { s.cwd = cwd; s.project = CodingAgent.project(ofCwd: cwd) }
+        store[i] = s
+        // The hook names the transcript itself: it replaces a guess, this session's or another's.
+        if !transcript.isEmpty, transcriptOf[pid] != transcript, claim(transcript, for: pid, sure: true) { s = store[i] }
         // The title appears after a few turns: looked for again while it's missing (the file's first lines only).
         if s.title.isEmpty, !transcript.isEmpty, let facts = Self.facts(inTranscript: transcript) {
             if let t = facts.title { s.title = t }
@@ -232,6 +238,8 @@ final class AgentSessions: ObservableObject {
         let cutoff = now().addingTimeInterval(-Self.keepEnded)
         if store.contains(where: { ($0.ended ?? .distantFuture) < cutoff }) {
             store.removeAll { ($0.ended ?? .distantFuture) < cutoff }
+            let kept = Set(store.map(\.id))
+            transcriptOf = transcriptOf.filter { kept.contains($0.key) }
             changed = true
         }
         if changed { reindex(); publish(); scheduleSave() }
@@ -240,23 +248,57 @@ final class AgentSessions: ObservableObject {
     /// Live Claude Code sessions still without a title get theirs from their transcripts, read in the background: a
     /// folder listing and a file per session every 10 s took up to 100 ms of the main thread (a recorded trace).
     private func lookUpTranscripts() {
-        let wanted = store.filter { $0.ended == nil && $0.agent == .claude && $0.title.isEmpty }.map { ($0.id, $0.cwd, $0.started) }
+        // Sessions whose id is known go first (their file is certain), then oldest first: an older session's file
+        // was created earlier, so it takes that one and the newer session the next.
+        let wanted = store.filter { $0.ended == nil && $0.agent == .claude && $0.title.isEmpty }
+            .sorted { ($0.sessionID.isEmpty ? 1 : 0, $0.started) < ($1.sessionID.isEmpty ? 1 : 0, $1.started) }
+            .map { ($0.id, $0.cwd, $0.started, $0.sessionID, transcriptOf[$0.id]) }
         guard !wanted.isEmpty, !lookingUp else { return }
         lookingUp = true
+        let claimed = Set(transcriptOf.values)
         Task {
             let found = await Task.detached(priority: .utility) {
-                wanted.compactMap { id, cwd, started in Self.transcriptFacts(cwd: cwd, started: started).map { (id, $0) } }
+                var taken = claimed
+                return wanted.compactMap { id, cwd, started, sessionID, known -> (Int, String, Bool, TranscriptFacts?)? in
+                    guard let path = known ?? Self.transcriptPath(cwd: cwd, started: started, sessionID: sessionID, taken: taken)
+                    else { return nil }
+                    taken.insert(path)
+                    return (id, path, Self.isOwn(path, sessionID: sessionID), Self.facts(inTranscript: path))
+                }
             }.value
             lookingUp = false
             var changed = false
-            for (id, facts) in found {
-                guard let i = store.firstIndex(where: { $0.id == id && $0.title.isEmpty }) else { continue }
+            for (id, path, sure, facts) in found {
+                guard index[id] != nil else { continue }
+                if transcriptOf[id] != path {
+                    guard claim(path, for: id, sure: sure) else { continue }
+                    changed = true
+                }
+                guard let facts, let i = store.firstIndex(where: { $0.id == id && $0.title.isEmpty }) else { continue }
                 if let t = facts.title { store[i].title = t; changed = true }
                 if store[i].firstPrompt.isEmpty, let p = facts.firstPrompt { store[i].firstPrompt = p; changed = true }
                 if store[i].branch.isEmpty, let b = facts.branch { store[i].branch = b; changed = true }
             }
             if changed { reindex(); publish(); scheduleSave() }
         }
+    }
+
+    /// Gives `path` to session `id`. A guess takes only a file no other session holds. A sure claim (the hook named
+    /// the file, or it is named after the session's id) takes it from a session that guessed it, and that session
+    /// forgets the topic it read there and looks again. Either way, a session that had another file forgets its topic.
+    @discardableResult
+    private func claim(_ path: String, for id: Int, sure: Bool) -> Bool {
+        let holders = transcriptOf.filter { $0.value == path && $0.key != id }.map(\.key)
+        if !holders.isEmpty && !sure { return false }
+        for other in holders { transcriptOf[other] = nil; forgetTopic(of: other) }
+        if let old = transcriptOf[id], old != path { forgetTopic(of: id) }
+        transcriptOf[id] = path
+        return true
+    }
+
+    private func forgetTopic(of id: Int) {
+        guard let i = index[id] else { return }
+        store[i].title = ""; store[i].firstPrompt = ""; store[i].branch = ""
     }
 
     /// The session (if any) a destination belongs to: live ones first, then recent.
@@ -299,20 +341,22 @@ final class AgentSessions: ObservableObject {
 
     private func add(_ s: AgentSession) {
         startTimerIfNeeded()
-        var s = s
-        if s.agent == .claude, s.title.isEmpty, let facts = Self.transcriptFacts(cwd: s.cwd, started: s.started) {
-            s.title = facts.title ?? ""; s.firstPrompt = facts.firstPrompt ?? ""; s.branch = facts.branch ?? ""
-        }
         // An id is a pid, and pids come back: a session that ended long ago (kept for the MCP server) can hold the
         // pid a new agent now has, and the process list can report an agent before its launch event does. Either
         // way there is one session per id: a live one stays as it is, an ended one gives way to the new one.
         if let old = index[s.id] {
             if store[old].isLive && store[old].agent == s.agent { sessionOf[s.id] = s.id; return }
             store.remove(at: old)
+            transcriptOf[s.id] = nil
         }
         store.insert(s, at: 0)
         sessionOf[s.id] = s.id
         reindex()
+        if s.agent == .claude, s.title.isEmpty,
+           let path = Self.transcriptPath(cwd: s.cwd, started: s.started, sessionID: s.sessionID, taken: Set(transcriptOf.values)),
+           claim(path, for: s.id, sure: Self.isOwn(path, sessionID: s.sessionID)), let facts = Self.facts(inTranscript: path) {
+            store[0].title = facts.title ?? ""; store[0].firstPrompt = facts.firstPrompt ?? ""; store[0].branch = facts.branch ?? ""
+        }
         publish()
         scheduleSave()
     }
@@ -399,25 +443,39 @@ final class AgentSessions: ObservableObject {
         return out == TranscriptFacts() ? nil : out
     }
 
-    /// Claude Code keeps a session's transcript under `~/.claude/projects/<working directory, "/" and "." as "-">/`:
-    /// the one that started with the session (created within 3 minutes of it, else the newest written since) is its
-    /// transcript, so a session can be named without the guard hook. `projectsRoot` is for tests.
+    /// Claude Code keeps a session's transcript under `~/.claude/projects/<working directory, "/" and "." as "-">/`,
+    /// named after its session id. With the id known (the guard hook) that file is the answer. Without it, the file
+    /// created within 3 minutes of the start (the closest), else the newest written since: never one in `taken`,
+    /// which other sessions hold. `projectsRoot` is for tests.
     nonisolated(unsafe) static var projectsRoot = URL(fileURLWithPath: AppPaths.userHome).appendingPathComponent(".claude/projects")   // test seam
 
-    nonisolated static func transcriptPath(cwd: String, started: Date) -> String? {
+    nonisolated static func transcriptPath(cwd: String, started: Date, sessionID: String = "", taken: Set<String> = []) -> String? {
         guard !cwd.isEmpty else { return nil }
         let folder = projectsRoot.appendingPathComponent(cwd.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ".", with: "-"))
+        if !sessionID.isEmpty {
+            let own = folder.appendingPathComponent("\(sessionID).jsonl").path
+            if FileManager.default.fileExists(atPath: own) { return own }
+        }
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return nil }
-        var best: (path: String, score: TimeInterval)?
+        var closest: (path: String, gap: TimeInterval)?
+        var newest: (path: String, modified: Date)?
         for name in names where name.hasSuffix(".jsonl") {
             let path = folder.appendingPathComponent(name).path
-            guard let attrs = try? FileManager.default.attributesOfItem(atPath: path),
+            guard !taken.contains(path), let attrs = try? FileManager.default.attributesOfItem(atPath: path),
                   let created = attrs[.creationDate] as? Date, let modified = attrs[.modificationDate] as? Date else { continue }
             let gap = abs(created.timeIntervalSince(started))
-            if gap < 180, best == nil || gap < best!.score { best = (path, gap) }
-            else if best == nil, modified >= started { best = (path, 1_000_000 - modified.timeIntervalSince1970) }
+            if gap < 180 {
+                if closest == nil || gap < closest!.gap { closest = (path, gap) }
+            } else if modified >= started, newest == nil || modified > newest!.modified {
+                newest = (path, modified)
+            }
         }
-        return best?.path
+        return closest?.path ?? newest?.path
+    }
+
+    /// Whether `path` is the transcript named after this session id (certain, not a guess).
+    nonisolated static func isOwn(_ path: String, sessionID: String) -> Bool {
+        !sessionID.isEmpty && (path as NSString).lastPathComponent == "\(sessionID).jsonl"
     }
 
     nonisolated static func transcriptFacts(cwd: String, started: Date) -> TranscriptFacts? {

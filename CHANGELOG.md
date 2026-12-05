@@ -15,6 +15,9 @@
 - **Plain HTTP questions name the site you asked for**, and a server's reverse DNS name never decides what's blocked or allowed.
 - **Claude's advice is one card.** What it suggests leads, the program and the destination are rows, the risks are chips, and the on-device AI is one line under it.
 - **Question windows stay on screen after Ask Claude.** A long answer scrolls inside the card, the title and the buttons stay in view.
+- **Two Claude sessions in one folder no longer share a topic** – each reads its own transcript.
+- **No password prompt after an update** – the background service waits until the new version is fully copied before it restarts.
+- **The collector log says when** – every line starts with its date and time.
 
 ## 0.27.0 – Holds without the app
 

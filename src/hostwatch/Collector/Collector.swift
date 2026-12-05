@@ -278,7 +278,7 @@ final class Collector: ObservableObject {
             state = .needsFullDiskAccess
             onNeedsFullDiskAccess?()
         } else {
-            let tail = output.split(separator: "\n").suffix(6).joined(separator: "\n")
+            let tail = output.split(separator: "\n").suffix(6).map(Agent.withoutStamp).joined(separator: "\n")
             state = .failed(tail.isEmpty ? "Collector exited without output." : tail)
         }
     }

@@ -336,6 +336,27 @@ enum AgentSocket {
     }()
     private static let localPeerToken: Int32 = 0x006                   // LOCAL_PEERTOKEN (sys/un.h)
 
+    /// Whether the app at `url` is whole and signed as Hostwatch: every file its signature seals there and unchanged,
+    /// nested code included, and for a Developer ID build the same Team ID and identifier. What launchd checks before
+    /// it starts the service: an app that fails here would be refused (exit 78).
+    static func isIntactOwnApp(_ url: URL) -> Bool {
+        // An ad-hoc build's requirement is its exact binary, which a new build never matches: the signature alone then.
+        var requirement = ownRequirement
+        var text: CFString?
+        if let r = requirement, SecRequirementCopyString(r, [], &text) == errSecSuccess, (text as String?)?.contains("cdhash") == true {
+            requirement = nil
+        }
+        return isIntactCopy(url, requirement: requirement)
+    }
+
+    /// The bundle's signature holds for every file it seals and all nested code, and it meets `requirement` if given.
+    static func isIntactCopy(_ url: URL, requirement: SecRequirement? = nil) -> Bool {
+        var code: SecStaticCode?
+        guard SecStaticCodeCreateWithPath(url as CFURL, [], &code) == errSecSuccess, let code else { return false }
+        let flags = SecCSFlags(rawValue: kSecCSCheckNestedCode | kSecCSStrictValidate | kSecCSCheckAllArchitectures)
+        return SecStaticCodeCheckValidity(code, flags, requirement) == errSecSuccess
+    }
+
     /// The process on the other end runs the same code as we do: its audit token (from the kernel, so a pid
     /// reused meanwhile can't fool it) names a code object that satisfies our own designated requirement. Being
     /// the right user isn't enough: any program of yours could otherwise read the stream, answer firewall

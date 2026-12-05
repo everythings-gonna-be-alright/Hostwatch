@@ -247,6 +247,83 @@ import Testing
         #expect(s.session(500)?.topic == "Release 0.12")                             // named with no hook at all
     }
 
+    /// Two Claude sessions in one folder never share a transcript (and so a topic): a guess takes only a free file,
+    /// the session id or the hook's path is certain and takes the file back from a wrong guess.
+    @Test func twoSessionsInOneFolderNeverShareATranscript() throws {
+        _ = TestEnv.ready                                   // first: it points projectsRoot at its own folder
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("hw-projects-\(UUID().uuidString)")
+        let folder = root.appendingPathComponent("-Users-alex-Documents-my-app")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let saved = AgentSessions.projectsRoot
+        AgentSessions.projectsRoot = root
+        defer { AgentSessions.projectsRoot = saved }
+        let t0 = Date().addingTimeInterval(-600)
+        func transcript(_ id: String, _ title: String, created: Date) throws -> URL {
+            let url = folder.appendingPathComponent("\(id).jsonl")
+            try Data("{\"type\":\"ai-title\",\"aiTitle\":\"\(title)\"}\n".utf8).write(to: url)
+            try FileManager.default.setAttributes([.creationDate: created], ofItemAtPath: url.path)
+            return url
+        }
+        _ = try transcript("aaa", "First", created: t0)
+
+        let s = AgentSessions(fileURL: nil)
+        s.isAlive = { _ in true }
+        s.workingDirectory = { _ in "/Users/alex/Documents/my.app" }
+        let claude = "/Users/alex/.local/share/claude/versions/2.1.0"
+        var first = exec(claude, pid: 500, ppid: 1, parent: "/bin/zsh", args: "claude"); first.ts = t0.timeIntervalSince1970
+        var second = exec(claude, pid: 501, ppid: 1, parent: "/bin/zsh", args: "claude"); second.ts = t0.timeIntervalSince1970 + 30
+        s.observe(first)
+        s.observe(second)
+        #expect(s.session(500)?.title == "First")
+        #expect(s.session(501)?.title == "")                                       // the only file is taken: no guess
+        #expect(s.session(501)?.topic == "my.app")
+
+        // The second session's own file appears and the hook names it.
+        let mine = try transcript("bbb", "Second", created: t0.addingTimeInterval(30))
+        s.learn(hookAgentPid: 501, sessionID: "bbb", cwd: "/Users/alex/Documents/my.app", transcript: mine.path)
+        #expect(s.session(501)?.title == "Second" && s.session(500)?.title == "First")
+
+        // The id alone finds the file, however far its start is from the session's.
+        #expect(AgentSessions.transcriptPath(cwd: "/Users/alex/Documents/my.app", started: .distantPast, sessionID: "bbb") == mine.path)
+        #expect(AgentSessions.transcriptPath(cwd: "/Users/alex/Documents/my.app", started: t0, taken: [mine.path,
+            folder.appendingPathComponent("aaa.jsonl").path]) == nil)
+    }
+
+    /// A session that guessed another's file gives it up when the hook names that file for its owner, forgets the
+    /// topic it read there, and takes its own.
+    @Test func theHookTakesBackAWronglyGuessedTranscript() throws {
+        _ = TestEnv.ready                                   // first: it points projectsRoot at its own folder
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("hw-projects-\(UUID().uuidString)")
+        let folder = root.appendingPathComponent("-Users-alex-Documents-my-app")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let saved = AgentSessions.projectsRoot
+        AgentSessions.projectsRoot = root
+        defer { AgentSessions.projectsRoot = saved }
+        let t0 = Date().addingTimeInterval(-600)
+        let theirs = folder.appendingPathComponent("ccc.jsonl")
+        try Data("{\"type\":\"ai-title\",\"aiTitle\":\"Theirs\"}\n".utf8).write(to: theirs)
+        try FileManager.default.setAttributes([.creationDate: t0], ofItemAtPath: theirs.path)
+
+        let s = AgentSessions(fileURL: nil)
+        s.isAlive = { _ in true }
+        s.workingDirectory = { _ in "/Users/alex/Documents/my.app" }
+        var e = exec("/Users/alex/.local/share/claude/versions/2.1.0", pid: 600, ppid: 1, parent: "/bin/zsh", args: "claude")
+        e.ts = t0.timeIntervalSince1970
+        s.observe(e)
+        #expect(s.session(600)?.title == "Theirs")                                 // a guess, and a wrong one
+
+        s.learn(hookAgentPid: 700, sessionID: "ccc", cwd: "/Users/alex/Documents/my.app", transcript: theirs.path)
+        #expect(s.session(700)?.title == "Theirs")
+        #expect(s.session(600)?.title == "")                                       // gave it up
+
+        let own = folder.appendingPathComponent("ddd.jsonl")
+        try Data("{\"type\":\"ai-title\",\"aiTitle\":\"Mine\"}\n".utf8).write(to: own)
+        s.learn(hookAgentPid: 600, sessionID: "ddd", cwd: "/Users/alex/Documents/my.app", transcript: own.path)
+        #expect(s.session(600)?.title == "Mine" && s.session(700)?.title == "Theirs")
+    }
+
     @Test func topicFallsBackToWhereAndWhen() {
         var s = AgentSession(id: 7, agent: .claude, started: Date(timeIntervalSince1970: 0), lastSeen: Date(), pids: [7])
         s.cwd = AppPaths.userHome

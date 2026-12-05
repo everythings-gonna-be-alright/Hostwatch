@@ -93,7 +93,8 @@ decision you made, with its time: answers, marks, rules, modes).
 `AgentNetMap.swift` (the network map's facts: incoming tries, listeners, neighbours, routes), `AgentGuard.swift` and
 `HoldAway.swift` (the Endpoint Security holds, and what they get while the app is away, ADR 0029);
 `Collector.swift` (start and stop from the app), `CollectorDaemon.swift` (the background service: `SMAppService`
-registration and status), `CollectorLauncher.swift`, `CollectorSocket.swift`.
+registration and status), `CollectorLauncher.swift`, `CollectorSocket.swift`, `UpdateRestart.swift` (when the service restarts as an updated app:
+only once the new app is whole and signed, pure).
 
 **`AI/`** — `AskAI.swift` / `AskAIView.swift` (the Ask AI window), `MCPServer.swift`, `MCPAccess.swift` (read-only
 MCP for Claude Code), `ClaudeUsage.swift` (tokens and cost).

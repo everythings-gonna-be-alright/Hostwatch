@@ -187,6 +187,7 @@ Full Disk Access stays granted.
 |--------------|------------|
 | **Nothing appears / "Collector off"** | Start it from the menu bar icon. Check *Help ▸ Collector Log*. |
 | **"Hostwatch can't see launches or file opens"** | Full Disk Access is missing, so only connections arrive. Turn it on for Hostwatch. The collector tries again every minute (see [The collector as a background service](05-advanced-and-command-line.md#the-collector-as-a-background-service)). |
+| **`launchctl` keeps retrying `local.hostwatch.collectord`** | A leftover from the first 0.13.0 build. Remove it once with `sudo launchctl bootout system/local.hostwatch.collectord`. |
 | **The firewall turned itself to Watch** | Its web check through the relay failed twice while the web worked without it. No network at all (lid closed, changing networks) doesn't count. The status line in Protection ▸ Network Firewall says why. |
 
 ### Known limitations
