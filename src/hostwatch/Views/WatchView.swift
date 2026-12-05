@@ -140,7 +140,7 @@ struct WatchView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Recording: tinted red while it records, the one state worth colour here.
-        .protectionGlass(18, tint: session.isRecording ? Color.red.opacity(0.10) : nil)
+        .cardSurface(18, tint: session.isRecording ? Color.red.opacity(0.10) : nil)
     }
 
     @ViewBuilder private var controls: some View {
@@ -194,7 +194,7 @@ struct WatchView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .protectionGlass(16)
+        .cardSurface(16)
     }
 
     // MARK: What stands out

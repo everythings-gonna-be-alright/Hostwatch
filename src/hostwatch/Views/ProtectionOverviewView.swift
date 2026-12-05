@@ -170,7 +170,7 @@ struct ProtectionOverview: View {
         }
         .controlSize(.large)
         .padding(18)
-        .glassEffect(.regular.tint(tint.opacity(state == .off ? 0 : 0.12)), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .cardSurface(24, tint: tint.opacity(state == .off ? 0 : 0.12))
         .accessibilityElement(children: .contain)
     }
 
@@ -258,7 +258,7 @@ struct ProtectionOverview: View {
                     go(.protectionFound)
                 }
             }
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .cardSurface(18)
         }
     }
 }
@@ -571,7 +571,7 @@ private struct OverviewCard: ViewModifier {
         content
             .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .cardSurface(20)
     }
 }
 

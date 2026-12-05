@@ -86,7 +86,7 @@ struct NetworkMapListView: View {
             }
         }
         .padding(14)
-        .protectionGlass(22)
+        .cardSurface(22)
     }
 
     /// The selection, remembering when it changed: a click on the row already selected (it was before this click)

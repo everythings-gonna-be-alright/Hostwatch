@@ -531,7 +531,7 @@ struct ActivityWindowView: View {
         .background(LinearGradient(colors: [Color.orange.opacity(0.42), Color.orange.opacity(0.24)],
                                    startPoint: .leading, endPoint: .trailing),
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .cardSurface(16)
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.orange.opacity(0.45), lineWidth: 1))
         .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
         .padding(.horizontal, 12)

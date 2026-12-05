@@ -97,7 +97,7 @@ struct ProtectionView: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .globalRulesGlass()
+        .globalRulesCard()
     }
 
     /// A standard Open panel: folders and files, several at once.
@@ -138,7 +138,7 @@ struct ProtectionView: View {
                 .padding(.leading, 32)
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .protectionGlass(14)
+        .cardSurface(14)
     }
 
     private func card(_ group: ProtectedGroup) -> some View {
@@ -166,14 +166,7 @@ struct ProtectionView: View {
                 .padding(.leading, 32)
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .protectionGlass(14)
-    }
-}
-
-extension View {
-    /// The Protection pages' panel: Liquid Glass, as the Overview's cards, optionally tinted (a warning in orange).
-    func protectionGlass(_ radius: CGFloat = DS.Radius.card, tint: Color? = nil) -> some View {
-        glassEffect(tint.map { Glass.regular.tint($0) } ?? .regular, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .cardSurface(14)
     }
 }
 
@@ -194,8 +187,8 @@ enum RuleSections {
 }
 
 extension View {
-    /// The Global rules section's panel: glass with the scope's light blue.
-    func globalRulesGlass() -> some View { protectionGlass(16, tint: RuleSections.global.opacity(0.06)) }
+    /// The Global rules section's panel: a card with the scope's light blue.
+    func globalRulesCard() -> some View { cardSurface(16, tint: RuleSections.global.opacity(0.06)) }
 }
 
 /// A place's choices, as a sentence: what any other program meets (Ask me or Block), and the programs you always

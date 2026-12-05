@@ -120,7 +120,7 @@ private struct StoryCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .allowsHitTesting(false)
         }
-        .protectionGlass(22)
+        .cardSurface(22)
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { actions.openStory(story) }
         .opacity(story.dismissed ? 0.55 : 1)

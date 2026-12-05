@@ -109,7 +109,7 @@ struct NotWatchedLines: View {
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .protectionGlass(14)
+        .cardSurface(14)
     }
 
     private func line(for typed: String) -> String {
@@ -155,7 +155,7 @@ struct NotWatchedLines: View {
     private func card(_ line: String) -> some View {
         row(line, removeHelp: "Watch it again")
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .protectionGlass(14)
+            .cardSurface(14)
     }
 
     private func row(_ line: String, removeHelp: String) -> some View {
@@ -210,7 +210,7 @@ struct NotWatchedLines: View {
                 }
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .protectionGlass(14)
+            .cardSurface(14)
         }
     }
 }

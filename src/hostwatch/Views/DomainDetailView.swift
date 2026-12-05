@@ -127,7 +127,7 @@ struct DomainDetailView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Glass tinted with the risk: the card whose colour carries state.
-        .protectionGlass(16, tint: RiskScale.color(details.risk.score).opacity(0.14))
+        .cardSurface(16, tint: RiskScale.color(details.risk.score).opacity(0.14))
     }
 
     // MARK: Cards

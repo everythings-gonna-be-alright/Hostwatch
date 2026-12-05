@@ -45,7 +45,7 @@ struct NetworkFirewallPage: View {
             ForEach(firewall.prompts) { FirewallWaitingRow(prompt: $0, firewall: firewall) }
         }
         .padding(14)
-        .protectionGlass(16, tint: .orange.opacity(0.18))
+        .cardSurface(16, tint: .orange.opacity(0.18))
     }
 }
 
@@ -194,7 +194,7 @@ struct DestinationsSection: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .globalRulesGlass()
+        .globalRulesCard()
     }
 
     private var addRow: some View {
@@ -252,7 +252,7 @@ struct DestinationsSection: View {
                 .padding(.leading, 32)
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .protectionGlass(14)
+        .cardSurface(14)
     }
 }
 
@@ -316,6 +316,6 @@ struct EverywhereCard: View {
             .padding(.leading, 46)
         }
         .padding(14)
-        .protectionGlass(16, tint: firewall.everywhereBlocked ? Color.red.opacity(0.14) : nil)
+        .cardSurface(16, tint: firewall.everywhereBlocked ? Color.red.opacity(0.14) : nil)
     }
 }

@@ -11,6 +11,10 @@
 - **Quieter AI notices** – a card, one line or nothing, per kind.
 - **A comet circles an AI check** while it looks.
 
+### Faster and lighter
+
+- **Content cards are drawn once**, not re-blurred every frame – the same look for less work.
+
 ### Fixes
 
 - **Fewer false "known malware" stories** – from GitHub release downloads and from pages a browser loads.

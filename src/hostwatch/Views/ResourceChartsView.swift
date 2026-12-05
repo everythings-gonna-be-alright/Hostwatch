@@ -458,8 +458,7 @@ private struct ResourceCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .glassEffect(.regular.tint((focused?.color ?? model.tint).opacity(0.08)),
-                     in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .cardSurface(20, tint: (focused?.color ?? model.tint).opacity(0.08))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(model.title), \(headline), \(model.detail)")
     }

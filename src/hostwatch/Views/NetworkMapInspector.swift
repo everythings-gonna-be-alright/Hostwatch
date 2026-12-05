@@ -29,7 +29,7 @@ struct NetworkMapInspector: View {
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .protectionGlass(18)
+        .cardSurface(18)
     }
 
     private var empty: some View {

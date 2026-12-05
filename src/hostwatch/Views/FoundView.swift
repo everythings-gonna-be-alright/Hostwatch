@@ -107,7 +107,7 @@ struct FoundPage: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 40)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .cardSurface(20)
     }
 
     // MARK: Actions
@@ -435,7 +435,7 @@ private struct FoundGroupCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .cardSurface(18)
     }
 }
 
