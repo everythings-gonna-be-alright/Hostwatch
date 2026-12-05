@@ -50,7 +50,9 @@ struct OutageClock: Equatable {
     }
 
     /// The collector's word that it is about to restart as a new version.
-    mutating func expectRestart(now: Date) { restartUntil = now.addingTimeInterval(Self.restartGrace) }
+    mutating func expectRestart(now: Date, for seconds: TimeInterval = restartGrace) {
+        restartUntil = now.addingTimeInterval(seconds)
+    }
 }
 
 /// Posts the critical notifications and keeps the red dot. One notification per problem, a second outage replaces
@@ -126,8 +128,11 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     func connectionChanged() { check(down: isDown(), now: Date()) }
     private var isDown: @MainActor () -> Bool = { false }
 
-    /// The collector said it restarts as a new version (an update or a rebuild): its drop isn't news unless it lasts.
-    func plannedRestart(now: Date = Date()) { clock.expectRestart(now: now) }
+    /// The collector said it restarts as a new version (an update or a rebuild), or this copy takes it over: its drop
+    /// isn't news unless it lasts.
+    func plannedRestart(for seconds: TimeInterval = OutageClock.restartGrace, now: Date = Date()) {
+        clock.expectRestart(now: now, for: seconds)
+    }
 
     func check(down: Bool, now: Date) {
         switch clock.update(down: down, now: now) {

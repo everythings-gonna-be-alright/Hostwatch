@@ -54,9 +54,13 @@ import Testing
 @Suite struct CollectorCopyCheck {
     @Test func ownCopyIsFineOthersAreNamed() {
         let mine = "/Applications/Hostwatch.app"
-        #expect(AppDelegate.collectorCopyProblem(mine: mine, theirs: mine, version: "0.19.0") == nil)
-        #expect(AppDelegate.collectorCopyProblem(mine: mine, theirs: nil, version: nil) == "")          // an older version
-        let other = AppDelegate.collectorCopyProblem(mine: mine, theirs: NSHomeDirectory() + "/Downloads/Hostwatch.app", version: "0.19.0")
-        #expect(other == "The old one belongs to the copy of Hostwatch in ~/Downloads. You can delete that copy afterwards.")
+        let other = NSHomeDirectory() + "/Downloads/Hostwatch.app"
+        #expect(AppDelegate.collectorCopyStep(mine: mine, theirs: mine, open: []) == .fine)
+        #expect(AppDelegate.collectorCopyStep(mine: mine, theirs: other, open: []) == .takeOver)        // no question
+        #expect(AppDelegate.collectorCopyStep(mine: mine, theirs: other, open: [other]) == .otherCopyOpen(other))
+        #expect(AppDelegate.collectorCopyStep(mine: mine, theirs: nil, open: []) == .takeOver)          // an old collector
+        #expect(AppDelegate.collectorCopyStep(mine: mine, theirs: nil, open: [other]) == .otherCopyOpen(other))
+        #expect(AppDelegate.copyFolder(other) == "~/Downloads")
+        #expect(AppDelegate.copyFolder("/Applications/Hostwatch.app") == "/Applications")
     }
 }

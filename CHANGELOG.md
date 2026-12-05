@@ -23,6 +23,7 @@
 - **Plain HTTP questions name the site you asked for**, and reverse DNS never decides.
 - **Question pop-ups** lose the dark frame and stay on screen after Ask Claude.
 - **No alarm or password prompt after an update.**
+- **Another copy's collector is taken over without a dialog**, and Start Collector shows "Starting…" until it runs.
 - **Each Claude session keeps its own topic**, even in a shared folder.
 - **Claude's card says "Asking Claude…"** until it answers.
 - **Collector log lines have timestamps.**

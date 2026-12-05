@@ -30,8 +30,10 @@ extension AppDelegate {
                 : problems.contains(.filterStopped) ? "The network filter stopped" : ""
             MenuBarIcon.showAlert(!problems.isEmpty, on: self?.statusItem?.button, why: why)
         }
+        collector.isConnected = { [weak self] in self?.model.connected ?? false }
         collectorWatch = model.$connected.removeDuplicates().receive(on: RunLoop.main).sink { [weak self] connected in
             if !connected { self?.criticalAlerts.sensorUnknown() }
+            self?.collector.connectionChanged(connected)
             self?.criticalAlerts.connectionChanged()
         }
         model.onPlannedRestart = { [weak self] in self?.criticalAlerts.plannedRestart() }

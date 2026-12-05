@@ -15,6 +15,14 @@ final class Collector: ObservableObject {
     }
 
     @Published private(set) var state: State = .stopped
+    /// What it is doing while it starts, when that isn't a plain start ("Moving the collector to this copy…").
+    @Published private(set) var startingNote = ""
+    /// The background collector belongs to another copy of Hostwatch, which is open: its app's path. The window says
+    /// so, with `useThisCopy` (AppDelegate+CollectorCopy).
+    @Published var otherCopy: String?
+    var useThisCopy: () -> Void = {}
+    /// Whether the app is connected to the collector: a service macOS lists as on isn't running for you until then.
+    var isConnected: () -> Bool = { false }
 
     @Published var startAtLaunch: Bool {
         didSet { UserDefaults.standard.set(startAtLaunch, forKey: "startCollectorAtLaunch") }
@@ -176,11 +184,36 @@ final class Collector: ObservableObject {
         watchService()
     }
 
+    /// Registers the service again from this copy (AppDelegate+CollectorCopy): "Starting…" until it connects.
+    func takeOver() {
+        wanted = true
+        startingNote = "Moving the collector to this copy…"
+        state = .starting
+        // A turn of the run loop first: the window shows it before macOS's password prompt blocks.
+        DispatchQueue.main.async {
+            self.daemon.reregister()
+            if self.daemon.problem != nil {
+                self.startingNote = ""
+                self.state = self.daemon.isEnabled ? .running(pid: 0) : .stopped
+                return
+            }
+            self.watchService()
+        }
+    }
+
+    /// The app connected or lost the collector: a start is over once it's connected.
+    func connectionChanged(_ connected: Bool) {
+        guard usesDaemon, connected, state == .starting else { return }
+        startingNote = ""
+        state = .running(pid: 0)
+    }
+
     /// Follows the service's state: approval given, or the service failing for lack of Full Disk Access.
     private func watchService() {
         approvalWatch?.invalidate()
         if daemon.needsApproval { onNeedsApproval?() }
-        state = daemon.isEnabled ? .running(pid: 0) : .starting
+        // Listed as on isn't running yet: "Starting…" until the app connects, a second or two later.
+        state = daemon.isEnabled && isConnected() ? .running(pid: 0) : .starting
         var checks = 0
         approvalWatch = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -188,7 +221,11 @@ final class Collector: ObservableObject {
                 self.daemon.refresh()
                 checks += 1
                 if self.daemon.isEnabled {
-                    if case .running = self.state {} else { self.state = .running(pid: 0) }
+                    // Connected, or half a minute without: then the window's banner says it stopped, with the way on.
+                    if self.state == .starting, self.isConnected() || checks >= 15 {
+                        self.startingNote = ""
+                        self.state = .running(pid: 0)
+                    }
                     // A few seconds in: did it fail for lack of Full Disk Access?
                     // A collector from before the sensor line: its log is the only way to tell.
                     if checks % 3 == 0, !self.sensorReported, self.serviceLogSinceStart().contains("ERR_NOT_PERMITTED") {

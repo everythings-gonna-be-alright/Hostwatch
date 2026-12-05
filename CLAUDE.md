@@ -25,6 +25,7 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   file keychain's two deprecated calls in `Vault.swift`; keep it that way. A `nonisolated(unsafe)` or `@unchecked
   Sendable` says on its line why it is safe (immutable once made, only touched under a lock, a wait orders it).
 - Demo build (`DEMO=1 ./scripts/build-app.sh`) adds `Demo.swift` behind `-DDEMO`; the release has no demo code.
+- Other worktrees open only the demo build: any other `Hostwatch.app` you open takes over the Mac's one collector.
 
 ## Git workflow (local-only repository)
 

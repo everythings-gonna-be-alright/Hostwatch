@@ -16,6 +16,9 @@ This pane covers startup, the collector, permissions, updates and resetting Host
   as root, and Hostwatch connects to it: no password at launch. *Remove…* unregisters it (your password again), for
   example before uninstalling. *Register the collector when Hostwatch opens* is on by default. The pane also shows
   the collector's log (`/var/log/hostwatch-collector.log`).
+- **One collector per Mac:** it belongs to the copy of Hostwatch that registered it last. Open another copy and it
+  takes the collector over by itself, with macOS's password prompt and no alarm. While the other copy is still open,
+  the window asks instead, with **Use This Copy**, and takes over once that copy quits.
 - **Notify me when protection stops:** on by default. A macOS notification for the two problems that leave the Mac
   unwatched. *Hostwatch isn't watching* comes the moment the connection to the collector drops, although you started
   it and didn't stop or remove it. After launch it waits half a minute, while the service comes up. It comes even if

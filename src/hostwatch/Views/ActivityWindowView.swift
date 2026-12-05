@@ -145,15 +145,19 @@ struct ActivityWindowView: View {
     var body: some View {
         VStack(spacing: 0) {
             // Off by your choice (Start), or stopped behind your back while the service still reads as on (the alert).
-            let collectorOff = (!collector.isRunning || alerts.active.contains(.collectorDown)) && !model.connected
+            let collectorOff = (!collector.isRunning || alerts.active.contains(.collectorDown) || collector.state == .starting)
+                && !model.connected
+            let otherCopy = collector.otherCopy != nil && model.connected
             let filterStopped = alerts.active.contains(.filterStopped) && firewall.fallback == nil
             let blind = alerts.active.contains(.sensorBlind) && model.connected
             VStack(spacing: 0) {
                 if collectorOff { collectorBanner }
+                if otherCopy { otherCopyBanner }
                 if blind { sensorBanner }
                 if filterStopped { filterBanner }
             }
             .animation(.snappy, value: collectorOff)
+            .animation(.snappy, value: otherCopy)
             .animation(.snappy, value: blind)
             .animation(.snappy, value: filterStopped)
             VulnerabilityBanner(intel: intel, sheets: sheets)
@@ -451,11 +455,12 @@ struct ActivityWindowView: View {
     private var collectorBanner: some View {
         let starting = collector.state == .starting
         // Stopped while the service still reads as on: Start would be Remove…, so the way is Settings.
-        let stopped = collector.isRunning
+        let stopped = collector.isRunning && !starting
         let at = alerts.since[.collectorDown].map { $0.formatted(date: .omitted, time: .standard) }
         return problemBanner(
             title: "Hostwatch isn't watching",
-            detail: stopped ? "The collector stopped\(at.map { " at \($0)" } ?? ""). Nothing is recorded or protected until it runs again."
+            detail: starting ? (collector.startingNote.isEmpty ? "Starting the collector…" : collector.startingNote)
+                : stopped ? "The collector stopped\(at.map { " at \($0)" } ?? ""). Nothing is recorded or protected until it runs again."
                 : "The collector is off. Start it to see activity again.") {
             if starting { ProgressView().controlSize(.small) }
             if stopped {
@@ -467,6 +472,19 @@ struct ActivityWindowView: View {
                     .controlSize(.large)
                     .disabled(starting)
             }
+        }
+    }
+
+    /// The collector belongs to another copy of Hostwatch that is open: this one watches through it, but the other
+    /// copy's version decides. Taking over while both run would bounce the collector between them, so it's yours.
+    private var otherCopyBanner: some View {
+        let folder = AppDelegate.copyFolder(collector.otherCopy ?? "")
+        return problemBanner(
+            title: "Another copy of Hostwatch runs the collector",
+            detail: "The copy in \(folder) is open. Quit it, or use this copy instead.") {
+            Button("Use This Copy") { collector.useThisCopy() }
+                .buttonStyle(.glass)
+                .controlSize(.large)
         }
     }
 
