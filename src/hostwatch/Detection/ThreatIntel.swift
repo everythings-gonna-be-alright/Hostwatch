@@ -32,6 +32,17 @@ struct ThreatHit: Codable, Equatable, Identifiable {
         case .ip: return source == ThreatIntel.Feed.feodo.title
         }
     }
+
+    /// A malware command server (ThreatFox's botnet_cc, Feodo Tracker), not a place malware is downloaded from.
+    var commandServer: Bool { detail.contains("command server") }
+
+    /// Proof for this program. A browser reaching a "malware distribution" host is usually a page loading something
+    /// from it: ThreatFox listed a shared script bucket from a phishing page, and every shop using that script made
+    /// Chrome "known malware". A sign for a browser then, unless it's a command server. What it downloads and runs
+    /// is judged by itself.
+    func confident(for program: String) -> Bool {
+        confident && (kind == .file || commandServer || !StoryEvidence.isBrowser(program))
+    }
 }
 
 /// An actively exploited Apple vulnerability (CISA KEV).
@@ -776,10 +787,15 @@ enum FeedCheck {
     /// A host whose listed URLs belong to this many malware families in one download is shared, whoever runs it.
     static let sharedAfterFamilies = 3
 
+    /// Where the platform runs every name and only its users' files differ: GitHub's release downloads moved to
+    /// `release-assets.githubusercontent.com`, and one SalatStealer file in someone's release made every Homebrew,
+    /// helm or gh download "known malware". Nobody gets their own subdomain here, so the whole domain is shared.
+    static let userContentDomains: Set<String> = ["githubusercontent.com", "dropboxusercontent.com"]
+
     static func sharedHost(_ host: String) -> Bool {
-        var h = host.lowercased()
+        var h = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
         if h.hasPrefix("www.") { h.removeFirst(4) }
-        return sharedHosts.contains(h)
+        return sharedHosts.contains(h) || userContentDomains.contains { h == $0 || h.hasSuffix("." + $0) }
     }
 
     /// A connection to a platform, by its own name or a parent's: its address is a shared front door, so an IP list

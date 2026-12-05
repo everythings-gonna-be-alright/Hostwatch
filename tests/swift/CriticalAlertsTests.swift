@@ -16,6 +16,33 @@ import Testing
         #expect(clock.update(down: false, now: t0 + 222) == .recovered)     // launchd started it again
     }
 
+    /// Every rebuild and update restarted the collector as the new version, and that second was "Hostwatch isn't
+    /// watching". Announced, it is quiet unless it lasts. Nothing else gets the grace.
+    @Test func anAnnouncedRestartIsQuietUnlessItLasts() {
+        var clock = OutageClock(launch: t0)
+        #expect(clock.update(down: false, now: t0 + 1) == .none)
+        clock.expectRestart(now: t0 + 100)
+        #expect(clock.update(down: false, now: t0 + 100.5) == .none)        // the tick before the drop keeps it
+        #expect(clock.update(down: true, now: t0 + 101) == .none)
+        #expect(clock.update(down: false, now: t0 + 102) == .none)          // the new version, a second later
+        #expect(clock.update(down: true, now: t0 + 105) == .alert)          // a stop after that is news at once
+
+        var slow = OutageClock(launch: t0)
+        _ = slow.update(down: false, now: t0 + 1)
+        slow.expectRestart(now: t0 + 100)
+        #expect(slow.update(down: true, now: t0 + 101) == .none)
+        #expect(slow.update(down: true, now: t0 + 115) == .none)
+        #expect(slow.update(down: true, now: t0 + 121) == .alert)           // didn't come back: an outage
+        #expect(slow.downSince == t0 + 101)                                  // from when it went away
+    }
+
+    @Test func onlyTheCollectorsOwnLineAnnouncesARestart() {
+        let line = AgentEvent(PlannedRestart.fields).jsonLine()
+        #expect(line.prefix(24).range(of: PlannedRestart.marker) != nil)
+        let event = AgentEvent([("kind", .str("exec")), ("args", .str(#"{"kind":"restarting"}"#))]).jsonLine()
+        #expect(event.prefix(24).range(of: PlannedRestart.marker) == nil)
+    }
+
     @Test func noCollectorWantedMeansNoAlert() {
         var clock = OutageClock(launch: t0)
         #expect(clock.update(down: false, now: t0 + 100) == .none)          // stopped by you: not "down"

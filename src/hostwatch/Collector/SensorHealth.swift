@@ -37,6 +37,15 @@ struct SensorStatus: Equatable, Sendable {
     }
 }
 
+/// The collector's word, just before it exits so launchd starts the new version after an update: the app doesn't
+/// call the second it takes an outage (`OutageClock.restartGrace`). Only the collector writes it, at the start of a
+/// line on its own socket, so an event's text can't say it.
+enum PlannedRestart {
+    static let kind = "restarting"
+    static let marker = Data(#"{"kind":"restarting""#.utf8)
+    static var fields: [(String, JValue)] { [("kind", .str(kind)), ("why", .str("update"))] }
+}
+
 /// When the collector tries its event source again after it failed to start, and when that's news. Before this a
 /// missing Full Disk Access restarted eslogger in a tight loop (10,450 refusals in minutes) and said nothing. Pure,
 /// so the rule is tested without a clock or a kernel.

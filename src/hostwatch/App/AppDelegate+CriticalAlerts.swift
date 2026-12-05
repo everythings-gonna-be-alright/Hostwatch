@@ -34,6 +34,7 @@ extension AppDelegate {
             if !connected { self?.criticalAlerts.sensorUnknown() }
             self?.criticalAlerts.connectionChanged()
         }
+        model.onPlannedRestart = { [weak self] in self?.criticalAlerts.plannedRestart() }
         model.onSensor = { [weak self] status in
             self?.collector.sensorChanged(status)
             self?.criticalAlerts.sensor(status)

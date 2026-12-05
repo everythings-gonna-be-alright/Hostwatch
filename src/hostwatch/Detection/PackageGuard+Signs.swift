@@ -34,7 +34,8 @@ extension PackageGuard {
         guard let eco = PackageEcosystem(rawValue: str("ecosystem")), !str("package").isEmpty, !str("tried").isEmpty else { return nil }
         let stop = PackageStop(package: PackageRef(ecosystem: eco, name: str("package"), version: str("version")), malwareID: "",
                                how: str("how"), detail: str("detail"), program: str("path"), args: str("args"), date: Date(),
-                               what: str("tried"), target: str("target"), enforced: obj["enforced"] as? Bool ?? false)
+                               what: str("tried"), target: str("target"), enforced: obj["enforced"] as? Bool ?? false,
+                               pid: obj["pid"] as? Int, ppid: obj["ppid"] as? Int)
         return record(stop)
     }
 

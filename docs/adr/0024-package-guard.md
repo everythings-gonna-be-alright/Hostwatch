@@ -128,6 +128,17 @@ Built as above, with these choices (28 Nov 2026):
   connections carry no lineage the collector could check in time.
 - **Browsers**: only their password, cookie and form stores in four profiles are contained places. A whole profile
   folder is opened thousands of times a minute, and every open under a contained prefix passes through the hold.
+
+Amended 5 Dec 2026, **the package manager inside a script**: re2's install script checks its download with
+`npm run verify-build`, a second npm inside containment that reads `~/.npmrc` as it starts. Stopped, it was a
+Dangerous story about a package doing nothing wrong. A contained launch may read the package managers' own settings
+(`.npmrc`, `.yarnrc.yml`, read only) when it is that install's package manager running a script (`run`, `run-script`,
+`test`): the program and the `npm_execpath` file are the ones taken where containment started (the script's first
+launch, its parent not under launchd), compared with links followed, and neither the command line nor `NODE_OPTIONS`
+loads other code (`--require`, `--import`, `--loader`, `-e`). Not `publish`, `whoami` or `config`: a worm publishes
+with your token. The trust can't come from the child's own environment, which the script sets. Replacing npm's own
+files to get past this was already enough to get your token from your next npm, so it opens nothing new. A
+containment finding now carries the process's command line and pid into its story.
 - **Hosts are exact names**, not suffixes: `github.com` serves release downloads, `api.github.com` is where nx's
   script published what it stole. `storage.googleapis.com` is allowed for Puppeteer's browsers and could carry data
   out to a bucket: a known gap, kept for the builds it would break.

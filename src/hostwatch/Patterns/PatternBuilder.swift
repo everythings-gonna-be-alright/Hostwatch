@@ -266,6 +266,16 @@ enum SignatureBuilder {
     }
 
     /// Where droppers run from: temp, Downloads, shared, mounted volumes.
+    /// On a mounted disk (a disk image, a USB stick): "/Volumes/" only at the start. The iOS Simulator mounts its
+    /// iOS system under /Library/Developer/CoreSimulator/Volumes/, and every Apple daemon there read as a download.
+    static func onMountedVolume(_ path: String) -> Bool { path.hasPrefix("/Volumes/") }
+
+    /// An app Xcode built and installed in the iOS Simulator. Xcode signs these ad-hoc, always, so being ad-hoc says
+    /// nothing about them: like other builds made here, only quarantine or a broken signature counts.
+    static func isSimulatorApp(_ path: String) -> Bool {
+        path.contains("/Library/Developer/CoreSimulator/Devices/") && path.contains("/data/Containers/Bundle/Application/")
+    }
+
     static func isDropZone(_ normalized: String) -> Bool {
         ["/tmp", "$TMPDIR", "/private/var/folders", "~/Downloads", "/Users/Shared", "/Volumes"]
             .contains { under(normalized, $0) }

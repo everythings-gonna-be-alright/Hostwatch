@@ -27,7 +27,7 @@ enum BaselinePolicy {
     /// The homebrew/core formula a genuine bottle file belongs to (ADR 0025), nil when it isn't one.
     typealias Provenance = @Sendable (String, CodeIdentity?) -> String?
 
-    static let dropZones = ["/Downloads/", "/Users/Shared/", "/var/folders/", "/Volumes/"]
+    static let dropZones = ["/Downloads/", "/Users/Shared/", "/var/folders/"]
     static let tempPrefixes = ["/tmp/", "/private/tmp/"]
 
     /// `allowSensitive`: for an app you trusted yourself, its own sensitive reads are fine too.
@@ -68,7 +68,8 @@ enum BaselinePolicy {
         var allTrusted = true
         var subjectID: CodeIdentity?
         for path in paths {
-            if dropZones.contains(where: path.contains) || tempPrefixes.contains(where: path.hasPrefix) {
+            if dropZones.contains(where: path.contains) || SignatureBuilder.onMountedVolume(path)
+                || tempPrefixes.contains(where: path.hasPrefix) {
                 return .review(app: app, reason: "runs from Downloads or a temporary folder")
             }
             let (id, trusted) = identify(path)

@@ -115,6 +115,8 @@ final class HUDModel: ObservableObject {
     private var helloTimer: Timer?
     /// Whether the collector watches launches and file opens (off: Full Disk Access missing, it retries by itself).
     var onSensor: ((SensorStatus) -> Void)?
+    /// The collector is about to restart as a new version (`PlannedRestart`).
+    var onPlannedRestart: (() -> Void)?
     /// Protection's settings for the collector, sent again on every connect.
     var guardConfig: [String: Any] = [:] { didSet { sendGuard() } }
     /// The package guard's mode and compact lists for the collector, sent again on every connect (about 2 MB).
@@ -603,6 +605,10 @@ final class HUDModel: ObservableObject {
                 }
                 continue
             }
+            if line.prefix(24).range(of: PlannedRestart.marker) != nil {
+                onPlannedRestart?()
+                continue
+            }
             if line.prefix(20).range(of: SensorStatus.marker) != nil {
                 if let obj = (try? JSONSerialization.jsonObject(with: Data(line))) as? [String: Any],
                    let status = SensorStatus.parse(obj) { onSensor?(status) }
@@ -650,7 +656,7 @@ final class HUDModel: ObservableObject {
                 if let domain = domains.observe(event) { event.newDomain = domain }
                 if let beacon = beacons.observe(event) { event.beacon = beacon }
                 event.rawIP = NetSignals.isRawIP(event)
-                if let hit = intel?.check(event) { event.knownBad = hit.summary; event.listedOnly = !hit.confident }
+                if let hit = intel?.check(event) { event.knownBad = hit.summary; event.listedOnly = !hit.confident(for: event.proc) }
             } else if event.kind == .exec {
                 intel?.checkLaunch(event)       // untrusted programs: SHA-256 against the file lists
             }

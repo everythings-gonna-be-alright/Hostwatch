@@ -14,7 +14,7 @@ struct InstallTarget: Equatable, Sendable {
 enum InstallContext {
     /// The environment variables a script hold reads: everything else is skipped without being copied.
     static let envNames: Set<String> = ["npm_package_name", "npm_package_version", "npm_lifecycle_event",
-                                        "CARGO_PKG_NAME", "CARGO_PKG_VERSION"]
+                                        "CARGO_PKG_NAME", "CARGO_PKG_VERSION", "npm_execpath", "NODE_OPTIONS"]
     /// npm's scripts that run during an install (`prepare` too: it runs for git dependencies).
     static let installEvents: Set<String> = ["preinstall", "install", "postinstall", "prepare"]
 

@@ -17,6 +17,9 @@ struct PackageStop: Codable, Identifiable, Equatable, Sendable {
     var what: String? = nil
     var target: String? = nil
     var enforced: Bool? = nil
+    /// The process that did it, so its story has a launch chain. Nil in stops saved before.
+    var pid: Int? = nil
+    var ppid: Int? = nil
 
     var id: String { package.key + "\t" + package.version + "\t" + detail + "\t" + date.ISO8601Format() }
     var advisory: URL? { malwareID.isEmpty ? nil : URL(string: "https://osv.dev/vulnerability/\(malwareID)") }

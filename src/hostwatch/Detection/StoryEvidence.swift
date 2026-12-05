@@ -27,20 +27,25 @@ enum StoryEvidence {
     }
 
     /// Evidence: not context, and not a weaker sign the baseline says is everyday.
-    static func counts(_ s: StoryStep) -> Bool { !s.stage.isContext && s.routine != true }
+    static func counts(_ s: StoryStep) -> Bool { !s.stage.isContext && s.routine != true && s.delisted == nil }
 
     static func eventKey(_ s: StoryStep) -> String { "\(s.kind)|\(s.pid)|\(s.target)|\(s.time)" }
 
     /// A threat-list match that is a story by itself. A broad list (HaGeZi's: ad networks, trackers, phishing) is
     /// a sign that needs another; the malware trackers' exact matches and known malware files stand alone.
     static func standsAlone(_ steps: [StoryStep]) -> Bool {
-        steps.contains { $0.stage == .knownBad && !$0.note.hasPrefix(ThreatIntel.Feed.hagezi.title) }
+        steps.contains { $0.stage == .knownBad && $0.delisted == nil && !$0.note.hasPrefix(ThreatIntel.Feed.hagezi.title) }
+    }
+
+    /// Where a threat-list step connected: the listed name, else the address.
+    static func listedDestination(_ s: StoryStep) -> String {
+        s.host.isEmpty ? s.target.split(separator: ":").dropLast().joined(separator: ":") : s.host.lowercased()
     }
 
     /// The listed destinations in a story, by program: the same listing for the same program is one story a day.
     static func threatKeys(_ story: Story) -> Set<String> {
         Set(story.steps.filter { $0.stage == .knownBad || $0.stage == .listed }.map { s in
-            let dest = s.host.isEmpty ? s.target.split(separator: ":").dropLast().joined(separator: ":") : s.host.lowercased()
+            let dest = listedDestination(s)
             return "\(s.name)|\(dest.isEmpty ? s.target : dest)"
         })
     }
@@ -138,16 +143,18 @@ enum StoryEvidence {
 // MARK: - Loading and evidence for AI
 
 extension StoryEngine {
-    /// Known-bad steps about a platform that is never flagged (`FeedCheck.neverFlag`), made before it was: they go,
-    /// and a story left with nothing known-bad and too little else to stand on goes with them (www.youtube.com was
-    /// called malware this way).
+    /// Known-bad steps about a platform that is never flagged (`FeedCheck.neverFlag`) or a shared host
+    /// (`FeedCheck.sharedHost`), made before it was: they go, and a story left with nothing known-bad and too little
+    /// else to stand on goes with them (www.youtube.com and GitHub's release downloads were called malware this way).
     static func withoutPlatformMatches(_ stories: [Story]) -> [Story] {
         stories.compactMap { story in
             var s = story
-            s.steps.removeAll { $0.stage == .knownBad && $0.kind == .net && !$0.host.isEmpty && FeedCheck.neverFlag($0.host) }
+            s.steps.removeAll { $0.stage == .knownBad && $0.kind == .net && !$0.host.isEmpty
+                                && (FeedCheck.neverFlag($0.host) || FeedCheck.sharedHost($0.host)) }
             guard s.steps.count != story.steps.count else { return story }
-            // What made it a story was the match: without one, it needs two stages as any other story does.
-            if s.steps.isEmpty || !s.stages.contains(.knownBad) && s.stages.count < 2 { return nil }
+            // What made it a story was the match: without one, it stays only if the rest would have made it one
+            // (claude → zsh → helm reaching GitHub is no story).
+            if s.steps.isEmpty || !s.stages.contains(.knownBad) && StoryEngine.verdict(s) == nil { return nil }
             return s
         }
     }
@@ -160,7 +167,8 @@ extension StoryEngine {
                      "stages: \(story.summary)",
                      "score: \(story.score), severity: \(story.severity.rawValue)", "", "steps:"]
         for s in story.steps {
-            lines.append("- \(s.time) [\(s.stage.title)] \(s.name) pid \(s.pid) ← \(s.ppid): \(s.detail)  (\(s.note))")
+            let withdrawn = s.delisted == nil ? "" : " [the list no longer names it]"
+            lines.append("- \(s.time) [\(s.stage.title)] \(s.name) pid \(s.pid) ← \(s.ppid): \(s.detail)  (\(s.note))\(withdrawn)")
         }
         return lines.joined(separator: "\n")
     }

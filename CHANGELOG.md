@@ -22,6 +22,12 @@
 - **The collector log says when** – every line starts with its date and time.
 - **Ask AI about a story shows the story**, step by step, not just the process of its last step.
 - **Claude's card waits for Claude's answer** – "Asking Claude…" shows until it has one.
+- **The iOS Simulator no longer builds stories** – its system daemons aren't "from a download folder", and your Simulator apps aren't "heavy untrusted" for being ad-hoc signed.
+- **A web page loading a listed file isn't "known malware" in a browser** – it's a sign, and stories mark listings a threat list has since withdrawn.
+- **`npm run` inside an install script may read `.npmrc`** – re2 checking its download was a Dangerous story. Publishing and the rest stay stopped.
+- **Install script stories name the program that tried**, with its pid and launch chain, not pid 0.
+- **No "Hostwatch isn't watching" after an update** – the collector says it restarts as the new version, and only a restart that takes over 20 seconds is an alarm.
+- **GitHub release downloads aren't "known malware"** – one listed file in someone's release flagged every helm, brew or gh download. Such stories go at launch.
 
 ## 0.27.0 – Holds without the app
 

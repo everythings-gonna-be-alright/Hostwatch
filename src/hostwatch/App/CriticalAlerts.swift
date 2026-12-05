@@ -18,6 +18,13 @@ struct OutageClock: Equatable {
 
     static let grace: TimeInterval = 0
     static let launchGrace: TimeInterval = 30
+    /// The collector said it restarts as a new version: it is back in about a second. Not back by then, it is an
+    /// outage from when it went away. Every rebuild and update used to say "Hostwatch isn't watching".
+    static let restartGrace: TimeInterval = 20
+
+    /// Until when a drop is the restart the collector announced. Kept until the drop is over, not past it: a stop
+    /// right after the new version connected is news at once.
+    private(set) var restartUntil: Date?
 
     private(set) var downSince: Date?
     private(set) var alerted = false
@@ -29,16 +36,21 @@ struct OutageClock: Equatable {
     mutating func update(down: Bool, now: Date) -> Change {
         guard down else {
             connectedOnce = true
+            if downSince != nil { restartUntil = nil }          // the announced restart is over
             downSince = nil
             defer { alerted = false }
             return alerted ? .recovered : .none
         }
         let since = downSince ?? now
         downSince = since
+        if let until = restartUntil, now < until { return .none }
         guard !alerted, now.timeIntervalSince(since) >= (connectedOnce ? Self.grace : Self.launchGrace) else { return .none }
         alerted = true
         return .alert
     }
+
+    /// The collector's word that it is about to restart as a new version.
+    mutating func expectRestart(now: Date) { restartUntil = now.addingTimeInterval(Self.restartGrace) }
 }
 
 /// Posts the critical notifications and keeps the red dot. One notification per problem, a second outage replaces
@@ -114,12 +126,16 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     func connectionChanged() { check(down: isDown(), now: Date()) }
     private var isDown: @MainActor () -> Bool = { false }
 
+    /// The collector said it restarts as a new version (an update or a rebuild): its drop isn't news unless it lasts.
+    func plannedRestart(now: Date = Date()) { clock.expectRestart(now: now) }
+
     func check(down: Bool, now: Date) {
         switch clock.update(down: down, now: now) {
         case .alert:
+            let at = clock.connectedOnce ? clock.downSince ?? now : now
             notify(.collectorDown, "Hostwatch isn't watching",
-                   "The collector stopped at \(now.formatted(date: .omitted, time: .standard)). Nothing is recorded or "
-                   + "protected while it is down. Click to check it.")
+                   "The collector stopped at \(at.formatted(date: .omitted, time: .standard)). Nothing is recorded or "
+                   + "protected while it is down. Click to check it.", at: at)
         case .recovered: withdraw(.collectorDown)
         case .none: break
         }
@@ -185,8 +201,8 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
         }
     }
 
-    private func notify(_ problem: CriticalProblem, _ title: String, _ body: String) {
-        if since[problem] == nil { since[problem] = Date() }
+    private func notify(_ problem: CriticalProblem, _ title: String, _ body: String, at: Date? = nil) {
+        if since[problem] == nil { since[problem] = at ?? Date() }
         active.insert(problem)
         guard enabled else { return }
         post(problem, title, body)

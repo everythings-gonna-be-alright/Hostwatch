@@ -334,6 +334,10 @@ with the running time computed for that moment.
 A heavy process that is unsigned, ad-hoc, quarantined or from a download/temp folder adds the story stage *Heavy
 untrusted process* (3 points, strong). This is the cryptominer pattern.
 
+An app Xcode installed in the iOS Simulator is ad-hoc signed by how it's built, so for it only quarantine or a broken
+signature counts. The Simulator's own iOS system, mounted under `/Library/Developer/CoreSimulator/Volumes`, isn't a
+download folder either: only a path that starts with `/Volumes` is a mounted disk.
+
 ### Resource use (CPU, memory, network, disk)
 
 Hostwatch keeps an eye on how hard your Mac is working, so you can spot unusual load and see which program caused it.

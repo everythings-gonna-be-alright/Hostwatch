@@ -11,6 +11,14 @@ final class PackageHold: @unchecked Sendable {     // every field is read and wr
     struct Contained: Equatable, Sendable {
         var target: InstallTarget
         var runner = false
+        /// The package manager that ran the install, and the program it runs on, from where containment started:
+        /// what the script sets in its children's environment can't change them.
+        var manager = ""
+        var interpreter = ""
+        /// This process is that manager running a script: it reads its own settings (`InstallContainment.managerRun`).
+        var managerRun = false
+        /// Its command line (masked), so a story names who did it.
+        var command = ""
     }
 
     private let lock = NSLock()
@@ -66,14 +74,28 @@ final class PackageHold: @unchecked Sendable {     // every field is read and wr
     /// Every held launch: an install script, a package run at once, or a child of a contained process is
     /// contained. Anything else that reuses a pid isn't. Returns what this process is contained as.
     @discardableResult
-    func noteLaunch(pid: Int, ppid: Int, installs: [InstallTarget]) -> Contained? {
+    func noteLaunch(_ r: HoldRequest, resolve: (String) -> String = PackageHold.resolve) -> Contained? {
         lock.lock(); defer { lock.unlock() }
         guard mode != .off else { return nil }
+        let parent = contained[r.ppid]
         var c: Contained?
-        if let s = installs.first(where: { $0.how == .script }) { c = Contained(target: s) }
-        else if let parent = contained[ppid] { c = Contained(target: parent.target) }
-        else if let run = installs.first(where: { $0.how == .run }) { c = Contained(target: run, runner: true) }
-        contained[pid] = c
+        if let s = r.installs.first(where: { $0.how == .script }) {
+            // Where containment starts, the package manager set the environment: its npm_execpath and the program
+            // that ran it are trusted. Inside, they're the parent's. Under launchd, anything could have set them.
+            if let parent, !parent.runner { c = Contained(target: s, manager: parent.manager, interpreter: parent.interpreter) }
+            else if r.ppid > 1 { c = Contained(target: s, manager: r.managerPath, interpreter: r.parent) }
+            else { c = Contained(target: s) }
+        }
+        else if let parent { c = Contained(target: parent.target, manager: parent.runner ? "" : parent.manager,
+                                           interpreter: parent.runner ? "" : parent.interpreter) }
+        else if let run = r.installs.first(where: { $0.how == .run }) { c = Contained(target: run, runner: true) }
+        if var known = c, !known.runner {
+            known.command = r.args
+            known.managerRun = InstallContainment.managerRun(path: r.path, args: r.argv, nodeOptions: r.nodeOptions,
+                                                             manager: known.manager, interpreter: known.interpreter, resolve: resolve)
+            c = known
+        }
+        contained[r.pid] = c
         if contained.count > 20_000 { contained = [:] }    // something is wrong: forget rather than grow
         return c
     }
@@ -81,7 +103,17 @@ final class PackageHold: @unchecked Sendable {     // every field is read and wr
     /// A fork keeps its parent's containment (node's workers, a shell's subshells).
     func forked(parent: Int, child: Int) {
         lock.lock(); defer { lock.unlock() }
-        if let c = contained[parent] { contained[child] = Contained(target: c.target) }
+        if var c = contained[parent] {
+            if c.runner { c = Contained(target: c.target) }     // what a runner starts is contained, the runner isn't
+            contained[child] = c                                // the same program: the same command, the same say
+        }
+    }
+
+    /// A path with its links followed (`npm` → `npm-cli.js`), or as it is when it can't be.
+    static func resolve(_ path: String) -> String {
+        guard path.hasPrefix("/"), let real = realpath(path, nil) else { return path }
+        defer { free(real) }
+        return String(cString: real)
     }
 
     func exited(_ pid: Int) {
@@ -110,6 +142,8 @@ final class PackageHold: @unchecked Sendable {     // every field is read and wr
         lock.lock(); defer { lock.unlock() }
         guard mode != .off, let c = contained[pid], !c.runner,
               let v = InstallContainment.open(file, mode: fileMode, read: readPaths, write: writePaths) else { return nil }
+        if c.managerRun, !fileMode.contains("w"), readPaths.contains(file),
+           InstallContainment.managerConfig.contains((file as NSString).lastPathComponent) { return nil }
         return Finding(contained: c, violation: v, target: file,
                        why: v == .read ? "read a secret" : "write a place that starts code later", enforced: enforcing)
     }
@@ -162,7 +196,7 @@ extension AgentGuard {
     func packageDecision(_ r: HoldRequest) -> Bool? {
         switch r.what {
         case .exec:
-            let c = packages.noteLaunch(pid: r.pid, ppid: r.ppid, installs: r.installs)
+            let c = packages.noteLaunch(r)
             if let (target, record) = packages.listedTarget(r.installs) {
                 sendPackage("guard_package", r, target, ["malware": .str(record.id)])
                 return false
@@ -192,8 +226,11 @@ extension AgentGuard {
 
     func reportContained(_ f: PackageHold.Finding, _ r: HoldRequest) {
         guard packages.shouldReport("\(f.violation.rawValue)\0\(f.contained.target.package.key)\0\(f.target)") else { return }
-        sendPackage("guard_contain", r, f.contained.target, ["tried": .str(f.violation.rawValue), "target": .str(f.target),
-                                                             "why": .str(f.why), "enforced": .bool(f.enforced)])
+        var r = r, extra: [String: JValue] = ["tried": .str(f.violation.rawValue), "target": .str(f.target),
+                                              "why": .str(f.why), "enforced": .bool(f.enforced)]
+        // Who did it: an open carries no command line, the relay's connection none either.
+        if r.what == .open { extra["args"] = .str(f.contained.command) } else if r.args.isEmpty { r.args = f.contained.command }
+        sendPackage("guard_contain", r, f.contained.target, extra)
     }
 
     /// A connection through the firewall's relay from a contained process (nil: not contained, or allowed).

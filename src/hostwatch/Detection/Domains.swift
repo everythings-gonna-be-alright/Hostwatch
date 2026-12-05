@@ -137,8 +137,9 @@ final class DomainRegistry: ObservableObject {
     /// (Temporary folders are left out: updaters and developer builds live there all day.)
     nonisolated static func untrustedProgram(_ path: String) -> Bool {
         guard !path.isEmpty else { return false }
-        if ["/Downloads/", "/Users/Shared/", "/Volumes/"].contains(where: path.contains) { return true }
+        if ["/Downloads/", "/Users/Shared/"].contains(where: path.contains) || SignatureBuilder.onMountedVolume(path) { return true }
         guard let id = SigningCache.shared.cached(path) else { return false }
+        if SignatureBuilder.isSimulatorApp(path) { return id.quarantined || id.valid == false }
         return id.untrustedCode || id.quarantined
     }
 

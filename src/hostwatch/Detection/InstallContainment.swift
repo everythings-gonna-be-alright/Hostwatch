@@ -6,7 +6,8 @@ import Foundation
 
 enum InstallContainment {
     /// Secrets an install script never needs: read or written, the open is stopped. The package manager itself is
-    /// not contained, so it still reads `.npmrc` to log in to your registry.
+    /// not contained, so it still reads `.npmrc` to log in to your registry (and one the script starts to run a
+    /// script reads it too, `managerRun`).
     static func readPaths(home: String) -> [String] {
         let h = home.hasSuffix("/") ? String(home.dropLast()) : home
         var paths = [".ssh", ".aws", ".azure", ".config/gcloud", ".kube", ".docker/config.json", ".npmrc", ".yarnrc.yml",
@@ -55,6 +56,49 @@ enum InstallContainment {
             if let why = launches[base] { return (base, why) }
         }
         return nil
+    }
+
+    // MARK: The package manager inside a script
+
+    /// The settings a package manager reads as it starts. An install script that runs one of its own package's scripts
+    /// (re2's `npm run verify-build` after its download) starts a second npm that reads them: stopped, it was a
+    /// Dangerous story about a package doing nothing wrong.
+    static let managerConfig: Set<String> = [".npmrc", ".yarnrc.yml"]
+    /// Running a script: nothing that publishes, logs in or prints settings (a worm publishes with your token).
+    static let managerRunVerbs: Set<String> = ["run", "run-script", "test"]
+    private static let managerNames: Set<String> = ["npm-cli.js", "npm", "pnpm.cjs", "pnpm.mjs", "pnpm.js", "pnpm",
+                                                    "yarn.js", "yarn.cjs", "yarn", "bun"]
+
+    /// Node's switches that load other code into the process: with one, the manager would read its settings for it.
+    static func loadsCode(_ word: String) -> Bool {
+        let flag = word.split(separator: "=", maxSplits: 1).first.map(String.init) ?? word
+        return ["-r", "--require", "--import", "--loader", "--experimental-loader", "-e", "--eval", "-p", "--print"].contains(flag)
+    }
+
+    /// Whether a contained launch is the package manager that ran the install (`manager`, its `npm_execpath`, on
+    /// `interpreter`, the program that ran it) running a script, and nothing else loaded into it. Both are taken where
+    /// containment starts, before the script could change its children's environment, and compared resolved: a file
+    /// named npm-cli.js somewhere else isn't npm.
+    static func managerRun(path: String, args: [String], nodeOptions: String, manager: String, interpreter: String,
+                           resolve: (String) -> String = { $0 }) -> Bool {
+        guard !manager.isEmpty else { return false }
+        let real = resolve(manager)
+        let name = (real as NSString).lastPathComponent
+        guard managerNames.contains(name) || (name.hasPrefix("yarn-") && name.hasSuffix(".cjs")) else { return false }
+        let rest = Array(args.dropFirst())
+        var i = 0
+        let program = resolve(path)
+        if program != real {
+            guard !interpreter.isEmpty, program == resolve(interpreter) else { return false }
+            while i < rest.count, rest[i].hasPrefix("-") {
+                if loadsCode(rest[i]) { return false }
+                i += 1
+            }
+            guard i < rest.count, resolve(rest[i]) == real else { return false }
+            i += 1
+        }
+        guard i < rest.count, managerRunVerbs.contains(rest[i]) else { return false }
+        return !nodeOptions.split(whereSeparator: \.isWhitespace).contains { loadsCode(String($0)) }
     }
 
     enum Violation: String, Sendable { case read, write, launch, connect, lookalike }

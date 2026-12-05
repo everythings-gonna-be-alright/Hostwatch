@@ -45,6 +45,8 @@ import Testing
         }
         let tf = ThreatIntel.parseThreatFox(Data(("{\"query_status\":\"ok\",\"data\":[" + [
             url("https://raw.githubusercontent.com/someone/repo/main/payload.sh", "WARDENStealer"),
+            url("https://release-assets.githubusercontent.com/github-production-release-asset/1/abc?sp=r", "SalatStealer"),
+            url("https://uc1a2b.dl.dropboxusercontent.com/cd/0/get/x/file", "AMOS"),
             url("https://t.me/deaddrop123", "Vidar"),
             url("https://www.dropbox.com/s/abc/setup.dmg", "AMOS"),
             url("https://steamcommunity.com/profiles/7656119", "Vidar"),
@@ -55,13 +57,15 @@ import Testing
             url("https://evil-updates.example/a", "AMOS"), url("https://evil-updates.example/b", "AMOS"),
             url("https://abc123.workers.dev/x", "ClearFake"),
         ].joined(separator: ",") + "]}").utf8))
-        for host in ["raw.githubusercontent.com", "t.me", "www.dropbox.com", "steamcommunity.com", "files.sharedcdn.example"] {
+        for host in ["raw.githubusercontent.com", "release-assets.githubusercontent.com", "uc1a2b.dl.dropboxusercontent.com",
+                     "t.me", "www.dropbox.com", "steamcommunity.com", "files.sharedcdn.example"] {
             #expect(tf[host] == nil, "\(host) is shared")
         }
         #expect(tf["evil-updates.example"] != nil)
         #expect(tf["abc123.workers.dev"] != nil)               // a customer's own subdomain of a platform
         #expect(FeedCheck.sharedHost("www.mediafire.com") && FeedCheck.sharedHost("API.Telegram.org"))
         #expect(!FeedCheck.sharedHost("evil.t.me.example") && !FeedCheck.sharedHost("files.catbox.moe"))
+        #expect(!FeedCheck.sharedHost("githubusercontent.com.evil.example") && !FeedCheck.sharedHost("evilgithubusercontent.com"))
     }
 
     /// A platform's address is shared: an IP list naming it doesn't flag a connection that names the platform
@@ -111,6 +115,29 @@ import Testing
         #expect(left.map(\.id) == [real.id])
     }
 
+    /// helm, run by Claude Code, downloaded a plugin from a GitHub release: ThreatFox lists one SalatStealer file in
+    /// someone's release, and the host was called malware. The story goes. One that stands without it stays.
+    @Test func aGitHubReleaseDownloadIsNoStory() {
+        let claude = "/Users/me/Library/Application Support/Claude/claude-code/2.1.335/x/claude.app/Contents/MacOS/claude"
+        let zsh = ActivityEvent(kind: .exec, time: "08:06:11", pid: 59890, ppid: 58124, name: "zsh", proc: "/bin/zsh",
+                                target: "/bin/zsh", extra: "", parent: claude, args: "/bin/zsh -c helm plugin install x")
+        let helm = ActivityEvent(kind: .net, time: "08:06:37", pid: 59902, ppid: 59890, name: "helm",
+                                 proc: "/opt/homebrew/Cellar/helm/4.3.2/bin/helm", target: "185.199.109.133:443", extra: "TCP",
+                                 parent: "", host: "release-assets.githubusercontent.com", hostSource: "dns")
+        let story = Story(rootPid: 58124, originName: "claude", originPath: claude, origin: .app,
+                          steps: [StoryStep(zsh, stage: .appShell, note: "claude started zsh"),
+                                  StoryStep(helm, stage: .knownBad, note: "ThreatFox: SalatStealer indicator"),
+                                  StoryStep(helm, stage: .network, note: "connected")])
+        #expect(StoryEngine.withoutPlatformMatches([story]).isEmpty)
+        let keys = ActivityEvent(kind: .file, time: "08:06:40", pid: 59902, ppid: 59890, name: "helm",
+                                 proc: "/opt/homebrew/Cellar/helm/4.3.2/bin/helm", target: "/Users/me/.ssh/id_ed25519",
+                                 extra: "r", parent: "")
+        var stands = story
+        stands.steps.append(StoryStep(keys, stage: .credential, note: "read an SSH key"))
+        let left = StoryEngine.withoutPlatformMatches([stands])
+        #expect(left.count == 1 && !left[0].stages.contains(.knownBad))
+    }
+
     /// Lists cached by earlier versions still hold the platform hosts: they're skipped when the index is built.
     @Test func cachedPlatformHostsAreSkipped() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hw-intel-\(UUID().uuidString)")
@@ -118,6 +145,7 @@ import Testing
         let old: [String: ThreatIntel.Indicator] = [
             "telegram.me": .init(detail: "Vidar command server", seen: Date(), type: "domain"),
             "raw.githubusercontent.com": .init(detail: "WARDENStealer indicator", seen: Date(), type: "domain"),
+            "release-assets.githubusercontent.com": .init(detail: "SalatStealer indicator", seen: Date(), type: "domain"),
             "c2.badguys.net": .init(detail: "AsyncRAT command server", seen: Date(), type: "domain"),
         ]
         try JSONEncoder().encode(old).write(to: dir.appendingPathComponent("threatfox"))
@@ -125,6 +153,7 @@ import Testing
         await intel.load()
         #expect(intel.listedDomain("telegram.me") == nil)
         #expect(intel.listedDomain("raw.githubusercontent.com") == nil)
+        #expect(intel.listedDomain("release-assets.githubusercontent.com") == nil)
         #expect(intel.listedDomain("c2.badguys.net") != nil)
     }
 

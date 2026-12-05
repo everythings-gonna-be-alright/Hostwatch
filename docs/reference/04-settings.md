@@ -19,7 +19,9 @@ This pane covers startup, the collector, permissions, updates and resetting Host
 - **Notify me when protection stops:** on by default. A macOS notification for the two problems that leave the Mac
   unwatched. *Hostwatch isn't watching* comes the moment the connection to the collector drops, although you started
   it and didn't stop or remove it. After launch it waits half a minute, while the service comes up. It comes even if
-  something else stopped the collector and macOS starts it again seconds later. It says when. *The network filter
+  something else stopped the collector and macOS starts it again seconds later. It says when. After an update the
+  collector says it restarts as the new version: that second isn't news, unless it isn't back within 20 seconds.
+  *The network filter
   stopped* comes when the filter stops by itself while the Network Firewall is in Ask or Strict, not when you choose
   Watch or Off. One notification per problem. It stays in Notification Center as a record, even when the problem
   lasted seconds. A click opens where to fix it: this pane, or Network Firewall. While either problem lasts, the

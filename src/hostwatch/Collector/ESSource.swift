@@ -280,8 +280,10 @@ final class ESAuthClient: @unchecked Sendable {   // `outstanding` under `lock`;
             if g.packages.isActive {
                 r.argv = Array(args.prefix(8))
                 let cwd = m.version >= 3 ? ESSource.string(exec.cwd.pointee.path) : ""
-                r.installs = InstallContext.targets(path: path, args: args, env: Self.packageEnv(&exec), cwd: cwd,
-                                                    read: Self.readHead)
+                let env = Self.packageEnv(&exec)
+                r.installs = InstallContext.targets(path: path, args: args, env: env, cwd: cwd, read: Self.readHead)
+                r.managerPath = env["npm_execpath"] ?? ""
+                r.nodeOptions = env["NODE_OPTIONS"] ?? ""
             }
             request = r
         case .open:
@@ -358,7 +360,7 @@ final class ESAuthClient: @unchecked Sendable {   // `outstanding` under `lock`;
         let count = min(es_exec_env_count(&exec), 1024)
         for i in 0..<count {
             let token = es_exec_env(&exec, i)
-            guard token.length > 8, let first = token.data?.pointee, first == 0x6E || first == 0x43 else { continue }  // n, C
+            guard token.length > 8, let first = token.data?.pointee, first == 0x6E || first == 0x43 || first == 0x4E else { continue }  // n, C, N
             let pair = ESSource.string(token)
             guard let eq = pair.firstIndex(of: "=") else { continue }
             let name = String(pair[..<eq])

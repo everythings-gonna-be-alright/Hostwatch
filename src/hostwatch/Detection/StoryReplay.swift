@@ -64,7 +64,7 @@ func runStoryReplay(_ path: String) -> Never {
             e.rawIP = NetSignals.isRawIP(e)
             if e.rawIP { rawIPs.insert("\(e.name) → \(e.target)") }
             replayClock = date
-            if let hit = intel?.check(e) { e.knownBad = hit.summary; e.listedOnly = !hit.confident }
+            if let hit = intel?.check(e) { e.knownBad = hit.summary; e.listedOnly = !hit.confident(for: e.proc) }
         }
         let routine = patterns[e.signatureKey].map { SignatureStore.routine($0, now: date) } ?? false
         engine.ingest(e, decidedSafe: false, at: date, routine: routine)

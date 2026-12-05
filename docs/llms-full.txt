@@ -439,6 +439,10 @@ with the running time computed for that moment.
 A heavy process that is unsigned, ad-hoc, quarantined or from a download/temp folder adds the story stage *Heavy
 untrusted process* (3 points, strong). This is the cryptominer pattern.
 
+An app Xcode installed in the iOS Simulator is ad-hoc signed by how it's built, so for it only quarantine or a broken
+signature counts. The Simulator's own iOS system, mounted under `/Library/Developer/CoreSimulator/Volumes`, isn't a
+download folder either: only a path that starts with `/Volumes` is a mounted disk.
+
 ### Resource use (CPU, memory, network, disk)
 
 Hostwatch keeps an eye on how hard your Mac is working, so you can spot unusual load and see which program caused it.
@@ -984,7 +988,7 @@ sort New patterns again and add rules for trusted apps among them. It is local a
   included). Reopened means back to New and listed first in Needs You as *Reopened: …*. This happens when:
   - one of its steps is part of a story that fires (*part of a story: Slack → sh → curl*)
   - its program contacts known malware infrastructure or is a known malware file. This reopens every Safe pattern of
-    that program
+    that program. A browser loading a page's file from a listed download site doesn't (see Threat lists)
   - it becomes high-risk: the binary was swapped or modified, is quarantined or runs from a download/temp folder.
 
   A reopened pattern is never decided again by a baseline rule, a learned rule, *Accept AI suggestions without asking*
@@ -2037,6 +2041,12 @@ C2 means "command and control": servers that attackers use to steer infected mac
 - **On a blocklist** (a sign): any HaGeZi match (its list is broad, ad networks and trackers too) and any other
   address-only match (one address serves many sites). It needs one more sign from another event, and a pattern you
   marked Safe stays quiet.
+- **A browser and a download site:** a browser reaching a malware tracker's *distribution* host is a sign, not proof.
+  It is usually a web page loading a script or picture from there, and lists sometimes name a shared bucket that
+  many sites use. A browser reaching a *command server* is still proof, and a file it downloads is judged when it runs.
+- **Withdrawn:** when an update no longer lists a place a story connected to, the step says *No longer on the list*
+  and the story gets a *Withdrawn by the list* chip. It no longer counts, but the story keeps its severity until you
+  dismiss it.
 
 Either way the firewall blocks the destination.
 
@@ -2094,9 +2104,9 @@ domain.
 GitHub, one Telegram channel or Steam profile that malware reads its real server from. Hostwatch sees which server a
 program connects to, not the file, so matching the whole host would flag everyone who uses GitHub or Telegram.
 
-- Hosts where anyone can publish are never flagged by such an address. That covers GitHub's raw and gist hosts,
-  GitLab, Bitbucket, Telegram, Discord, Steam, X, VK, Reddit and Pastebin. It also covers Dropbox, MediaFire, MEGA,
-  Google Drive and Sites, OneDrive, the Internet Archive, SourceForge and link shorteners.
+- Hosts where anyone can publish are never flagged by such an address. That covers GitHub's raw, gist and release
+  download hosts (every name under `githubusercontent.com`), GitLab, Bitbucket, Telegram, Discord, Steam, X, VK,
+  Reddit and Pastebin. It also covers Dropbox and its download hosts, MediaFire, MEGA, Google Drive and Sites, OneDrive, the Internet Archive, SourceForge and link shorteners.
 - A host whose listed addresses belong to three or more malware families in one download is treated the same way:
   it's shared, whoever runs it.
 - An attacker's own server is still flagged, and so is a customer's own subdomain of a platform
@@ -2104,6 +2114,8 @@ program connects to, not the file, so matching the whole host would flag everyon
   real signal.
 - What a program then does there is still judged: a new domain, beaconing or an untrusted program calling out each
   raise their own story steps.
+- A story an earlier version made from such a match loses that step when Hostwatch starts. If the rest wouldn't
+  have made a story, the story goes too.
 
 :::
 
@@ -2170,7 +2182,9 @@ contained while it runs:
 
 - It can't read your keys and tokens: SSH keys, cloud and Kubernetes credentials, `.npmrc`, `.pypirc`, `.netrc`, the
   GitHub CLI's login, GPG keys, keychains, AI assistants' logins, crypto wallets, browser passwords and cookies.
-  The package manager itself still can: it needs `.npmrc` to log in to your registry.
+  The package manager itself still can: it needs `.npmrc` to log in to your registry. So can the same package
+  manager when a script starts it to run one of the package's scripts (`npm run`, `npm test`), for its own settings
+  only. Hostwatch knows that package manager from where the install started, not from anything the script says.
 - It can't change login items, launch agents or shell startup files.
 - It can't start AI assistants (`claude`, `gemini`, `q`, `codex`, `copilot`), secret scanners (`trufflehog`,
   `gitleaks`), the keychain tool, `launchctl`, `crontab` or `osascript`.
@@ -2178,7 +2192,8 @@ contained while it runs:
   `.npmrc` and pip's config) and to the few hosts native builds download from. Those are nodejs.org, GitHub releases,
   and Puppeteer's and Playwright's browsers. Without the firewall, connections aren't limited.
 
-Each try is a story ("The postinstall script of x 2.0.0 tried to read ~/.ssh/id_rsa. Stopped.") and a line in
+Each try is a story ("The postinstall script of x 2.0.0 tried to read ~/.ssh/id_rsa. Stopped."), with the program
+that tried and who started it, and a line in
 Packages ▸ Stopped and contained. In **Watch**, nothing is stopped and the same lines say what Ask would have stopped:
 try Watch first if your builds download things.
 
@@ -2594,7 +2609,9 @@ This pane covers startup, the collector, permissions, updates and resetting Host
 - **Notify me when protection stops:** on by default. A macOS notification for the two problems that leave the Mac
   unwatched. *Hostwatch isn't watching* comes the moment the connection to the collector drops, although you started
   it and didn't stop or remove it. After launch it waits half a minute, while the service comes up. It comes even if
-  something else stopped the collector and macOS starts it again seconds later. It says when. *The network filter
+  something else stopped the collector and macOS starts it again seconds later. It says when. After an update the
+  collector says it restarts as the new version: that second isn't news, unless it isn't back within 20 seconds.
+  *The network filter
   stopped* comes when the filter stops by itself while the Network Firewall is in Ask or Strict, not when you choose
   Watch or Off. One notification per problem. It stays in Notification Center as a record, even when the problem
   lasted seconds. A click opens where to fix it: this pane, or Network Firewall. While either problem lasts, the

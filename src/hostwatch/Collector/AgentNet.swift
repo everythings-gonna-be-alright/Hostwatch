@@ -591,6 +591,7 @@ func runCollectorAgent(_ args: [String]) -> Never {
                 }
                 if step == .restart {
                     Agent.log("the app was updated: restarting as the new version")
+                    agent.sendToAll(AgentEvent(PlannedRestart.fields))
                     agent.requestShutdown()
                 }
                 if !saidStuck && update.isStuck(at: now) {

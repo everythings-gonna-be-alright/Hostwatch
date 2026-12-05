@@ -21,6 +21,8 @@ struct HoldRequest: Sendable {
     var seconds: TimeInterval   // until macOS's deadline
     var installs: [InstallTarget] = []   // launches: the packages it installs or runs (read only while packages are guarded)
     var argv: [String] = []              // launches: the words, while packages are guarded (containment reads them)
+    var managerPath = ""                 // launches: npm_execpath and NODE_OPTIONS, while packages are guarded
+    var nodeOptions = ""
     var op: HoldOp = .open               // files: an open, or a link, clone, copy, move or swap (HoldFileOps)
     var other = ""                       // an operation's destination (a swap's second file)
     var otherMode = ""

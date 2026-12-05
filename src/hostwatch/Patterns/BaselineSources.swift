@@ -71,6 +71,7 @@ extension BaselinePolicy {
         if path.contains("/tmp/claude-") || path.contains("/T/claude-") { return "Built by Claude Code in a temporary folder" }
         if path.contains("/go-build") { return "Go builds (go run and go test)" }
         if path.contains("/Library/Developer/Xcode/DerivedData/") { return "Xcode builds" }
+        if SignatureBuilder.isSimulatorApp(path) { return "iOS Simulator apps" }
         guard let root = project(path) else { return nil }
         // The project's own folder on disk: its pattern writes numbers as "#" ("game#").
         var dir = (path as NSString).deletingLastPathComponent

@@ -90,9 +90,10 @@ import Testing
                                   "known": ["npm": PackageNames.builtIn[.npm]!]])
         }
 
-        func exec(_ name: String, pid: Int, ppid: Int, path: String, argv: [String] = [], installs: [InstallTarget] = []) {
-            var r = HoldRequest(what: .exec, path: path, pid: pid, ppid: ppid, parent: "", args: argv.joined(separator: " "), uid: 501, seconds: 10)
-            r.installs = installs; r.argv = argv
+        func exec(_ name: String, pid: Int, ppid: Int, path: String, argv: [String] = [], installs: [InstallTarget] = [],
+                  parent: String = "", npmExecpath: String = "", nodeOptions: String = "") {
+            var r = HoldRequest(what: .exec, path: path, pid: pid, ppid: ppid, parent: parent, args: argv.joined(separator: " "), uid: 501, seconds: 10)
+            r.installs = installs; r.argv = argv; r.managerPath = npmExecpath; r.nodeOptions = nodeOptions
             g.request(r) { [unowned self] allow in self.lock.lock(); self.results[name] = allow; self.lock.unlock() }
         }
         func open(_ name: String, pid: Int, file: String, mode: String = "r") {

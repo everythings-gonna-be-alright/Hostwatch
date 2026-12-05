@@ -181,6 +181,10 @@ struct StoryHeader: View {
                          color: stage.isStrong ? story.severity.color : .secondary)
                 }
                 if story.dismissed { Chip(text: "Dismissed", symbol: "eye.slash", color: .secondary) }
+                if story.steps.contains(where: { $0.delisted != nil }) {
+                    Chip(text: "Withdrawn by the list", symbol: "checkmark.circle", color: .secondary)
+                        .help("A threat list no longer names a place this story connected to. Dismiss it if nothing else in it worries you")
+                }
             }
         }
         .padding(16)
@@ -410,6 +414,11 @@ private struct TimelineRow: View {
             }
             if case .step(let s) = item, !s.note.isEmpty {
                 Label(s.note, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
+            }
+            if case .step(let s) = item, let when = s.delisted {
+                Label("No longer on the list since \(when.formatted(date: .abbreviated, time: .omitted)), so it isn't counted",
+                      systemImage: "checkmark.circle")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if case .step(let s) = item, s.routine == true {
                 Label("Everyday on this Mac, not counted", systemImage: "clock.arrow.circlepath")

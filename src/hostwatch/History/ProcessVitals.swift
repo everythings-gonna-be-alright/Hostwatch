@@ -67,11 +67,13 @@ final class ProcessVitals: ObservableObject {
     var now: () -> Date = { Date() }
     var isAlive: (Int) -> Bool = { pid in kill(pid_t(pid), 0) == 0 || errno == EPERM }
     /// Called once per process that turns heavy while being unsigned, ad-hoc, quarantined or from a
-    /// download/temp folder (the cryptominer pattern).
+    /// download/temp folder (the cryptominer pattern). An iOS Simulator app is ad-hoc by how Xcode builds it: only
+    /// quarantine or a broken signature counts for it.
     var onHeavyUntrusted: ((Launch, Tracked) -> Void)?
     var isUntrusted: (String) -> Bool = { path in
         if SignatureBuilder.isDropZone(SignatureBuilder.normalize(path)) { return true }
         guard let id = SigningCache.shared.cached(path) else { return false }
+        if SignatureBuilder.isSimulatorApp(path) { return id.quarantined || id.valid == false }
         return id.untrustedCode || id.quarantined || id.valid == false
     }
     private let defaults: UserDefaults

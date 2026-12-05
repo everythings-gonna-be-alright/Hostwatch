@@ -226,12 +226,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         intel.onLoaded = { [weak self] in
             guard let self else { return }
             self.signatures.dropStaleThreatReopens { [intel = self.intel] in intel.stillListed($0) }
+            self.stories.markDelisted { [intel = self.intel] in intel.stillListed($0) }
         }
         intel.onHit = { [weak self] hit, event in
             guard let self else { return }
             // A program that contacted known malware infrastructure, or is a known malware file: everything it
             // was trusted to do goes back to you.
-            if !hit.path.isEmpty {
+            // Not for a sign only (a browser loading a page's script from a listed host): every Safe pattern of
+            // Chrome went back to you because a shop's page used it.
+            if !hit.path.isEmpty, hit.kind == .file || hit.confident(for: hit.path) {
                 self.signatures.reopen(keys: self.signatures.safeKeys(program: hit.path),
                                        reason: "\(hit.process) \(hit.kind == .file ? "is known malware" : "contacted \(hit.indicator)") (\(hit.source))")
             }
@@ -244,7 +247,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                                          proc: hit.path, target: hit.indicator, extra: "TCP", parent: "", host: hit.indicator,
                                          hostSource: "dns")
                 past.knownBad = hit.summary + " (contacted earlier)"
-                past.listedOnly = !hit.confident
+                past.listedOnly = !hit.confident(for: hit.path)
                 _ = self.stories.ingest(past, decidedSafe: false)
             }
         }
@@ -373,7 +376,8 @@ extension AppDelegate {
             let sign = stop.what == "lookalike" || stop.what == "connect"
             stories.raise(stop.what == "lookalike" ? .packageSign : .installScript, origin: stop.package.name,
                           note: "\(stop.sentence) (\(stop.package.ecosystem.title))", target: stop.target ?? stop.program,
-                          severity: sign ? .suspicious : .dangerous, kind: .exec)
+                          severity: sign ? .suspicious : .dangerous, kind: .exec,
+                          by: StoryEngine.Doer(pid: stop.pid ?? 0, ppid: stop.ppid ?? 0, program: stop.program, args: stop.args))
             notifyPackageStop(stop)
         case "guard_install":
             packages.installSeen(obj)

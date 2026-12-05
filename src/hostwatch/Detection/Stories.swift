@@ -17,6 +17,8 @@ struct StoryStep: Codable, Identifiable {
     var stage: StoryStage
     var note: String              // one-line explanation
     var routine: Bool?            // everyday on this Mac: shown, not counted (ADR 0023)
+    /// A threat-list match the list has since withdrawn: when Hostwatch noticed. Shown, no longer proof or a sign.
+    var delisted: Date?
     // Event snapshot, for display and Ask Claude.
     var kind: EventKind
     var time: String
@@ -494,22 +496,28 @@ final class StoryEngine: ObservableObject {
     /// Fires on several stages that add up, and only with a strong stage (or an app spawning a
     /// shell). Downloading+running an app, or an app reading its credentials and going online,
     /// is everyday behaviour on its own. Your own terminal/IDE needs even more.
-    private func evaluate(_ story: inout Story) {
+    /// Whether a story's steps make it fire, and how bad it is: nil when they don't.
+    nonisolated static func verdict(_ story: Story) -> SignatureStatus? {
         let stages = Set(story.steps.filter(StoryEvidence.counts).map(\.stage))
         // On a malware tracker's list: a story and Dangerous on its own, whoever started it. Otherwise two signs
         // from two events (StoryEvidence).
         let knownBad = StoryEvidence.standsAlone(story.steps)
-        guard knownBad || StoryEvidence.independent(story.steps) else { return }
+        guard knownBad || StoryEvidence.independent(story.steps) else { return nil }
         let score = story.score
         let fires = knownBad || story.origin == .developer
             ? score >= 6 && stages.contains(where: \.isStrong)
             : score >= 5 && (stages.contains(where: \.isStrong) || stages.contains(.appShell))
-        guard fires, !ignored.contains(story.signature) else { return }
+        guard fires else { return nil }
         let dangerous = knownBad || score >= 8
             || stages.isSuperset(of: [.persistence, .network])
             || stages.isSuperset(of: [.runFromDrop, .persistence])
             || stages.isSuperset(of: [.unquarantine, .runFromDrop])
-        story.severity = dangerous ? .dangerous : .suspicious
+        return dangerous ? .dangerous : .suspicious
+    }
+
+    private func evaluate(_ story: inout Story) {
+        guard let severity = Self.verdict(story), !ignored.contains(story.signature) else { return }
+        story.severity = severity
         let wasFired = story.fired
         story.fired = true
         if !stories.contains(where: { $0.id == story.id }), merge(story) { return }
@@ -544,7 +552,7 @@ final class StoryEngine: ObservableObject {
     // MARK: Stage detection
 
     private static let dropZones = ["/Downloads/", "/Users/Shared/", "/private/tmp/", "/tmp/", "/var/folders/",
-                                    "/private/var/folders/", "/Volumes/"]
+                                    "/private/var/folders/", "/Volumes/"]                // "/Volumes/" only at the start (inZone)
     private static let userDropZones = ["/Downloads/", "/Users/Shared/"]
     /// Tools that matter by themselves in a chain. Shells/interpreters only count when an app
     /// spawns them or their command line looks encoded/piped (they run everywhere otherwise).
@@ -567,7 +575,9 @@ final class StoryEngine: ObservableObject {
     }
 
     private static func inZone(_ path: String, _ zones: [String]) -> Bool {
-        zones.contains { path.contains($0) || path.hasPrefix(String($0.dropLast())) }
+        zones.contains { zone in
+            zone == "/Volumes/" ? SignatureBuilder.onMountedVolume(path) : path.contains(zone) || path.hasPrefix(String(zone.dropLast()))
+        }
     }
 
     private static func base(_ path: String) -> String { (path as NSString).lastPathComponent }
@@ -811,10 +821,10 @@ final class StoryEngine: ObservableObject {
     /// same one (same origin and stage) before.
     /// `kind` `.file`: a file's story (a malicious package in a lockfile), its origin a project rather than a device.
     func raise(_ stage: StoryStage, origin: String, note: String, target: String, severity: SignatureStatus = .suspicious,
-               kind: EventKind = .net, at date: Date = Date()) {
-        let event = ActivityEvent(kind: kind, time: Agent.nowHMS(), pid: 0, ppid: 0, name: origin, proc: "", target: target,
-                                  extra: kind == .net ? "TCP" : "", parent: "", host: "", hostSource: "")
-        var story = Story(rootPid: 0, originName: origin, originPath: (kind == .net ? "network:" : "project:") + origin,
+               kind: EventKind = .net, at date: Date = Date(), by doer: Doer = Doer()) {
+        let event = ActivityEvent(kind: kind, time: Agent.nowHMS(), pid: doer.pid, ppid: doer.ppid, name: origin, proc: doer.program,
+                                  target: target, extra: kind == .net ? "TCP" : "", parent: "", host: "", hostSource: "", args: doer.args)
+        var story = Story(rootPid: doer.pid, originName: origin, originPath: (kind == .net ? "network:" : "project:") + origin,
                           origin: .background,
                           steps: [StoryStep(event, stage: stage, note: note, date: date)], firstSeen: date, lastSeen: date)
         guard !ignored.contains(story.signature), !exceptions.contains(StoryEvidence.exceptionKey(story.steps[0])) else { return }
@@ -824,6 +834,13 @@ final class StoryEngine: ObservableObject {
         if persistent { AlertSound.play("Funk") }
         onFired?(story)
         dirty = true; revision += 1
+    }
+
+    /// The process behind a raised story, when the collector named it: its launch chain is then in the story.
+    /// The parent stays out of the step (it is part of what an exception matches).
+    struct Doer {
+        var pid = 0, ppid = 0
+        var program = "", args = ""
     }
 
     /// The open story about a device on the network (a port scan, a new or untrusted device reaching this Mac), by
@@ -891,6 +908,24 @@ final class StoryEngine: ObservableObject {
             dirty = true
             save()
         }
+    }
+
+    /// The lists were loaded: a threat-list step whose destination no list names any more is marked, once. The story
+    /// keeps its severity (risk never goes down by itself): it says the list withdrew it, and you dismiss it. `listed`
+    /// is nil when the lists aren't loaded, which says nothing.
+    func markDelisted(now: Date = Date(), listed: (String) -> Bool?) {
+        var changed = false
+        for i in stories.indices {
+            for j in stories[i].steps.indices {
+                let s = stories[i].steps[j]
+                guard s.stage == .knownBad || s.stage == .listed, s.delisted == nil, s.kind == .net else { continue }
+                let dest = StoryEvidence.listedDestination(s)
+                guard !dest.isEmpty, listed(dest) == false else { continue }
+                stories[i].steps[j].delisted = now
+                changed = true
+            }
+        }
+        if changed { dirty = true; save() }
     }
 
     func save() {
