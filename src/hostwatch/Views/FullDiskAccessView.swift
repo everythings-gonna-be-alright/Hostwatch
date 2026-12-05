@@ -237,7 +237,7 @@ private struct ReasonCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .protectionGlass(18)
+        .cardSurface(18)
         .accessibilityElement(children: .combine)
     }
 }

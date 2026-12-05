@@ -65,17 +65,17 @@ start in *Watch*, and the firewall is off until you turn it on. [All features](h
 
 ## What's new
 
+**0.28.0**
+- 🃏 **Question pop-ups in a deck** – one split card each, a burst stepped through with ⌘[ and ⌘].
+- 💬 **Claude's advice is one card**, and Ask AI about a story reads the whole story.
+- 🎯 **Fewer false alarms** – GitHub downloads, page loads in a browser, `npm run` in install scripts, the iOS Simulator.
+- 🔕 **Quieter AI notices** – a card, one line or nothing.
+
 **0.27.0**
 - 🔒 **Holds without the app** – Strict keeps blocking if Hostwatch is ended.
 - 📎 **Links, copies and moves** of protected files are held too.
 - 👁️ **Says when it's blind** to launches or files.
 - 🔑 **More secrets masked**, and no AI lets new unsigned code run by itself.
-
-**0.26.0**
-- 🤖 **AI looks first** – at connections too, and shows why it thinks so.
-- 🪶 **Lower CPU** – nothing redraws while no window is on screen.
-- 🙈 **Not watched** – a switch on an app's card, sensitive places still watched.
-- 📦 **Compromised packages** always notify you.
 
 Earlier versions: [changelog](CHANGELOG.md).
 

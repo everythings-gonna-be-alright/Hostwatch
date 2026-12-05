@@ -280,7 +280,7 @@ struct RowBand: NSViewRepresentable {
 
     static let groundID = NSUserInterfaceItemIdentifier("rowbandground")
 
-    /// The lists' ground: the table colour, see-through enough that the glass card around a list shows, as the
+    /// The lists' ground: the table colour, see-through enough that the card around a list shows, as the
     /// Protection pages' cards do.
     static let ground = NSColor.controlBackgroundColor.withAlphaComponent(0.55)
 
@@ -579,9 +579,9 @@ struct HistorySearchScopeBar: View {
     }
 }
 
-/// A page's section as a glass card, the way Stories and Protection draw theirs: a seal in the section's colour, the
+/// A page's section as a card (`cardSurface`), the way Stories and Protection draw theirs: a seal in the section's colour, the
 /// title and a line of what it covers, then the content. The colour is a faint wash from the corner, never the text.
-/// Lists inside sit in `InsetPanel` (no glass on glass).
+/// Lists inside sit in `InsetPanel` (no card on card).
 struct GlassSection<Content: View>: View {
     let symbol: String
     let tint: Color
@@ -616,11 +616,11 @@ struct GlassSection<Content: View>: View {
                 .clipShape(RoundedRectangle(cornerRadius: DS.Radius.section, style: .continuous))
                 .allowsHitTesting(false)
         }
-        .protectionGlass(DS.Radius.section)
+        .cardSurface(DS.Radius.section)
     }
 }
 
-/// A quiet panel inside a glass card: rows, a note, a running task. A plain fill, since glass on glass blurs twice.
+/// A quiet panel inside a card: rows, a note, a running task. A plain fill, never a second card or glass.
 struct InsetPanel<Content: View>: View {
     var padding: EdgeInsets = EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 12)
     @ViewBuilder var content: Content

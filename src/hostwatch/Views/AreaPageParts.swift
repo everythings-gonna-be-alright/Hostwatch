@@ -55,21 +55,21 @@ struct PageBackdrop: View {
     }
 }
 
-/// A list on a page: a glass card with rounded corners, the list inside clipped to it, as Network's map sits.
+/// A list on a page: a card with rounded corners, the list inside clipped to it, as Network's map sits.
 struct ListCard: ViewModifier {
     func body(content: Content) -> some View {
         content
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+            .cardSurface(DS.Radius.card)
     }
 }
 
-/// A detail beside a list: a floating glass panel, as Network's inspector is.
+/// A detail beside a list: a card, as Network's inspector is.
 struct SidePanel: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxHeight: .infinity, alignment: .top)
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+            .cardSurface(DS.Radius.card)
     }
 }
 
@@ -115,7 +115,7 @@ struct AreaHero<Controls: View, Notice: View>: View {
                            startPoint: .topLeading, endPoint: UnitPoint(x: 0.7, y: 1))
                 .clipShape(RoundedRectangle(cornerRadius: DS.Radius.hero, style: .continuous))
         }
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.hero, style: .continuous))
+        .cardSurface(DS.Radius.hero)
         .overlay {
             // A hairline of the area's colour around the leading edge, fading out.
             RoundedRectangle(cornerRadius: DS.Radius.hero, style: .continuous)
@@ -256,7 +256,7 @@ struct AreaActivity<Item: Identifiable, Row: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .cardSurface(20)
     }
 
     @ViewBuilder private var chart: some View {

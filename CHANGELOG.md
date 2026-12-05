@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.28.0 – Questions in a deck
 
 ### New
 
@@ -10,6 +10,11 @@
 - **Ask AI about a story** reads the whole story, not only its last step.
 - **Quieter AI notices** – a card, one line or nothing, per kind.
 - **A comet circles an AI check** while it looks.
+
+### Faster and lighter
+
+- **Content cards are drawn once**, not re-blurred every frame – the same look for less work.
+- **Switching tabs is quicker with many patterns** – the Patterns list draws only the rows on screen.
 
 ### Fixes
 

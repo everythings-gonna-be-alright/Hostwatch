@@ -61,14 +61,19 @@ the ones a machine can check.
 
 ## 5. Liquid Glass
 
-- **Glass is for controls, navigation and panels that float**, and for content cards the way macOS draws widgets
-  (`protectionGlass`). Group glass on one page in a `GlassEffectContainer` (spacing 0 keeps cards apart). It isn't
-  only style: glass drawn apart is blurred again on every frame of the Dock's minimize animation, and the map and
-  Stories dropped frames until theirs was grouped.
-- **Don't put glass on glass.** A form inside a glass card uses a plain quaternary fill.
-- **Tint glass only to carry state** (the status panel's green, purple or orange, an orange warning panel). The one
+- **Glass is for controls, navigation and what floats over content**: buttons, the tab bar's lens, the rail, a bar
+  the content scrolls under, a panel over the desktop, the HUD. Group glass on one page in a `GlassEffectContainer`
+  (spacing 0 keeps cards apart). It isn't only style: glass drawn apart is blurred again on every frame of the Dock's
+  minimize animation, and the map and Stories dropped frames until theirs was grouped.
+- **Content cards wear `cardSurface`, not glass.** Sections, lists, headers and panels beside a list sit on the page's
+  fixed backdrop, where real glass looks the same but samples and blurs it again on every frame. `cardSurface` is a
+  see-through fill with a light rim, drawn once. It takes a tint the way glass does. Its fill is one even colour,
+  measured against glass in an active window (18% white in Dark Mode, 40% in light): a gradient across a big card
+  shows as steps, and so does a backdrop flattened with `drawingGroup` (8-bit), so the backdrops aren't.
+- **Don't put glass on glass.** A form inside a card uses a plain quaternary fill (`InsetPanel`).
+- **Tint a card or glass only to carry state** (the status panel's green, purple or orange, an orange warning panel). The one
   exception is scope: the **Global rules** sections (Protected Files and Folders, Network Firewall) wear a light,
-  fixed blue at 6% (`globalRulesGlass`, `RuleSections.global`), with a globe beside the heading so the colour is never
+  fixed blue at 6% (`globalRulesCard`, `RuleSections.global`), with a globe beside the heading so the colour is never
   alone. Blue because no status uses it, fixed because the accent can be graphite. Nothing else is blue.
 
 ## 6. Words
@@ -114,12 +119,12 @@ them.
 | `DS.Space.hero` | 18 | Inside a header card and a `GlassSection` |
 | `DS.Radius.chip` | 8 | Chips, small tiles |
 | `DS.Radius.inset` | 12 | Rows and `InsetPanel` inside a card |
-| `DS.Radius.card` | 16 | `ListCard`, `SidePanel`, `protectionGlass()` |
+| `DS.Radius.card` | 16 | `ListCard`, `SidePanel`, `cardSurface()` |
 | `DS.Radius.section` | 20 | `GlassSection`, `AreaActivity` |
 | `DS.Radius.hero` | 22 | `AreaHero` |
 | `DS.Radius.notice` | 26 | A notice floating over other apps (the AI check) |
 | `DS.floatingRoom` | 14 | Clear room around glass in a borderless window (questions, AI notices), with no window shadow |
-| `DS.insetFill` | primary at 4.5% | A quiet panel inside glass |
+| `DS.insetFill` | primary at 4.5% | A quiet panel inside a card |
 | `DS.selectionFill` | primary at 16% | A selected row or segment |
 
 - **Corners are always `.continuous`**, and a surface inside another has a smaller radius than its parent.
@@ -140,8 +145,9 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `HeaderButton` | A header's action: a glass capsule with an icon, a spinner and "…ing" while it works |
 | `AreaModePicker` | The Off / Watch / Ask / Strict switch of an area |
 | `AreaActivity`, `ActivityTopRow` | An area's chart beside what it found most |
-| `GlassSection` | A page section: a seal in its colour, title, subtitle, content |
-| `InsetPanel` | Rows or a note inside a glass card |
+| `cardSurface()` | A content card: the look of glass, drawn once, optionally tinted (§5) |
+| `GlassSection` | A page section on a `cardSurface`: a seal in its colour, title, subtitle, content |
+| `InsetPanel` | Rows or a note inside a card |
 | `ListCard`, `SidePanel` | A list on a page and the detail beside it |
 | `PlaceChoices`, `ExceptionChips` | A card's second line of choices and the chips for what you added |
 | `IconSegments` | A segmented switch that needs icons |
@@ -152,7 +158,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `QuestionInboxPanel` | Several questions as a deck: edges behind, a footer to step and answer a program's together |
 | `AIWorkingGlow` | A comet of light round a card or capsule while an AI looks at something (the AI check notices) |
 | `SidebarRail`, `RailButton` | A sidebar that collapses to icons |
-| `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its glass to pick up |
+| `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
 | `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |

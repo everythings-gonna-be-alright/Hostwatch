@@ -95,10 +95,18 @@ extension AppDelegate {
                     }
                     let start = CFAbsoluteTimeGetCurrent()
                     model.windowTab = order[i]
+                    // Two figures: the next turn of the run loop (state handled), and the turn after it, which comes
+                    // only once SwiftUI has laid out and committed the frame the switch made.
                     DispatchQueue.main.async {
                         MainActor.assumeIsolated {
-                            log.append("tab \(order[i]): \(Int((CFAbsoluteTimeGetCurrent() - start) * 1000)) ms")
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { MainActor.assumeIsolated { step(i + 1) } }
+                            let update = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
+                            DispatchQueue.main.async {
+                                MainActor.assumeIsolated {
+                                    let drawn = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
+                                    log.append("tab \(order[i]): \(update) ms, drawn \(drawn) ms")
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { MainActor.assumeIsolated { step(i + 1) } }
+                                }
+                            }
                         }
                     }
                 }

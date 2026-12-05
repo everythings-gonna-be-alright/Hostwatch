@@ -367,7 +367,7 @@ struct AIVerdictCard: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .protectionGlass(16)
+            .cardSurface(16)
         } else {
             let verdict = analysis.verdict ?? .unknown
             VStack(alignment: .leading, spacing: 10) {
@@ -403,7 +403,7 @@ struct AIVerdictCard: View {
             .padding(16)
             // Tinted with the verdict: glass carries state here. (A stripe down the leading edge stuck out past the
             // card's rounded corners: a 4-point strip can't follow a 16-point curve.)
-            .protectionGlass(16, tint: analysis.verdict == nil ? nil : verdict.color.opacity(0.18))
+            .cardSurface(16, tint: analysis.verdict == nil ? nil : verdict.color.opacity(0.18))
         }
     }
 
@@ -496,7 +496,7 @@ struct AIEvidenceSection: View {
         // A card like the others above it, not a row on the bare window.
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .protectionGlass(16)
+        .cardSurface(16)
     }
 
 }
@@ -599,7 +599,7 @@ struct Card<Content: View>: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         // A content card the way macOS draws widgets (DESIGN.md: Liquid Glass).
-        .protectionGlass(16)
+        .cardSurface(16)
     }
 }
 

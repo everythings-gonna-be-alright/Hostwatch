@@ -95,7 +95,7 @@ struct PackagesPage: View {
                 .help("Hide it. The same package in this lockfile isn't reported again.")
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .protectionGlass(14)
+        .cardSurface(14)
     }
 
     // MARK: Compromised versions of packages you use
@@ -132,7 +132,7 @@ struct PackagesPage: View {
                 .help("Hide it. This listing isn't shown again.")
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .protectionGlass(14)
+        .cardSurface(14)
     }
 
     // MARK: Stopped and quarantined
@@ -161,7 +161,7 @@ struct PackagesPage: View {
                     Button("Dismiss") { packages.dismissStop(stop) }.controlSize(.small)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
-                .protectionGlass(14)
+                .cardSurface(14)
             }
         }
     }
@@ -186,7 +186,7 @@ struct PackagesPage: View {
                     Button("Delete") { packages.deleteQuarantined(q) }.controlSize(.small)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
-                .protectionGlass(14)
+                .cardSurface(14)
             }
         }
     }
@@ -219,7 +219,7 @@ struct PackagesPage: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .protectionGlass(14)
+        .cardSurface(14)
     }
 
     // MARK: Lists and folders
@@ -245,7 +245,7 @@ struct PackagesPage: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .protectionGlass(14)
+        .cardSurface(14)
     }
 
     private var folders: some View {
@@ -271,7 +271,7 @@ struct PackagesPage: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .protectionGlass(14)
+        .cardSurface(14)
     }
 
     private func addFolder() {

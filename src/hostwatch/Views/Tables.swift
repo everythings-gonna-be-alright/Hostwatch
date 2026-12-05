@@ -219,6 +219,8 @@ struct PatternCounts: Equatable, Sendable {
 @MainActor
 final class PatternListModel: ObservableObject {
     @Published private(set) var rows: [PatternItem] = []
+    /// Bumped with every new `rows`, so the table reloads only then.
+    private(set) var version = 0
     @Published private(set) var shown = 0
     @Published private(set) var counts = PatternCounts()
     private(set) var built = false
@@ -281,6 +283,7 @@ final class PatternListModel: ObservableObject {
     }
 
     private func apply(_ rows: [PatternItem], shown: Int, counts: PatternCounts) {
+        version += 1
         self.rows = rows
         if self.shown != shown { self.shown = shown }
         if self.counts != counts { self.counts = counts }

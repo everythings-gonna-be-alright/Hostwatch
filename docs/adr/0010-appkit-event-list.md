@@ -14,7 +14,12 @@ expansion by row id across reloads, so a batch is one `reloadData()` with no ani
 right-click menus go through the same model as before (`eventOrder`, `eventSelection`, `NSMenu`s built from the
 same actions).
 
-**Consequences.** Patterns, Rules, Stories and Network keep their SwiftUI tables: they don't churn. A badge whose
+**Consequences.** Rules, Stories and Network keep their SwiftUI tables: they don't churn. A badge whose
 text varies (a heavy process's "380% · 2.1 GB") costs one render per distinct text, bounded by the cache. The list
 no longer takes SwiftUI's `.contextMenu`/`.help` modifiers: tooltips are set on the cells, menus in
 `EventMenus.swift`. Column widths are saved by AppKit (`autosaveName`).
+
+**Patterns too (0.28.0).** With 12,000 patterns the SwiftUI `Table` walked every row on each update
+(`TableRowForEachState`), most of a tab switch. `PatternsTable` is the same outline view with fixed row heights. Its
+cells still host the SwiftUI content (`HostCell`): the list rebuilds at most every 0.3 s, not per event. If it
+churns like Events did, plain cells and `BadgeImages` are the next step.

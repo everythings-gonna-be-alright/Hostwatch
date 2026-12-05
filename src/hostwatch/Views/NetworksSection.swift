@@ -22,7 +22,7 @@ struct NetworksSection: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .protectionGlass(16)
+        .cardSurface(16)
     }
 
     private func card(_ p: NetworkProfile) -> some View {
@@ -63,6 +63,6 @@ struct NetworksSection: View {
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .protectionGlass(14)
+        .cardSurface(14)
     }
 }

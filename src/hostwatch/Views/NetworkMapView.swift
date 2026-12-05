@@ -151,7 +151,7 @@ struct NetworkMapView: View {
                                     .background(Color.clear.contentShape(Rectangle()).onTapGesture { state.selection = nil })
                             }
                             // The map as a glass card, like the details beside it (its nodes are plain tiles on it).
-                            .protectionGlass(22)
+                            .cardSurface(22)
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -252,7 +252,7 @@ struct NetworkMapView: View {
         .controlSize(.small)
         .padding(.horizontal, 14).padding(.vertical, 10)
         // A glass card tinted for attention, like the other notices.
-        .protectionGlass(16, tint: Color.orange.opacity(0.12))
+        .cardSurface(16, tint: Color.orange.opacity(0.12))
         .accessibilityElement(children: .contain)
     }
 

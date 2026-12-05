@@ -56,7 +56,7 @@ struct BlockedCards: View {
                 .accessibilityLabel("Unblock \(title)")
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .protectionGlass(14)
+        .cardSurface(14)
     }
 }
 

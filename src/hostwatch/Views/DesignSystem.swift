@@ -22,7 +22,7 @@ enum DS {
         static let chip: CGFloat = 8
         /// Rows and inset panels inside a card (`InsetPanel`).
         static let inset: CGFloat = 12
-        /// A card or list (`ListCard`, `SidePanel`, `protectionGlass()`).
+        /// A card or list (`ListCard`, `SidePanel`, `cardSurface()`).
         static let card: CGFloat = 16
         /// A page section (`GlassSection`, `AreaActivity`).
         static let section: CGFloat = 20
@@ -44,6 +44,43 @@ enum DS {
     /// Mode, which reads as yellow, and more so inside the toolbar's Liquid Glass lens. Apple's deeper orange stays
     /// orange there and in screenshots.
     static let attention = Color(.sRGB, red: 1.0, green: 0.584, blue: 0.0)
+}
+
+// MARK: Cards
+
+/// A content card: looks like Liquid Glass over the page's fixed backdrop, but draws once instead of sampling and
+/// blurring what is behind it every frame (DESIGN.md ▸ Liquid Glass). Real glass stays on what floats over content.
+struct CardSurface: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    let radius: CGFloat
+    let tint: Color?
+
+    func body(content: Content) -> some View {
+        content.background { surface.allowsHitTesting(false).accessibilityHidden(true) }
+    }
+
+    private var surface: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let dark = scheme == .dark
+        return shape
+            // One even fill, measured against real glass in an active window (dark 85 vs 86, light within 3 levels).
+            // A faint gradient across a big card showed as steps on an 8-bit window.
+            .fill(Color.white.opacity(dark ? 0.18 : 0.40))
+            .overlay { if let tint { shape.fill(tint) } }
+            // The rim: light catching the top edge, a hairline below, as glass draws it.
+            .overlay(shape.strokeBorder(LinearGradient(colors: dark
+                    ? [.white.opacity(0.24), .white.opacity(0.05), .white.opacity(0.10)]
+                    : [.white.opacity(0.85), .black.opacity(0.05), .black.opacity(0.08)],
+                startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1))
+            .shadow(color: .black.opacity(dark ? 0.22 : 0.06), radius: dark ? 8 : 6, y: 3)
+    }
+}
+
+extension View {
+    /// A content card (sections, lists, panels beside a list), optionally tinted to carry state.
+    func cardSurface(_ radius: CGFloat = DS.Radius.card, tint: Color? = nil) -> some View {
+        modifier(CardSurface(radius: radius, tint: tint))
+    }
 }
 
 // MARK: One style for every window

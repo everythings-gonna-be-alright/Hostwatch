@@ -503,6 +503,14 @@ private extension NSImage {
 /// An outline view whose context menu comes from the clicked row, and whose zebra stops at the last row.
 final class OutlineView: NSOutlineView {
     var menuProvider: ((UUID) -> NSMenu?)?
+    /// The same for any other item type (Patterns' ids are strings).
+    var itemMenu: ((Any) -> NSMenu?)?
+    /// Escape: clear the selection.
+    var onEscape: (() -> Void)?
+
+    override func cancelOperation(_ sender: Any?) {
+        if let onEscape { onEscape() } else { super.cancelOperation(sender) }
+    }
 
     /// Alternating rows as Patterns draws them (`RowBand`: its shape and the system's stripe colour, see-through in
     /// dark mode), only where there are rows, none behind a group's tile. A fainter colour of our own read weaker
@@ -522,8 +530,9 @@ final class OutlineView: NSOutlineView {
     override func menu(for event: NSEvent) -> NSMenu? {
         let point = convert(event.locationInWindow, from: nil)
         let r = row(at: point)
-        guard r >= 0, let id = item(atRow: r) as? NSUUID else { return nil }
+        guard r >= 0, let item = item(atRow: r) else { return nil }
         if !selectedRowIndexes.contains(r) { selectRowIndexes([r], byExtendingSelection: false) }
-        return menuProvider?(id as UUID)
+        if let id = item as? NSUUID { return menuProvider?(id as UUID) }
+        return itemMenu?(item)
     }
 }

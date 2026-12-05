@@ -190,7 +190,7 @@ struct StoryHeader: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Tinted with the story's severity: the one card whose colour carries state.
-        .protectionGlass(18, tint: story.severity.color.opacity(0.14))
+        .cardSurface(18, tint: story.severity.color.opacity(0.14))
     }
 }
 
@@ -263,7 +263,7 @@ struct StoryDetailView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .protectionGlass(16)
+        .cardSurface(16)
     }
 
     // MARK: Processes

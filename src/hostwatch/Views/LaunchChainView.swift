@@ -26,14 +26,14 @@ struct LaunchChainView: View {
                     header
                         .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .protectionGlass(18)
+                        .cardSurface(18)
                     VStack(alignment: .leading, spacing: 12) {
                         Label("From launchd to \(report.process.name)", systemImage: "arrow.triangle.branch").font(.headline)
                         tree
                     }
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .protectionGlass(16)
+                    .cardSurface(16)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)

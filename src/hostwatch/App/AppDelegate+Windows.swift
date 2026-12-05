@@ -110,10 +110,12 @@ extension AppDelegate {
                                                                    signatures: signatures, classifier: classifier, travel: travel, metrics: metrics, running: running, actions: actions, packages: packages,
                                                                    decisions: decisions).hostwatchStyle())
         host.sceneBridgingOptions = [.toolbars, .title]
-        // Only enforce the minimum size; by default the controller resizes the window to each tab's
-        // preferred size (e.g. the small empty Stories view), which reset the window on tab switch.
-        host.sizingOptions = [.minSize]
+        // The window sizes itself, never from SwiftUI: `.minSize` measured the whole tree, all five attached tabs,
+        // after every update (a tenth of each tab switch), and the default resized the window to each tab's preferred
+        // size. The minimum is fixed: ActivityWindowView's frame says 1,240 × 720.
+        host.sizingOptions = []
         window.contentViewController = host
+        window.contentMinSize = ActivityWindowView.minSize
         window.toolbarStyle = .unified
         window.setContentSize(NSSize(width: 1100, height: 680))
         window.setFrameAutosaveName("HostwatchActivity")

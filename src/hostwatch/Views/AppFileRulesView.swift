@@ -27,7 +27,7 @@ struct AppFileRulesSection: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .protectionGlass(16)
+        .cardSurface(16)
     }
 
     private func add(_ path: String) {
@@ -60,7 +60,7 @@ private struct AppFileRulesCard: View {
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .protectionGlass(14, tint: rules.everywhere == .block ? Color.red.opacity(0.12) : nil)
+        .cardSurface(14, tint: rules.everywhere == .block ? Color.red.opacity(0.12) : nil)
     }
 
     /// "Blocked in every protected place · 2 allowed", when closed.

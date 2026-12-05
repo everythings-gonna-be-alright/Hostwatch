@@ -199,7 +199,7 @@ struct ActivityWindowView: View {
             }
             .onChange(of: model.windowTab) { _, tab in visitedTabs.insert(tab) }
         }
-        .frame(minWidth: 1240, minHeight: 720)     // the toolbar (window controls, five tabs, title, buttons, search) fits whole from here; every page adapts above it
+        .frame(minWidth: Self.minSize.width, minHeight: Self.minSize.height)     // the toolbar (window controls, five tabs, title, buttons, search) fits whole from here; every page adapts above it
         // The Patterns rows are ready before the tab is opened.
         .onAppear {
             patternList.sessionGroups = { [weak sessions = model.sessions] in
@@ -229,6 +229,9 @@ struct ActivityWindowView: View {
         .navigationTitle("Hostwatch")
         .navigationSubtitle(subtitle)
     }
+
+    /// The window's smallest content size, set on the window itself (the hosting controller doesn't measure it).
+    static let minSize = CGSize(width: 1240, height: 720)
 
     /// One tab's content (built on first visit, then kept).
     @ViewBuilder private func tabContent(_ tab: Int) -> some View {
@@ -531,7 +534,7 @@ struct ActivityWindowView: View {
         .background(LinearGradient(colors: [Color.orange.opacity(0.42), Color.orange.opacity(0.24)],
                                    startPoint: .leading, endPoint: .trailing),
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .cardSurface(16)
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.orange.opacity(0.45), lineWidth: 1))
         .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
         .padding(.horizontal, 12)
