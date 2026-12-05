@@ -4,7 +4,7 @@ import Testing
 @testable import Hostwatch
 
 extension QuestionWindowSuites {
-    /// Launch and file questions in one window, as the firewall's: the card for one, a list beside it for more.
+    /// Launch and file questions in one window, as the firewall's: the card for one, a deck for more.
     @MainActor @Suite(.serialized) struct ProtectionQuestionWindow {
         func monitor() -> ProtectionMonitor {
             _ = TestEnv.ready
@@ -36,35 +36,36 @@ extension QuestionWindowSuites {
 
         func settle() async { try? await Task.sleep(for: .milliseconds(900)) }
 
-        @Test func aBurstIsOneWindowWithTheList() async throws {
+        @Test func aBurstIsOneDeck() async throws {
             let m = monitor()
             let window = inbox(m)
             for n in 1...3 { ask(m, n) }
             await settle()
             defer { m.prompts.map(\.id).forEach { m.respond($0, .blockOnce) } }
             let panel = try #require(window.panel)
-            #expect(m.prompts.count == 3 && window.questions.showList)
-            #expect(panel.frame.width == QuestionCard.width + QuestionInboxView<ProtectionAsk, ProtectionQuestions>.listWidth + 2 * DS.floatingRoom)
-            #expect(window.questions.selection == [1])                              // the oldest, chosen in the list
+            #expect(m.prompts.count == 3)
+            #expect(panel.frame.width == QuestionCard.width + 2 * DS.floatingRoom)
+            #expect(window.questions.shown?.id == 1)                                 // the oldest in front
+            #expect(window.questions.title(m.prompts[1]) == "curl wants to run")
             #expect(NSApp.windows.filter { $0.isVisible && $0 is GlassPanel }.count == 1)
         }
 
-        @Test func downToOneTheListStays() async throws {
+        @Test func downToOneTheWindowKeepsItsWidth() async throws {
             let m = monitor()
             let window = inbox(m)
             for n in 1...3 { ask(m, n) }
             await settle()
-            let wide = try #require(window.panel).frame
+            let deck = try #require(window.panel).frame
             window.questions.answer([2, 3], .allowOnce)
             await settle()
             defer { m.prompts.map(\.id).forEach { m.respond($0, .blockOnce) } }
             let panel = try #require(window.panel)
-            #expect(m.prompts.map(\.id) == [1] && window.questions.showList && panel.frame.width == wide.width)
-            #expect(window.questions.selection == [1])
+            #expect(m.prompts.map(\.id) == [1] && panel.frame.width == deck.width)
+            #expect(window.questions.shown?.id == 1)
         }
 
-        /// Only the card's question used to run out: one waiting in the list leaves it when its time is up.
-        @Test func aQuestionInTheListRunsOutToo() async throws {
+        /// Only the card's question used to run out: one waiting behind it leaves when its time is up.
+        @Test func aQuestionBehindRunsOutToo() async throws {
             let m = monitor()
             let window = inbox(m)
             ask(m, 1)
@@ -75,7 +76,7 @@ extension QuestionWindowSuites {
             #expect(m.prompts.map(\.id) == [1])
         }
 
-        @Test func severalChosenAreAnsweredTogether() async throws {
+        @Test func aProgramsQuestionsAreAnsweredTogether() async throws {
             let m = monitor()
             let window = inbox(m)
             for n in 1...4 { ask(m, n) }

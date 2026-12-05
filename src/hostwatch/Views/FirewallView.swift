@@ -149,80 +149,75 @@ struct FirewallPromptView: View {
             let gateway = SignatureBuilder.vmGateway(prompt.event.proc)
             // Always Block blocks only this destination (its domain, else its address), Always Allow the pattern.
             let blocks = FirewallMonitor.facts(prompt.event).flatMap { FirewallMonitor.destination(of: $0) } ?? pattern
-            // The question card: the kind's band with the wait, the program and where it goes, what the answer
-            // decides, who started it, and the answers as two pairs.
-            VStack(alignment: .leading, spacing: 0) {
-                QuestionBanner(kind: .net, title: "Network connection") {
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                        Label("Waiting \(Self.waited(context.date.timeIntervalSince(prompt.since)))", systemImage: "timer")
-                            .font(.callout.monospacedDigit()).foregroundStyle(.orange)
-                    }
+            QuestionSplit(kind: .net, kindTitle: "Network", icon: ProcessIcons.icon(prompt.event.proc), title: Self.title(prompt)) {
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    Label("Waiting \(Self.waited(context.date.timeIntervalSince(prompt.since)))", systemImage: "timer")
+                        .font(.callout.monospacedDigit()).foregroundStyle(.orange)
                 }
-                VStack(alignment: .leading, spacing: 12) {
-                    QuestionSubject(icon: ProcessIcons.icon(prompt.event.proc),
-                                    title: gateway.map { "A \($0) wants to connect to \(prompt.destination)" }
-                                        ?? (prompt.who == "Unknown program" ? "An unknown program wants to connect to \(prompt.destination)"
-                                            : "\(prompt.event.name) wants to connect to \(prompt.destination)")) {
-                        Text([prompt.event.extra, "port \(prompt.event.remotePort)",
-                              prompt.destination == prompt.event.remoteHost ? nil : prompt.event.remoteHost,
-                              prompt.event.hostSource == "ptr" && !prompt.event.host.isEmpty ? "server \(prompt.event.host)" : nil]
-                                .compactMap { $0 }.joined(separator: " · "))
-                            .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
-                    }
-                    QuestionMiddle {
-                        if let context = prompt.context {
-                            Label(context, systemImage: "checkmark.circle.fill")
-                                .font(.callout.weight(.medium)).foregroundStyle(.green)
-                        }
-                        if let analysis = firewall.advice[prompt.id] {
-                            // Claude's card takes the on-device view in as its last line once it has answered.
-                            FirewallAdviceView(analysis: analysis, local: prompt.aiVerdict, limit: prompt.aiLimit, why: prompt.aiWhy)
-                        } else {
-                            if let verdict = prompt.aiVerdict {
-                                AIConclusion(verdict: verdict, limit: prompt.aiLimit, why: prompt.aiWhy)
-                            } else if let note = prompt.aiNote {
-                                Label(note, systemImage: "sparkles")             // no answer, or no model: one quiet line
-                                    .font(.callout).foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            Button { firewall.askClaude(prompt.id) } label: { Label("Ask Claude", systemImage: "sparkles") }
-                                .buttonStyle(.glass)
-                                .keyboardShortcut("k", modifiers: .command)
-                                .help("Claude explains the program, the destination and the risks, and suggests Allow or Block (⌘K)")
-                        }
-                        if let chain, gateway == nil {
-                            LaunchChainStrip(report: chain)
-                        } else {
-                            Text(prompt.event.proc)
-                                .font(.caption).foregroundStyle(.tertiary)
-                                .lineLimit(1).truncationMode(.middle)
-                                .help(prompt.event.proc)
-                        }
-                        if gateway != nil {
-                            Text("It comes through \(prompt.event.name) from inside its virtual machine, so the program behind it can't be seen.")
-                                .font(.callout).foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-                    QuestionAnswers(alwaysBlock: { firewall.resolve(prompt.id, allow: false) },
-                                    blockOnce: { firewall.resolve(prompt.id, allow: false, once: true) },
-                                    allowOnce: { firewall.resolve(prompt.id, allow: true, once: true) },
-                                    alwaysAllow: { firewall.resolve(prompt.id, allow: true) },
-                                    blockOnceIsCancel: true,
-                                    help: ("Block \(blocks) for \(prompt.event.name) from now on. Its other destinations are asked about as usual",
-                                           "Block this connection. Next time you're asked again",
-                                           "Let this connection through. Next time you're asked again",
-                                           "Allow it, and every connection of this pattern from now on"),
-                                    scope: AnswerScope.lines(program: prompt.who, unknown: prompt.isUnknownProgram, pattern: pattern))
-                        .padding(.top, 4)
+            } detail: {
+                Text([prompt.event.extra, "port \(prompt.event.remotePort)",
+                      prompt.destination == prompt.event.remoteHost ? nil : prompt.event.remoteHost,
+                      prompt.event.hostSource == "ptr" && !prompt.event.host.isEmpty ? "server \(prompt.event.host)" : nil]
+                        .compactMap { $0 }.joined(separator: " · "))
+                    .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+            } facts: {
+                if let context = prompt.context {
+                    Label(context, systemImage: "checkmark.circle.fill")
+                        .font(.callout.weight(.medium)).foregroundStyle(.green)
                 }
-                .padding(.horizontal, 22)
-                .padding(.top, 4)
-                .padding(.bottom, 22)
+                if let chain, gateway == nil {
+                    LaunchChainColumn(report: chain)
+                } else {
+                    Text(prompt.event.proc)
+                        .font(.caption).foregroundStyle(.tertiary)
+                        .lineLimit(1).truncationMode(.middle)
+                        .help(prompt.event.proc)
+                }
+                if gateway != nil {
+                    Text("It comes through \(prompt.event.name) from inside its virtual machine, so the program behind it can't be seen.")
+                        .font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if !prompt.reason.isEmpty {
+                    QuestionFact(title: "Asked because", text: prompt.reason)
+                }
+            } judgement: {
+                if let analysis = firewall.advice[prompt.id] {
+                    // Claude's card takes the on-device view in as its last line once it has answered.
+                    FirewallAdviceView(analysis: analysis, local: prompt.aiVerdict, limit: prompt.aiLimit, why: prompt.aiWhy)
+                } else {
+                    if let verdict = prompt.aiVerdict {
+                        AIConclusion(verdict: verdict, limit: prompt.aiLimit, why: prompt.aiWhy)
+                    } else if let note = prompt.aiNote {
+                        Label(note, systemImage: "sparkles")             // no answer, or no model: one quiet line
+                            .font(.callout).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button { firewall.askClaude(prompt.id) } label: { Label("Ask Claude", systemImage: "sparkles") }
+                        .buttonStyle(.glass)
+                        .keyboardShortcut("k", modifiers: .command)
+                        .help("Claude explains the program, the destination and the risks, and suggests Allow or Block (⌘K)")
+                }
+            } answers: {
+                QuestionAnswers(alwaysBlock: { firewall.resolve(prompt.id, allow: false) },
+                                blockOnce: { firewall.resolve(prompt.id, allow: false, once: true) },
+                                allowOnce: { firewall.resolve(prompt.id, allow: true, once: true) },
+                                alwaysAllow: { firewall.resolve(prompt.id, allow: true) },
+                                blockOnceIsCancel: true,
+                                help: ("Block \(blocks) for \(prompt.event.name) from now on. Its other destinations are asked about as usual",
+                                       "Block this connection. Next time you're asked again",
+                                       "Let this connection through. Next time you're asked again",
+                                       "Allow it, and every connection of this pattern from now on"),
+                                scope: AnswerScope.lines(program: prompt.who, unknown: prompt.isUnknownProgram, pattern: pattern))
             }
-            .frame(width: QuestionCard.width)
-            .frame(maxHeight: QuestionCard.maxHeight)
         }
+    }
+
+    /// "curl wants to connect to testua.com": also the deck's "Next:" line.
+    static func title(_ prompt: FirewallPrompt) -> String {
+        if let gateway = SignatureBuilder.vmGateway(prompt.event.proc) { return "A \(gateway) wants to connect to \(prompt.destination)" }
+        if prompt.who == "Unknown program" { return "An unknown program wants to connect to \(prompt.destination)" }
+        return "\(prompt.event.name) wants to connect to \(prompt.destination)"
     }
 
     static func waited(_ s: TimeInterval) -> String {

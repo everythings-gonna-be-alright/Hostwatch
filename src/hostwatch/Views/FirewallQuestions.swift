@@ -1,11 +1,10 @@
 import AppKit
 import SwiftUI
 
-// The firewall's questions, in the shared question window (QuestionInbox): a burst of connections fills a list beside
-// the card, not a window each.
+// The firewall's questions, in the shared question window (QuestionInbox): a burst of connections is a deck of
+// cards, not a window each.
 
 typealias FirewallQuestionsPanel = QuestionInboxPanel<FirewallPrompt, FirewallQuestions>
-typealias FirewallQuestionsView = QuestionInboxView<FirewallPrompt, FirewallQuestions>
 
 /// The connections waiting for an answer, for the question window.
 @MainActor final class FirewallQuestions: QuestionInbox<FirewallPrompt> {
@@ -34,14 +33,12 @@ typealias FirewallQuestionsView = QuestionInboxView<FirewallPrompt, FirewallQues
 
     override func program(_ item: FirewallPrompt) -> String { item.event.proc }
     override func who(_ item: FirewallPrompt) -> String { item.who }
-    override func icon(_ item: FirewallPrompt) -> NSImage { ProcessIcons.icon(item.event.proc) }
+    override func title(_ item: FirewallPrompt) -> String { FirewallPromptView.title(item) }
     override func answerOnce(_ ids: [UUID], allow: Bool) { answer(ids, allow: allow, once: true) }
 
     override func card(_ item: FirewallPrompt) -> AnyView {
         AnyView(FirewallPromptView(firewall: firewall, id: item.id, chain: launchChain(item)))
     }
-    override func several(_ items: [FirewallPrompt]) -> AnyView { AnyView(FirewallSeveralView(questions: self, chosen: items)) }
-    override func row(_ item: FirewallPrompt) -> AnyView { AnyView(FirewallQuestionRow(prompt: item)) }
 
     func launchChain(_ prompt: FirewallPrompt) -> LaunchChainReport? {
         if let known = chains[prompt.id] { return known }
@@ -59,64 +56,10 @@ typealias FirewallQuestionsView = QuestionInboxView<FirewallPrompt, FirewallQues
         tidy()
     }
 
-    /// Forgets what was answered: the selection and the remembered launch chains.
+    /// Forgets what was answered: the remembered launch chains, and the front card moves on.
     override func tidy() {
         super.tidy()
         let live = Set(firewall.prompts.map(\.id))
         chains = chains.filter { live.contains($0.key) }
-    }
-}
-
-private struct FirewallQuestionRow: View {
-    let prompt: FirewallPrompt
-
-    var body: some View {
-        QuestionRow(icon: ProcessIcons.icon(prompt.event.proc), who: prompt.who,
-                    what: "\(prompt.destination):\(prompt.event.remotePort)") {
-            TimelineView(.periodic(from: .now, by: 1)) { context in
-                Text(FirewallPromptView.waited(context.date.timeIntervalSince(prompt.since)))
-            }
-        }
-    }
-}
-
-/// Several chosen in the list: the four answers for all of them.
-private struct FirewallSeveralView: View {
-    @ObservedObject var questions: FirewallQuestions
-    let chosen: [FirewallPrompt]
-
-    var body: some View {
-        let ids = chosen.map(\.id)
-        VStack(alignment: .leading, spacing: 0) {
-            QuestionBanner(kind: .net, title: "\(chosen.count) connections") { EmptyView() }
-            VStack(alignment: .leading, spacing: 12) {
-                Text(Set(chosen.map(\.who)).sorted().joined(separator: ", ")).font(.title3.weight(.semibold))
-                Text(chosen.map(\.destination).joined(separator: ", "))
-                    .font(.callout).foregroundStyle(.secondary).lineLimit(4)
-                Spacer(minLength: DS.Space.m)
-                QuestionAnswers(alwaysBlock: { questions.answer(ids, allow: false, once: false) },
-                                blockOnce: { questions.answer(ids, allow: false, once: true) },
-                                allowOnce: { questions.answer(ids, allow: true, once: true) },
-                                alwaysAllow: { questions.answer(ids, allow: true, once: false) },
-                                blockOnceIsCancel: true,
-                                help: ("Block each one's destination for its program from now on",
-                                       "Block these connections. Next time you're asked again",
-                                       "Let these connections through. Next time you're asked again",
-                                       "Allow each one, and every connection of its pattern from now on"),
-                                scope: Self.scope(chosen))
-            }
-            .padding(.horizontal, 22).padding(.top, 4).padding(.bottom, 22)
-        }
-        .frame(minHeight: 340, alignment: .top)
-    }
-
-    /// Several at once: a word only when one of them would be allowed widely, or some can only be allowed once.
-    static func scope(_ chosen: [FirewallPrompt]) -> AnswerScope.Lines {
-        let named = chosen.filter { !$0.isUnknownProgram }
-        let wide = named.map { AnswerScope.place($0.patternKey.split(separator: "|").last.map(String.init) ?? "") }.filter(\.wide)
-        guard !named.isEmpty else { return AnswerScope.Lines(allow: AnswerScope.unknownAllow, allowIsWide: false, allowOffered: false) }
-        var notes = wide.first.map { ["Some may reach \($0.text)"] } ?? []
-        if named.count < chosen.count { notes.append("Unnamed programs only once") }
-        return AnswerScope.Lines(allow: notes.isEmpty ? nil : notes.joined(separator: ". "), allowIsWide: !wide.isEmpty, allowOffered: true)
     }
 }

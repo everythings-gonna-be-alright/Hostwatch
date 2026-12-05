@@ -680,6 +680,8 @@ Double-click a story (or **Show Chain**) to read it like a timeline: what ran, w
   steps.
 - **Per step:** double-click or right-click a step to ask AI about it, show it in the timeline, or copy it.
 - **At the bottom:** *Ask AI About This Story*, *Show in Timeline*, *Dismiss* and *Not a Threat*.
+- **Ask AI About This Story** opens a window about the whole story: its card, every step in order, and the evidence
+  the AI reads. The last step's process is looked at in detail, and its row says so.
 
 :::
 
@@ -1050,29 +1052,31 @@ connections wait. The answer:
 
 ##### The firewall's question
 
-All the questions share one window, in the middle of the screen. With one question it is just that question's card.
-When more wait, a list of them slides in beside the card, and the window stays in the middle of the screen:
+All the questions share one window, in the middle of the screen. Each question is one card in two halves: at the
+left the program, where it connects and who started it, at the right what the AI thinks over the four answers. When
+more wait, they stack as a deck behind it:
 
 - **AI first:** a new connection waits while the AI you chose looks at it, as launches and files do (see *AI checks
   first* under Protection modes). A clear Safe lets it through this time without deciding anything, otherwise the
-  card shows the AI's conclusion. *Ask Claude* still asks Claude for the longer explanation.
-- **Pick one:** click it in the list and the card shows it.
-- **Several at once:** ⇧ or ⌘ click to choose several, then answer them together.
-- **The same program:** *Block All Once* and *Allow All Once* under the card answer every waiting connection of that
-  program.
+  right half shows the AI's conclusion, tinted in its verdict's colour. *Ask Claude* still asks Claude for the longer
+  explanation.
+- **Step through:** the footer says *1 of 3* and names the next one. The arrows, or ⌘[ and ⌘], bring another to the
+  front. Answer one and the next comes forward.
+- **The same program:** when the program in front asks more than once, *Block Both Once* and *Allow Both Once* (or
+  *All 3*) in the footer answer every waiting connection of that program.
 
-The list stays until the last one is answered, so the buttons don't move under your pointer. A connection from a program whose launch you're being asked about waits
-for that answer first.
+The footer stays until the last one is answered, and the card keeps its height, so the buttons don't move under your
+pointer. A connection from a program whose launch you're being asked about waits for that answer first.
 
-The card is a Liquid Glass card like macOS's own alerts. It says who started the program: the launch chain as a short trail
-from its origin (a terminal, an app, Claude Code) down to the program. It also shows the program's own command line,
-so *python3.12* shows the script it runs. Your answer marks the pattern Safe or Suspicious and answers its other
-waiting connections.
+The card is a Liquid Glass card like macOS's own alerts. It says who started the program: the launch chain as a short
+column from its origin (a terminal, an app, Claude Code) down to the program. It also shows the program's own command
+line, so *python3.12* shows the script it runs, and why it's asked. Your answer marks the pattern Safe or Suspicious
+and answers its other waiting connections.
 
 *Ask Claude* (⌘K) in a question window gathers the same evidence as Ask AI: signature, location, parent, quarantine
-and the connection, with the firewall's question first. The window then shows Claude's short advice as one card:
+and the connection, with the firewall's question first. The right half then shows Claude's short advice:
 what it suggests, **Allow** or **Block**, and why, then the program and the destination, the risks as chips, and a
-verdict with a 0–100 risk badge. What the on-device AI thought becomes one line at the foot of the card. It never
+verdict with a 0–100 risk badge. What the on-device AI thought becomes one line under it. It never
 answers for you.
 
 ##### When the firewall steps back
@@ -1258,17 +1262,17 @@ Launches and Files each have four modes. Watch is the default and stops nothing.
 - **When Hostwatch is ended:** if you quit it, everything goes on. If something else ends it, the holds stay: Strict
   blocks what you haven't allowed and Ask lets it go on. When it's back, a notification says it was ended without you
   quitting it, and the Decision Log lists what was decided meanwhile, marked *Hostwatch wasn't there*.
-- **A burst is one window:** launch and file questions share one window, like the firewall's. When more wait, a list
-  of them slides in beside the card with each one's time left. Pick one to see it, ⇧ or ⌘ click several to answer
-  them together, or answer all of a program's at once under the card. The list stays until the last is answered.
+- **A burst is one window:** launch and file questions share one window, like the firewall's, with the same split
+  card. When more wait they stack as a deck, each with its time left: step through them, or answer all of a
+  program's at once in the footer. The footer stays until the last is answered.
 - **AI checks first (Ask):** a paused launch or file access, and a new connection the firewall asks about, is first
   looked at by the AI you chose (the on-device model or your own server, within 12 seconds), new patterns included.
   If it is sure it's safe, it goes on, this time only. A glass notice at the top right shows each check while it
   runs, whether or not a window is open: the program with its kind (launch, file, network), what it wants (the
   command, the file, the destination), which AI is looking and the seconds left, while a comet of light runs round the card's edge. Then for a moment
-  the outcome: *allowed this time* with the AI's reason, or *needs you* with what it concluded. Settings ▸ AI can make the notices one line or turn them off, for all kinds or some. Otherwise you're asked, with the AI's conclusion as a card (its verdict in colour, its confidence and its
-  reason) and under *Why* the facts behind it: the warning signs Hostwatch found itself, why the pattern is risky,
-  and where the program was started. Your answer keeps them in the Decision Log. The question offers *Always Block* (marks the pattern Dangerous), *Block Once* (stops it this time only),
+  the outcome: *allowed this time* with the AI's reason, or *needs you* with what it concluded. Settings ▸ AI can make the notices one line or turn them off, for all kinds or some. Otherwise you're asked, with the AI's conclusion beside the answers (its verdict in colour, its confidence and
+  its reason) and under *Why* the facts behind it: the warning signs Hostwatch found itself and why the pattern is
+  risky. Your answer keeps them in the Decision Log. The question offers *Always Block* (marks the pattern Dangerous), *Block Once* (stops it this time only),
   *Allow Once* and *Always Allow*. Shells, interpreters, high-risk programs and your sensitive files are always
   yours. So is a program new this week that no developer signed, unless it is a genuine Homebrew tool or something
   you built here: a file a script downloaded and started is exactly that. A name or command line that speaks to an

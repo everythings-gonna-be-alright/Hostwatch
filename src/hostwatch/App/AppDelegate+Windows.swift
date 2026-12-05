@@ -12,7 +12,7 @@ extension AppDelegate {
         guard let last = story.steps.last else { return }
         let related = story.steps.dropLast().map(\.event)
         openAskAI(for: last.event, related: related, preface: StoryEngine.evidence(for: story),
-                  title: "Ask AI: \(story.title)", classifyPattern: false)
+                  title: "Ask AI About a Story", classifyPattern: false, story: story)
     }
 
     @objc func openDomains() {
@@ -26,7 +26,7 @@ extension AppDelegate {
     }
 
     func openAskAI(for event: ActivityEvent, related: [ActivityEvent]? = nil, preface: String = "",
-                           title: String? = nil, classifyPattern: Bool = true) {
+                           title: String? = nil, classifyPattern: Bool = true, story: Story? = nil) {
         let related = related ?? model.history.filter { $0.pid == event.pid && $0.id != event.id }
         // The threat-list match (a connection's, or a program file's hash) goes into the window and the evidence.
         var event = event
@@ -46,7 +46,7 @@ extension AppDelegate {
             }
         }
         let window = SecondaryWindow.make(title: title ?? "Ask AI: \(event.name)", size: NSSize(width: 780, height: 820),
-                                          root: AskAIView(analysis: analysis))
+                                          root: AskAIView(analysis: analysis, story: story))
         let closing = ObjectIdentifier(window)            // which window: the notification itself stays on its side
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {

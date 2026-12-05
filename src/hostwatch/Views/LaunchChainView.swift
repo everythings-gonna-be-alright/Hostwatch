@@ -308,15 +308,7 @@ private struct OriginTag: View {
 struct LaunchChainStrip: View {
     let report: LaunchChainReport
 
-    /// Origin first, the program last: at most the origin, the two nearest parents and the program.
-    private var crumbs: [LaunchStep?] {
-        let ancestors = Array(report.steps.reversed())              // oldest first
-        let from = report.originIndex.map { report.steps.count - 1 - $0 } ?? 0
-        var shown = Array(ancestors[min(from, ancestors.count)...])
-        var out: [LaunchStep?] = []
-        if shown.count > 3 { out = [shown.first, nil]; shown = Array(shown.suffix(2)) }   // nil: "…"
-        return out + shown.map { Optional($0) } + [report.process]
-    }
+    private var crumbs: [LaunchStep?] { report.trail }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -362,6 +354,77 @@ struct LaunchChainStrip: View {
                 .font(.caption.weight(last ? .semibold : .regular)).foregroundStyle(last ? .primary : .secondary)
         }
         .help("\(step.path) (pid \(step.pid))")
+    }
+}
+
+extension LaunchChainReport {
+    /// Origin first, the program last: at most the origin, the two nearest parents and the program. nil is a "…" for
+    /// the steps left out between.
+    var trail: [LaunchStep?] {
+        let ancestors = Array(steps.reversed())                     // oldest first
+        let from = originIndex.map { steps.count - 1 - $0 } ?? 0
+        var shown = Array(ancestors[min(from, ancestors.count)...])
+        var out: [LaunchStep?] = []
+        if shown.count > 3 { out = [shown.first, nil]; shown = Array(shown.suffix(2)) }
+        return out + shown.map { Optional($0) } + [process]
+    }
+}
+
+/// Who started it, for a question's facts: the sentence, the trail from the origin down to the program as a column
+/// (each one started the next), and the command lines.
+struct LaunchChainColumn: View {
+    let report: LaunchChainReport
+
+    var body: some View {
+        let trail = report.trail
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            Text(report.summary).font(.callout.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(trail.enumerated()), id: \.offset) { i, step in
+                    if i > 0 {
+                        Rectangle().fill(.separator).frame(width: 1.5, height: 8).padding(.leading, 8.25)
+                    }
+                    row(step, last: i == trail.count - 1)
+                }
+            }
+            if let cause = report.cause {
+                command("\(cause.name) ran", cause.args)
+                command("\(report.process.name) runs", own)
+            } else {
+                FullCommand(text: own)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var own: String { report.process.args.isEmpty ? report.process.path : report.process.args }
+
+    private func command(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(.tertiary)
+            FullCommand(text: text)
+        }
+    }
+
+    @ViewBuilder private func row(_ step: LaunchStep?, last: Bool) -> some View {
+        HStack(spacing: DS.Space.s) {
+            if let step {
+                if let agent = CodingAgent.of(step.path) {
+                    AgentBadge(agent: agent, size: 18)
+                } else {
+                    Image(nsImage: ProcessIcons.icon(step.path)).resizable().frame(width: 18, height: 18)
+                }
+                // An agent's binary is named by its version ("2.1.318"): its name says more.
+                Text(CodingAgent.of(step.path)?.title ?? step.name)
+                    .font(.callout.weight(last ? .semibold : .regular)).foregroundStyle(last ? .primary : .secondary)
+            } else {
+                Image(systemName: "ellipsis").frame(width: 18).foregroundStyle(.tertiary)
+                Text("and more").font(.callout).foregroundStyle(.tertiary)
+            }
+        }
+        .padding(.vertical, 1)
+        .help(step.map { "\($0.path) (pid \($0.pid))" } ?? "")
+        .accessibilityElement(children: .combine)
     }
 }
 

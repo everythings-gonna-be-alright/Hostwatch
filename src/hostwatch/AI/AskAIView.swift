@@ -5,6 +5,9 @@ import SwiftUI
 /// evidence the AI gets (collapsed, editable). The ask bar stays at the bottom.
 struct AskAIView: View {
     @ObservedObject var analysis: AIAnalysis
+    /// Asked about a story: the window is about the story, not one of its processes. It showed only the last step's
+    /// process, with the story's name in the title bar, and read as if you'd been taken to another program.
+    var story: Story? = nil
 
     private var event: ActivityEvent { analysis.event }
 
@@ -22,7 +25,7 @@ struct AskAIView: View {
     }
 
     private var backdrop: [Color] {
-        [event.kind.color.opacity(0.14), (analysis.verdict?.color ?? Color.indigo).opacity(0.12), Color.teal.opacity(0.08)]
+        [(story?.severity.color ?? event.kind.color).opacity(0.14), (analysis.verdict?.color ?? Color.indigo).opacity(0.12), Color.teal.opacity(0.08)]
     }
 
     private var content: some View {
@@ -32,19 +35,30 @@ struct AskAIView: View {
 
     private var cards: some View {
         VStack(alignment: .leading, spacing: 16) {
-            header
-            AIVerdictCard(analysis: analysis)
-            switch event.kind {
-            case .exec: processCard(title: "Process", symbol: "gearshape.2")
-            case .net: connectionCard; processCard(title: "Process", symbol: "gearshape.2")
-            case .file: fileCard; processCard(title: "Process", symbol: "gearshape.2")
+            if let story {
+                StoryHeader(story: story)
+                AIVerdictCard(analysis: analysis, question: "Is this story a threat?",
+                              reads: "all \(story.steps.count) steps of the story")
+                StoryStepsCard(story: story)
+            } else {
+                eventCards
             }
-            lineageCard
-            activityCard
             AIEvidenceSection(analysis: analysis)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var eventCards: some View {
+        header
+        AIVerdictCard(analysis: analysis)
+        switch event.kind {
+        case .exec: processCard(title: "Process", symbol: "gearshape.2")
+        case .net: connectionCard; processCard(title: "Process", symbol: "gearshape.2")
+        case .file: fileCard; processCard(title: "Process", symbol: "gearshape.2")
+        }
+        lineageCard
+        activityCard
     }
 
     // MARK: Header
@@ -266,12 +280,66 @@ struct AskAIView: View {
 
 }
 
+// MARK: - A story's steps
+
+/// The story's steps, in order, as the AI reads them: what each did and when. The last one is the step whose
+/// process is gathered in detail (signature, location, its other activity), said on its row so its name isn't a
+/// surprise in the evidence.
+struct StoryStepsCard: View {
+    let story: Story
+    static let shown = 12
+
+    var body: some View {
+        let steps = story.steps
+        Card(title: "The story, step by step", symbol: "point.3.connected.trianglepath.dotted") {
+            VStack(spacing: 4) {
+                ForEach(Array(steps.prefix(Self.shown).enumerated()), id: \.offset) { i, step in
+                    row(step, last: i == steps.count - 1)
+                }
+                if steps.count > Self.shown, let last = steps.last {
+                    Text("\(steps.count - Self.shown) more in the evidence below").font(.caption).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    row(last, last: true)
+                }
+            }
+        }
+    }
+
+    private func row(_ step: StoryStep, last: Bool) -> some View {
+        let quiet = step.routine == true
+        return HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: step.stage.symbol)
+                .foregroundStyle(step.stage.isStrong && !quiet ? story.severity.color : .secondary)
+                .frame(width: 16)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(StoryText.sentence(kind: step.kind, name: step.name, parent: step.parent, target: step.target,
+                                        extra: step.extra, host: step.host))
+                    .font(.callout).lineLimit(1).truncationMode(.middle)
+                if last {
+                    Label("The last step: its process is looked at in detail", systemImage: "magnifyingglass")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 8)
+            Text(step.stage.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(step.time).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+        }
+        .opacity(quiet ? 0.6 : 1)
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.05)))
+        .help(quiet ? "Everyday on this Mac, not counted" : step.note)
+    }
+}
+
 // MARK: - Shared AI pieces (event and domain windows)
 
 /// The AI verdict: a hint before asking, then verdict, confidence, AI risk score and the answer.
 struct AIVerdictCard: View {
     @ObservedObject var analysis: AIAnalysis
-    
+    /// What this window asks, and what the AI reads to answer it.
+    var question = "Is this safe?"
+    var reads = "the evidence below"
 
     var body: some View { card }
 
@@ -287,10 +355,10 @@ struct AIVerdictCard: View {
                     .background(Circle().fill(Color.purple.opacity(0.12)))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(analysis.state == .gathering ? "Collecting evidence…" : "Is this safe?").font(.headline)
+                    Text(analysis.state == .gathering ? "Collecting evidence…" : question).font(.headline)
                     Text(analysis.engine == .onDevice
-                         ? "The on-device model reads the evidence below and gives a verdict. Nothing leaves this Mac. ⌘↩"
-                         : "Claude reads the evidence below and gives a verdict with its reasons. ⌘↩")
+                         ? "The on-device model reads \(reads) and gives a verdict. Nothing leaves this Mac. ⌘↩"
+                         : "Claude reads \(reads) and gives a verdict with its reasons. ⌘↩")
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

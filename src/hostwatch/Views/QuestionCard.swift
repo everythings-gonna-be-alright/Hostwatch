@@ -2,12 +2,15 @@ import AppKit
 import SwiftUI
 
 // The parts every question window shares (network connection, program launch, protected file), so the three read as
-// one family and the kind is the first thing seen: a band in the kind's colour across the top, the program and what
-// it wants, and the four answers in two groups, block and allow.
+// one family: a split card, the facts at the left (the kind, the program and what it wants, who started it) and the
+// judgement at the right (what the AI thinks, then the four answers), washed in the AI's verdict colour.
 
-/// How wide a question is: about as tall as wide with its answers in two rows, not a long strip.
+/// How big a question is: wide and low, so a long launch chain and Claude's advice sit side by side, not stacked past
+/// the screen.
 enum QuestionCard {
-    static let width: CGFloat = 520
+    static let width: CGFloat = 800
+    /// The judgement at the right: room for the answers as two columns and Claude's advice beside the facts.
+    static let paneWidth: CGFloat = 330
 
     /// As tall as the screen allows, with the glass's room and a margin. Taller (Claude's advice, a long launch chain),
     /// the middle scrolls (`QuestionMiddle`): a card that grew past the screen hid its own answers.
@@ -31,55 +34,109 @@ struct QuestionMiddle<Content: View>: View {
     }
 }
 
-/// The top of a question: the kind's symbol on its colour, its name in that colour, and how long is left at the right,
-/// over a wash of the colour that fades into the card.
-struct QuestionBanner<Trailing: View>: View {
+/// The verdict colour the judgement pane is washed in, set by what the AI concluded (`AIConclusion`, Claude's card).
+/// A preference, so the pane follows Claude's answer as it streams in without the card observing it.
+struct QuestionTint: PreferenceKey {
+    static var defaultValue: Color? { nil }
+    static func reduce(value: inout Color?, nextValue: () -> Color?) { value = value ?? nextValue() }
+}
+
+/// A question as one split card. Left: the kind and the time, the program with what it wants, then the facts. Right:
+/// the judgement over the answers, which sit at the bottom whatever the height, in the same place on every question.
+struct QuestionSplit<Time: View, Detail: View, Facts: View, Judgement: View, Answers: View>: View {
     let kind: EventKind
+    let kindTitle: String
+    let icon: NSImage
     let title: String
-    @ViewBuilder var trailing: Trailing
+    @ViewBuilder var time: Time
+    @ViewBuilder var detail: Detail
+    @ViewBuilder var facts: Facts
+    @ViewBuilder var judgement: Judgement
+    @ViewBuilder var answers: Answers
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: kind.symbol)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(width: 30, height: 30)
-                .background(kind.color.gradient, in: Circle())
-                .shadow(color: kind.color.opacity(0.45), radius: 6, y: 2)
-                .accessibilityHidden(true)
-            Text(title.uppercased())
-                .font(.callout.weight(.medium)).tracking(0.6)
-                .foregroundStyle(kind.color)
-            Spacer(minLength: 8)
-            trailing
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: DS.Space.s) {
+                    QuestionKindChip(kind: kind, title: kindTitle)
+                    Spacer(minLength: DS.Space.s)
+                    time
+                }
+                HStack(alignment: .top, spacing: 14) {
+                    QuestionIcon(icon: icon, kind: kind)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title).font(.title2.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                        detail
+                    }
+                    Spacer(minLength: 0)
+                }
+                QuestionMiddle { facts }
+            }
+            .padding(.horizontal, 22).padding(.top, 18).padding(.bottom, 22)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            Divider()
+            VStack(alignment: .leading, spacing: 12) {
+                QuestionMiddle { judgement }
+                Spacer(minLength: 0)
+                answers
+            }
+            .padding(.horizontal, DS.Space.xl).padding(.top, 18).padding(.bottom, DS.Space.xl)
+            .frame(width: QuestionCard.paneWidth)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .backgroundPreferenceValue(QuestionTint.self) { tint in
+                LinearGradient(colors: [(tint ?? .primary).opacity(tint == nil ? 0.05 : 0.15),
+                                        (tint ?? .primary).opacity(tint == nil ? 0.02 : 0.04)],
+                               startPoint: .top, endPoint: .bottom)
+            }
         }
-        .padding(.horizontal, 22)
-        .padding(.top, 18)
-        .padding(.bottom, 14)
-        .frame(maxWidth: .infinity)
-        .background {
-            LinearGradient(colors: [kind.color.opacity(0.30), kind.color.opacity(0.08), .clear],
-                           startPoint: .top, endPoint: .bottom)
-        }
-        .accessibilityElement(children: .combine)
+        .frame(width: QuestionCard.width)
+        .frame(maxHeight: QuestionCard.maxHeight)
     }
 }
 
-/// The program's icon and what it wants, centred: the title in bold, a line of detail under it.
-struct QuestionSubject<Detail: View>: View {
-    let icon: NSImage
+/// "● Network": the kind in its colour, first thing seen.
+struct QuestionKindChip: View {
+    let kind: EventKind
     let title: String
-    @ViewBuilder var detail: Detail
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(nsImage: icon).resizable().frame(width: 44, height: 44).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.title3.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-                detail
+        Label(title, systemImage: kind.symbol)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(kind.color)
+            .padding(.horizontal, DS.Space.s).padding(.vertical, 3)
+            .background(Capsule().fill(kind.color.opacity(0.16)))
+    }
+}
+
+/// The program's icon with the kind's symbol on its corner.
+struct QuestionIcon: View {
+    let icon: NSImage
+    let kind: EventKind
+    var size: CGFloat = 52
+
+    var body: some View {
+        Image(nsImage: icon).resizable().frame(width: size, height: size)
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: kind.symbol)
+                    .font(.system(size: size * 0.2, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: size * 0.42, height: size * 0.42)
+                    .background(kind.color.gradient, in: Circle())
+                    .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
+                    .offset(x: 4, y: 4)
             }
-            Spacer(minLength: 0)
-        }
+            .accessibilityHidden(true)
+    }
+}
+
+/// One fact under the question: "Asked because  new connection, not decided yet".
+struct QuestionFact: View {
+    let title: String
+    let text: String
+
+    var body: some View {
+        Text("\(Text(title).font(.callout.weight(.semibold)).foregroundStyle(.secondary))  \(Text(text).font(.callout))")
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

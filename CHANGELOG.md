@@ -6,6 +6,8 @@
 
 - **A comet runs round an AI check while it looks**, in place of the green line under it.
 - **Quieter AI check notices.** Settings ▸ AI shows them as cards, one line or not at all, for launches, files and connections each.
+- **Questions are one split card.** The program and who started it at the left, what the AI thinks and the answers at the right, tinted by its verdict.
+- **Several questions are a deck.** Step through them with ⌘[ and ⌘], or answer a program's together, in a window no wider than one.
 
 ### Fixes
 
@@ -18,6 +20,8 @@
 - **Two Claude sessions in one folder no longer share a topic** – each reads its own transcript.
 - **No password prompt after an update** – the background service waits until the new version is fully copied before it restarts.
 - **The collector log says when** – every line starts with its date and time.
+- **Ask AI about a story shows the story**, step by step, not just the process of its last step.
+- **Claude's card waits for Claude's answer** – "Asking Claude…" shows until it has one.
 
 ## 0.27.0 – Holds without the app
 

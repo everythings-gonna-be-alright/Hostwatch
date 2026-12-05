@@ -149,44 +149,12 @@ enum StoryText {
 
 // MARK: - View
 
-struct StoryDetailView: View {
-    @ObservedObject var details: StoryDetails
-    let actions: HUDActions
-    let dismiss: () -> Void
-    let ignore: () -> Void
-
-    /// Off only for rendering previews (scroll views don't render offscreen).
-    var scrollable = true
-
-    private var story: Story { details.story }
+/// A story's card at the top of its window and of Ask AI about it: what it is, how long, its score and its stages,
+/// tinted with its severity.
+struct StoryHeader: View {
+    let story: Story
 
     var body: some View {
-        Group {
-            if scrollable { ScrollView { page } } else { page }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
-        // Soft colour for the glass to pick up, as on the Network page: the story's severity first.
-        .background { SoftBackdrop(colors: [story.severity.color.opacity(0.14), Color.indigo.opacity(0.10), Color.teal.opacity(0.08)]) }
-        .frame(minWidth: 680, minHeight: 560)
-    }
-
-    private var page: some View {
-        // Spacing 0: the cards stand 14 apart, and a container merges glass closer than its spacing.
-        GlassEffectContainer(spacing: 0) {
-            VStack(alignment: .leading, spacing: 14) {
-                header
-                timeline
-                processCard
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 20)
-        }
-    }
-
-    // MARK: Header
-
-    private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 12) {
                 Image(systemName: story.severity == .dangerous ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
@@ -219,6 +187,42 @@ struct StoryDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // Tinted with the story's severity: the one card whose colour carries state.
         .protectionGlass(18, tint: story.severity.color.opacity(0.14))
+    }
+}
+
+struct StoryDetailView: View {
+    @ObservedObject var details: StoryDetails
+    let actions: HUDActions
+    let dismiss: () -> Void
+    let ignore: () -> Void
+
+    /// Off only for rendering previews (scroll views don't render offscreen).
+    var scrollable = true
+
+    private var story: Story { details.story }
+
+    var body: some View {
+        Group {
+            if scrollable { ScrollView { page } } else { page }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
+        // Soft colour for the glass to pick up, as on the Network page: the story's severity first.
+        .background { SoftBackdrop(colors: [story.severity.color.opacity(0.14), Color.indigo.opacity(0.10), Color.teal.opacity(0.08)]) }
+        .frame(minWidth: 680, minHeight: 560)
+    }
+
+    private var page: some View {
+        // Spacing 0: the cards stand 14 apart, and a container merges glass closer than its spacing.
+        GlassEffectContainer(spacing: 0) {
+            VStack(alignment: .leading, spacing: 14) {
+                StoryHeader(story: story)
+                timeline
+                processCard
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 20)
+        }
     }
 
     // MARK: Timeline

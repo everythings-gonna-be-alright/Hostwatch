@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Claude's advice inside a connection question, as one card in the verdict's colour: the answer it suggests as the
-/// headline, why under it, the program and the destination as rows, the risks as chips, and what the on-device AI
-/// thought as the last line. Two AI boxes one under the other said the same thing twice and grew the card past the
-/// screen. Until Claude answers in its shape the on-device view stays as it was, above the progress.
+/// Claude's advice in a connection question's judgement pane, which it washes in the verdict's colour: the answer it
+/// suggests as the headline, why under it, the program and the destination as rows, the risks as chips, and what the
+/// on-device AI thought as the last line. Two AI boxes one under the other said the same thing twice and grew the card
+/// past the screen. Until Claude answers in its shape the on-device view stays as it was, above the progress.
 struct FirewallAdviceView: View {
     @ObservedObject var analysis: AIAnalysis
     var local: LocalVerdict? = nil
@@ -15,7 +15,8 @@ struct FirewallAdviceView: View {
         let advice = ClaudeAdvice.parse(text)
         VStack(alignment: .leading, spacing: 12) {
             switch analysis.state {
-            case .asking, .done where advice.hasShape:
+            // Only once the answer has its shape: before that, "Asking Claude…" and the words as they come.
+            case .asking where advice.hasShape, .done where advice.hasShape:
                 card(advice)
             default:
                 if let local { AIConclusion(verdict: local, limit: limit, why: why) }
@@ -53,19 +54,19 @@ struct FirewallAdviceView: View {
     private func card(_ advice: ClaudeAdvice) -> some View {
         let tint = analysis.verdict?.color ?? .secondary
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Text("✱").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.claude).accessibilityHidden(true)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("✱").font(.title3.weight(.bold)).foregroundStyle(Color.claude).accessibilityHidden(true)
                 Text(advice.suggests.map { "Claude suggests \($0.rawValue)" } ?? "Claude")
-                    .font(.headline).foregroundStyle(analysis.verdict == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(tint))
-                Spacer(minLength: 8)
-                if let verdict = analysis.verdict {
-                    // The status labels' style: coloured words and icon on a light tint, not white on a bright fill.
-                    Label(verdict.rawValue.capitalized + (analysis.aiRisk.map { " · risk \($0)" } ?? ""),
-                          systemImage: Self.symbol(verdict))
-                        .font(.caption.weight(.semibold)).foregroundStyle(tint)
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Capsule().fill(tint.opacity(0.18)))
-                }
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(analysis.verdict == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(tint))
+            }
+            if let verdict = analysis.verdict {
+                // The status labels' style: coloured words and icon on a light tint, not white on a bright fill.
+                Label(verdict.rawValue.capitalized + (analysis.aiRisk.map { " · risk \($0)" } ?? ""),
+                      systemImage: Self.symbol(verdict))
+                    .font(.caption.weight(.semibold)).foregroundStyle(tint)
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Capsule().fill(tint.opacity(0.18)))
             }
             if !advice.why.isEmpty {
                 Text(Self.rendered(advice.why)).font(.callout).fixedSize(horizontal: false, vertical: true)
@@ -98,16 +99,14 @@ struct FirewallAdviceView: View {
             }
         }
         .textSelection(.enabled)
-        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(tint.opacity(0.28), lineWidth: 0.5))
+        .preference(key: QuestionTint.self, value: analysis.verdict?.color)    // the pane it sits on is its card
     }
 
     private func row(_ symbol: String, _ title: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: symbol).frame(width: 18).foregroundStyle(.secondary).accessibilityHidden(true)
-            (Text(title + "  ").font(.callout.weight(.semibold)) + Text(Self.rendered(text)).font(.callout))
+            Text("\(Text(title).font(.callout.weight(.semibold)))  \(Text(Self.rendered(text)).font(.callout))")
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
