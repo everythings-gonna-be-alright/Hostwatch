@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.28.0 – Questions in a deck
 
 ### New
 
