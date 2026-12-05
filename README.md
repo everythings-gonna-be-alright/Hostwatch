@@ -128,7 +128,7 @@ The collector watches. The app decides. What you protect waits for the app's ans
 
 ## Development
 
-Build and test: [For developers](docs/reference/07-for-developers.md). Contributing: [rules](CONTRIBUTING.md).
+Build and test: [For developers](docs/reference/07-for-developers.md). Contributing: [rules](CONTRIBUTING.md), [governance](GOVERNANCE.md), [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

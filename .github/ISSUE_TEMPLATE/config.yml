@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/everythings-gonna-be-alright/Hostwatch/security/advisories/new
+    about: Privately, never in an issue. See SECURITY.md.
+  - name: A question
+    url: https://hostwatch.tech/docs/how-do-i.html
+    about: The documentation answers most. Otherwise write to contact@hostwatch.tech.
