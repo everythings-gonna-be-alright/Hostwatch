@@ -276,6 +276,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                                 target: stop.args.isEmpty ? stop.program : stop.args, severity: .suspicious, kind: .exec)
         }
         if !AppPaths.isDemo {
+            setUpListFailures()
             intel.start()
             packages.start()
             setUpClaudeGuard()

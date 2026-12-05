@@ -29,7 +29,8 @@ This pane covers startup, the collector, permissions, updates and resetting Host
   Watch or Off. One notification per problem. It stays in Notification Center as a record, even when the problem
   lasted seconds. A click opens where to fix it: this pane, or Network Firewall. While either problem lasts, the
   menu bar icon has a red dot and the main window a banner with the way to fix it, whether this switch is on or off.
-  Nothing else notifies. macOS asks once whether Hostwatch may send notifications.
+  The switch also covers a threat list or malicious-package list that can't be updated, which opens Stories (see
+  Features, *A list that stops updating says so*). macOS asks once whether Hostwatch may send notifications.
 - **Permissions:** shows your Full Disk Access status, with an **Open Settings…** button, and *Data on disk*: whether
   Hostwatch's files are encrypted and where the key is kept (see
   [Encryption at rest](06-privacy-security-and-limits.md#encryption-at-rest)).

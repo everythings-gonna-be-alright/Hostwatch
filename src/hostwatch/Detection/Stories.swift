@@ -820,20 +820,23 @@ final class StoryEngine: ObservableObject {
     /// A story of one step that isn't a process tree's (the network map's): fired at once, unless you ignored the
     /// same one (same origin and stage) before.
     /// `kind` `.file`: a file's story (a malicious package in a lockfile), its origin a project rather than a device.
+    /// False when you ignored the same one: nothing was raised.
+    @discardableResult
     func raise(_ stage: StoryStage, origin: String, note: String, target: String, severity: SignatureStatus = .suspicious,
-               kind: EventKind = .net, at date: Date = Date(), by doer: Doer = Doer()) {
+               kind: EventKind = .net, at date: Date = Date(), by doer: Doer = Doer()) -> Bool {
         let event = ActivityEvent(kind: kind, time: Agent.nowHMS(), pid: doer.pid, ppid: doer.ppid, name: origin, proc: doer.program,
                                   target: target, extra: kind == .net ? "TCP" : "", parent: "", host: "", hostSource: "", args: doer.args)
         var story = Story(rootPid: doer.pid, originName: origin, originPath: (kind == .net ? "network:" : "project:") + origin,
                           origin: .background,
                           steps: [StoryStep(event, stage: stage, note: note, date: date)], firstSeen: date, lastSeen: date)
-        guard !ignored.contains(story.signature), !exceptions.contains(StoryEvidence.exceptionKey(story.steps[0])) else { return }
+        guard !ignored.contains(story.signature), !exceptions.contains(StoryEvidence.exceptionKey(story.steps[0])) else { return false }
         story.fired = true
         story.severity = severity
         stories.insert(story, at: 0)
         if persistent { AlertSound.play("Funk") }
         onFired?(story)
         dirty = true; revision += 1
+        return true
     }
 
     /// The process behind a raised story, when the collector named it: its launch chain is then in the story.

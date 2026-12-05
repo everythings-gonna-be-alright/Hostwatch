@@ -79,6 +79,9 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     /// A click on a package notification: Protection ▸ Packages.
     var onOpenPackages: () -> Void = {}
     nonisolated static let packagePrefix = "hostwatch.package."
+    /// A click on a list's failed update: Stories, where its story is.
+    var onOpenStories: () -> Void = {}
+    nonisolated static let listPrefix = "hostwatch.list."
     /// Delivery, replaceable in tests.
     var post: (CriticalProblem, String, String) -> Void
     var remove: (CriticalProblem) -> Void
@@ -162,6 +165,14 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
         CriticalAlerts.center?.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
     }
 
+    /// A list that couldn't be updated (`ListFailure`): one notification per list, no red dot (detection goes on with
+    /// the last copy). Follows the switch for problem notifications.
+    func listAlert(id: String, title: String, body: String) {
+        guard enabled else { return }
+        requestPermission()
+        postAny(Self.listPrefix + id, title, body)
+    }
+
     /// Hostwatch was ended without you quitting it (ADR 0029), said when it is back: it couldn't say so while gone.
     /// No red dot, since nothing is wrong any more.
     func appEnded(title: String, body: String) {
@@ -231,6 +242,7 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let id = response.notification.request.identifier
         if id.hasPrefix(Self.packagePrefix) { await MainActor.run { onOpenPackages() }; return }
+        if id.hasPrefix(Self.listPrefix) { await MainActor.run { onOpenStories() }; return }
         guard let problem = CriticalProblem(rawValue: id) else { return }
         await MainActor.run { onOpen(problem) }
     }

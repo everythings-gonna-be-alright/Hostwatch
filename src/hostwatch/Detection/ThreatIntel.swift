@@ -100,6 +100,17 @@ final class ThreatIntel: ObservableObject {
         }
 
         var needsKey: Bool { self == .threatfox || self == .bazaar }
+
+        /// Where it downloads from: the story of a failed update names it.
+        var host: String {
+            switch self {
+            case .hagezi: return "raw.githubusercontent.com"
+            case .feodo: return "feodotracker.abuse.ch"
+            case .threatfox: return "threatfox-api.abuse.ch"
+            case .bazaar: return "mb-api.abuse.ch"
+            case .kev: return "www.cisa.gov"
+            }
+        }
     }
 
     struct FeedState: Codable, Equatable {
@@ -155,6 +166,8 @@ final class ThreatIntel: ObservableObject {
     var onHit: ((ThreatHit, ActivityEvent?) -> Void)?
     /// The lists are loaded (at launch, after an update): patterns reopened by a match they no longer make are freed.
     var onLoaded: (() -> Void)?
+    /// Each list's download: the error when it failed, and when it last succeeded (`ListFailure`).
+    var onFeedResult: ((Feed, Error?, Date?) -> Void)?
     /// Domains seen before (registrable, with their programs), for the retro-check after an update.
     var seenDomains: () -> [(domain: String, programs: [String])] = { [] }
 
@@ -261,6 +274,7 @@ final class ThreatIntel: ObservableObject {
     /// accumulate into a local file (kept 180 days).
     private func fetch(_ feed: Feed, _ download: @escaping () async throws -> Data) async {
         var state = states[feed.rawValue] ?? FeedState()
+        var failure: Error?
         do {
             let data = try await download()
             // Only what really looks like this list is kept; otherwise the previous copy stays.
@@ -286,9 +300,16 @@ final class ThreatIntel: ObservableObject {
             state.updated = now()
             state.error = nil
         } catch {
-            state.error = (error as? ThreatError)?.description ?? error.localizedDescription
+            failure = error
+            state.error = Self.describe(error)
         }
         states[feed.rawValue] = state
+        onFeedResult?(feed, failure, state.updated)
+    }
+
+    /// A download's error in words: why a list was rejected, or the system's reason.
+    nonisolated static func describe(_ error: Error) -> String {
+        (error as? ThreatError)?.description ?? error.localizedDescription
     }
 
     enum ThreatError: Error, CustomStringConvertible {

@@ -182,6 +182,9 @@ final class PackageGuard: ObservableObject {
 
     static let refreshInterval: TimeInterval = 24 * 3600
     static let osvBase = "https://osv-vulnerabilities.storage.googleapis.com"
+    static let osvHost = "osv-vulnerabilities.storage.googleapis.com"
+    /// Each list's update: the error when it failed, and when it last succeeded (`ListFailure`).
+    var onListResult: ((PackageEcosystem, Error?, Date?) -> Void)?
     /// More changes than this since the last update: the whole list again is cheaper than one request each.
     static let incrementalLimit = 2000
 
@@ -295,39 +298,45 @@ final class PackageGuard: ObservableObject {
     /// gap). True when the index changed.
     func updateList(_ eco: PackageEcosystem) async -> Bool {
         do {
-            if let state = lists[eco.osv], let ids = try await changedIDs(eco, since: state.modified), ids.count <= Self.incrementalLimit {
-                guard !ids.isEmpty else { lists[eco.osv]?.updated = Date(); return false }
-                var lines: [String] = [], newest = state.modified
-                for id in ids {
-                    let url = URL(string: "\(Self.osvBase)/\(eco.osv)/\(id).json")!
-                    let (data, response) = try await session.data(from: url)
-                    guard (response as? HTTPURLResponse)?.statusCode == 200,
-                          let record = MalwareIndex.lines(fromOSV: data, ecosystem: eco) else { continue }
-                    lines += record.lines
-                    newest = max(newest, record.modified)
-                }
-                noteFreshlyListed(lines, ecosystem: eco)
-                let old = Vault.shared.read(indexURL(eco)) ?? Data()
-                let merged = MalwareIndex.merged(old, replacing: Set(ids), with: lines)
-                try Vault.shared.write(merged, to: indexURL(eco))
-                lists[eco.osv] = ListState(updated: Date(), modified: newest, count: MalwareIndex.count(merged))
-                lastError = ""
-                return true
-            }
-            let (file, response) = try await session.download(from: URL(string: "\(Self.osvBase)/\(eco.osv)/all.zip")!)
-            defer { try? FileManager.default.removeItem(at: file) }
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-            let built = try await Task.detached(priority: .utility) { try Self.buildIndex(zip: file, eco) }.value
-            // A list that suddenly shrinks to a fraction is a broken download, not good news: keep the old one.
-            if let state = lists[eco.osv], built.count < state.count / 2 { throw URLError(.cannotParseResponse) }
-            try Vault.shared.write(built.index, to: indexURL(eco))
-            lists[eco.osv] = ListState(updated: Date(), modified: built.modified, count: built.count)
+            let changed = try await download(eco)
             lastError = ""
-            return true
+            onListResult?(eco, nil, lists[eco.osv]?.updated)
+            return changed
         } catch {
             lastError = "The \(eco.title) list couldn't be updated: \(error.localizedDescription)"
+            onListResult?(eco, error, lists[eco.osv]?.updated)
             return false
         }
+    }
+
+    private func download(_ eco: PackageEcosystem) async throws -> Bool {
+        if let state = lists[eco.osv], let ids = try await changedIDs(eco, since: state.modified), ids.count <= Self.incrementalLimit {
+            guard !ids.isEmpty else { lists[eco.osv]?.updated = Date(); return false }
+            var lines: [String] = [], newest = state.modified
+            for id in ids {
+                let url = URL(string: "\(Self.osvBase)/\(eco.osv)/\(id).json")!
+                let (data, response) = try await session.data(from: url)
+                guard (response as? HTTPURLResponse)?.statusCode == 200,
+                      let record = MalwareIndex.lines(fromOSV: data, ecosystem: eco) else { continue }
+                lines += record.lines
+                newest = max(newest, record.modified)
+            }
+            noteFreshlyListed(lines, ecosystem: eco)
+            let old = Vault.shared.read(indexURL(eco)) ?? Data()
+            let merged = MalwareIndex.merged(old, replacing: Set(ids), with: lines)
+            try Vault.shared.write(merged, to: indexURL(eco))
+            lists[eco.osv] = ListState(updated: Date(), modified: newest, count: MalwareIndex.count(merged))
+            return true
+        }
+        let (file, response) = try await session.download(from: URL(string: "\(Self.osvBase)/\(eco.osv)/all.zip")!)
+        defer { try? FileManager.default.removeItem(at: file) }
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
+        let built = try await Task.detached(priority: .utility) { try Self.buildIndex(zip: file, eco) }.value
+        // A list that suddenly shrinks to a fraction is a broken download, not good news: keep the old one.
+        if let state = lists[eco.osv], built.count < state.count / 2 { throw URLError(.cannotParseResponse) }
+        try Vault.shared.write(built.index, to: indexURL(eco))
+        lists[eco.osv] = ListState(updated: Date(), modified: built.modified, count: built.count)
+        return true
     }
 
     /// The MAL- records changed since `since`, newest first, from OSV's change list (read only as far as needed).

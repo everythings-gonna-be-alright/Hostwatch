@@ -1516,6 +1516,16 @@ It compares them with the date of your last macOS update and any update waiting 
 - A list that suddenly shrinks by half or grows five-fold is refused too.
 - A refused update keeps the previous list and shows why in Settings ▸ Detection.
 
+**A list that stops updating says so.** A threat list or a malicious-package list that can't be downloaded or is
+refused makes a *List update failed* story and a notification, with the reason and the age of the copy still in use.
+
+- **Once per failure:** the lists are retried every hour, and only the first failure says so. A list that updates
+  again can say so again the next time it fails.
+- **Offline:** a Mac without a network is expected, so it says so only once the copy is more than 3 days old. A list
+  host that no longer resolves isn't offline: it says so at once.
+- **Quiet:** *Ignore* on the story silences that list's failures. The notification follows *Notify me when protection
+  stops* in Settings ▸ General. Clicking it opens Stories.
+
 **Poisoning can't flag the platforms everything uses.** "Poisoning" means tampering with a list to flag a popular
 domain.
 
@@ -1594,6 +1604,8 @@ Hostwatch checks every project on your Mac against the list of known malicious p
   a macOS notification. One install script's attempts are one notification, updated with how many there were in the
   last 10 minutes. A lookalike name or a brand-new package is a sign, so only its story shows. Clicking a
   notification opens Protection ▸ Packages. They always show: each is news you act on.
+- **A list that can't be updated** makes a story and a notification, as for the threat lists (*A list that stops
+  updating says so*, above).
 
 **Stopping installs.** Packages has the modes of the other areas. Watch only finds. In **Ask** (the default),
 Hostwatch also stops a listed package before its code runs:
