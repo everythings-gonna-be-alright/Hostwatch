@@ -24,6 +24,10 @@ fix ships ([SECURITY.md](SECURITY.md)).
 | A promise Hostwatch makes, or anything new that leaves the Mac | An issue and an ADR before any code | `docs/adr/` |
 | The licence, the editions, these rules | The maintainer, after an issue open for comment for at least 14 days | This file, `CONTRIBUTING.md`, `LICENSE` |
 
+While Hostwatch is in active development, before 1.0, the maintainer may change the design and build features
+without a proposal. The record stays public: the commits, the changelog, and an ADR for a choice between
+alternatives.
+
 A proposal isn't a promise to build it, and a pull request isn't a promise to merge it. When the answer is no, the
 issue or the pull request says why.
 
