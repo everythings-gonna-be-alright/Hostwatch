@@ -31,11 +31,12 @@ issue or the pull request says why.
 
 Targets, not guarantees: one person answers.
 
-| Event | First reply |
+| Event | Target |
 |---|---|
-| A security report | 3 days, then as [SECURITY.md](SECURITY.md) says |
-| An issue or a pull request | 7 days |
-| A decision on a proposal | 14 days |
+| A security report | A reply in 3 days, then as [SECURITY.md](SECURITY.md) says |
+| An issue | A reply in 7 days |
+| A pull request | A review in 30 days |
+| A proposal | A decision in 30 days |
 
 ## Releases
 
