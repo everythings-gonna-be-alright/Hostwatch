@@ -26,8 +26,8 @@ The first four, the documentation and the review are checked by a program, on ev
 | You have | Do this |
 |---|---|
 | A security flaw | Report it privately, never in an issue. See [SECURITY.md](SECURITY.md). |
-| A bug | Open an issue with your Hostwatch version (*Hostwatch ▸ About*), your macOS version and the steps. |
-| A false alert, or an attack Hostwatch missed | Open an issue. These are the most useful reports. See below. |
+| A bug | Open an issue with the **Bug** template. |
+| A false alert, or an attack Hostwatch missed | Open an issue with the **False alert or missed attack** template. These are the most useful reports. See below. |
 | A small fix (a typo, a wrong word, a clear bug) | Send a pull request. |
 | A new feature, a new detection, or anything you can see in the app | Open a proposal issue and wait for the `approved` label before you write it. See [Design approval before you build](#design-approval-before-you-build). |
 
@@ -223,7 +223,7 @@ names, email addresses, host names, private addresses, home folder paths or secr
 
 A maintainer reviews every pull request, a one-word fix as much as a new feature, and only a pull request a
 maintainer approved can be merged. Design approval in an issue doesn't replace this review. Hostwatch has one
-maintainer, so a reply can take a few days. A pull request is merged only when the full test run passes on the
+maintainer, so a reply can take up to a week ([GOVERNANCE.md](GOVERNANCE.md#response-times)). A pull request is merged only when the full test run passes on the
 merged result.
 
 ### Written with an AI assistant
@@ -244,6 +244,7 @@ you agree that:
 
 You keep the copyright in what you wrote. If your employer owns your work, make sure they agree.
 
-## Being decent
+## Conduct and governance
 
-Be kind and be specific. Talk about the code, not the person. Questions are welcome at contact@hostwatch.tech.
+Everyone follows the [code of conduct](CODE_OF_CONDUCT.md). Who decides what, response times and how to become a
+reviewer are in [GOVERNANCE.md](GOVERNANCE.md). Questions are welcome at contact@hostwatch.tech.
