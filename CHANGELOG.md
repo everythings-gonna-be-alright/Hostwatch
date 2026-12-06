@@ -12,6 +12,7 @@
 - **Fewer patterns from builds and agents** – a build's output is one pattern per folder the project's `.gitignore` names, an agent's calm Python one-liners one per import list, the iOS Simulator's services one.
 - **AI check notices read like macOS notifications** – *Checking node* as the title, the AI and the time in grey, the outcome as the icon's badge.
 - **Ask AI who tried to reach this Mac** – from the network map: who it likely is, why it tried, what to do.
+- **Agents in Events** – each coding agent's commands, files and connections as a tree you can fold, live (⌥⌘G).
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
 
 ### Fixes

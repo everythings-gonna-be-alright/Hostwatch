@@ -1,7 +1,7 @@
 ## Everyday use
 
 Most days Hostwatch needs only a glance. This chapter shows where everything is and how to look closer: the menu bar
-icon, the HUD, the window, Running Now and Time Travel.
+icon, the HUD, the window, Running Now, Agents and Time Travel.
 
 ### Controls at a glance
 
@@ -9,6 +9,7 @@ icon, the HUD, the window, Running Now and Time Travel.
 - **[HUD](#hud).** A compact overlay that shows activity as it happens, on top of other windows.
 - **[Window tabs](#window-tabs).** Events, Patterns, Protection, Stories and Network.
 - **[Running Now](#running-now).** Every process running at this moment, like Activity Monitor.
+- **[Agents](#agents).** What each coding agent runs, reads, writes and reaches, as a tree you can fold.
 - **[Time Travel](#time-travel).** Go back to any recorded moment and see what happened.
 - **[Right-click a row](#right-click-a-row).** Ask AI, see who started it, mark it or hide it.
 
@@ -19,6 +20,7 @@ The shortcuts you'll use most:
 | ⌃⌥⌘H | Show the HUD. This one works from any app. |
 | ⌘1 to ⌘5 | Events, Patterns, Protection, Stories, Network |
 | ⌥⌘R | Running Now |
+| ⌥⌘G | Agents |
 | ⌥⌘T | Time Travel. ⌘[ and ⌘] step earlier and later. |
 | ⌥⌘P | Pause the list |
 | ⌘K | Clear the list |
@@ -70,7 +72,7 @@ The app's menus are available while a Hostwatch window is open.
 |------|----------|
 | *File* | Export Events… (⇧⌘E: the list, or the selected events, as JSON lines), Close Window (⌘W) |
 | *Edit* | Undo, Redo, Cut, Copy, Paste, Select All, Find (⌘F) |
-| *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns and Protection), Two-Line Rows (Patterns), Running Now (⌥⌘R), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
+| *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns and Protection), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
 | *History* | Time Travel (⌥⌘T), Earlier (⌘[), Later (⌘]), Back to Now, Pause List (⌥⌘P), Clear List (⌘K) |
 | *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Stop Watching… |
 | *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Hold Suspicious Processes, Start/Stop Collector, Protection Overview |
@@ -288,6 +290,31 @@ Hostwatch records the list once a minute while the collector runs and history is
   say so.
 
 While the list is closed or the window is hidden, it isn't refreshed. Only the once-a-minute recording goes on.
+
+### Agents
+
+Agents shows each coding agent on this Mac (Claude Code, Codex, Cursor agent, Gemini CLI) and what it is doing.
+
+To open it, use the Events tab's switch (**Events · Running Now · Agents**), or *View ▸ Agents* (⌥⌘G).
+
+- **Sessions on the left:** live ones first, ended ones for half an hour. Each shows its topic, project, age and how
+  many commands, file opens and connections it made.
+- **The header:** what the agent did last ("Ran git diff --stat, 3 s ago"), its project, branch and processes.
+- **The chart:** its calls minute by minute over the last 30 minutes, by kind. Hover a bar for its numbers.
+- **The tree:** lines join each call to what started it.
+  - **By Command:** each command, with the commands it started, the files it read and wrote (by folder) and where it
+    connected. Claude Code's shell wrapper is left out, so a row reads `git status`, as typed.
+  - **By Kind:** commands, files and network apart.
+  - **Folding:** click a row to open or fold it, or use *Expand All* and *Collapse All*. Repeated calls show once with
+    a count (`ls -la ×3`). Four or more different commands of one program fold under it (`git`).
+  - **Signs:** a dot pulses on what moved in the last seconds. An orange triangle marks a branch with a high-risk
+    pattern, a threat-list match, a beacon or a protection stop.
+  - **Actions:** double-click a row to ask AI about it, or right-click for *Show Launch Chain*, *Watch Closely…* and
+    *Copy*. *Show in Events* lists only the session's events.
+- **Search:** the window's search field keeps the rows that match, with the branches that lead to them.
+- **Time Travel:** Agents shows the sessions in the window, rebuilt from what was recorded.
+
+It reads the events the list holds (the latest 5,000). For an older session, use Time Travel.
 
 ### Heavy processes
 

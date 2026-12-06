@@ -182,6 +182,7 @@ extension AppDelegate {
             item("Collapse Sidebar", #selector(toggleSidebar), key: "s", modifiers: [.control, .command]),
             item("Two-Line Rows", #selector(toggleTwoLineRows)),
             item("Running Now", #selector(toggleRunningNow), key: "r", modifiers: [.command, .option]),
+            item("Agents", #selector(toggleAgents), key: "g", modifiers: [.command, .option]),
             show,
             .separator(),
             item("Show HUD", #selector(toggleOverlay), key: "h", modifiers: [.control, .option, .command]),
@@ -276,6 +277,8 @@ extension AppDelegate {
             return !travel.active
         case #selector(toggleRunningNow):
             mi.state = running.showing && model.windowTab == 0 ? .on : .off
+        case #selector(toggleAgents):
+            mi.state = running.agentsShowing && model.windowTab == 0 ? .on : .off
         case #selector(togglePause):
             mi.title = model.paused ? "Resume List" : "Pause List"
         case #selector(toggleCollector):
@@ -360,9 +363,17 @@ extension AppDelegate {
         openActivityWindow(fullScreen: false)
     }
 
+    /// Events ▸ Agents: what each coding agent does.
+    @objc func toggleAgents() {
+        model.windowTab = 0
+        running.agentsShowing.toggle()
+        openActivityWindow(fullScreen: false)
+    }
+
     /// Running Now ▸ Show Spawn in Timeline.
     func showSpawn(pid: Int, start: Date) {
         running.showing = false
+        running.agentsShowing = false
         model.windowTab = 0
         openActivityWindow(fullScreen: false)
         travel.reveal(pid: pid, start: start)
@@ -396,6 +407,7 @@ extension AppDelegate {
         model.onlyStory = story.title
         model.signatureFilter = .all
         running.showing = false
+        running.agentsShowing = false
         if model.history.contains(where: { pids.contains($0.pid) && $0.kind == .exec }) {
             if travel.active { travel.exit() }
             model.windowTab = 0

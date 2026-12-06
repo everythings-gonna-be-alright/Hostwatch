@@ -41,11 +41,13 @@ More in [Right-click a row](02-everyday-use.md#right-click-a-row).
 
 #### See what an AI coding agent did
 
-Group the events by session.
+Open Agents, or group the events by session.
 
-1. In *Events*, set *Group* to *By AI Session*. Each session is one row, with everything it started under it.
-2. Click *Only this session* to keep just that one.
-3. Open the *Network* tab. A server the session reached carries a *via Claude* tag.
+1. Press ⌥⌘G, or use the Events tab's switch, *Agents*. Pick a session to see its commands, files and connections as a
+   tree. Click a row to fold it.
+2. Or in *Events*, set *Group* to *By AI Session*. Each session is one row, with everything it started under it.
+3. Click *Only this session* to keep just that one.
+4. Open the *Network* tab. A server the session reached carries a *via Claude* tag.
 
 More in [How to monitor Claude Code on a Mac](14-how-to-monitor-claude-code-on-a-mac.md).
 
