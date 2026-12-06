@@ -80,6 +80,8 @@ struct AgentsView: View {
                     SessionCard(session: s, selected: s.id == current?.id) {
                         state.selected = s.id
                         state.rowSelection = nil
+                        state.graphSelection = nil
+                        state.allOf = nil
                     }
                 }
             }
@@ -176,7 +178,7 @@ private struct SessionDetail: View {
     private var newest: Double { events.map(\.ts).max() ?? 0 }
 
     var body: some View {
-        let tree = state.memo.value([session.id, revision, events.count, state.mode.hashValue], live: true) {
+        let tree = state.view == .graph ? [] : state.memo.value([session.id, revision, events.count, state.mode.hashValue], live: true) {
             AgentActivity.tree(events, agentPid: session.id, mode: state.mode)
         }
         let query = search.trimmingCharacters(in: .whitespaces)
@@ -187,6 +189,23 @@ private struct SessionDetail: View {
             AgentMinutesChart(minutes: AgentActivity.minutes(events, end: traveling ? Date(timeIntervalSince1970: newest) : Date()))
                 .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.m)
                 .cardSurface(DS.Radius.card)
+            if state.view == .graph {
+                // The graph is made from the by-command tree, whatever the tree view's grouping, and searched the same way.
+                let byCommand = state.commandMemo.value([session.id, revision, events.count], live: true) {
+                    AgentActivity.tree(events, agentPid: session.id, mode: .process)
+                }
+                let graph = state.graphMemo.value([AnyHashable(session.id), revision, events.count, query], live: true) {
+                    AgentGraph.build(query.isEmpty ? byCommand : AgentTreeLine.filter(byCommand, query))
+                }
+                AgentGraphView(graph: graph, session: session, now: traveling ? newest : Date().timeIntervalSince1970,
+                               actions: actions, state: state)
+            } else {
+                treeList(lines, query: query)
+            }
+        }
+    }
+
+    private func treeList(_ lines: [AgentTreeLine], query: String) -> some View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(lines) { line in
@@ -203,7 +222,6 @@ private struct SessionDetail: View {
             }
             .frame(maxHeight: .infinity)
             .listCard()
-        }
     }
 
     // MARK: Header
@@ -273,6 +291,23 @@ private struct SessionDetail: View {
 
     private func controls(_ tree: [AgentNode]) -> some View {
         HStack(spacing: DS.Space.s) {
+            IconSegments(selection: $state.view, items: [
+                .init(value: .graph, title: "Graph", symbol: "point.3.filled.connected.trianglepath.dotted",
+                      help: "The agent, its commands and what they touched, joined by lines"),
+                .init(value: .tree, title: "Tree", symbol: "list.bullet.indent",
+                      help: "Every call in an outline you can fold"),
+            ])
+            .help("Show the session as a graph or as a tree")
+            if state.view == .tree { treeControls(tree) }
+            Button("Show in Events", action: showEvents)
+                .help("The Events list, only this session's events")
+        }
+        .buttonStyle(.glass)
+        .controlSize(.small)
+        .fixedSize()
+    }
+
+    @ViewBuilder private func treeControls(_ tree: [AgentNode]) -> some View {
             IconSegments(selection: $state.mode, items: [
                 .init(value: .process, title: "By Command", symbol: "point.3.connected.trianglepath.dotted",
                       help: "Each command with what it started, read, wrote and reached"),
@@ -286,12 +321,6 @@ private struct SessionDetail: View {
                 }
             }
             .help(state.anythingOpen ? "Fold every branch" : "Open every branch")
-            Button("Show in Events", action: showEvents)
-                .help("The Events list, only this session's events")
-        }
-        .buttonStyle(.glass)
-        .controlSize(.small)
-        .fixedSize()
     }
 }
 

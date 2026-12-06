@@ -301,6 +301,14 @@ To open it, use the Events tab's switch (**Events · Running Now · Agents**), o
   many commands, file opens and connections it made.
 - **The header:** what the agent did last ("Ran git diff --stat, 3 s ago"), its project, branch and processes.
 - **The chart:** its calls minute by minute over the last 30 minutes, by kind. Hover a bar for its numbers.
+- **The graph** (the default, *Graph · Tree* switches): the agent, then its commands, then what they touched, in
+  the Network map's style. A command's box lists the commands it started, small beneath it. Folders and destinations
+  are one box each, however many commands reached them. Lines are thicker for more calls and orange where something
+  is worth a look.
+  - **Click a box:** its lines light up and the rest dims. The panel on the right shows what it did: a command's full
+    line, what it started, the folders it read or wrote and where it connected, a folder's files, a destination's ports,
+    and who reached them. *Ask AI…* and *Launch Chain…* are there too.
+  - **Busy sessions:** each column shows its newest 12. *and 8 more commands* lists them all.
 - **The tree:** lines join each call to what started it.
   - **By Command:** each command, with the commands it started, the files it read and wrote (by folder) and where it
     connected. Claude Code's shell wrapper is left out, so a row reads `git status`, as typed.

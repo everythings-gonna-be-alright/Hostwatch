@@ -13,7 +13,16 @@ final class AgentsState: ObservableObject {
     @Published var opened: Set<String> = []
     @Published var closed: Set<String> = []
     @Published var rowSelection: String?
+    /// Graph or tree: the graph draws the picture, the tree reads long lines and folds.
+    @Published var view: Shown = .graph
+    enum Shown: Hashable { case graph, tree }
+    /// The graph's selected box, and the column listed in full ("commands", "folders", "destinations").
+    @Published var graphSelection: String?
+    @Published var allOf: String?
     let memo = ViewMemo<[AgentNode]>()
+    let graphMemo = ViewMemo<AgentGraph>()
+    /// The by-command tree the graph is made from, kept apart from the tree view's.
+    let commandMemo = ViewMemo<[AgentNode]>()
 
     func isOpen(_ node: AgentNode, depth: Int) -> Bool {
         depth == 0 ? !closed.contains(node.id) : opened.contains(node.id)

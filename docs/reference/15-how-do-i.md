@@ -44,7 +44,7 @@ More in [Right-click a row](02-everyday-use.md#right-click-a-row).
 Open Agents, or group the events by session.
 
 1. Press ⌥⌘G, or use the Events tab's switch, *Agents*. Pick a session to see its commands, files and connections as a
-   tree. Click a row to fold it.
+   graph. Click a box to light up what it touched, or switch to *Tree* to fold every call.
 2. Or in *Events*, set *Group* to *By AI Session*. Each session is one row, with everything it started under it.
 3. Click *Only this session* to keep just that one.
 4. Open the *Network* tab. A server the session reached carries a *via Claude* tag.
