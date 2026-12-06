@@ -204,3 +204,18 @@ The gaps to know about. The [threat model](08-threat-model.md) has the full pict
 - **File opens:** they are high volume. The rate cap drops excess file events, so stop watching noisy apps.
 - **Builds without the entitlement:** a build you make yourself reads macOS's event monitor (`eslogger`), whose
   output can change between macOS releases and may need a Hostwatch update.
+
+### No warranty
+
+Hostwatch is free and its source code is public. Like most free software, it comes as is, without a warranty.
+
+- **What we do:** build it with care for your Mac. Releases are signed and notarized by Apple, the collector talks
+  only to Hostwatch's own code, your data is encrypted at rest, and every change is tested before it ships.
+- **What no one can promise:** that it catches every attack, never blocks something you need, or has no bugs. No
+  security tool can.
+- **Your part:** you choose to install it and decide how to use it, including what you allow and block, and you are
+  responsible for that. Keep backups and keep macOS up to date.
+
+Simply put: we put a lot of care into Hostwatch, but if something goes wrong on your Mac, we can't take
+responsibility for it. The [licence](https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/LICENSE)
+says the same in legal words.

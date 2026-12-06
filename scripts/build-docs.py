@@ -315,6 +315,8 @@ SECTION_ICONS = {
     "security-notes": '<rect x="3" y="7" width="10" height="7" rx="1.6"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7"/>',
     "reset-hostwatch": '<path d="M2.8 8a5.2 5.2 0 1 0 1.6-3.8"/><path d="M4 1.8v2.8h2.8"/>',
     "troubleshooting": '<path d="M10.2 2.2a3.4 3.4 0 0 0-3.9 4.5L2.4 10.6a1.4 1.4 0 0 0 2 2l3.9-3.9a3.4 3.4 0 0 0 4.5-3.9l-2 2-1.8-.3-.3-1.8z"/>',
+    "no-warranty": '<path d="M8 1.8l5.2 2v4c0 3.1-2.2 5.3-5.2 6.4-3-1.1-5.2-3.3-5.2-6.4v-4z"/><path d="M8 5.4v3.4"/>'
+                   '<circle cx="8" cy="11" r=".55" fill="currentColor" stroke="none"/>',
     "known-limitations": '<path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.4v3.2"/>' + '<circle cx="8" cy="11.4" r=".55" fill="currentColor" stroke="none"/>',
     # For developers
     "how-an-event-becomes-a-decision": '<circle cx="3.6" cy="3.8" r="1.6"/><circle cx="12.4" cy="12.2" r="1.6"/>'
@@ -1122,6 +1124,55 @@ PAGE = """<!doctype html>
   :root[data-theme="light"] figure.diagram a.light {{ display: block; }}
   :root[data-theme="light"] figure.diagram img {{ box-shadow: 0 0 0 1px var(--line); }}
   figure.diagram figcaption {{ margin-top: 10px; font-size: 13.5px; line-height: 1.5; color: var(--muted); max-width: 76ch; }}
+  /* The diagram viewer: a click opens a diagram in a popup, to zoom and move around in. */
+  figure.diagram {{ position: relative; }}
+  figure.diagram a {{ cursor: zoom-in; }}
+  .vopen {{ position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; height: 30px;
+           padding: 0 11px; border-radius: var(--r-control); border: 1px solid var(--line-strong); background: var(--bg);
+           color: var(--muted); font: 500 12.5px var(--sans); cursor: pointer; opacity: 0; transition: opacity .15s, color .15s; }}
+  figure.diagram:hover .vopen, .vopen:focus-visible {{ opacity: 1; }}
+  .vopen:hover {{ color: var(--text); border-color: rgb(var(--ink) / 0.3); }}
+  @media (hover: none) {{ .vopen {{ opacity: 1; }} }}
+  .vopen svg, .vbtn svg {{ width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.4;
+                          stroke-linecap: round; stroke-linejoin: round; }}
+  /* A popup over the dimmed page, all of it the diagram. The controls float over it and fade while you only look.
+     Full screen and a phone give it the whole screen. */
+  dialog.viewer {{ position: fixed; inset: 0; margin: auto; width: min(1480px, calc(100vw - 64px));
+                  height: calc(100dvh - 64px); max-width: none; max-height: none; padding: 0; overflow: hidden;
+                  border: 1px solid var(--line); border-radius: var(--r-surface); background: var(--bg);
+                  color: var(--text); box-shadow: 0 24px 80px rgb(0 0 0 / 0.45); }}
+  dialog.viewer[open] {{ display: block; animation: vpop .16s ease-out; }}
+  dialog.viewer::backdrop {{ background: rgb(0 0 0 / 0.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }}
+  :root[data-theme="light"] dialog.viewer {{ box-shadow: 0 24px 80px rgb(0 0 0 / 0.18); }}
+  :root[data-theme="light"] dialog.viewer::backdrop {{ background: rgb(10 12 16 / 0.35); }}
+  .vbox {{ position: absolute; inset: 0; background: var(--bg); }}
+  @keyframes vpop {{ from {{ opacity: 0; transform: scale(.98); }} }}
+  .vstage {{ position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; outline: none; }}
+  .vstage.dragging {{ cursor: grabbing; }}
+  .vstage img {{ position: absolute; left: 0; top: 0; max-width: none; user-select: none; -webkit-user-drag: none;
+                border-radius: var(--r-surface); }}
+  .vctl {{ position: absolute; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: var(--r-control);
+          background: rgb(var(--ink) / 0.06); border: 1px solid var(--line); backdrop-filter: blur(12px);
+          -webkit-backdrop-filter: blur(12px); transition: opacity .25s; }}
+  .vctl.vmain {{ left: 50%; bottom: 14px; transform: translateX(-50%); }}
+  .vctl.vend {{ top: 12px; right: 12px; }}
+  dialog.viewer.idle .vctl:not(:focus-within):not(:hover) {{ opacity: 0; }}
+  .vbtn {{ display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 7px; border: 0;
+          border-radius: calc(var(--r-control) - 3px); background: transparent; color: var(--muted);
+          font: 500 12px var(--mono); cursor: pointer; }}
+  .vbtn:hover {{ color: var(--text); background: rgb(var(--ink) / 0.08); }}
+  .vbtn:focus-visible, .vopen:focus-visible {{ outline: 2px solid var(--text); outline-offset: 1px; }}
+  .vbtn[hidden] {{ display: none; }}
+  .vzoom {{ min-width: 52px; }}
+  .vcount {{ font: 500 12px var(--mono); color: var(--dim); min-width: 40px; text-align: center; }}
+  .vsep {{ width: 1px; height: 16px; background: var(--line); margin: 0 4px; }}
+  html.viewing {{ overflow: hidden; }}
+  @media (hover: none) {{ dialog.viewer.idle .vctl {{ opacity: 1; }} }}
+  @media (prefers-reduced-motion: reduce) {{ dialog.viewer[open] {{ animation: none; }} .vctl {{ transition: none; }} }}
+  @media (max-width: 760px) {{
+    dialog.viewer {{ width: 100%; height: 100dvh; border: 0; border-radius: 0; }}
+    .vzoom, .vsep {{ display: none; }}
+  }}
   /* A word the glossary explains: a dotted line under it, its meaning on hover or focus, the glossary on a click. */
   a.term {{ position: relative; color: inherit; text-decoration: underline dotted; text-decoration-color: var(--dim); text-underline-offset: 3px; }}
   a.term:hover, a.term:focus-visible {{ text-decoration-color: var(--text); outline: none; }}
@@ -1721,6 +1772,155 @@ PAGE = """<!doctype html>
     d.open = false;
     if (d.getBoundingClientRect().top < 120) d.scrollIntoView({{ block: "center" }});
   }});
+  // Diagrams open in a popup: zoom, move around, full screen, and the next one. The link under each still
+  // opens the file when this script doesn't run, and a ⌘-click opens it in a new tab as any link.
+  const figs = [...main.querySelectorAll("figure.diagram")];
+  if (figs.length) {{
+    const icon = d => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${{d}}"/></svg>`;
+    const I = {{ prev: "M10 3.5 5.5 8l4.5 4.5", next: "M6 3.5 10.5 8 6 12.5", out: "M3.5 8h9", in: "M3.5 8h9M8 3.5v9",
+                full: "M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10", close: "M4 4l8 8M12 4l-8 8" }};
+    const v = document.createElement("dialog");
+    v.className = "viewer";
+    v.setAttribute("aria-label", "Diagram");
+    v.innerHTML = `<div class="vbox"><div class="vstage" tabindex="-1"><img alt="" draggable="false"></div>
+      <div class="vctl vmain" title="Drag to move · Pinch or ⌘ scroll to zoom · Double-click to zoom in · ← → the other diagrams">
+        <button type="button" class="vbtn" data-act="prev" aria-label="Previous diagram" title="Previous (←)">${{icon(I.prev)}}</button>
+        <span class="vcount"></span>
+        <button type="button" class="vbtn" data-act="next" aria-label="Next diagram" title="Next (→)">${{icon(I.next)}}</button>
+        <span class="vsep"></span>
+        <button type="button" class="vbtn" data-act="out" aria-label="Zoom out" title="Zoom out (−)">${{icon(I.out)}}</button>
+        <button type="button" class="vbtn vzoom" data-act="fit" aria-label="Fit to the window" title="Fit to the window (0)"></button>
+        <button type="button" class="vbtn" data-act="in" aria-label="Zoom in" title="Zoom in (+)">${{icon(I.in)}}</button>
+      </div>
+      <div class="vctl vend">
+        <button type="button" class="vbtn" data-act="full" aria-label="Full screen" title="Full screen (F)">${{icon(I.full)}}</button>
+        <button type="button" class="vbtn" data-act="close" aria-label="Close" title="Close (Esc)">${{icon(I.close)}}</button>
+      </div></div>`;
+    document.body.append(v);
+    const stage = v.querySelector(".vstage"), img = stage.querySelector("img"), zoomLabel = v.querySelector(".vzoom");
+    let i = 0, s = 1, fit = 1, x = 0, y = 0, W = 1320, H = 800;
+    // The picture is drawn at its zoomed size, not scaled up: an SVG stays sharp at every zoom that way.
+    function draw() {{
+      img.style.width = W * s + "px"; img.style.height = H * s + "px";
+      img.style.transform = `translate(${{x}}px, ${{y}}px)`;
+      zoomLabel.textContent = Math.round(s * 100) + "%";
+    }}
+    function clamp() {{
+      const r = stage.getBoundingClientRect(), w = W * s, h = H * s;
+      x = w <= r.width ? (r.width - w) / 2 : Math.min(0, Math.max(r.width - w, x));
+      y = h <= r.height ? (r.height - h) / 2 : Math.min(0, Math.max(r.height - h, y));
+    }}
+    function fitIn(keep) {{
+      const r = stage.getBoundingClientRect(), fitted = Math.abs(s - fit) < 1e-3;
+      fit = Math.max(0.05, Math.min((r.width - 64) / W, (r.height - 128) / H));   // clear of the controls
+      if (!keep || fitted) s = fit;                          // a resize keeps your zoom, unless the picture was fitted
+      clamp(); draw();
+    }}
+    function zoom(to, cx, cy) {{
+      const r = stage.getBoundingClientRect();
+      cx ??= r.width / 2; cy ??= r.height / 2;
+      const n = Math.min(6, Math.max(fit * 0.75, to));
+      x = cx - (cx - x) * n / s; y = cy - (cy - y) * n / s; s = n;
+      clamp(); draw();
+    }}
+    function show(k) {{
+      i = (k + figs.length) % figs.length;
+      const f = figs[i], light = document.documentElement.dataset.theme === "light";
+      const a = f.querySelector(light ? "a.light" : "a.dark"), im = a.querySelector("img");
+      W = +im.getAttribute("width"); H = +im.getAttribute("height");
+      img.src = a.getAttribute("href"); img.alt = im.alt;
+      v.setAttribute("aria-label", f.querySelector("figcaption").textContent);
+      v.querySelector(".vcount").textContent = `${{i + 1}} / ${{figs.length}}`;
+      fitIn();
+    }}
+    function open(f) {{
+      document.documentElement.classList.add("viewing");
+      if (!v.open) v.showModal();
+      stage.focus();                                         // the keys work at once, and no button starts out ringed
+      show(figs.indexOf(f)); wake();
+    }}
+    // The controls fade after a moment without a move, and come back with the pointer or a key.
+    let idle = 0;
+    function wake() {{
+      v.classList.remove("idle"); clearTimeout(idle);
+      idle = setTimeout(() => v.classList.add("idle"), 1800);
+    }}
+    for (const t of ["pointermove", "pointerdown", "keydown", "wheel"]) v.addEventListener(t, wake, {{ passive: true }});
+    figs.forEach(f => {{
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "vopen"; b.innerHTML = icon(I.full) + "Full screen";
+      b.addEventListener("click", () => open(f));
+      f.append(b);
+      f.addEventListener("click", e => {{
+        if (!e.target.closest("a") || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+        e.preventDefault(); open(f);
+      }});
+    }});
+    v.addEventListener("close", () => {{
+      document.documentElement.classList.remove("viewing");
+      if (document.fullscreenElement) document.exitFullscreen();
+    }});
+    const full = v.querySelector('[data-act="full"]');
+    // A dialog itself may not go full screen (the browser refuses it), so the box inside it does. An iPhone, or a
+    // frame that doesn't allow it, has no full screen: the button goes, and the popup is as large as it gets.
+    const box = v.querySelector(".vbox");
+    if (!document.fullscreenEnabled || !box.requestFullscreen) full.hidden = true;
+    // A click on the dimmed page around the popup closes it. Only a press that starts there counts, so a drag
+    // that ends outside the popup doesn't.
+    let outside = false;
+    v.addEventListener("pointerdown", e => {{ outside = e.target === v; }});
+    v.addEventListener("click", e => {{
+      if (e.target === v && outside && !document.fullscreenElement) {{ v.close(); return; }}
+      const b = e.target.closest("button[data-act]"); if (!b) return;
+      const a = b.dataset.act;
+      if (a === "prev") show(i - 1); else if (a === "next") show(i + 1);
+      else if (a === "in") zoom(s * 1.5); else if (a === "out") zoom(s / 1.5);
+      else if (a === "fit") fitIn(); else if (a === "close") v.close();
+      else if (a === "full") document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen().catch(() => {{}});
+    }});
+    addEventListener("fullscreenchange", () => {{ if (v.open) requestAnimationFrame(() => fitIn(true)); }});
+    addEventListener("resize", () => {{ if (v.open) fitIn(true); }});
+    // A trackpad pinch arrives as a scroll with Control held. A plain scroll moves the picture.
+    stage.addEventListener("wheel", e => {{
+      e.preventDefault();
+      const r = stage.getBoundingClientRect();
+      if (e.ctrlKey || e.metaKey) zoom(s * Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
+      else {{ x -= e.deltaX; y -= e.deltaY; clamp(); draw(); }}
+    }}, {{ passive: false }});
+    stage.addEventListener("dblclick", e => {{
+      const r = stage.getBoundingClientRect();
+      if (s > fit * 1.05) fitIn(); else zoom(s * 2.5, e.clientX - r.left, e.clientY - r.top);
+    }});
+    // Drag with one pointer to move, pinch with two fingers to zoom.
+    const pts = new Map(); let pinch = 0;
+    stage.addEventListener("pointerdown", e => {{
+      stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); stage.classList.add("dragging");
+    }});
+    stage.addEventListener("pointermove", e => {{
+      if (!pts.has(e.pointerId)) return;
+      const [px, py] = pts.get(e.pointerId);
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pts.size === 2) {{
+        const [[ax, ay], [bx, by]] = [...pts.values()], d = Math.hypot(ax - bx, ay - by), r = stage.getBoundingClientRect();
+        if (pinch) zoom(s * d / pinch, (ax + bx) / 2 - r.left, (ay + by) / 2 - r.top);
+        pinch = d;
+      }} else if (pts.size === 1) {{ x += e.clientX - px; y += e.clientY - py; clamp(); draw(); }}
+    }});
+    const up = e => {{ pts.delete(e.pointerId); pinch = 0; if (!pts.size) stage.classList.remove("dragging"); }};
+    stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+    v.addEventListener("keydown", e => {{
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "+" || e.key === "=") zoom(s * 1.5);
+      else if (e.key === "-") zoom(s / 1.5);
+      else if (e.key === "0") fitIn();
+      else if (e.key === "ArrowLeft") show(i - 1);
+      else if (e.key === "ArrowRight") show(i + 1);
+      else if (e.key === "f" || e.key === "F") {{ if (!full.hidden) full.click(); }}
+      else if (e.key === "/") {{ }}                            // the search behind stays put while a diagram is open
+      else return;
+      e.preventDefault(); e.stopPropagation();
+    }});
+  }}
   // Printing shows everything: folded topics open first.
   addEventListener("beforeprint", () => document.querySelectorAll("details.topic").forEach(d => d.open = true));
   // Open all, close all: every topic of a folded chapter at once.
