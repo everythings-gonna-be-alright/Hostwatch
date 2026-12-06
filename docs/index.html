@@ -427,7 +427,8 @@
      than the tile runs off its right edge, as a window does. */
   .tile.pair .img { min-height: 450px; }
   .img.same img { left: 28px; top: 0; transform: none; }
-  .img.same img[src*="firewall"] { width: 566px; left: -9px; top: -16px; }
+  /* The question is wide and short: centred in its tile, not hung from the top. */
+  .img.same img[src*="firewall"] { width: calc(100% - 20px); left: 10px; top: 50%; transform: translateY(-58%); }
   .img.same img[src*="network"] { width: 900px; }
   .tile.pair .img::after { height: 70px; }
   @media (min-width: 901px) { .tile.pair .text { min-height: 128px; } }  /* both pictures start at the same height */
@@ -559,8 +560,9 @@
     .tile .img { margin-top: 22px; min-height: 280px; }
     .img.crop-left img { width: 820px; left: -14px; }
     .img.same img { left: 6px; }
-    .img.same img[src*="firewall"] { width: calc(100% - 12px); left: 6px; top: -6px; }
-    .tile.pair .img:has(img[src*="firewall"]) { min-height: 0; aspect-ratio: 1132 / 900; }  /* minus the shadow margin in the image: the window lines up with the text */
+    .img.same img[src*="firewall"] { width: calc(100% + 8px); left: -4px; top: 0; transform: none; }
+    .tile.pair .img:has(img[src*="firewall"]) { min-height: 0; aspect-ratio: 1656 / 800; }  /* the question's own shape, a little of its shadow cut */
+    .tile.pair .img:has(img[src*="firewall"])::after { display: none; }  /* the whole question shows: no fade over its buttons */
     .img.crop-story img { width: 600px; left: -16px; }
     .img.crop-watch img { width: 560px; left: -13px; top: -14px; }
     .img.crop-running img { width: 700px; left: -10px; }
