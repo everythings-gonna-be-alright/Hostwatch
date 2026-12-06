@@ -31,7 +31,7 @@ struct AgentTraceView: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: DS.Space.l) {
-                            let newest = shown.last?.id
+                            let newest = turns.last?.id        // the live one, whatever the filter keeps
                             ForEach(shown.reversed()) { turn in
                                 TraceTurnCard(turn: turn, newest: turn.id == newest, session: session, oldest: oldest,
                                               actions: actions, state: state)
@@ -91,6 +91,12 @@ struct AgentTraceView: View {
             }
             Spacer(minLength: DS.Space.s)
             Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(1).layoutPriority(-1)
+            let spent = AgentTranscript.usage(state.transcript.entries)
+            if !spent.isEmpty {
+                TokenTag(usage: spent, total: true)
+                    .help("The session so far" + (state.transcript.skipped ? ", in the part of its transcript read" : "")
+                          + ". " + TokenTag.words(spent, total: true))
+            }
             let anyOpen = !state.turnsOpen.isEmpty || state.turnsClosed.isEmpty
             Button(anyOpen ? "Fold All" : "Open All") {
                 withAnimation(.snappy(duration: 0.25)) {
@@ -146,6 +152,8 @@ private struct TraceTurnCard: View {
     @ObservedObject var state: AgentsState
 
     private var open: Bool { state.isOpen(turn, newest: newest) }
+    /// Where a running session is now: shown at the end of its newest prompt.
+    private var live: AgentTrace.Live? { newest && session.isLive ? AgentTrace.live(turn) : nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.m) {
@@ -186,6 +194,9 @@ private struct TraceTurnCard: View {
                 HStack(spacing: 6) {
                     if turn.tools > 0 { Chip(text: "\(turn.tools) tool call\(turn.tools == 1 ? "" : "s")", symbol: "wrench.and.screwdriver", color: .secondary) }
                     if turn.end - turn.start >= 1 { Chip(text: TraceStepView.duration(turn.end - turn.start), symbol: "timer", color: .secondary) }
+                    let spent = AgentTrace.tokens(turn)
+                    if !spent.isEmpty { TokenTag(usage: spent, total: true) }
+                    if let live { LiveChip(live: live) }
                     if turn.flagged { Chip(text: "Worth a look", symbol: "exclamationmark.triangle.fill", color: DS.attention) }
                 }
                 .fixedSize()
@@ -239,28 +250,35 @@ private struct TraceTurnCard: View {
         let items = AgentTrace.focus(turn)
         let outcome = AgentTrace.outcome(turn)
         let showElse = !turn.unexplainedReasons.isEmpty
-        let count = items.count + (outcome == nil ? 0 : 1) + (showElse ? 1 : 0)
+        let live = self.live
+        let count = items.count + (outcome == nil ? 0 : 1) + (showElse ? 1 : 0) + (live == nil ? 0 : 1)
+        let billed = AgentTrace.billed(turn)
+        // While the agent works, its last words are not where it ended up yet.
+        let done = live.map { if case .waiting = $0 { true } else { false } } ?? true
         if count > 0 {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
                     switch item {
                     case .step(let step):
                         TraceStepView(step: step, session: session, oldest: oldest, first: i == 0, last: i == count - 1,
-                                      actions: actions, state: state)
+                                      actions: actions, state: state, tokens: billed[step.id])
                             .id(step.id)
                     case .folded(let run):
                         FoldedRun(run: run, session: session, oldest: oldest, first: i == 0, last: i == count - 1,
-                                  actions: actions, state: state)
+                                  actions: actions, state: state, billed: billed)
                     }
                 }
                 if let outcome, let step = turn.steps.first(where: { $0.id == outcome.id }) {
                     TraceStepView(step: step, session: session, oldest: oldest, first: items.isEmpty,
-                                  last: !showElse, actions: actions, state: state, outcome: true)
+                                  last: !showElse && live == nil, actions: actions, state: state, outcome: done,
+                                  tokens: billed[step.id])
                         .id(step.id)
                 }
                 if showElse {
-                    UnexplainedStep(turn: turn, project: session.cwd, first: count == 1, actions: actions, state: state)
+                    UnexplainedStep(turn: turn, project: session.cwd, first: count == 1, last: live == nil,
+                                    actions: actions, state: state)
                 }
+                if let live { LiveStep(live: live, first: count == 1) }
             }
         }
     }
@@ -280,19 +298,25 @@ private struct TraceTurnCard: View {
     @ViewBuilder private var everything: some View {
         let list = steps
         let hasElse = !turn.unexplained.isEmpty
-        if !list.isEmpty || hasElse {
+        let live = self.live
+        let billed = AgentTrace.lastShown(AgentTrace.billed(turn), in: turn, shown: Set(list.map(\.id)))
+        if !list.isEmpty || hasElse || live != nil {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(list.enumerated()), id: \.element.id) { i, step in
                     TraceStepView(step: step, session: session, oldest: oldest, first: i == 0,
-                                  last: i == list.count - 1 && !hasElse, actions: actions, state: state)
+                                  last: i == list.count - 1 && !hasElse && live == nil, actions: actions, state: state,
+                                  tokens: billed[step.id])
                         .id(step.id)
                 }
                 if hasElse {
-                    UnexplainedStep(turn: turn, project: session.cwd, first: list.isEmpty, actions: actions, state: state)
+                    UnexplainedStep(turn: turn, project: session.cwd, first: list.isEmpty, last: live == nil,
+                                    actions: actions, state: state)
                 }
+                if let live { LiveStep(live: live, first: list.isEmpty && !hasElse) }
             }
         }
     }
+
 }
 
 /// Routine steps between two that matter, as one quiet line: "8 reads, 3 searches, 2 thoughts". Opens in place.
@@ -304,6 +328,8 @@ private struct FoldedRun: View {
     let last: Bool
     let actions: HUDActions
     @ObservedObject var state: AgentsState
+    /// Each reply's tokens by the step that carries them.
+    var billed: [String: TokenUsage] = [:]
 
     private var key: String { "run|" + (run.first?.id ?? "") }
 
@@ -314,6 +340,8 @@ private struct FoldedRun: View {
                 Button { withAnimation(.snappy(duration: 0.2)) { state.toggleTrace(key) } } label: {
                     HStack(spacing: 6) {
                         Text(AgentTrace.describe(run)).font(.callout).foregroundStyle(.secondary)
+                        let spent = run.compactMap { billed[$0.id] }.reduce(TokenUsage(), +)
+                        if !spent.isEmpty { TokenTag(usage: spent, total: true) }
                         Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 9, weight: .semibold))
                             .foregroundStyle(.tertiary)
                         Spacer(minLength: 0)
@@ -328,7 +356,7 @@ private struct FoldedRun: View {
             if open {
                 ForEach(Array(run.enumerated()), id: \.element.id) { i, step in
                     TraceStepView(step: step, session: session, oldest: oldest, first: false, last: last && i == run.count - 1,
-                                  actions: actions, state: state)
+                                  actions: actions, state: state, tokens: billed[step.id])
                         .id(step.id)
                 }
             }
@@ -348,6 +376,8 @@ private struct TraceStepView: View {
     @ObservedObject var state: AgentsState
     /// The turn's last reply, shown as where it ended up.
     var outcome = false
+    /// The tokens of the reply this step ends, when it does.
+    var tokens: TokenUsage?
 
     private var e: TranscriptEntry { step.entry }
 
@@ -389,6 +419,7 @@ private struct TraceStepView: View {
             Text(text).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             Text(Date(timeIntervalSince1970: e.ts).formatted(date: .omitted, time: .standard))
                 .font(.caption2).monospacedDigit().foregroundStyle(.tertiary)
+            if let tokens { TokenTag(usage: tokens) }
         }
     }
 
@@ -404,6 +435,7 @@ private struct TraceStepView: View {
                 if e.sidechain { Chip(text: "Subagent", symbol: "person.2", color: .secondary) }
                 Spacer(minLength: DS.Space.s)
                 status
+                if let tokens { TokenTag(usage: tokens) }
                 Text(Date(timeIntervalSince1970: e.ts).formatted(date: .omitted, time: .standard))
                     .font(.caption2).monospacedDigit().foregroundStyle(.tertiary).fixedSize()
             }
@@ -524,12 +556,14 @@ private struct UnexplainedStep: View {
     let turn: TraceTurn
     let project: String
     let first: Bool
+    /// False while a running session's live step follows it.
+    var last = true
     let actions: HUDActions
     @ObservedObject var state: AgentsState
 
     var body: some View {
         let open = state.traceOpen.contains("else|" + turn.id)
-        RailStep(symbol: "questionmark", isFirst: first, isLast: true, attention: !turn.unexplainedReasons.isEmpty) {
+        RailStep(symbol: "questionmark", isFirst: first, isLast: last, attention: !turn.unexplainedReasons.isEmpty) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
                     Text("Not from a tool call").font(.callout.weight(.semibold))

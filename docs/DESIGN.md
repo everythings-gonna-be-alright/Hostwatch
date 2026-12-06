@@ -164,7 +164,8 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `QuestionInboxPanel` | Several questions as a deck: edges behind, a footer to step and answer a program's together |
 | `AIWorkingGlow` | A comet of light round a card or capsule while an AI looks at something (the AI check notices) |
 | `SidebarRail`, `RailButton` | A sidebar that collapses to icons |
-| `RailStep`, `ExpandableText` | Things that happened one after another, as nodes on a line (the agent trace), and long text that opens on More |
+| `RailStep`, `ExpandableText` | Things that happened one after another, as nodes on a line (the agent trace, `pulsing` for what is happening now), and long text that opens on More |
+| `TokenTag` | A model's token use as a quiet figure: a step's read and written, or a total, the cache spelled out on hover |
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |

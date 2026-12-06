@@ -139,6 +139,51 @@ import Testing
         #expect(gist.commands == 1)
     }
 
+    /// One reply per line part, as Claude Code writes it: each part repeats the reply's usage.
+    private func reply(_ id: String, at t: Double, _ parts: [[String: Any]], stop: String) -> String {
+        line(["type": "assistant", "uuid": UUID().uuidString, "timestamp": time(t), "message": [
+            "id": id, "role": "assistant", "stop_reason": stop, "content": parts,
+            "usage": ["input_tokens": 2, "cache_creation_input_tokens": 1_000, "cache_read_input_tokens": 100_000, "output_tokens": 500],
+        ] as [String: Any]])
+    }
+
+    @Test func eachReplysTokensCountOnceOnItsLastStep() {
+        let text = [
+            line(["type": "user", "uuid": "p", "timestamp": time(clock), "message": ["role": "user", "content": "Build it"]]),
+            reply("m1", at: clock + 1, [["type": "thinking", "thinking": "Let me build."]], stop: "tool_use"),
+            reply("m1", at: clock + 1, [["type": "tool_use", "id": "t1", "name": "Bash", "input": ["command": "swift build"]]], stop: "tool_use"),
+            line(["type": "user", "uuid": "r", "timestamp": time(clock + 5), "message": ["role": "user", "content": [
+                ["type": "tool_result", "tool_use_id": "t1", "content": "ok"]]]]),
+            reply("m2", at: clock + 6, [["type": "text", "text": "Built."]], stop: "end_turn"),
+        ].joined(separator: "\n") + "\n"
+        let entries = AgentTranscript.parse(Data(text.utf8))
+        #expect(entries.map(\.message) == ["", "m1", "m1", "m2"])
+        let total = AgentTranscript.usage(entries)
+        #expect(total.output == 1_000 && total.cacheRead == 200_000 && total.context == 202_004)
+        let turn = AgentTrace.build(entries, events: [], agentPid: agent, project: "/repo")[0]
+        let billed = AgentTrace.billed(turn)
+        #expect(Set(billed.keys) == ["t1", entries[3].id])                  // the call carries m1, not its reasoning
+        #expect(AgentTrace.tokens(turn).output == 1_000)
+        #expect(AgentTrace.live(turn) == .waiting(since: clock + 6))
+        // Reasoning hidden: still on the call. Reasoning shown alone: on it.
+        #expect(AgentTrace.lastShown(billed, in: turn, shown: ["t1"]).keys.contains("t1"))
+    }
+
+    @Test func aRunningSessionIsWorkingOrWaiting() {
+        var prompt = TranscriptEntry(id: "p", kind: .prompt, ts: clock)
+        prompt.text = "Go"
+        var turn = TraceTurn(prompt: prompt, start: clock, end: clock)
+        #expect(AgentTrace.live(turn) == .thinking(since: clock))
+        var call = TranscriptEntry(id: "t", kind: .tool, ts: clock + 2)
+        call.tool = "Bash"
+        turn.steps = [TraceStep(entry: call)]
+        #expect(AgentTrace.live(turn) == .running(call))
+        call.end = clock + 4
+        turn.steps = [TraceStep(entry: call)]
+        #expect(AgentTrace.live(turn) == .thinking(since: clock + 4))       // the model reads the result
+        #expect(LiveChip.ticking(75.6) == "1 min 15 s")
+    }
+
     @Test func searchKeepsTheMatchingSteps() {
         let turns = AgentTrace.build(AgentTranscript.parse(transcript), events: [], agentPid: agent, project: "", now: clock + 60)
         let found = AgentTrace.filter(turns, "Foo.swift")

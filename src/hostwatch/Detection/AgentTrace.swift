@@ -280,4 +280,50 @@ enum AgentTrace {
         }
         return counts.filter { $0.2 > 0 }.map { "\($0.2) \($0.2 == 1 ? $0.0 : $0.1)" }.joined(separator: ", ")
     }
+
+    // MARK: Tokens
+
+    /// Each reply's tokens on the last of its steps, by step id: a reply of reasoning, text and a call is billed
+    /// once, where it ends.
+    static func billed(_ turn: TraceTurn) -> [String: TokenUsage] {
+        var last: [String: (id: String, usage: TokenUsage)] = [:]
+        for s in turn.steps { if let u = s.entry.usage, !s.entry.message.isEmpty { last[s.entry.message] = (s.id, u) } }
+        return Dictionary(last.values.map { ($0.id, $0.usage) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    /// A reply's tokens on the last of its steps that is shown: with reasoning or replies hidden, its call carries them.
+    static func lastShown(_ billed: [String: TokenUsage], in turn: TraceTurn, shown: Set<String>) -> [String: TokenUsage] {
+        var out: [String: TokenUsage] = [:]
+        var lastShownOf: [String: String] = [:]
+        for s in turn.steps where shown.contains(s.id) && !s.entry.message.isEmpty { lastShownOf[s.entry.message] = s.id }
+        for s in turn.steps {
+            guard let u = billed[s.id] else { continue }
+            if let at = lastShownOf[s.entry.message] { out[at] = u }
+        }
+        return out
+    }
+
+    /// The turn's tokens, each reply once.
+    static func tokens(_ turn: TraceTurn) -> TokenUsage { AgentTranscript.usage(turn.steps.map(\.entry)) }
+
+    // MARK: Now
+
+    /// Where a running session is: working on a call, thinking, or done and waiting for you.
+    enum Live: Equatable {
+        case thinking(since: Double)
+        case running(TranscriptEntry)
+        case waiting(since: Double)
+    }
+
+    /// The newest turn's state, from its last step on the main thread of the conversation (a subagent's steps
+    /// interleave with it): a call with no result is running, a reply that ended the turn is waiting, anything else
+    /// means the model is at work.
+    static func live(_ turn: TraceTurn) -> Live {
+        guard let last = turn.steps.last(where: { !$0.entry.sidechain })?.entry else {
+            return .thinking(since: turn.prompt?.ts ?? turn.start)
+        }
+        if last.kind == .tool, last.end == nil { return .running(last) }
+        if last.endsTurn { return .waiting(since: last.ts) }
+        return .thinking(since: last.end ?? last.ts)
+    }
 }

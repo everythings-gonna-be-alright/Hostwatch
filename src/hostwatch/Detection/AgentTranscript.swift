@@ -21,6 +21,53 @@ struct TranscriptEntry: Identifiable, Equatable {
     var result = ""
     /// A subagent's call, made inside another tool call (Task).
     var sidechain = false
+    /// The model reply it is part of: one reply holds reasoning, text and calls, and is billed once.
+    var message = ""
+    /// That reply's tokens, the same on each of its parts (count it once per `message`).
+    var usage: TokenUsage?
+    /// The reply ended the turn (`end_turn`): the agent is waiting for you.
+    var endsTurn = false
+}
+
+/// What one model reply cost: what it read (new, written to the cache, read from it) and what it wrote.
+struct TokenUsage: Equatable {
+    var input = 0
+    var cacheWrite = 0
+    var cacheRead = 0
+    var output = 0
+
+    /// Everything the model read for it: the conversation so far.
+    var context: Int { input + cacheWrite + cacheRead }
+    var total: Int { context + output }
+    var isEmpty: Bool { total == 0 }
+
+    static func + (a: TokenUsage, b: TokenUsage) -> TokenUsage {
+        TokenUsage(input: a.input + b.input, cacheWrite: a.cacheWrite + b.cacheWrite, cacheRead: a.cacheRead + b.cacheRead,
+                   output: a.output + b.output)
+    }
+
+    init(input: Int = 0, cacheWrite: Int = 0, cacheRead: Int = 0, output: Int = 0) {
+        self.input = input; self.cacheWrite = cacheWrite; self.cacheRead = cacheRead; self.output = output
+    }
+
+    /// From a reply's `usage` object, nil when it has none.
+    init?(_ obj: Any?) {
+        guard let u = obj as? [String: Any] else { return nil }
+        func n(_ k: String) -> Int { (u[k] as? NSNumber)?.intValue ?? 0 }
+        self.init(input: n("input_tokens"), cacheWrite: n("cache_creation_input_tokens"),
+                  cacheRead: n("cache_read_input_tokens"), output: n("output_tokens"))
+        if isEmpty { return nil }
+    }
+
+    /// "940", "12.4k", "1.2M".
+    static func short(_ n: Int) -> String {
+        switch n {
+        case ..<1_000: "\(n)"
+        case ..<10_000: String(format: "%.1fk", Double(n) / 1_000)
+        case ..<1_000_000: "\(n / 1_000)k"
+        default: String(format: "%.1fM", Double(n) / 1_000_000)
+        }
+    }
 }
 
 enum AgentTranscript {
@@ -49,6 +96,10 @@ enum AgentTranscript {
             let ts = (obj["timestamp"] as? String).flatMap(date) ?? 0
             let uuid = obj["uuid"] as? String ?? UUID().uuidString
             let side = obj["isSidechain"] as? Bool ?? false
+            let reply = message["id"] as? String ?? ""
+            let usage = type == "assistant" ? TokenUsage(message["usage"]) : nil
+            let ends = message["stop_reason"] as? String == "end_turn"
+            let before = entries.count
             let parts: [[String: Any]]
             if let s = message["content"] as? String { parts = [["type": "text", "text": s]] } else {
                 parts = message["content"] as? [[String: Any]] ?? []
@@ -84,7 +135,24 @@ enum AgentTranscript {
                 default: continue
                 }
             }
+            // Every part of a reply carries its tokens and whether it ended the turn.
+            if type == "assistant", entries.count > before {
+                for i in before..<entries.count {
+                    entries[i].message = reply; entries[i].usage = usage; entries[i].endsTurn = ends
+                }
+            }
         }
+    }
+
+    /// The tokens of these entries, each reply once: the session's, or a turn's.
+    static func usage<S: Sequence>(_ entries: S) -> TokenUsage where S.Element == TranscriptEntry {
+        var seen: Set<String> = []
+        var sum = TokenUsage()
+        for e in entries {
+            guard let u = e.usage, !e.message.isEmpty, seen.insert(e.message).inserted else { continue }
+            sum = sum + u
+        }
+        return sum
     }
 
     static let masked = "[secret]"

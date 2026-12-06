@@ -14,6 +14,8 @@ struct RailStep<Content: View>: View {
     var isLast = false
     /// A step that needs a look: the node turns to the attention colour, with its own icon.
     var attention = false
+    /// Happening now: the node pulses (a running agent's last step).
+    var pulsing = false
     @ViewBuilder var content: Content
 
     static var node: CGFloat { 22 }
@@ -42,6 +44,7 @@ struct RailStep<Content: View>: View {
         return Image(systemName: attention ? "exclamationmark.triangle.fill" : symbol)
             .font(.system(size: 10, weight: .semibold))
             .foregroundStyle(quiet && !attention ? Color.secondary : color)
+            .symbolEffect(.pulse, options: .repeating, isActive: pulsing)
             .frame(width: Self.node, height: Self.node)
             .background {
                 if quiet && !attention {
@@ -89,5 +92,30 @@ struct ExpandableText: View {
                 .help(open ? "Show the first lines only" : "Show all of it")
             }
         }
+    }
+}
+
+/// A model reply's tokens as a quiet figure. A step shows what it read (the conversation so far) and wrote, a total
+/// what it all came to. The help spells it out, cache included.
+struct TokenTag: View {
+    let usage: TokenUsage
+    var total = false
+
+    var body: some View {
+        Text(total ? "\(TokenUsage.short(usage.total)) tokens"
+                   : "in \(TokenUsage.short(usage.context)) · out \(TokenUsage.short(usage.output))")
+            .font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+            .padding(.horizontal, 6).padding(.vertical, 1)
+            .background(Capsule().fill(Color.primary.opacity(0.05)))
+            .fixedSize()
+            .help(Self.words(usage, total: total))
+            .accessibilityLabel(Self.words(usage, total: total))
+    }
+
+    static func words(_ u: TokenUsage, total: Bool) -> String {
+        let f = { (n: Int) in n.formatted() }
+        return (total ? "\(f(u.total)) tokens in all. " : "")
+            + "Read \(f(u.context)) tokens: \(f(u.cacheRead)) from the cache, \(f(u.cacheWrite)) written to it, "
+            + "\(f(u.input)) new. Wrote \(f(u.output))."
     }
 }

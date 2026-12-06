@@ -413,6 +413,12 @@ shows a warning sign and a count while a session did something worth a look.
   - **Key Steps** (the default) keeps what changed files, reached out, failed or is worth a look. The reading,
     searching and thinking between them fold into one line (*8 reads, 3 searches*), a click opens it. The last reply
     closes the card as *Where it ended up*. *Everything* shows every step.
+  - **While the agent runs,** the newest prompt ends on where it is now: *Thinking*, *Running* with the command, or
+    *Done, waiting for your next prompt*, with the time since. Its header says *Working* or *Waiting for you*, even
+    folded.
+  - **Tokens:** each step shows what the model read for it (the conversation so far) and wrote, as *in 148k · out
+    3.0k*. A prompt and the whole session show their total. Hover for the cache: most of what is read again comes
+    from it.
   - **Older prompts fold to their gist:** files changed, commands run, connections, failures and the last reply.
     Click a card's header to open or fold it. The newest and those worth a look stay open.
   - **On the rail** in *Everything:* what the agent thought (*Reasoning*), wrote back (*Replies*) and each tool
