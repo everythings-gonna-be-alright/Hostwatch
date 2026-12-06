@@ -9,6 +9,8 @@ final class TimelineHover: ObservableObject {
     /// Where the pointer is, in the lanes' space (`AgentTimelineView.space`).
     @Published var point: CGPoint?
     @Published var event: ActivityEvent?
+    /// A prompt, a thought, a reply or a tool call under the pointer, in the conversation rows.
+    @Published var note: TranscriptEntry?
     var lane = ""
     var laneID = ""
 }
@@ -133,10 +135,12 @@ struct TimelineCursor: View {
                     .background(Capsule().fill(.regularMaterial))
                     .overlay(Capsule().strokeBorder(Color.primary.opacity(0.15), lineWidth: 0.5))
                     .position(x: p.x, y: rulerY - 11)
-                if let e = hover.event {
+                if hover.event != nil || hover.note != nil {
                     // Beside the pointer, turned to the side with room: near the right or bottom edge it flips.
                     let left = p.x > geo.size.width - 420, up = p.y > geo.size.height - 150
-                    card(e)
+                    Group {
+                        if let e = hover.event { card(e) } else if let n = hover.note { noteCard(n) }
+                    }
                         .fixedSize()
                         .frame(width: geo.size.width, height: geo.size.height,
                                alignment: left ? (up ? .bottomTrailing : .topTrailing) : (up ? .bottomLeading : .topLeading))
@@ -147,6 +151,42 @@ struct TimelineCursor: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func noteCard(_ n: TranscriptEntry) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Text(TimelineCursor.noteTitle(n)).font(.callout.weight(.semibold))
+                Text(Date(timeIntervalSince1970: n.ts).formatted(date: .omitted, time: .standard))
+                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                if let end = n.end, end - n.ts >= 0.5 {
+                    Text(String(format: "%.1f s", end - n.ts)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                }
+                if n.failed { Label("Failed", systemImage: "xmark.circle").font(.caption).foregroundStyle(.secondary) }
+            }
+            if !n.target.isEmpty {
+                Text(n.target).font(.system(size: 11, design: .monospaced)).lineLimit(3).truncationMode(.middle)
+                    .frame(maxWidth: 400, alignment: .leading)
+            }
+            if !n.text.isEmpty {
+                Text(n.text).font(.caption).italic(n.kind == .thinking).foregroundStyle(.secondary).lineLimit(5)
+                    .frame(maxWidth: 400, alignment: .leading)
+            }
+            Text("Click to read it in the trace").font(.caption2).foregroundStyle(.tertiary)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).fill(.regularMaterial))
+        .overlay(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+    }
+
+    static func noteTitle(_ n: TranscriptEntry) -> String {
+        switch n.kind {
+        case .prompt: "You asked"
+        case .thinking: "Thought"
+        case .said: "Replied"
+        case .tool: AgentTraceTitles.title(n.tool)
+        }
     }
 
     private func card(_ e: ActivityEvent) -> some View {
@@ -173,5 +213,118 @@ struct TimelineCursor: View {
         .background(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).fill(.regularMaterial))
         .overlay(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 0.5))
         .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+    }
+}
+
+// MARK: - The conversation
+
+/// Two rows above the lanes, from Claude Code's transcript: your prompts with the agent's reasoning and replies, and
+/// its tool calls as bars from call to result. Click one to read it in the trace.
+struct TimelineConversation: View {
+    let entries: [TranscriptEntry]
+    let window: ClosedRange<Double>
+    let now: Double
+    let hover: TimelineHover
+    @ObservedObject var state: AgentsState
+
+    var body: some View {
+        VStack(spacing: 0) {
+            row("Prompts and reasoning", symbol: "person.fill", kinds: [.prompt, .thinking, .said])
+            row("Tool calls", symbol: "wrench.and.screwdriver.fill", kinds: [.tool])
+        }
+    }
+
+    private func row(_ title: String, symbol: String, kinds: Set<TranscriptEntry.Kind>) -> some View {
+        let list = entries.filter { kinds.contains($0.kind) && ($0.end ?? now) >= window.lowerBound && $0.ts <= window.upperBound }
+        return HStack(spacing: 0) {
+            HStack(spacing: 6) {
+                SymbolTile(symbol: symbol, color: .secondary, size: 16)
+                Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                Spacer(minLength: 4)
+                Text(list.count.formatted()).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            }
+            .padding(.leading, DS.Space.m + 18).padding(.trailing, DS.Space.s)
+            .frame(width: AgentTimelineView.labelWidth, alignment: .leading)
+            GeometryReader { geo in
+                track(list, width: geo.size.width, tools: kinds.contains(.tool))
+            }
+            .padding(.trailing, AgentTimelineView.trailing)
+        }
+        .frame(height: AgentTimelineView.rowHeight)
+        .background(Color.primary.opacity(0.03))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(title): \(list.count)")
+    }
+
+    private func x(_ t: Double, _ width: CGFloat) -> CGFloat {
+        CGFloat((t - window.lowerBound) / (window.upperBound - window.lowerBound)) * width
+    }
+
+    private func track(_ list: [TranscriptEntry], width: CGFloat, tools: Bool) -> some View {
+        let focus = state.traceFocus
+        return Canvas { ctx, size in
+            let mid = size.height / 2
+            for e in list {
+                let x0 = x(e.ts, width)
+                switch e.kind {
+                case .prompt:
+                    ctx.fill(Path(roundedRect: CGRect(x: x0 - 1.5, y: 3, width: 3, height: size.height - 6), cornerRadius: 1.5),
+                             with: .color(.primary.opacity(0.75)))
+                case .thinking:
+                    ctx.stroke(Path(ellipseIn: CGRect(x: x0 - 3, y: mid - 3, width: 6, height: 6)), with: .color(.secondary), lineWidth: 1)
+                case .said:
+                    ctx.fill(Path(ellipseIn: CGRect(x: x0 - 3, y: mid - 3, width: 6, height: 6)), with: .color(.secondary))
+                case .tool:
+                    let x1 = min(width, x(e.end ?? now, width))
+                    let rect = CGRect(x: max(0, x0), y: mid - 7, width: max(4, x1 - max(0, x0)), height: 14)
+                    let path = Path(roundedRect: rect, cornerRadius: 4)
+                    let tint = AgentTraceTitles.tint(e.tool)
+                    ctx.fill(path, with: .color(tint.opacity(e.failed ? 0.12 : 0.3)))
+                    ctx.stroke(path, with: .color(tint.opacity(0.7)),
+                               style: StrokeStyle(lineWidth: 1, dash: e.failed ? [3, 2] : []))
+                    if rect.width > 46 {
+                        let label = Text(e.target.isEmpty ? e.tool : e.target).font(.system(size: 9.5, design: .monospaced))
+                            .foregroundStyle(.primary)
+                        var inner = ctx
+                        inner.clip(to: Path(rect.insetBy(dx: 4, dy: 0)))
+                        inner.draw(label, at: CGPoint(x: rect.minX + 5, y: mid), anchor: .leading)
+                    }
+                }
+                if e.id == focus {
+                    ctx.stroke(Path(roundedRect: CGRect(x: x0 - 6, y: 1, width: max(12, x(e.end ?? e.ts, width) - x0 + 12), height: size.height - 2),
+                                    cornerRadius: 5), with: .color(.primary), lineWidth: 1.5)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onContinuousHover(coordinateSpace: .named(AgentTimelineView.space)) { phase in
+            switch phase {
+            case .active(let p):
+                let e = nearest(list, p.x - AgentTimelineView.labelWidth, width: width, tools: tools)
+                hover.laneID = tools ? "conv|tools" : "conv|talk"
+                hover.lane = ""
+                if hover.event != nil { hover.event = nil }
+                if hover.note?.id != e?.id { hover.note = e }
+                hover.point = p
+            case .ended:
+                guard hover.laneID.hasPrefix("conv|") else { return }
+                hover.point = nil
+                hover.note = nil
+            }
+        }
+        .onTapGesture(coordinateSpace: .local) { p in
+            guard let e = nearest(list, p.x, width: width, tools: tools) else { return }
+            // A prompt opens its turn, a reply or call its step.
+            state.traceFocus = e.id
+            state.view = .trace
+        }
+        .help("Click to read it in the trace")
+    }
+
+    private func nearest(_ list: [TranscriptEntry], _ px: CGFloat, width: CGFloat, tools: Bool) -> TranscriptEntry? {
+        if tools, let inside = list.last(where: { x($0.ts, width) - 2 <= px && px <= max(x($0.end ?? now, width), x($0.ts, width) + 4) }) {
+            return inside
+        }
+        return list.map { (abs(x($0.ts, width) - px), $0) }.filter { $0.0 <= 6 }.min { $0.0 < $1.0 }?.1
     }
 }

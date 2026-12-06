@@ -8,6 +8,8 @@ import SwiftUI
 
 struct AgentTimelineView: View {
     let lanes: [AgentLane]
+    /// Claude Code's transcript, for the conversation rows above the lanes (empty: none).
+    let entries: [TranscriptEntry]
     let session: AgentSession
     /// Time Travel: the session's newest moment, the right edge. Nil while live: the clock is.
     let frozenEnd: Double?
@@ -118,6 +120,10 @@ struct AgentTimelineView: View {
                 .frame(height: 24)
                 .padding(.leading, Self.labelWidth).padding(.trailing, Self.trailing)
             Divider()
+            if !entries.isEmpty {
+                TimelineConversation(entries: entries, window: window, now: end, hover: hover, state: state)
+                Divider()
+            }
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
@@ -328,6 +334,7 @@ private struct TimelineLaneRow: View {
                 let e = nearest(p.x - AgentTimelineView.labelWidth, width: width)
                 hover.lane = lane.title
                 hover.laneID = lane.id
+                if hover.note != nil { hover.note = nil }
                 if hover.event?.seq != e?.seq { hover.event = e }
                 hover.point = p
             case .ended:

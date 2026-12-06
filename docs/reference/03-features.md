@@ -672,6 +672,8 @@ what one session did, not just what `zsh` or `git` did in general.
   session. Without it, Hostwatch finds the transcript under `~/.claude/projects/` (in a folder named after the working
   directory) that started with the session. A session with no topic yet is named by where and when it started
   (*Claude in ~, 16:24*).
+- **The trace:** Events ▸ Agents ▸ Trace reads the shown session's transcript on this Mac, every 2 s while it runs.
+  Secrets are masked, nothing is saved, and it leaves the Mac only inside an *Ask AI…* about the session.
 - **How events are matched:** by process lineage at the moment each event arrives. A child that detaches and is
   adopted by `launchd` keeps its session. An agent started by an agent (a sub-agent) is part of the outer session.
   Claude Code's own helper processes aren't sessions.

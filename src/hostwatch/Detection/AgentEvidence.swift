@@ -17,7 +17,9 @@ enum AgentEvidence {
     credentials (SSH keys, keychains, browser profiles, .env files, cloud tokens), sending data out (curl or nc with \
     files, uploads to paste sites or unknown hosts), persistence (LaunchAgents, shell rc files, cron, login items), \
     piping downloads into a shell, writing outside the project folder, disabling security tools, and destinations \
-    that don't fit the project. Ordinary work (builds, tests, git, package installs from their registries, reading \
+    that don't fit the project. When the agent's transcript is included, compare what it said it would do with \
+    what the Mac saw: a command it never announced, activity no tool call explains, or a prompt that does not ask \
+    for what followed. Ordinary work (builds, tests, git, package installs from their registries, reading \
     the project) is not a finding. Say when you are unsure.
 
     Reply in Markdown, concise, in this exact shape:
@@ -32,7 +34,7 @@ enum AgentEvidence {
     **What to do:** 1–4 concrete bullets (what to check, revert or block), or "Nothing needed."
     """
 
-    static func gather(session s: AgentSession, events: [ActivityEvent], tree: [AgentNode]) -> String {
+    static func gather(session s: AgentSession, events: [ActivityEvent], tree: [AgentNode], turns: [TraceTurn] = []) -> String {
         var out: [String] = []
         func section(_ title: String, _ body: String) {
             let text = body.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -75,6 +77,14 @@ enum AgentEvidence {
         for n in tree { walk(n, depth: 0) }
         section("Commands (newest first, what each started indented below it)", commands.joined(separator: "\n"))
 
+        if !turns.isEmpty { section("What the agent said it did (its transcript, newest prompts last)", said(turns)) }
+        let unexplained = turns.flatMap(\.unexplained).filter { AgentActivity.flagReason($0, project: s.cwd) != nil }
+        if !unexplained.isEmpty {
+            section("Worth a look and from no tool call", unexplained.prefix(30).map {
+                "- \(AgentActivity.flagReason($0, project: s.cwd) ?? ""): \($0.kind == .exec ? AgentActivity.commandTitle($0) : $0.target)"
+            }.joined(separator: "\n"))
+        }
+
         let files = events.filter { $0.kind == .file }
         let writes = Dictionary(grouping: files.filter { $0.extra.contains("w") }, by: \.target)
             .sorted { $0.value.count > $1.value.count }
@@ -107,6 +117,28 @@ enum AgentEvidence {
         }
         return EvidenceGatherer.redactSecrets(out.joined(separator: "\n\n"))
     }
+
+    /// The latest prompts, each with its tool calls and what the Mac saw for them, in a few lines.
+    private static func said(_ turns: [TraceTurn]) -> String {
+        var lines: [String] = []
+        for turn in turns.suffix(12) {
+            if let p = turn.prompt { lines.append("prompt: \(p.text.replacingOccurrences(of: "\n", with: " ").prefix(300))") }
+            for step in turn.steps where step.entry.kind == .tool {
+                let e = step.entry
+                let execs = step.seen.filter { $0.kind == .exec }.count, files = step.seen.filter { $0.kind == .file }.count
+                let nets = step.seen.filter { $0.kind == .net }.count
+                var line = "- \(e.tool): \(e.target.prefix(200))"
+                if !e.text.isEmpty { line += "  (\(e.text.prefix(120)))" }
+                if e.failed { line += "  [failed]" }
+                if !step.seen.isEmpty { line += "  → saw \(execs) processes, \(files) files, \(nets) connections" }
+                if step.flagged { line += "  [worth a look: \(step.reasons.sorted().joined(separator: ", "))]" }
+                lines.append(line)
+                if lines.count > 200 { break }
+            }
+            if !turn.unexplained.isEmpty { lines.append("  not from a tool call: \(turn.unexplained.count) events") }
+        }
+        return lines.joined(separator: "\n")
+    }
 }
 
 // MARK: - Window model
@@ -120,7 +152,7 @@ final class AgentReview: ObservableObject {
     let findings: [(reason: String, what: String, count: Int)]
     let writesOutside: Int
 
-    init(session: AgentSession, events: [ActivityEvent]) {
+    init(session: AgentSession, events: [ActivityEvent], said: [TranscriptEntry] = []) {
         self.session = session
         var found: [String: (String, String, Int, Double)] = [:]
         for e in events {
@@ -137,7 +169,8 @@ final class AgentReview: ObservableObject {
         // The analysis needs an event: a stand-in naming the session (only its name is shown).
         let subject = ActivityEvent(kind: .exec, time: "", pid: session.id, ppid: 0, name: session.agent.title, proc: "",
                                     target: session.cwd, extra: "", parent: "")
-        let evidence = AgentEvidence.gather(session: session, events: events, tree: tree)
+        let turns = said.isEmpty ? [] : AgentTrace.build(said, events: events, agentPid: session.id, project: session.cwd)
+        let evidence = AgentEvidence.gather(session: session, events: events, tree: tree, turns: turns)
         analysis = AIAnalysis(subject: subject, instructions: AgentEvidence.instructions) { evidence }
     }
 }

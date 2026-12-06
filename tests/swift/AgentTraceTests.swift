@@ -1,0 +1,119 @@
+import Foundation
+import Testing
+@testable import Hostwatch
+
+/// Events ▸ Agents ▸ Trace: a transcript read into prompts, reasoning and tool calls, and each call joined to what the
+/// Mac saw for it.
+@Suite struct AgentTraceTests {
+    let agent = 100
+    let clock = 1_800_000_000.0
+
+    private func time(_ t: Double) -> String {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.string(from: Date(timeIntervalSince1970: t))
+    }
+
+    private func line(_ obj: [String: Any]) -> String {
+        String(data: try! JSONSerialization.data(withJSONObject: obj), encoding: .utf8)!
+    }
+
+    private var transcript: Data {
+        let lines = [
+            line(["type": "custom-title", "customTitle": "Fix the build"]),
+            line(["type": "user", "uuid": "u1", "timestamp": time(clock),
+                  "message": ["role": "user", "content": [["type": "text", "text": "Run the tests please"]]]]),
+            line(["type": "user", "uuid": "u0", "isMeta": true, "timestamp": time(clock),
+                  "message": ["role": "user", "content": "<system-reminder>ignore</system-reminder>"]]),
+            line(["type": "assistant", "uuid": "a1", "timestamp": time(clock + 1), "message": ["role": "assistant", "content": [
+                ["type": "thinking", "thinking": "I should run swift test."],
+                ["type": "text", "text": "Running the tests."],
+                ["type": "tool_use", "id": "t1", "name": "Bash",
+                 "input": ["command": "swift test --filter Foo", "description": "Run the tests"]],
+            ]]]),
+            line(["type": "user", "uuid": "r1", "timestamp": time(clock + 9), "message": ["role": "user", "content": [
+                ["type": "tool_result", "tool_use_id": "t1", "is_error": true, "content": "1 test failed, token=ghp_abcdefghijklmnopqrstuvwxyz0123456789"],
+            ]]]),
+            line(["type": "assistant", "uuid": "a2", "timestamp": time(clock + 10), "message": ["role": "assistant", "content": [
+                ["type": "tool_use", "id": "t2", "name": "Read", "input": ["file_path": "/repo/Foo.swift"]],
+            ]]]),
+            line(["type": "user", "uuid": "r2", "timestamp": time(clock + 11), "message": ["role": "user", "content": [
+                ["type": "tool_result", "tool_use_id": "t2", "content": "import Foo"],
+            ]]]),
+        ]
+        return Data((lines.joined(separator: "\n") + "\n").utf8)
+    }
+
+    private func e(_ kind: EventKind, pid: Int, ppid: Int, name: String, target: String = "", args: String = "",
+                   extra: String = "", at: Double) -> ActivityEvent {
+        var ev = ActivityEvent(kind: kind, time: "", pid: pid, ppid: ppid, name: name, proc: "/bin/\(name)", target: target,
+                               extra: extra, parent: "", args: args)
+        ev.ts = at
+        return ev
+    }
+
+    @Test func aTranscriptReadsAsPromptsReasoningRepliesAndCalls() {
+        let entries = AgentTranscript.parse(transcript)
+        #expect(entries.map(\.kind) == [.prompt, .thinking, .said, .tool, .tool])
+        let bash = entries[3]
+        #expect(bash.target == "swift test --filter Foo")
+        #expect(bash.text == "Run the tests")
+        #expect(bash.end == clock + 9)
+        #expect(bash.failed)
+        #expect(!bash.result.contains("ghp_"))
+    }
+
+    @Test func linesReadInPiecesGiveTheSameEntries() {
+        let all = transcript
+        let cut = all.firstIndex(of: 0x0A).map { all.index(after: $0) }!
+        let mid = all[cut...].firstIndex(of: 0x0A).map { all.index(after: $0) }!
+        var entries: [TranscriptEntry] = []
+        AgentTranscript.apply(Data(all[..<mid]), to: &entries)
+        AgentTranscript.apply(Data(all[mid...]), to: &entries)
+        #expect(entries.map(\.kind) == AgentTranscript.parse(all).map(\.kind))
+        #expect(entries.first { $0.id == "t1" }?.end == clock + 9)
+    }
+
+    @Test func aCommandBelongsToTheCallThatRanIt() {
+        let events = [
+            e(.exec, pid: 200, ppid: agent, name: "zsh", args: "/bin/zsh -c swift test --filter Foo", at: clock + 2),
+            e(.exec, pid: 201, ppid: 200, name: "swift-build", args: "/usr/bin/swift-build", at: clock + 3),
+            e(.file, pid: 201, ppid: 200, name: "swift-build", target: "/repo/.build/x.o", extra: "w", at: clock + 4),
+            e(.file, pid: agent, ppid: 1, name: "claude", target: "/repo/Foo.swift", extra: "r", at: clock + 10.5),
+            e(.exec, pid: 300, ppid: agent, name: "curl", args: "/usr/bin/curl https://example.com", at: clock + 30),
+        ]
+        let turns = AgentTrace.build(AgentTranscript.parse(transcript), events: events, agentPid: agent, project: "/repo",
+                                     now: clock + 60)
+        #expect(turns.count == 1)
+        let bash = turns[0].steps.first { $0.entry.tool == "Bash" }
+        #expect(bash?.seen.map(\.pid) == [200, 201, 201])
+        #expect(turns[0].steps.first { $0.entry.tool == "Read" }?.seen.count == 1)
+        #expect(turns[0].unexplained.map(\.pid) == [300])
+    }
+
+    @Test func theBestWordsWinBetweenCallsRunningTogether() {
+        let a = TranscriptEntry(id: "a", kind: .tool, ts: 0, tool: "Bash", target: "git status")
+        let b = TranscriptEntry(id: "b", kind: .tool, ts: 0, tool: "Bash", target: "ls -la")
+        #expect(AgentTrace.match("git status", a) > AgentTrace.match("git status", b))
+        #expect(AgentTrace.match("rg -n foo", TranscriptEntry(id: "g", kind: .tool, ts: 0, tool: "Grep", target: "TODO")) == 1)
+    }
+
+    @Test func searchKeepsTheMatchingSteps() {
+        let turns = AgentTrace.build(AgentTranscript.parse(transcript), events: [], agentPid: agent, project: "", now: clock + 60)
+        let found = AgentTrace.filter(turns, "Foo.swift")
+        #expect(found.first?.steps.map(\.entry.tool) == ["Read"])
+    }
+}
+
+extension AgentTraceTests {
+    @Test func askAIReadsWhatTheAgentSaidItDid() {
+        var s = AgentSession(id: agent, agent: .claude, started: Date(timeIntervalSince1970: clock), lastSeen: Date(timeIntervalSince1970: clock), pids: [agent])
+        s.cwd = "/repo"
+        let entries = AgentTranscript.parse(transcript)
+        let turns = AgentTrace.build(entries, events: [], agentPid: agent, project: "/repo", now: clock + 60)
+        let text = AgentEvidence.gather(session: s, events: [], tree: [], turns: turns)
+        #expect(text.contains("## What the agent said it did"))
+        #expect(text.contains("- Bash: swift test --filter Foo  (Run the tests)  [failed]"))
+        #expect(text.contains("prompt: Run the tests please"))
+    }
+}

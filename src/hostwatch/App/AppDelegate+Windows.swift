@@ -60,8 +60,8 @@ extension AppDelegate {
     }
 
     /// Ask AI about a coding-agent session: everything it ran, read, wrote and reached, and what was worth a look.
-    func openAskAI(forAgent session: AgentSession, events: [ActivityEvent]) {
-        let review = AgentReview(session: session, events: events)
+    func openAskAI(forAgent session: AgentSession, events: [ActivityEvent], said: [TranscriptEntry] = []) {
+        let review = AgentReview(session: session, events: events, said: said)
         let window = SecondaryWindow.make(title: "Ask AI: \(session.agent.short) · \(session.topic)", size: NSSize(width: 780, height: 820),
                                           root: AgentReviewView(review: review, analysis: review.analysis))
         let closing = ObjectIdentifier(window)            // which window: the notification itself stays on its side

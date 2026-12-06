@@ -105,7 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         quit: { NSApp.terminate(nil) },
         askAI: { [weak self] event in self?.openAskAI(for: event) },
         askStory: { [weak self] story in self?.openAskAI(for: story) },
-        askAgent: { [weak self] session, events in self?.openAskAI(forAgent: session, events: events) },
+        askAgent: { [weak self] session, events, said in self?.openAskAI(forAgent: session, events: events, said: said) },
         openStories: { [weak self] in self?.openStories() },
         openSettings: { [weak self] in self?.openSettings(nil) },
         exclude: { [weak self] pattern in self?.model.addExclusion(pattern) },

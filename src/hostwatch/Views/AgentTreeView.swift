@@ -13,9 +13,22 @@ final class AgentsState: ObservableObject {
     @Published var opened: Set<String> = []
     @Published var closed: Set<String> = []
     @Published var rowSelection: String?
-    /// Timeline, graph or tree: the timeline shows when, the graph what joins what, the tree reads long lines.
-    @Published var view: Shown = .timeline
-    enum Shown: Hashable { case timeline, graph, tree }
+    /// Trace, timeline, graph or tree: the trace tells what the agent meant and what followed, the timeline when,
+    /// the graph what joins what, the tree reads long lines.
+    @Published var view: Shown = .trace
+    enum Shown: Hashable { case trace, timeline, graph, tree }
+    /// The trace: what is open (texts and a call's activity), what it shows, and the call to bring into view.
+    @Published var traceOpen: Set<String> = []
+    @Published var showReasoning = true
+    @Published var showReplies = true
+    @Published var onlyWorthALook = false
+    @Published var traceFocus: String?
+    let transcript = TranscriptReader()
+    let traceMemo = ViewMemo<[TraceTurn]>()
+
+    func toggleTrace(_ id: String) {
+        if traceOpen.contains(id) { traceOpen.remove(id) } else { traceOpen.insert(id) }
+    }
     /// The timeline's span, its open lanes, and the call clicked (kept in the strip below the lanes).
     @Published var range: AgentTimeline.Range = .fifteen
     @Published var lanesOpen: Set<String> = []

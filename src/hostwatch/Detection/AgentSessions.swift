@@ -147,6 +147,13 @@ final class AgentSessions: ObservableObject {
     func session(forPid pid: Int) -> AgentSession? { sessionOf[pid].flatMap { session($0) } }
     var live: [AgentSession] { store.filter(\.isLive) }
 
+    /// The transcript a Claude Code session is following, or the one found for it (Events ▸ Agents ▸ Trace reads it).
+    func transcriptPath(of s: AgentSession) -> String? {
+        guard s.agent == .claude else { return nil }
+        return transcriptOf[s.id] ?? Self.transcriptPath(cwd: s.cwd, started: s.started, sessionID: s.sessionID,
+                                                         taken: Set(transcriptOf.filter { $0.key != s.id }.values))
+    }
+
     /// Records an event; returns the session it belongs to, if any.
     @discardableResult
     func observe(_ e: ActivityEvent) -> Int? {

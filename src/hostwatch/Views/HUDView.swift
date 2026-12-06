@@ -12,7 +12,8 @@ struct HUDActions {
     var askAI: (ActivityEvent) -> Void
     var askStory: (Story) -> Void = { _ in }
     /// Ask AI about a whole coding-agent session, with the events the caller has of it.
-    var askAgent: (AgentSession, [ActivityEvent]) -> Void = { _, _ in }
+    /// A session, its events, and what its transcript says it did (empty: none).
+    var askAgent: (AgentSession, [ActivityEvent], [TranscriptEntry]) -> Void = { _, _, _ in }
     var openStories: () -> Void = {}
     var openSettings: () -> Void = {}
     var exclude: (String) -> Void = { _ in }

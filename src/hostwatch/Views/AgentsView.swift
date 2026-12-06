@@ -46,7 +46,8 @@ struct AgentsPane: View {
                    events: traveling ? travel.listed : history,
                    belongs: traveling ? { e, s in s.pids.contains(e.pid) } : { e, s in e.session == s.id },
                    revision: traveling ? travel.revision : max(history.first?.seq ?? 0, history.last?.seq ?? 0),
-                   traveling: traveling, search: search, actions: actions, showEvents: showEvents, state: state)
+                   traveling: traveling, search: search, actions: actions, showEvents: showEvents,
+                   transcriptPath: { store.transcriptPath(of: $0) }, state: state)
     }
 }
 
@@ -65,6 +66,8 @@ struct AgentsView: View {
     let actions: HUDActions
     /// Events filtered to this session.
     let showEvents: (AgentSession) -> Void
+    /// Claude Code's transcript for a session, for the trace (nil for the agents that keep none Hostwatch reads).
+    let transcriptPath: (AgentSession) -> String?
     @ObservedObject var state: AgentsState
 
     private var current: AgentSession? {
@@ -77,12 +80,26 @@ struct AgentsView: View {
             if let current {
                 SessionDetail(session: current, events: events.filter { belongs($0, current) }, revision: revision,
                               traveling: traveling, search: search, actions: actions, showEvents: { showEvents(current) },
-                              state: state)
+                              state: state, transcript: state.transcript)
             } else {
                 empty.frame(maxWidth: .infinity, maxHeight: .infinity).listCard()
             }
         }
         .padding(.bottom, DS.Space.m)
+        .task(id: "\(current?.id ?? 0)|\(current?.isLive == true)|\(traveling)") { await followTranscript() }
+        .onDisappear { state.transcript.stop() }
+    }
+
+    /// Reads the shown session's transcript. Claude Code writes it a moment after it starts: a live session without
+    /// one looks again every 5 s.
+    private func followTranscript() async {
+        guard let s = current else { state.transcript.follow(nil, live: false); return }
+        while !Task.isCancelled {
+            let path = transcriptPath(s)
+            state.transcript.follow(path, live: s.isLive && !traveling)
+            if path != nil || !s.isLive || traveling { return }
+            try? await Task.sleep(for: .seconds(5))
+        }
     }
 
     // MARK: Sessions
@@ -187,6 +204,7 @@ struct SessionDetail: View {
     let actions: HUDActions
     let showEvents: () -> Void
     @ObservedObject var state: AgentsState
+    @ObservedObject var transcript: TranscriptReader
 
     private var newest: Double { events.map(\.ts).max() ?? 0 }
 
@@ -198,12 +216,20 @@ struct SessionDetail: View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             header(tree)
             switch state.view {
+            case .trace:
+                let now = traveling ? newest : Date().timeIntervalSince1970
+                let turns = state.traceMemo.value([AnyHashable(session.id), revision, events.count, transcript.revision, query], live: true) {
+                    let all = AgentTrace.build(transcript.entries, events: events, agentPid: session.id, project: session.cwd, now: now)
+                    return query.isEmpty ? all : AgentTrace.filter(all, query)
+                }
+                AgentTraceView(turns: turns, session: session, hasTranscript: transcript.path != nil,
+                               oldest: events.map(\.ts).min() ?? 0, filtered: !query.isEmpty, actions: actions, state: state)
             case .timeline:
                 let lanes = state.timelineMemo.value([AnyHashable(session.id), revision, events.count, query], live: true) {
                     let all = AgentTimeline.build(events, agentPid: session.id, project: session.cwd)
                     return query.isEmpty ? all : AgentTimeline.filter(all, query)
                 }
-                AgentTimelineView(lanes: lanes, session: session, frozenEnd: traveling || !session.isLive ? newest : nil,
+                AgentTimelineView(lanes: lanes, entries: transcript.entries, session: session, frozenEnd: traveling || !session.isLive ? newest : nil,
                                   filtered: !query.isEmpty, actions: actions, state: state)
             case .graph:
                 // The graph is made from the by-command tree, whatever the tree view's grouping, and searched the same way.
@@ -310,6 +336,8 @@ struct SessionDetail: View {
     private func controls(_ tree: [AgentNode]) -> some View {
         HStack(spacing: DS.Space.s) {
             IconSegments(selection: $state.view, items: [
+                .init(value: .trace, title: "Trace", symbol: "list.bullet.rectangle",
+                      help: "Each prompt with what the agent thought, said and did, and what the Mac saw for each tool call"),
                 .init(value: .timeline, title: "Timeline", symbol: "chart.bar.xaxis",
                       help: "A lane per command over time, with what each read, wrote and reached"),
                 .init(value: .graph, title: "Graph", symbol: "point.3.filled.connected.trianglepath.dotted",
@@ -317,9 +345,9 @@ struct SessionDetail: View {
                 .init(value: .tree, title: "Tree", symbol: "list.bullet.indent",
                       help: "Every call in an outline you can fold"),
             ])
-            .help("Show the session over time, as a graph or as a tree")
+            .help("Show the session as a story, over time, as a graph or as a tree")
             if state.view == .tree { treeControls(tree) }
-            Button { actions.askAgent(session, events) } label: { Label("Ask AI…", systemImage: "sparkles") }
+            Button { actions.askAgent(session, events, transcript.entries) } label: { Label("Ask AI…", systemImage: "sparkles") }
                 .help("Did this agent do anything risky? The AI reads every command, file and connection of the session")
             Button("Show in Events", action: showEvents)
                 .help("The Events list, only this session's events")
