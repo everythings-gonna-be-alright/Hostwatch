@@ -3103,6 +3103,21 @@ The gaps to know about. The [threat model](08-threat-model.md) has the full pict
 - **Builds without the entitlement:** a build you make yourself reads macOS's event monitor (`eslogger`), whose
   output can change between macOS releases and may need a Hostwatch update.
 
+### No warranty
+
+Hostwatch is free and its source code is public. Like most free software, it comes as is, without a warranty.
+
+- **What we do:** build it with care for your Mac. Releases are signed and notarized by Apple, the collector talks
+  only to Hostwatch's own code, your data is encrypted at rest, and every change is tested before it ships.
+- **What no one can promise:** that it catches every attack, never blocks something you need, or has no bugs. No
+  security tool can.
+- **Your part:** you choose to install it and decide how to use it, including what you allow and block, and you are
+  responsible for that. Keep backups and keep macOS up to date.
+
+Simply put: we put a lot of care into Hostwatch, but if something goes wrong on your Mac, we can't take
+responsibility for it. The [licence](https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/LICENSE)
+says the same in legal words.
+
 
 
 <!-- https://hostwatch.tech/docs/for-developers.html -->
@@ -3126,7 +3141,8 @@ Build Hostwatch from source, run its tests and use its debug tools. To send a ch
 ### How an event becomes a decision
 
 Six diagrams follow one event from the kernel to a decision, and each card names the code it lives in. One example
-runs through all six: a setup script downloads a program to /tmp, runs it, and the program calls home.
+runs through all six: a setup script downloads a program to /tmp, runs it, and the program calls home. Click one to
+open it in a larger view, zoom in and step through the six.
 
 ![The whole pipeline. Every event takes the top lane after it happens. A held launch, file open or connection waits in the bottom lane first.](../pipeline/01-overview.svg)
 

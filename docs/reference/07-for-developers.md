@@ -17,7 +17,8 @@ Build Hostwatch from source, run its tests and use its debug tools. To send a ch
 ### How an event becomes a decision
 
 Six diagrams follow one event from the kernel to a decision, and each card names the code it lives in. One example
-runs through all six: a setup script downloads a program to /tmp, runs it, and the program calls home.
+runs through all six: a setup script downloads a program to /tmp, runs it, and the program calls home. Click one to
+open it in a larger view, zoom in and step through the six.
 
 ![The whole pipeline. Every event takes the top lane after it happens. A held launch, file open or connection waits in the bottom lane first.](../pipeline/01-overview.svg)
 

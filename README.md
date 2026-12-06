@@ -135,6 +135,9 @@ Build and test: [For developers](docs/reference/07-for-developers.md). Contribut
 **Free for everyone, at home and at work**, under the [PolyForm Shield License 1.0.0](LICENSE). The one limit: don't use
 it to build a competing product.
 
+Like most free software, it comes **as is, without a warranty**: we put a lot of care into it, but we can't take
+responsibility for what happens on your Mac. [More](https://hostwatch.tech/docs/privacy-security-and-limits.html#no-warranty).
+
 Server and cloud editions for companies are coming:
 [contact@hostwatch.tech](mailto:contact@hostwatch.tech?subject=Hostwatch%20Server%20or%20Cloud).
 Versions up to 0.11.1 stay under MIT.

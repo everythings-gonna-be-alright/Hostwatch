@@ -65,6 +65,7 @@ Each one is ordinary Markdown. The left column is what you write.
 | A paragraph that is only links: `More in [A](…) and [B](…).` | **Onward links**, as buttons | The end of a section |
 | `### Questions and answers` with `####` questions | **Question cards**, and page data for search engines | The questions people type |
 | A line that is only `![Caption](../images/site/name.webp)` | A **picture** of the window with its caption, full size on a click | One screen that replaces a paragraph of description |
+| A line that is only `![Caption](../pipeline/name.svg)` | A **diagram** in the site's theme, the column's full width. A click opens a viewer to zoom, move and step through the page's diagrams | A diagram from `docs/pipeline` |
 | A word the [glossary](reference/16-glossary.md) defines | Its **meaning on hover**, the first time in each section | Nothing to write: it happens by itself |
 
 ### Rules for each
