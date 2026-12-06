@@ -1,15 +1,4 @@
 <p align="center">
-  <img src="assets/AppIcon.png" width="128" alt="Hostwatch icon">
-</p>
-
-<h1 align="center">Hostwatch</h1>
-
-<p align="center">
-  Behavior-based intrusion detection for macOS.<br>
-  Learns what's normal, flags what isn't, and stops what you didn't allow.
-</p>
-
-<p align="center">
   <a href="https://github.com/everythings-gonna-be-alright/Hostwatch/releases/latest"><img src="https://img.shields.io/github/v/release/everythings-gonna-be-alright/Hostwatch" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-26%2B-black" alt="macOS 26+">
   <img src="https://img.shields.io/badge/Swift-6-orange" alt="Swift 6">
@@ -29,14 +18,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/site/events.png" alt="Hostwatch Events tab: processes, files and connections, with what's new and risky marked">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme-hero-light.jpg">
+    <img src="assets/readme-hero-dark.jpg" width="100%" alt="Hostwatch: intrusion detection that understands your Mac. Learns what's normal, flags what isn't, and tells you the story. Beside it, the live HUD with a story about CleanMyDisk, and a question: node wants to connect to registry.npmjs.org, with what the AI thinks, Block or Allow.">
+  </picture>
 </p>
 
-<p align="center">
-  <img src="docs/images/site/network.png" alt="Hostwatch network map: who reaches this Mac, what goes out, the way out and the destinations">
-</p>
-
-<p align="center"><sub>Screenshots show made-up demo data.</sub></p>
+<p align="center"><sub>The pictures show made-up demo data.</sub></p>
 
 ---
 
