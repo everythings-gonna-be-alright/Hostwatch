@@ -164,6 +164,7 @@ mention is a change nobody can find.
 | A choice between real alternatives | A short ADR in `docs/adr/` |
 | Anything people notice, a fix included | One line in `CHANGELOG.md` |
 | How the code is laid out | `docs/ARCHITECTURE.md` |
+| How an event travels: a collector source or filter, signatures, who decides, signals, story scoring, holds, the firewall, history | The diagrams in `docs/pipeline/` |
 
 A change that needs none of these, such as a refactor with no change in behaviour or a fix to an internal tool,
 says so in the pull request description, with the reason: "No docs needed: a refactor with no change in behaviour".
@@ -175,6 +176,10 @@ says so in the pull request description, with the reason: "No docs needed: a ref
   shaped and what each list, table and note becomes.
 - **A decision gets an ADR.** If you chose between real alternatives, add a short file to `docs/adr/`. Long
   explanations belong there, not in code comments.
+- **The diagrams follow the pipeline.** When a change moves, adds or removes a step an event goes through, or changes
+  a number the diagrams show (a weight, a time window, a threshold), change the words in `scripts/draw-pipeline.py`,
+  run `python3 scripts/draw-pipeline.py`, then `python3 scripts/build-docs.py`, and commit what both write. A diagram that is wrong misleads every new
+  contributor.
 - **The changelog is for people.** Add one tight line under "Unreleased" in `CHANGELOG.md`, in New, Faster and
   lighter, or Fixes.
 

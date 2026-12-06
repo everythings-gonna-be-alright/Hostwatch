@@ -3123,6 +3123,26 @@ Build Hostwatch from source, run its tests and use its debug tools. To send a ch
 
 `src/hostwatch` is the app and the collector, one binary. `tests/swift` holds the tests.
 
+### How an event becomes a decision
+
+Six diagrams follow one event from the kernel to a decision, and each card names the code it lives in. One example
+runs through all six: a setup script downloads a program to /tmp, runs it, and the program calls home.
+
+![The whole pipeline. Every event takes the top lane after it happens. A held launch, file open or connection waits in the bottom lane first.](../pipeline/01-overview.svg)
+
+![Capture. The root collector reads four kernel sources, drops what you said not to watch, and masks secrets before a line leaves it.](../pipeline/02-capture.svg)
+
+![Intake. Control lines go straight to their owners. An event is parsed, filtered and given its signature: who did what.](../pipeline/03-intake.svg)
+
+![Pattern. The first event creates a pattern, later ones only count. The strongest source decides, and a weaker one never overrides it.](../pipeline/04-patterns.svg)
+
+![Signals and stories. Signs from one process tree become a story, fired when two different events agree or a malware list is sure.](../pipeline/05-stories.svg)
+
+![Act and record. Holds act on the live process, the firewall and protection on the connection or file. Every event is shown and kept.](../pipeline/06-act.svg)
+
+A change to how an event travels updates them in the same branch. Change the words in `scripts/draw-pipeline.py`,
+run it, then run `python3 scripts/build-docs.py`, and commit what both write.
+
 ### Build & run
 
 You need macOS 26 and the Xcode 26 Command Line Tools, which bring Swift 6.2+ and the macOS 26 SDK:

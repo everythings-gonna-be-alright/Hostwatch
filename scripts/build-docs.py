@@ -174,8 +174,33 @@ def convert(md, seen=None, prefix=""):
     return "\n".join(out), toc
 
 
+def diagram(caption, src):
+    """A pipeline diagram (docs/pipeline). Its SVG follows the computer's theme, the site follows its own switch, so
+    the page gets a dark and a light copy (docs/docs/diagrams) and shows the one that matches the site."""
+    svg = (CHAPTERS / src).resolve().read_text()
+    media = re.search(r"@media \(prefers-color-scheme: dark\) \{\n(.*?)\n\}\n(?=</style>)", svg, re.S)
+    if not media:
+        raise SystemExit(f"{src}: no dark theme block, redraw it with scripts/draw-pipeline.py")
+    themed = {"dark": svg[:media.start()] + media.group(1) + "\n" + svg[media.end():],
+              "light": svg[:media.start()] + svg[media.end():]}
+    out = OUT_DIR / "diagrams"
+    out.mkdir(exist_ok=True)
+    name = Path(src).stem
+    width, height = re.search(r'<svg[^>]* width="(\d+)" height="(\d+)"', svg).groups()
+    alt = html.escape(caption, quote=True)
+    imgs = ""
+    for theme, text in themed.items():
+        (out / f"{name}-{theme}.svg").write_text(text)
+        imgs += (f'<a class="{theme}" href="diagrams/{name}-{theme}.svg" target="_blank" rel="noopener" '
+                 f'aria-label="Open the diagram full size"><img src="diagrams/{name}-{theme}.svg" alt="{alt}" '
+                 f'loading="lazy" decoding="async" width="{width}" height="{height}"></a>')
+    return f'<figure class="diagram">{imgs}<figcaption>{inline(caption)}</figcaption></figure>'
+
+
 def figure(caption, src):
     """A screenshot: framed, sized from the file so the page doesn't jump, and opened full size on a click."""
+    if src.endswith(".svg"):
+        return diagram(caption, src)
     path = (CHAPTERS / src).resolve()
     png = path.with_suffix(".png")
     size, full, small = "", src, ""
@@ -292,6 +317,8 @@ SECTION_ICONS = {
     "troubleshooting": '<path d="M10.2 2.2a3.4 3.4 0 0 0-3.9 4.5L2.4 10.6a1.4 1.4 0 0 0 2 2l3.9-3.9a3.4 3.4 0 0 0 4.5-3.9l-2 2-1.8-.3-.3-1.8z"/>',
     "known-limitations": '<path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.4v3.2"/>' + '<circle cx="8" cy="11.4" r=".55" fill="currentColor" stroke="none"/>',
     # For developers
+    "how-an-event-becomes-a-decision": '<circle cx="3.6" cy="3.8" r="1.6"/><circle cx="12.4" cy="12.2" r="1.6"/>'
+                                       '<path d="M5.2 3.8h5.3a2.1 2.1 0 0 1 0 4.2h-5a2.1 2.1 0 0 0 0 4.2h5.3"/>',
     "build-run": '<path d="M9.4 2.4l4.2 4.2-1.6 1.6-1.4-1.4-6.4 6.4a1.1 1.1 0 0 1-1.6-1.6l6.4-6.4-1.4-1.4z"/>',
     "test": '<circle cx="8" cy="8" r="6.2"/><path d="M5.4 8.1l1.8 1.8 3.4-3.6"/>',
     "demo-mode-screenshots": '<path d="M2 5.6c0-.8.6-1.4 1.4-1.4h1.8l1.2-1.6h3.2l1.2 1.6h1.8c.8 0 1.4.6 1.4 1.4v6c0 .8-.6 1.4-1.4 1.4H3.4c-.8 0-1.4-.6-1.4-1.4z"/><circle cx="8" cy="8.6" r="2.4"/>',
@@ -1086,6 +1113,15 @@ PAGE = """<!doctype html>
     figure.shot:not(.small) img {{ width: 108.75%; max-width: none; margin: -3% -4.37% -5.5%; }}
   }}
   figure.shot figcaption {{ margin-top: 10px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }}
+  /* A pipeline diagram: the whole column, not the text's width, as its small print needs the room. Two copies, the
+     one for the site's theme shown. A click opens it full size. */
+  figure.diagram {{ margin: 24px 0 30px; }}
+  figure.diagram a {{ display: block; border-radius: var(--r-surface); }}
+  figure.diagram img {{ display: block; width: 100%; height: auto; border-radius: var(--r-surface); }}
+  figure.diagram a.light, :root[data-theme="light"] figure.diagram a.dark {{ display: none; }}
+  :root[data-theme="light"] figure.diagram a.light {{ display: block; }}
+  :root[data-theme="light"] figure.diagram img {{ box-shadow: 0 0 0 1px var(--line); }}
+  figure.diagram figcaption {{ margin-top: 10px; font-size: 13.5px; line-height: 1.5; color: var(--muted); max-width: 76ch; }}
   /* A word the glossary explains: a dotted line under it, its meaning on hover or focus, the glossary on a click. */
   a.term {{ position: relative; color: inherit; text-decoration: underline dotted; text-decoration-color: var(--dim); text-underline-offset: 3px; }}
   a.term:hover, a.term:focus-visible {{ text-decoration-color: var(--text); outline: none; }}

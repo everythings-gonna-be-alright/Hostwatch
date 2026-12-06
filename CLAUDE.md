@@ -101,6 +101,12 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   of the website docs: the shape of a page, and which plain Markdown becomes steps, cards, rows, keys and folds.
   `scripts/build-docs.py` draws it. Run it after every change and commit what it writes.
 
+- **The pipeline diagrams follow the code.** A change to how an event travels (a collector source or filter, intake
+  routing, signatures, who decides, signals, story weights, windows or verdict, holds, firewall, protection, history)
+  updates `docs/pipeline/` in the same branch: change the words in `scripts/draw-pipeline.py`, run it, run
+  `scripts/build-docs.py` (the developer docs show them), commit what both write. Every name, number and the running
+  example on each page must match the code.
+
 ## Style
 
 - `src/hostwatch/<Area>/`: one folder per area (`Events`, `Patterns`, `Detection`, `Firewall`, `History`,

@@ -1,0 +1,226 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1144" viewBox="0 0 1320 1144" role="img" aria-labelledby="t d" shape-rendering="geometricPrecision" text-rendering="optimizeLegibility">
+<title id="t">Intake: from a line to a signature</title>
+<desc id="d">Questions and reports go straight to their owners, even while the list is paused. An event is parsed, filtered and given its signature: who did what.</desc>
+<style>
+.page{fill:#ffffff} .card{fill:#ffffff} .band{fill:#f7f8fa} .foot{fill:#fafbfc} .frame{fill:none;stroke:#cfd1d4;stroke-width:1}
+.ink{fill:#0e1014} .body{fill:#2a2e35} .muted{fill:#555b66} .dim{fill:#7a808a} .dimfill{fill:#7a808a} .code{fill:#7a808a} .codeicon{stroke:#7a808a}
+.inkfill{fill:#0e1014} .onink{fill:#ffffff} .onink-stroke{stroke:#ffffff} .chip{fill:#ffffff;stroke:#cfd1d4;stroke-width:1} .codebg{fill:#f1f2f4}
+.example{fill:none;stroke:#cfd1d4;stroke-width:1;stroke-dasharray:4 4} .lane{fill:#fbfbfc;stroke:#e4e5e7;stroke-width:1}
+.line{stroke:#7a808a} .arrowhead{fill:#7a808a} .rule{stroke:#e4e5e7} .strongline{stroke:#cfd1d4} .weight{fill:#f1f2f4}
+.glyph{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.capture-glyph{stroke:#2f6fed} .capture-glyph .soft{fill:#2f6fed;fill-opacity:.16} .intake-glyph{stroke:#0e93ad} .intake-glyph .soft{fill:#0e93ad;fill-opacity:.16} .pattern-glyph{stroke:#7a5af5} .pattern-glyph .soft{fill:#7a5af5;fill-opacity:.16} .signal-glyph{stroke:#d4870a} .signal-glyph .soft{fill:#d4870a;fill-opacity:.16} .story-glyph{stroke:#e0484e} .story-glyph .soft{fill:#e0484e;fill-opacity:.16} .act-glyph{stroke:#1f9d6b} .act-glyph .soft{fill:#1f9d6b;fill-opacity:.16} .plain-glyph{stroke:#6b7280} .plain-glyph .soft{fill:#6b7280;fill-opacity:.16}
+.page{fill:#08090a} .card{fill:#111215} .band{fill:#16171b} .foot{fill:#0d0e10} .frame{fill:none;stroke:#34363a;stroke-width:1}
+.ink{fill:#f7f8f8} .body{fill:#d3d6da} .muted{fill:#9da2ab} .dim{fill:#858a93} .dimfill{fill:#858a93} .code{fill:#858a93} .codeicon{stroke:#858a93}
+.inkfill{fill:#f7f8f8} .onink{fill:#08090a} .onink-stroke{stroke:#08090a} .chip{fill:#111215;stroke:#34363a;stroke-width:1} .codebg{fill:#1a1b1f}
+.example{fill:none;stroke:#34363a;stroke-width:1;stroke-dasharray:4 4} .lane{fill:#0b0c0d;stroke:#222326;stroke-width:1}
+.line{stroke:#858a93} .arrowhead{fill:#858a93} .rule{stroke:#222326} .strongline{stroke:#34363a} .weight{fill:#1a1b1f}
+.glyph{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.capture-glyph{stroke:#6ea2ff} .capture-glyph .soft{fill:#6ea2ff;fill-opacity:.22} .intake-glyph{stroke:#4fd1e6} .intake-glyph .soft{fill:#4fd1e6;fill-opacity:.22} .pattern-glyph{stroke:#a996ff} .pattern-glyph .soft{fill:#a996ff;fill-opacity:.22} .signal-glyph{stroke:#f5b443} .signal-glyph .soft{fill:#f5b443;fill-opacity:.22} .story-glyph{stroke:#ff7a7f} .story-glyph .soft{fill:#ff7a7f;fill-opacity:.22} .act-glyph{stroke:#4cd59a} .act-glyph .soft{fill:#4cd59a;fill-opacity:.22} .plain-glyph{stroke:#9da2ab} .plain-glyph .soft{fill:#9da2ab;fill-opacity:.22}
+</style>
+<defs>
+<marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+<path d="M2,2 L10.5,6 L2,10" fill="none" class="line" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect width="1320" height="1144" rx="18" class="page"/>
+<path d="M40,150.5 H1280" class="rule" stroke-width="1"/>
+<path d="M946.0,46.0 H974.0" class="strongline" stroke-width="1"/>
+<path d="M1010.0,46.0 H1038.0" class="strongline" stroke-width="1"/>
+<path d="M1074.0,46.0 H1102.0" class="strongline" stroke-width="1"/>
+<path d="M1138.0,46.0 H1166.0" class="strongline" stroke-width="1"/>
+<path d="M1202.0,46.0 H1230.0" class="strongline" stroke-width="1"/>
+<g opacity=".32">
+<g transform="translate(917.7 35.7) scale(0.860)" class="glyph capture-glyph" stroke-width="1.74"><rect x="6" y="6" width="12" height="12" rx="2.5" class="soft"/><path d="M9 2.5v3.5M15 2.5v3.5M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/></g>
+</g>
+<text x="928.0" y="78.0" class="dim" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="middle">Capture</text>
+<g transform="translate(981.7 35.7) scale(0.860)" class="glyph intake-glyph" stroke-width="1.74"><path d="M3 13.5L6 5h12l3 8.5V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" class="soft"/><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/></g>
+<text x="992.0" y="78.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="middle">Intake</text>
+<g opacity=".32">
+<g transform="translate(1045.7 35.7) scale(0.860)" class="glyph pattern-glyph" stroke-width="1.74"><path d="M12 11.5c0 3.5-.7 6.3-2.4 8.8"/><path d="M8.5 19.5c1.2-2 1.7-4.6 1.7-7.5a1.8 1.8 0 0 1 3.6 0c0 3.2-.5 6-1.6 8.5"/><path d="M5.6 16.5c.6-1.3.8-2.8.8-4.5a5.6 5.6 0 0 1 11.2 0c0 2.2-.2 4.2-.7 6"/><path d="M4 9a8.6 8.6 0 0 1 16 0"/></g>
+</g>
+<text x="1056.0" y="78.0" class="dim" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="middle">Pattern</text>
+<g opacity=".32">
+<g transform="translate(1109.7 35.7) scale(0.860)" class="glyph signal-glyph" stroke-width="1.74"><circle cx="12" cy="12" r="2.4" class="soft"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></g>
+</g>
+<text x="1120.0" y="78.0" class="dim" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="middle">Signals</text>
+<g opacity=".32">
+<g transform="translate(1173.7 35.7) scale(0.860)" class="glyph story-glyph" stroke-width="1.74"><path d="M4 18l5-6 4 3 7-9"/><circle cx="4" cy="18" r="1.8" class="soft"/><circle cx="9" cy="12" r="1.8" class="soft"/><circle cx="13" cy="15" r="1.8" class="soft"/><circle cx="20" cy="6" r="1.8" class="soft"/></g>
+</g>
+<text x="1184.0" y="78.0" class="dim" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="middle">Story</text>
+<g opacity=".32">
+<g transform="translate(1237.7 35.7) scale(0.860)" class="glyph act-glyph" stroke-width="1.74"><path d="M12 2.8l7.5 3v5.4c0 4.7-3.2 8.5-7.5 10-4.3-1.5-7.5-5.3-7.5-10V5.8z" class="soft"/><path d="M8.6 12l2.4 2.4 4.6-4.6"/></g>
+</g>
+<text x="1248.0" y="78.0" class="dim" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="middle">Act</text>
+<text x="40.0" y="50.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="500" text-anchor="start">2.0</text>
+<text x="74.2" y="50.0" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="500" text-anchor="start">Intake</text>
+<path d="M132.5,45.5 h40" class="strongline" stroke-width="1"/>
+<text x="40.0" y="92.0" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="34" font-weight="500" text-anchor="start" letter-spacing="-1">Intake: from a line to a signature</text>
+<text x="40.0" y="122.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400" text-anchor="start">Questions and reports go straight to their owners, even while the list is paused. An event is parsed, filtered and given its signature: who did what.</text>
+<g transform="translate(0 46)">
+<rect x="48.5" y="150.5" width="285" height="150" rx="14" class="card"/>
+<path d="M48.5,218.5 V164.5 A14,14 0 0 1 62.5,150.5 H319.5 A14,14 0 0 1 333.5,164.5 V218.5 Z" class="band"/>
+<path d="M48.5,218.5 H333.5" class="rule" stroke-width="1"/>
+<path d="M48.5,270.5 H333.5 V286.5 A14,14 0 0 1 319.5,300.5 H62.5 A14,14 0 0 1 48.5,286.5 Z" class="foot"/>
+<path d="M48.5,270.5 H333.5" class="rule" stroke-width="1"/>
+<rect x="48.5" y="150.5" width="285" height="150" rx="14" class="frame"/>
+<g transform="translate(66.6 171.6) scale(1.075)" class="glyph intake-glyph" stroke-width="1.40"><path d="M3 13.5L6 5h12l3 8.5V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" class="soft"/><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/></g>
+<text x="106.5" y="190.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">A line arrives</text>
+<text x="315.5" y="189.0" class="dim" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="end">01</text>
+<text x="66.5" y="244.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Buffered until its newline.</text>
+<path d="M69.5,282.0 l-3,3.5 3,3.5 M76.5,282.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="84.5" y="289.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">consumeLines</text>
+<rect x="361.5" y="150.5" width="285" height="150" rx="14" class="card"/>
+<path d="M361.5,218.5 V164.5 A14,14 0 0 1 375.5,150.5 H632.5 A14,14 0 0 1 646.5,164.5 V218.5 Z" class="band"/>
+<path d="M361.5,218.5 H646.5" class="rule" stroke-width="1"/>
+<path d="M361.5,270.5 H646.5 V286.5 A14,14 0 0 1 632.5,300.5 H375.5 A14,14 0 0 1 361.5,286.5 Z" class="foot"/>
+<path d="M361.5,270.5 H646.5" class="rule" stroke-width="1"/>
+<rect x="361.5" y="150.5" width="285" height="150" rx="14" class="frame"/>
+<g transform="translate(379.6 171.6) scale(1.075)" class="glyph intake-glyph" stroke-width="1.40"><path d="M8.5 4C6.5 4 6 5 6 6.8v2.4C6 10.6 5 12 3.5 12 5 12 6 13.4 6 14.8v2.4C6 19 6.5 20 8.5 20M15.5 4c2 0 2.5 1 2.5 2.8v2.4c0 1.4 1 2.8 2.5 2.8-1.5 0-2.5 1.4-2.5 2.8v2.4c0 1.8-.5 2.8-2.5 2.8"/></g>
+<text x="419.5" y="190.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">Parse</text>
+<text x="628.5" y="189.0" class="dim" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="end">02</text>
+<text x="379.5" y="244.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Into an ActivityEvent.</text>
+<path d="M382.5,282.0 l-3,3.5 3,3.5 M389.5,282.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="397.5" y="289.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">ActivityEvent.parse</text>
+<path d="M336.5,188.0 L358.5,188.0" class="line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="322.4" y="123.5" width="50.1" height="21" rx="10.5" class="chip"/>
+<text x="347.5" y="138.0" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="middle">event</text>
+<rect x="674.5" y="150.5" width="285" height="175" rx="14" class="card"/>
+<path d="M674.5,218.5 V164.5 A14,14 0 0 1 688.5,150.5 H945.5 A14,14 0 0 1 959.5,164.5 V218.5 Z" class="band"/>
+<path d="M674.5,218.5 H959.5" class="rule" stroke-width="1"/>
+<path d="M674.5,295.5 H959.5 V311.5 A14,14 0 0 1 945.5,325.5 H688.5 A14,14 0 0 1 674.5,311.5 Z" class="foot"/>
+<path d="M674.5,295.5 H959.5" class="rule" stroke-width="1"/>
+<rect x="674.5" y="150.5" width="285" height="175" rx="14" class="frame"/>
+<g transform="translate(692.6 171.6) scale(1.075)" class="glyph intake-glyph" stroke-width="1.40"><path d="M3.5 4.5h17L14 12.5v6l-4 2v-8z" class="soft"/></g>
+<text x="732.5" y="190.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">Filter</text>
+<text x="941.5" y="189.0" class="dim" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="end">03</text>
+<text x="692.5" y="244.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Not watched, and an app&#x27;s muted</text>
+<text x="692.5" y="265.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">connections unless a threat list</text>
+<text x="692.5" y="286.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">knows them.</text>
+<path d="M695.5,307.0 l-3,3.5 3,3.5 M702.5,307.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="710.5" y="314.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">rules.excludes</text>
+<path d="M649.5,188.0 L671.5,188.0" class="line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="987.5" y="150.5" width="285" height="154" rx="14" class="card"/>
+<path d="M987.5,218.5 V164.5 A14,14 0 0 1 1001.5,150.5 H1258.5 A14,14 0 0 1 1272.5,164.5 V218.5 Z" class="band"/>
+<path d="M987.5,218.5 H1272.5" class="rule" stroke-width="1"/>
+<path d="M987.5,274.5 H1272.5 V290.5 A14,14 0 0 1 1258.5,304.5 H1001.5 A14,14 0 0 1 987.5,290.5 Z" class="foot"/>
+<path d="M987.5,274.5 H1272.5" class="rule" stroke-width="1"/>
+<rect x="987.5" y="150.5" width="285" height="154" rx="14" class="frame"/>
+<g transform="translate(1005.6 171.6) scale(1.075)" class="glyph intake-glyph" stroke-width="1.40"><path d="M12 11.5c0 3.5-.7 6.3-2.4 8.8"/><path d="M8.5 19.5c1.2-2 1.7-4.6 1.7-7.5a1.8 1.8 0 0 1 3.6 0c0 3.2-.5 6-1.6 8.5"/><path d="M5.6 16.5c.6-1.3.8-2.8.8-4.5a5.6 5.6 0 0 1 11.2 0c0 2.2-.2 4.2-.7 6"/><path d="M4 9a8.6 8.6 0 0 1 16 0"/></g>
+<text x="1045.5" y="190.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">Signature</text>
+<text x="1254.5" y="189.0" class="dim" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="end">04</text>
+<text x="1005.5" y="244.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Its pattern, and a first risk</text>
+<text x="1005.5" y="265.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">opinion.</text>
+<path d="M1008.5,286.0 l-3,3.5 3,3.5 M1015.5,286.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1023.5" y="293.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">SignatureBuilder</text>
+<path d="M962.5,188.0 L984.5,188.0" class="line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M110.0,302.5 L110.0,352.0" class="line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="78.1" y="315.5" width="63.7" height="21" rx="10.5" class="chip"/>
+<text x="110.0" y="330.0" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="middle">control</text>
+<text x="48.0" y="372.0" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="500" text-anchor="start">Not events: routed by their first key</text>
+<path d="M344.8,367.5 h32" class="strongline" stroke-width="1"/>
+<rect x="48.5" y="388.5" width="69" height="25" rx="10" class="chip"/>
+<text x="60.0" y="405.5" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">fw_ask</text>
+<text x="126.6" y="405.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Firewall question</text>
+<rect x="48.5" y="422.5" width="76" height="25" rx="10" class="chip"/>
+<text x="60.0" y="439.5" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">guard_*</text>
+<text x="134.1" y="439.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Protection, packages</text>
+<rect x="48.5" y="456.5" width="46" height="25" rx="10" class="chip"/>
+<text x="60.0" y="473.5" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">top</text>
+<text x="104.3" y="473.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Busiest processes</text>
+<rect x="48.5" y="490.5" width="69" height="25" rx="10" class="chip"/>
+<text x="60.0" y="507.5" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">netmap</text>
+<text x="126.6" y="507.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Network map</text>
+<rect x="48.5" y="524.5" width="69" height="25" rx="10" class="chip"/>
+<text x="60.0" y="541.5" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">sensor</text>
+<text x="126.6" y="541.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Collector health</text>
+<rect x="48.5" y="558.5" width="98" height="25" rx="10" class="chip"/>
+<text x="60.0" y="575.5" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">restarting</text>
+<text x="156.4" y="575.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">Planned restart</text>
+<path d="M1047.5,306.5 L1047.5,324.0 Q1047.5,336.0 1035.5,336.0 L595.0,336.0 Q587.0,336.0 587.0,344.0 L587.0,352.0" class="line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="352.0" y="372.0" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="500" text-anchor="start">Three kinds of signature</text>
+<path d="M548.0,367.5 h32" class="strongline" stroke-width="1"/>
+<rect x="352.5" y="388.5" width="470" height="134" rx="14" class="card"/>
+<path d="M352.5,456.5 V402.5 A14,14 0 0 1 366.5,388.5 H808.5 A14,14 0 0 1 822.5,402.5 V456.5 Z" class="band"/>
+<path d="M352.5,456.5 H822.5" class="rule" stroke-width="1"/>
+<rect x="352.5" y="388.5" width="470" height="134" rx="14" class="frame"/>
+<g transform="translate(370.6 409.6) scale(1.075)" class="glyph pattern-glyph" stroke-width="1.40"><path d="M7.5 4.8v14.4a1 1 0 0 0 1.5.9l11-7.2a1 1 0 0 0 0-1.8L9 3.9a1 1 0 0 0-1.5.9z" class="soft"/></g>
+<text x="410.5" y="428.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">Launch</text>
+<text x="370.5" y="482.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">parent → program</text>
+<rect x="366.5" y="490.0" width="275.8" height="19.5" rx="5" class="codebg"/>
+<text x="370.5" y="503.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.0" font-weight="400" text-anchor="start">Microsoft Excel → /usr/bin/osascript</text>
+<rect x="352.5" y="538.5" width="470" height="134" rx="14" class="card"/>
+<path d="M352.5,606.5 V552.5 A14,14 0 0 1 366.5,538.5 H808.5 A14,14 0 0 1 822.5,552.5 V606.5 Z" class="band"/>
+<path d="M352.5,606.5 H822.5" class="rule" stroke-width="1"/>
+<rect x="352.5" y="538.5" width="470" height="134" rx="14" class="frame"/>
+<g transform="translate(370.6 559.6) scale(1.075)" class="glyph pattern-glyph" stroke-width="1.40"><circle cx="12" cy="12" r="9" class="soft"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9S14.5 18.5 12 21c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z"/></g>
+<text x="410.5" y="578.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">Connection</text>
+<text x="370.5" y="632.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">process → protocol, place, port</text>
+<rect x="366.5" y="640.0" width="186.6" height="19.5" rx="5" class="codebg"/>
+<text x="370.5" y="653.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.0" font-weight="400" text-anchor="start">Slack → TCP internet:443</text>
+<rect x="352.5" y="688.5" width="470" height="134" rx="14" class="card"/>
+<path d="M352.5,756.5 V702.5 A14,14 0 0 1 366.5,688.5 H808.5 A14,14 0 0 1 822.5,702.5 V756.5 Z" class="band"/>
+<path d="M352.5,756.5 H822.5" class="rule" stroke-width="1"/>
+<rect x="352.5" y="688.5" width="470" height="134" rx="14" class="frame"/>
+<g transform="translate(370.6 709.6) scale(1.075)" class="glyph pattern-glyph" stroke-width="1.40"><path d="M3.5 6.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" class="soft"/></g>
+<text x="410.5" y="728.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">File</text>
+<text x="370.5" y="782.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">process → mode, folder or file</text>
+<rect x="366.5" y="790.0" width="223.8" height="19.5" rx="5" class="codebg"/>
+<text x="370.5" y="803.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.0" font-weight="400" text-anchor="start">rg → r ~/Documents/work/src/*</text>
+<text x="852.0" y="372.0" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="500" text-anchor="start">What shapes it</text>
+<path d="M970.5,367.5 h32" class="strongline" stroke-width="1"/>
+<rect x="852.5" y="388.5" width="420" height="217" rx="14" class="card"/>
+<path d="M852.5,456.5 V402.5 A14,14 0 0 1 866.5,388.5 H1258.5 A14,14 0 0 1 1272.5,402.5 V456.5 Z" class="band"/>
+<path d="M852.5,456.5 H1272.5" class="rule" stroke-width="1"/>
+<path d="M852.5,575.5 H1272.5 V591.5 A14,14 0 0 1 1258.5,605.5 H866.5 A14,14 0 0 1 852.5,591.5 Z" class="foot"/>
+<path d="M852.5,575.5 H1272.5" class="rule" stroke-width="1"/>
+<rect x="852.5" y="388.5" width="420" height="217" rx="14" class="frame"/>
+<g transform="translate(870.6 409.6) scale(1.075)" class="glyph pattern-glyph" stroke-width="1.40"><rect x="2.6" y="8.6" width="18.8" height="6.8" rx="1.5" transform="rotate(-45 12 12)" class="soft"/><path d="M8.5 13.1l1.6 1.6M11.3 10.3l1.6 1.6M14.1 7.5l1.6 1.6"/></g>
+<text x="910.5" y="428.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">What a pattern names</text>
+<circle cx="874.0" cy="477.5" r="2.2" class="dimfill"/>
+<text x="885.5" y="482.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">A shell or interpreter: the script, folder or</text>
+<text x="885.5" y="503.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">destination</text>
+<circle cx="874.0" cy="519.5" r="2.2" class="dimfill"/>
+<text x="885.5" y="524.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">A tool: who is behind it, node via Cursor</text>
+<circle cx="874.0" cy="540.5" r="2.2" class="dimfill"/>
+<text x="885.5" y="545.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Never a whole area such as ~/* or /tmp/*</text>
+<circle cx="874.0" cy="561.5" r="2.2" class="dimfill"/>
+<text x="885.5" y="566.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">A label ending in ] is a sensitive place</text>
+<path d="M873.5,587.0 l-3,3.5 3,3.5 M880.5,587.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="888.5" y="594.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">isLolbin, withWho, isTooWide</text>
+<rect x="852.5" y="622.5" width="420" height="196" rx="14" class="card"/>
+<path d="M852.5,690.5 V636.5 A14,14 0 0 1 866.5,622.5 H1258.5 A14,14 0 0 1 1272.5,636.5 V690.5 Z" class="band"/>
+<path d="M852.5,690.5 H1272.5" class="rule" stroke-width="1"/>
+<path d="M852.5,788.5 H1272.5 V804.5 A14,14 0 0 1 1258.5,818.5 H866.5 A14,14 0 0 1 852.5,804.5 Z" class="foot"/>
+<path d="M852.5,788.5 H1272.5" class="rule" stroke-width="1"/>
+<rect x="852.5" y="622.5" width="420" height="196" rx="14" class="frame"/>
+<g transform="translate(870.6 643.6) scale(1.075)" class="glyph pattern-glyph" stroke-width="1.40"><path d="M3.5 17a8.5 8.5 0 1 1 17 0" class="soft"/><path d="M12 17l4.2-5.2"/><circle cx="12" cy="17" r="1.5"/></g>
+<text x="910.5" y="662.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">First risk opinion</text>
+<circle cx="874.0" cy="711.5" r="2.2" class="dimfill"/>
+<text x="885.5" y="716.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">routine: macOS starting its own programs</text>
+<circle cx="874.0" cy="732.5" r="2.2" class="dimfill"/>
+<text x="885.5" y="737.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">high: run from Downloads or temp, an app starting a</text>
+<text x="885.5" y="758.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">shell</text>
+<circle cx="874.0" cy="774.5" r="2.2" class="dimfill"/>
+<text x="885.5" y="779.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">A swapped binary raises it</text>
+<path d="M873.5,800.0 l-3,3.5 3,3.5 M880.5,800.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="888.5" y="807.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">PatternRisk, withSigning</text>
+<rect x="48.5" y="850.5" width="1224" height="208" rx="14" class="example"/>
+<g transform="translate(67.9 867.9) scale(0.717)" class="glyph intake-glyph" stroke-width="2.09"><circle cx="5" cy="6" r="2.2" class="soft"/><circle cx="19" cy="18" r="2.2" class="soft"/><path d="M7.2 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7.8"/></g>
+<text x="94.5" y="881.5" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="500" text-anchor="start">Follow one event</text>
+<text x="230.5" y="881.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">A setup script downloads a program to /tmp, runs it, and the program calls home.</text>
+<rect x="66.5" y="900.5" width="262" height="26" rx="6" class="codebg"/>
+<text x="78.5" y="918.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">exec | bash | /tmp/*/payload</text>
+<path d="M340.6,913.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="370.6" y="918.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">a launch pattern: bash started a program in /tmp</text>
+<rect x="66.5" y="934.5" width="262" height="26" rx="6" class="codebg"/>
+<text x="78.5" y="952.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">risk: high</text>
+<path d="M340.6,947.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="370.6" y="952.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">it runs from a temp folder</text>
+<rect x="66.5" y="968.5" width="262" height="26" rx="6" class="codebg"/>
+<text x="78.5" y="986.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">net | payload | TCP internet:443</text>
+<path d="M340.6,981.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="370.6" y="986.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">a connection pattern for the same program</text>
+<rect x="66.5" y="1006.5" width="336" height="32" rx="10" class="inkfill"/>
+<path d="M80.5,1023.0 l3.2,3.2 6.2,-6.4" class="onink-stroke" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="98.5" y="1027.5" class="onink" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" text-anchor="start">Two events, each with its signature and risk</text>
+</g>
+</svg>
