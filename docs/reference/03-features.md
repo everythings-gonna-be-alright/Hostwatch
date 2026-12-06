@@ -649,9 +649,15 @@ what one session did, not just what `zsh` or `git` did in general.
 - **The maker's mark:** a small mark of the agent's maker drawn by Hostwatch: Anthropic's logomark for Claude Code,
   OpenAI's knot for Codex, Google's four-colour G for Gemini CLI, a cube for the Cursor agent. It appears on session
   bands and next to the kind of an agent's event.
-- **The topic:** Claude Code's title for the session (or a title you set yourself, which wins), else the first
-  prompt, else the project folder. The branch comes from the same place. Claude titles a session a few turns in, so
-  Hostwatch keeps looking until it finds the title.
+- **The topic:** Claude Code's latest title for the session (or a title you set yourself, which wins), else the
+  first prompt, else where it works. Hostwatch reads the transcript again whenever it changes, so a renamed session
+  shows its new name. *Last asked* is your latest prompt.
+- **Where it works:** the folder, with its repository for a git worktree (*ProcessHUD › brant*), and the branch
+  checked out now.
+- **One conversation, one session:** a front end such as Orca or an IDE starts a new `claude --resume` for the same
+  chat. Hostwatch reads the session id on its command line and keeps one session across those restarts.
+- **One-off runs:** `claude -p` calls a front end makes (naming a chat, writing a commit message) join only once
+  they run a command. One that runs nothing leaves no session.
 - **Running Now ▸ Group:** the same control groups the running processes under their parent process (*By
   Process*) or under the AI session they belong to (*By AI Session*). CPU, memory, threads and writes are added up
   per group, and the PID column shows the count of processes.

@@ -11,7 +11,7 @@ struct EventsPaneSwitch: View {
     let compact: Bool
 
     var body: some View {
-        let warned = sessions.live.filter { ($0.warnings ?? 0) > 0 }.count
+        let warned = sessions.shown.filter { ($0.warnings ?? 0) > 0 }.count
         IconSegments(selection: Binding(get: { running.agentsShowing ? 2 : running.showing ? 1 : 0 },
                                         set: { running.showing = $0 == 1; running.agentsShowing = $0 == 2 }), items: [
             .init(value: 0, title: "Events", symbol: "list.bullet"),
@@ -41,10 +41,10 @@ struct AgentsPane: View {
 
     var body: some View {
         let history = feed.history
-        // Live: only the agents running now, an ended session leaves the strip.
-        AgentsView(sessions: traveling ? replayed() : store.live,
+        // Live: only the agents running now, an ended session leaves the strip, a one-off that did nothing never joins.
+        AgentsView(sessions: traveling ? replayed() : store.shown,
                    events: traveling ? travel.listed : history,
-                   belongs: traveling ? { e, s in s.pids.contains(e.pid) } : { e, s in e.session == s.id },
+                   belongs: traveling ? { e, s in s.pids.contains(e.pid) } : { e, s in s.owns(e.session) },
                    revision: traveling ? travel.revision : max(history.first?.seq ?? 0, history.last?.seq ?? 0),
                    traveling: traveling, search: search, actions: actions, showEvents: showEvents,
                    transcriptPath: { store.transcriptPath(of: $0) }, state: state)
@@ -70,15 +70,24 @@ struct AgentsView: View {
     let transcriptPath: (AgentSession) -> String?
     @ObservedObject var state: AgentsState
 
+    /// The session you picked, found through a restart (its earlier process ids), else the one active last.
     private var current: AgentSession? {
-        sessions.first { $0.id == state.selected } ?? sessions.first
+        state.selected.flatMap { id in sessions.first { $0.owns(id) } } ?? sessions.max { $0.lastSeen < $1.lastSeen }
+    }
+
+    /// The session's events, its earlier processes' given its id: a restarted session reads as one agent.
+    private func events(of s: AgentSession) -> [ActivityEvent] {
+        let mine = events.filter { belongs($0, s) }
+        guard let former = s.formerIDs, !former.isEmpty else { return mine }
+        let old = Set(former)
+        return mine.map { $0.renumbered(old, as: s.id) }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             if !sessions.isEmpty { sessionStrip }
             if let current {
-                SessionDetail(session: current, events: events.filter { belongs($0, current) }, revision: revision,
+                SessionDetail(session: current, events: events(of: current), revision: revision,
                               traveling: traveling, search: search, actions: actions, showEvents: { showEvents(current) },
                               state: state, transcript: state.transcript)
             } else {
@@ -87,6 +96,10 @@ struct AgentsView: View {
         }
         .padding(.bottom, DS.Space.m)
         .task(id: "\(current?.id ?? 0)|\(current?.isLive == true)|\(traveling)") { await followTranscript() }
+        // The one shown stays shown: picked for you once, it doesn't follow whichever agent acted last.
+        .onChange(of: current?.id, initial: true) { _, id in
+            if let id, !sessions.contains(where: { s in state.selected.map(s.owns) == true }) { state.selected = id }
+        }
         .onDisappear { state.transcript.stop() }
     }
 
@@ -128,9 +141,10 @@ struct AgentsView: View {
         .accessibilityLabel(traveling ? "Sessions in the Time Travel window" : "Agent sessions")
     }
 
-    /// Live first, the newest on top.
+    /// Live first, then by when each started, the newest first: an order that holds still while agents work. By last
+    /// activity, chips swapped places on every call.
     private var ordered: [AgentSession] {
-        sessions.sorted { ($0.isLive ? 1 : 0, $0.lastSeen) > ($1.isLive ? 1 : 0, $1.lastSeen) }
+        sessions.sorted { ($0.isLive ? 1 : 0, $0.started, $0.id) > ($1.isLive ? 1 : 0, $1.started, $1.id) }
     }
 
     private var empty: some View {
@@ -159,11 +173,16 @@ private struct SessionChip: View {
     var body: some View {
         Button(action: select) {
             HStack(spacing: 6) {
-                AgentBadge(agent: session.agent, size: 16)
-                Text(session.topic).font(.system(size: 12, weight: selected ? .semibold : .regular))
-                    .lineLimit(1).truncationMode(.tail)
-                    .frame(maxWidth: 220, alignment: .leading)
-                    .fixedSize()
+                AgentBadge(agent: session.agent, size: 18)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(session.topic).font(.system(size: 12, weight: selected ? .semibold : .regular))
+                        .lineLimit(1).truncationMode(.tail)
+                    if !where_.isEmpty {
+                        Text(where_).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    }
+                }
+                .frame(maxWidth: 240, alignment: .leading)
+                .fixedSize()
                 if session.isLive {
                     Image(systemName: "circle.fill").font(.system(size: 6)).foregroundStyle(.primary)
                         .symbolEffect(.pulse, options: .repeating)
@@ -179,7 +198,7 @@ private struct SessionChip: View {
                     .accessibilityLabel("\(n) worth a look")
                 }
             }
-            .padding(.horizontal, 10).padding(.vertical, 5)
+            .padding(.horizontal, 10).padding(.vertical, 4)
             .foregroundStyle(selected ? Color.primary : Color.secondary)
             .background {
                 Capsule().fill(selected ? DS.selectionFill : hover.open ? DS.insetFill : .clear)
@@ -190,6 +209,11 @@ private struct SessionChip: View {
         .onHover { hover.open = $0 }
         .help(session.tooltip)
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// Where it works, under the topic: "ProcessHUD › brant · feat/agents-now". Two sessions on one topic differ here.
+    private var where_: String {
+        [session.topic == session.place ? "" : session.place, session.branch].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
 
@@ -308,6 +332,13 @@ struct SessionDetail: View {
                         .background(Capsule().fill(DS.selectionFill))
                     Text(facts).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
+                if let asked = session.lastPrompt, asked != session.topic {
+                    HStack(spacing: 6) {
+                        Text("Last asked").font(.caption).foregroundStyle(.secondary)
+                        Text(asked).font(.caption).lineLimit(1).truncationMode(.tail)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
                 nowLine
             }
             .layoutPriority(-1)
@@ -321,7 +352,7 @@ struct SessionDetail: View {
 
     private var facts: String {
         var parts: [String] = []
-        if !session.project.isEmpty { parts.append(session.project) }
+        if !session.place.isEmpty, session.place != session.topic { parts.append(session.place) }
         if !session.branch.isEmpty { parts.append(session.branch) }
         parts.append("started \(session.started.formatted(date: .omitted, time: .shortened))")
         parts.append("\(session.pids.count) processes")

@@ -56,7 +56,8 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
 **`Detection/`**
 - `Stories.swift` — `StoryEngine`: stages, scoring per process tree, what counts as a step. `StoryReplay.swift`. `StoryAlert.swift`: what a new story's notification says.
 - `AgentSessions.swift` — coding-agent sessions (Claude Code, Cursor agent, Codex, Gemini CLI): one per agent process
-  and its tree, by lineage at event time; named from Claude's transcript; replayed from history for Time Travel.
+  and its tree, by lineage at event time, processes of one Claude conversation folded into one; replayed from history
+  for Time Travel. `AgentSessions+Transcript.swift`: what the transcript, command line and git checkout say about it.
 - `AgentActivity.swift` — one session's events as a tree for Events ▸ Agents (by command or by kind, repeats folded):
   pure. `AgentTimeline.swift` makes its lanes over time (a command per lane, runs and calls on it): pure.
   `AgentTranscript.swift` reads Claude Code's transcript (prompts, reasoning, replies, tool calls), `AgentTrace.swift`

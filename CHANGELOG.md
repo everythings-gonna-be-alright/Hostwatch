@@ -20,6 +20,8 @@
 
 ### Fixes
 
+- **Agent sessions hold still** – a chat that Orca or an IDE restarts stays one session, one-off `claude -p` calls stay out, the chips keep their order.
+- **Agent sessions named clearly** – the latest title, the repository and branch under it, and your last prompt.
 - **Apple's own code counts as Apple** – Xcode's tools and the iOS Simulator's system no longer ask as an untrusted developer.
 - **A shell line in pieces is read whole** – a quote inside a `-c` command no longer lets a calm start hide the rest.
 - **Far fewer false stories** – the word `eval`, a `|` inside quotes or a file named in a command is no longer a sign.

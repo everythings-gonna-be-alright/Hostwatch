@@ -84,21 +84,39 @@ struct AgentSession: Identifiable, Codable, Equatable {
     var destinations: Set<String> = []
     /// Calls worth a look (`AgentActivity.flagReason`): the Agents switch's badge. Optional: older saved lists lack it.
     var warnings: Int?
+    /// Earlier processes of the same conversation (a front end restarts `claude --resume <id>`): their events are this
+    /// session's. Optional, as are the fields below: older saved lists lack them.
+    var formerIDs: [Int]?
+    /// A one-off run (`claude -p`): shown only once it runs something.
+    var oneShot: Bool?
+    /// The repository the folder is in, when its name differs from the folder's (a worktree, a subfolder).
+    var repo: String?
+    /// What you asked last: what the session is about now.
+    var lastPrompt: String?
 
     var isLive: Bool { ended == nil }
+    /// Whether the strip shows it: running, and not a one-off that has run nothing.
+    var isShown: Bool { isLive && !(oneShot == true && pids.count <= 1) }
+    /// Where it works: "ProcessHUD › brant" for a worktree, else the folder ("ProcessHUD").
+    var place: String {
+        guard let repo, !repo.isEmpty, repo != project else { return project }
+        return project.isEmpty ? repo : "\(repo) › \(project)"
+    }
+    /// Whether an event with this session id is this session's (its own, or an earlier process of it).
+    func owns(_ id: Int) -> Bool { id == self.id || formerIDs?.contains(id) == true }
     /// The topic, as `claude --resume` lists it: the title, else the first prompt, else the project, else where and
     /// when it started ("Claude in ~, 16:24").
     var topic: String {
         if !title.isEmpty { return title }
         if !firstPrompt.isEmpty { return firstPrompt }
-        if !project.isEmpty { return project }
+        if !place.isEmpty { return place }
         let where_ = cwd.isEmpty ? "pid \(id)" : cwd == AppPaths.userHome ? "in ~" : "in \((cwd as NSString).lastPathComponent)"
         return "\(agent.short) \(where_), \(started.formatted(date: .omitted, time: .shortened))"
     }
 
     /// "Claude · ProcessHUD · Pattern classifier noise reduction".
     var name: String {
-        (project.isEmpty ? "\(agent.short) · pid \(id)" : "\(agent.short) · \(project)") + (title.isEmpty && firstPrompt.isEmpty ? "" : " · \(topic)")
+        (place.isEmpty ? "\(agent.short) · pid \(id)" : "\(agent.short) · \(place)") + (title.isEmpty && firstPrompt.isEmpty ? "" : " · \(topic)")
     }
     var duration: TimeInterval { (ended ?? lastSeen).timeIntervalSince(started) }
 }
@@ -134,6 +152,12 @@ final class AgentSessions: ObservableObject {
     /// Session id -> the transcript it reads its topic from. A file belongs to one session: two Claude sessions in
     /// one folder used to pick the same file by start time and show the same topic.
     private var transcriptOf: [Int: String] = [:]
+    /// A transcript's modification time when last read: read again only when it changes.
+    private var readStamp: [Int: Date] = [:]
+    /// An earlier process's session id -> the session that continues it, for lookups by an event's session id.
+    private var successor: [Int: Int] = [:]
+    /// A one-off shorter than this that started nothing leaves no session when it ends: a front end naming a chat.
+    static let blip: TimeInterval = 30
 
     /// Every 10 s once there is something to follow: sessions whose agent exited end.
     private func startTimerIfNeeded() {
@@ -143,9 +167,11 @@ final class AgentSessions: ObservableObject {
         }
     }
 
-    func session(_ id: Int) -> AgentSession? { index[id].map { store[$0] } }
+    func session(_ id: Int) -> AgentSession? { index[successor[id] ?? id].map { store[$0] } }
     func session(forPid pid: Int) -> AgentSession? { sessionOf[pid].flatMap { session($0) } }
     var live: [AgentSession] { store.filter(\.isLive) }
+    /// What the Agents strip shows: running sessions, without one-off runs that did nothing.
+    var shown: [AgentSession] { store.filter(\.isShown) }
 
     /// The transcript a Claude Code session is following, or the one found for it (Events ▸ Agents ▸ Trace reads it).
     func transcriptPath(of s: AgentSession) -> String? {
@@ -163,10 +189,7 @@ final class AgentSessions: ObservableObject {
             parentOf[e.pid] = e.ppid
             if let agent = CodingAgent.of(e.target), root(of: e.ppid) == nil, !CodingAgent.isHelper(args: e.args) {
                 // A new agent, unless one agent runs another (a sub-agent): then it's part of the outer session.
-                let cwd = workingDirectory(e.pid) ?? ""
-                let s = AgentSession(id: e.pid, agent: agent, started: at, lastSeen: at,
-                                     project: CodingAgent.project(ofCwd: cwd), cwd: cwd, pids: [e.pid])
-                add(s)
+                add(Self.make(pid: e.pid, agent: agent, started: at, lastSeen: at, cwd: workingDirectory(e.pid) ?? "", args: e.args))
                 id = e.pid
             } else {
                 id = root(of: e.ppid)
@@ -203,9 +226,8 @@ final class AgentSessions: ObservableObject {
         for p in list where CodingAgent.of(p.path) != nil && sessionOf[p.pid] == nil && root(of: p.ppid) == nil
                 && !CodingAgent.isHelper(args: p.args) {
             let at = p.start > 0 ? Date(timeIntervalSince1970: p.start) : now()
-            let cwd = workingDirectory(p.pid) ?? ""
-            add(AgentSession(id: p.pid, agent: CodingAgent.of(p.path)!, started: at, lastSeen: now(),
-                             project: CodingAgent.project(ofCwd: cwd), cwd: cwd, pids: [p.pid]))
+            add(Self.make(pid: p.pid, agent: CodingAgent.of(p.path)!, started: at, lastSeen: now(),
+                          cwd: workingDirectory(p.pid) ?? "", args: p.args))
         }
         checkEnded()
     }
@@ -217,27 +239,24 @@ final class AgentSessions: ObservableObject {
         if index[pid] == nil, isAlive(pid) {
             add(AgentSession(id: pid, agent: .claude, started: now(), lastSeen: now(), pids: [pid]))
         }
+        guard let at = index[pid] else { return }
+        if !sessionID.isEmpty { store[at].sessionID = sessionID }
+        if !cwd.isEmpty { store[at].cwd = cwd; store[at].project = CodingAgent.project(ofCwd: cwd) }
+        foldEarlier(into: pid)                      // the id may show this is an earlier session's next process
         guard let i = index[pid] else { return }
         var s = store[i]
-        if !sessionID.isEmpty { s.sessionID = sessionID }
-        if !cwd.isEmpty { s.cwd = cwd; s.project = CodingAgent.project(ofCwd: cwd) }
-        store[i] = s
         // The hook names the transcript itself: it replaces a guess, this session's or another's.
         if !transcript.isEmpty, transcriptOf[pid] != transcript, claim(transcript, for: pid, sure: true) { s = store[i] }
-        // The title appears after a few turns: looked for again while it's missing (the file's first lines only).
-        if s.title.isEmpty, !transcript.isEmpty, let facts = Self.facts(inTranscript: transcript) {
-            if let t = facts.title { s.title = t }
-            if s.firstPrompt.isEmpty, let p = facts.firstPrompt { s.firstPrompt = p }
-            if let b = facts.branch { s.branch = b }
-        }
+        // The title appears after a few turns: read at once while it's missing, the 10 s look-up follows it after.
+        if s.title.isEmpty, !transcript.isEmpty, let facts = Self.facts(inTranscript: transcript) { Self.apply(facts, to: &s) }
         s.lastSeen = now()
         store[i] = s
         publish()
         scheduleSave()
     }
 
-    /// Every 10 s (the app's timer): sessions whose agent process is gone end; old ended ones drop off; a live
-    /// Claude session still without a topic looks for its transcript again (Claude titles it a few turns in).
+    /// Every 10 s (the app's timer): sessions whose agent process is gone end, one-offs that did nothing go, old ended
+    /// ones drop off, and running ones read their transcript and checkout again.
     func checkEnded() {
         lookUpTranscripts()
         var changed = false
@@ -245,52 +264,151 @@ final class AgentSessions: ObservableObject {
             store[i].ended = now(); changed = true
             for pid in store[i].pids { sessionOf[pid] = nil }
         }
+        // A one-off that started nothing (a front end naming a chat) leaves nothing behind: kept, it was a chip that
+        // came and went and a session in the MCP list.
+        let blips = Set(store.filter { s in
+            s.oneShot == true && s.pids.count <= 1 && s.ended.map { $0.timeIntervalSince(s.started) < Self.blip } == true
+        }.map(\.id))
+        if !blips.isEmpty {
+            store.removeAll { blips.contains($0.id) }
+            for id in blips { transcriptOf[id] = nil; readStamp[id] = nil }
+            changed = true
+        }
         let cutoff = now().addingTimeInterval(-Self.keepEnded)
         if store.contains(where: { ($0.ended ?? .distantFuture) < cutoff }) {
             store.removeAll { ($0.ended ?? .distantFuture) < cutoff }
             let kept = Set(store.map(\.id))
             transcriptOf = transcriptOf.filter { kept.contains($0.key) }
+            readStamp = readStamp.filter { kept.contains($0.key) }
+            successor = successor.filter { kept.contains($0.value) }
             changed = true
         }
         if changed { reindex(); publish(); scheduleSave() }
     }
 
-    /// Live Claude Code sessions still without a title get theirs from their transcripts, read in the background: a
-    /// folder listing and a file per session every 10 s took up to 100 ms of the main thread (a recorded trace).
+    /// Every 10 s, in the background, for each running session: its git checkout (repository and branch), and for
+    /// Claude Code its transcript, read again only when the file changed. The title and last prompt move as a session
+    /// goes on: read once, a long session kept the name of its first task. A folder listing and a file per session
+    /// every 10 s took up to 100 ms of the main thread (a recorded trace), hence off it.
     private func lookUpTranscripts() {
         // Sessions whose id is known go first (their file is certain), then oldest first: an older session's file
-        // was created earlier, so it takes that one and the newer session the next.
-        let wanted = store.filter { $0.ended == nil && $0.agent == .claude && $0.title.isEmpty }
+        // was created earlier, so it takes that one and the newer session the next. A one-off guesses no file.
+        let wanted = store.filter { $0.ended == nil && !($0.oneShot == true && $0.sessionID.isEmpty) }
             .sorted { ($0.sessionID.isEmpty ? 1 : 0, $0.started) < ($1.sessionID.isEmpty ? 1 : 0, $1.started) }
-            .map { ($0.id, $0.cwd, $0.started, $0.sessionID, transcriptOf[$0.id]) }
+            .map { Want(id: $0.id, claude: $0.agent == .claude, cwd: $0.cwd, started: $0.started, sessionID: $0.sessionID,
+                        known: transcriptOf[$0.id], stamp: readStamp[$0.id]) }
         guard !wanted.isEmpty, !lookingUp else { return }
         lookingUp = true
         let claimed = Set(transcriptOf.values)
         Task {
             let found = await Task.detached(priority: .utility) {
                 var taken = claimed
-                return wanted.compactMap { id, cwd, started, sessionID, known -> (Int, String, Bool, TranscriptFacts?)? in
-                    guard let path = known ?? Self.transcriptPath(cwd: cwd, started: started, sessionID: sessionID, taken: taken)
-                    else { return nil }
+                return wanted.map { w -> Found in
+                    var f = Found(id: w.id, checkout: Self.checkout(of: w.cwd))
+                    guard w.claude, let path = w.known ?? Self.transcriptPath(cwd: w.cwd, started: w.started,
+                                                                              sessionID: w.sessionID, taken: taken)
+                    else { return f }
                     taken.insert(path)
-                    return (id, path, Self.isOwn(path, sessionID: sessionID), Self.facts(inTranscript: path))
+                    f.path = path
+                    f.sure = Self.isOwn(path, sessionID: w.sessionID)
+                    let modified = (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date
+                    if modified == nil || modified != w.stamp || w.known != path {
+                        f.facts = Self.facts(inTranscript: path)
+                        f.stamp = modified
+                    }
+                    return f
                 }
             }.value
             lookingUp = false
             var changed = false
-            for (id, path, sure, facts) in found {
-                guard index[id] != nil else { continue }
-                if transcriptOf[id] != path {
-                    guard claim(path, for: id, sure: sure) else { continue }
-                    changed = true
+            for f in found {
+                guard let i = index[f.id] else { continue }
+                let before = store[i]
+                if let path = f.path, transcriptOf[f.id] != path, !claim(path, for: f.id, sure: f.sure) {
+                    // Another session holds it: nothing read there is this one's.
+                } else if let facts = f.facts {
+                    Self.apply(facts, to: &store[i])
+                    readStamp[f.id] = f.stamp
                 }
-                guard let facts, let i = store.firstIndex(where: { $0.id == id && $0.title.isEmpty }) else { continue }
-                if let t = facts.title { store[i].title = t; changed = true }
-                if store[i].firstPrompt.isEmpty, let p = facts.firstPrompt { store[i].firstPrompt = p; changed = true }
-                if store[i].branch.isEmpty, let b = facts.branch { store[i].branch = b; changed = true }
+                if let c = f.checkout {
+                    store[i].repo = c.repo == store[i].project ? nil : c.repo
+                    if let b = c.branch { store[i].branch = b }
+                }
+                if store[i] != before { changed = true }
             }
-            if changed { reindex(); publish(); scheduleSave() }
+            if changed { publish(); scheduleSave() }
         }
+    }
+
+    private struct Want: Sendable {
+        var id: Int; var claude: Bool; var cwd: String; var started: Date; var sessionID: String
+        var known: String?; var stamp: Date?
+    }
+
+    private struct Found: Sendable {
+        var id: Int
+        var checkout: Checkout?
+        var path: String?
+        var sure = false
+        var facts: TranscriptFacts?
+        var stamp: Date?
+    }
+
+    /// What a transcript says, onto the session: its latest title and last prompt replace the old ones, the first
+    /// prompt and branch fill in only what is missing (the checkout's branch is fresher).
+    static func apply(_ f: TranscriptFacts, to s: inout AgentSession) {
+        if let t = f.title { s.title = t }
+        if s.firstPrompt.isEmpty, let p = f.firstPrompt { s.firstPrompt = p }
+        if s.branch.isEmpty, let b = f.branch { s.branch = b }
+        if let l = f.lastPrompt { s.lastPrompt = l }
+    }
+
+    /// A new session from what the process says: its folder and, for Claude Code, the session id on its command line.
+    static func make(pid: Int, agent: CodingAgent, started: Date, lastSeen: Date, cwd: String, args: String) -> AgentSession {
+        var s = AgentSession(id: pid, agent: agent, started: started, lastSeen: lastSeen,
+                             project: CodingAgent.project(ofCwd: cwd), cwd: cwd, pids: [pid])
+        if agent == .claude, let id = sessionID(inArgs: args) { s.sessionID = id }
+        if isOneShot(args: args) { s.oneShot = true }
+        return s
+    }
+
+    /// A conversation is one session however many processes it takes: a front end (Orca, an IDE) starts a new
+    /// `claude --resume <id>` for the same chat, and each was a session of its own, so the strip lost the one you
+    /// were reading, showed it twice while the old process exited, and named the new one from scratch. Earlier
+    /// sessions with this one's Claude session id fold into it: their counts, processes, names and events (by
+    /// `formerIDs`), and lookups by their ids land here.
+    @discardableResult
+    private func foldEarlier(into id: Int) -> Bool {
+        guard let i = index[id], !store[i].sessionID.isEmpty else { return false }
+        let earlier = store.filter { $0.id != id && $0.sessionID == store[i].sessionID && $0.agent == store[i].agent }
+        guard !earlier.isEmpty else { return false }
+        var s = store[i]
+        for o in earlier {
+            s.started = min(s.started, o.started)
+            s.lastSeen = max(s.lastSeen, o.lastSeen)
+            s.events += o.events; s.launches += o.launches; s.files += o.files; s.connections += o.connections
+            s.newPatterns += o.newPatterns
+            if let w = o.warnings { s.warnings = (s.warnings ?? 0) + w }
+            s.pids.formUnion(o.pids); s.keys.formUnion(o.keys); s.destinations.formUnion(o.destinations)
+            s.formerIDs = Array(Set((s.formerIDs ?? []) + [o.id] + (o.formerIDs ?? []))).sorted()
+            if s.cwd.isEmpty { s.cwd = o.cwd; s.project = o.project }
+            if s.title.isEmpty { s.title = o.title }
+            if s.firstPrompt.isEmpty { s.firstPrompt = o.firstPrompt }
+            if s.branch.isEmpty { s.branch = o.branch }
+            if s.repo == nil { s.repo = o.repo }
+            if s.lastPrompt == nil { s.lastPrompt = o.lastPrompt }
+            if o.oneShot != true { s.oneShot = nil }
+            successor[o.id] = id
+            for (k, v) in successor where v == o.id { successor[k] = id }
+            for (pid, v) in sessionOf where v == o.id { sessionOf[pid] = id }
+            if transcriptOf[id] == nil { transcriptOf[id] = transcriptOf[o.id] }
+            transcriptOf[o.id] = nil; readStamp[o.id] = nil
+        }
+        let gone = Set(earlier.map(\.id))
+        store.removeAll { gone.contains($0.id) }
+        reindex()
+        store[index[id]!] = s
+        return true
     }
 
     /// Gives `path` to session `id`. A guess takes only a file no other session holds. A sure claim (the hook named
@@ -307,8 +425,9 @@ final class AgentSessions: ObservableObject {
     }
 
     private func forgetTopic(of id: Int) {
+        readStamp[id] = nil
         guard let i = index[id] else { return }
-        store[i].title = ""; store[i].firstPrompt = ""; store[i].branch = ""
+        store[i].title = ""; store[i].firstPrompt = ""; store[i].branch = ""; store[i].lastPrompt = nil
     }
 
     /// The session (if any) a destination belongs to: live ones first, then recent.
@@ -341,8 +460,8 @@ final class AgentSessions: ObservableObject {
     private func root(of pid: Int) -> Int? {
         var p = pid, hops = 0
         while p > 1, hops < 64 {
-            if let id = sessionOf[p], session(id)?.isLive == true { return id }
-            if session(p)?.isLive == true { return p }                      // an ended one's pid may be reused
+            if let id = sessionOf[p], let i = index[id], store[i].isLive { return id }
+            if let i = index[p], store[i].isLive { return p }              // an ended one's pid may be reused
             guard let parent = parentOf[p] else { return nil }
             p = parent; hops += 1
         }
@@ -361,11 +480,14 @@ final class AgentSessions: ObservableObject {
         }
         store.insert(s, at: 0)
         sessionOf[s.id] = s.id
+        successor[s.id] = nil                       // a pid an earlier process had is this session's now
         reindex()
-        if s.agent == .claude, s.title.isEmpty,
+        foldEarlier(into: s.id)
+        if s.agent == .claude, transcriptOf[s.id] == nil, !(s.oneShot == true && s.sessionID.isEmpty),
            let path = Self.transcriptPath(cwd: s.cwd, started: s.started, sessionID: s.sessionID, taken: Set(transcriptOf.values)),
-           claim(path, for: s.id, sure: Self.isOwn(path, sessionID: s.sessionID)), let facts = Self.facts(inTranscript: path) {
-            store[0].title = facts.title ?? ""; store[0].firstPrompt = facts.firstPrompt ?? ""; store[0].branch = facts.branch ?? ""
+           claim(path, for: s.id, sure: Self.isOwn(path, sessionID: s.sessionID)), let facts = Self.facts(inTranscript: path),
+           let i = index[s.id] {
+            Self.apply(facts, to: &store[i])
         }
         publish()
         scheduleSave()
@@ -412,118 +534,5 @@ final class AgentSessions: ObservableObject {
         decoder.dateDecodingStrategy = .iso8601
         guard let data = Vault.shared.read(directory.appendingPathComponent("agent-sessions.json")) else { return [] }
         return (try? decoder.decode([AgentSession].self, from: data)) ?? []
-    }
-
-    // MARK: What Claude Code knows about a session (its transcript's first lines)
-
-    struct TranscriptFacts: Equatable { var title: String?; var firstPrompt: String?; var branch: String? }
-
-    /// The title you gave it ("custom-title") or the one Claude Code made ("ai-title"), the first prompt and the git
-    /// branch, from the transcript's first lines (what `claude --resume` lists).
-    nonisolated static func facts(inTranscript path: String) -> TranscriptFacts? {
-        guard let handle = FileHandle(forReadingAtPath: path), let head = try? handle.read(upToCount: 65_536) else { return nil }
-        try? handle.close()
-        return facts(inTranscriptHead: head)
-    }
-
-    nonisolated static func facts(inTranscriptHead head: Data) -> TranscriptFacts? {
-        var out = TranscriptFacts()
-        var ai: String?
-        for line in head.split(separator: 0x0A) {
-            guard let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any], let type = obj["type"] as? String
-            else { continue }
-            switch type {
-            case "custom-title": if let t = obj["customTitle"] as? String, !t.isEmpty { out.title = t }
-            case "ai-title": if let t = obj["aiTitle"] as? String, !t.isEmpty { ai = t }
-            case "user":
-                guard out.firstPrompt == nil, obj["isMeta"] as? Bool != true, obj["isCompactSummary"] as? Bool != true,
-                      let message = obj["message"] as? [String: Any] else { continue }
-                var text = message["content"] as? String
-                if text == nil, let parts = message["content"] as? [[String: Any]] {
-                    text = parts.compactMap { $0["type"] as? String == "text" ? $0["text"] as? String : nil }.first
-                }
-                if let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty, !text.hasPrefix("<") {
-                    out.firstPrompt = String(text.split(separator: "\n").first ?? "").prefix(80).trimmingCharacters(in: .whitespaces)
-                    if let b = obj["gitBranch"] as? String, !b.isEmpty { out.branch = b }
-                }
-            default: continue
-            }
-        }
-        if out.title == nil { out.title = ai }
-        return out == TranscriptFacts() ? nil : out
-    }
-
-    /// Claude Code keeps a session's transcript under `~/.claude/projects/<working directory, "/" and "." as "-">/`,
-    /// named after its session id. With the id known (the guard hook) that file is the answer. Without it, the file
-    /// created within 3 minutes of the start (the closest), else the newest written since: never one in `taken`,
-    /// which other sessions hold. `projectsRoot` is for tests.
-    nonisolated(unsafe) static var projectsRoot = URL(fileURLWithPath: AppPaths.userHome).appendingPathComponent(".claude/projects")   // test seam
-
-    nonisolated static func transcriptPath(cwd: String, started: Date, sessionID: String = "", taken: Set<String> = []) -> String? {
-        guard !cwd.isEmpty else { return nil }
-        let folder = projectsRoot.appendingPathComponent(cwd.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ".", with: "-"))
-        if !sessionID.isEmpty {
-            let own = folder.appendingPathComponent("\(sessionID).jsonl").path
-            if FileManager.default.fileExists(atPath: own) { return own }
-        }
-        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return nil }
-        var closest: (path: String, gap: TimeInterval)?
-        var newest: (path: String, modified: Date)?
-        for name in names where name.hasSuffix(".jsonl") {
-            let path = folder.appendingPathComponent(name).path
-            guard !taken.contains(path), let attrs = try? FileManager.default.attributesOfItem(atPath: path),
-                  let created = attrs[.creationDate] as? Date, let modified = attrs[.modificationDate] as? Date else { continue }
-            let gap = abs(created.timeIntervalSince(started))
-            if gap < 180 {
-                if closest == nil || gap < closest!.gap { closest = (path, gap) }
-            } else if modified >= started, newest == nil || modified > newest!.modified {
-                newest = (path, modified)
-            }
-        }
-        return closest?.path ?? newest?.path
-    }
-
-    /// Whether `path` is the transcript named after this session id (certain, not a guess).
-    nonisolated static func isOwn(_ path: String, sessionID: String) -> Bool {
-        !sessionID.isEmpty && (path as NSString).lastPathComponent == "\(sessionID).jsonl"
-    }
-
-    nonisolated static func transcriptFacts(cwd: String, started: Date) -> TranscriptFacts? {
-        transcriptPath(cwd: cwd, started: started).flatMap(facts(inTranscript:))
-    }
-
-    /// The title alone (tests and the chip).
-    nonisolated static func title(inTranscriptHead head: Data) -> String? { facts(inTranscriptHead: head)?.title }
-
-    // MARK: The working directory of a live process
-
-    /// The process's current directory, readable for your own processes (libproc).
-    nonisolated static func cwd(of pid: Int) -> String? {
-        var info = proc_vnodepathinfo()
-        let size = Int32(MemoryLayout<proc_vnodepathinfo>.size)
-        guard proc_pidinfo(pid_t(pid), PROC_PIDVNODEPATHINFO, 0, &info, size) == size else { return nil }
-        return withUnsafePointer(to: &info.pvi_cdir.vip_path) {
-            $0.withMemoryRebound(to: CChar.self, capacity: Int(MAXPATHLEN)) { String(cString: $0) }
-        }
-    }
-
-    /// The nearest ancestor of `pid` that is a coding agent (the hook runs this in its own process, a shell or two
-    /// below the agent), or 0.
-    nonisolated static func agentAncestor(of pid: Int) -> Int {
-        var p = pid
-        for _ in 0..<16 {
-            var info = kinfo_proc()
-            var size = MemoryLayout<kinfo_proc>.size
-            var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, Int32(p)]
-            guard sysctl(&mib, 4, &info, &size, nil, 0) == 0, size > 0 else { return 0 }
-            let parent = Int(info.kp_eproc.e_ppid)
-            guard parent > 1 else { return 0 }
-            var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
-            if proc_pidpath(pid_t(parent), &buffer, UInt32(buffer.count)) > 0, CodingAgent.of(String(cBuffer: buffer)) != nil {
-                return parent
-            }
-            p = parent
-        }
-        return 0
     }
 }
