@@ -3,7 +3,8 @@
 # several with the budgets) runs only where it can catch something: a merge into main that changes the app's code.
 #   - a merge into another branch (main into a version branch): the contribution rules only, the code was gated
 #     when it reached main, and the version branch is gated again when it merges into main
-#   - words, the GitHub files and the contribution checker: the docs check and the checker's self-test, as they apply
+#   - words, the GitHub files, the diagrams and their generator, and the contribution checker: the docs check and
+#     the checker's self-test, as they apply
 # Skip in an emergency with: git merge --no-verify
 root="$(git rev-parse --show-toplevel)"
 # The contribution rules first, in a second: signed commits from one properly named branch made from main.
@@ -13,10 +14,10 @@ if [ "$(git symbolic-ref --short -q HEAD)" != "main" ]; then
   exit 0
 fi
 changed=$(git diff --cached --name-only HEAD)
-light='^([^/]+\.md|LICENSE[^/]*|docs/.*|scripts/build-docs\.py|\.github/.*|scripts/check-contribution\.py|scripts/hooks/.*)$'
+light='^([^/]+\.md|LICENSE[^/]*|docs/.*|scripts/build-docs\.py|scripts/draw-pipeline\.py|\.github/.*|scripts/check-contribution\.py|scripts/hooks/.*)$'
 if [ -n "$changed" ] && ! grep -qvE "$light" <<<"$changed"; then
   status=0
-  if grep -qE '^(docs/|scripts/build-docs\.py)' <<<"$changed"; then
+  if grep -qE '^(docs/|scripts/(build-docs|draw-pipeline)\.py)' <<<"$changed"; then
     echo "pre-merge-commit: docs changed, checking the docs…"
     "$root/scripts/test.sh" --docs || status=1
   fi

@@ -13,5 +13,5 @@ empty for a small fix, a docs change or a test. A maintainer reviews every pull 
 - [ ] My branch is made from `main` and named `<type>/<short-name>` (feat, fix, docs, chore, refactor, perf, test, build, ci, style, revert)
 - [ ] Every commit is signed
 - [ ] `./scripts/test.sh` passes
-- [ ] The documentation declares the change: the reference, an ADR, the changelog. Or I wrote "No docs needed:" and why
+- [ ] The documentation declares the change: the reference, an ADR, the changelog, the pipeline diagrams. Or I wrote "No docs needed:" and why
 - [ ] Nothing personal is in the code, tests, corpus or screenshots

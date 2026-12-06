@@ -3,8 +3,11 @@
 How an event travels from the kernel to a decision, in six phases. For developers: each card names the code it lives
 in. [ARCHITECTURE.md](../ARCHITECTURE.md) is the map of the code, this is the map of the flow.
 
-The diagrams are drawn by `scripts/draw-pipeline.py`. When the pipeline changes, change the words there, run it and
-commit the SVGs it writes.
+Each page shows its place among the six phases in the top right corner. One example runs through every page, under
+*Follow one event*: a setup script downloads a program to /tmp, runs it, and the program calls home.
+
+The diagrams are drawn by `scripts/draw-pipeline.py`. When the pipeline changes, change the words there, run it, run
+`scripts/build-docs.py` (the website's developer docs show them) and commit what both write.
 
 ## Overview
 
