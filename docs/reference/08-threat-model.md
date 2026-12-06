@@ -78,14 +78,16 @@ These are real, and listed so you can judge Hostwatch fairly.
 
 - **Malware running as you can quit Hostwatch.** The app runs as you, so a process of yours can end it. Launch and
   file protection keep holding in the collector: Strict blocks what you haven't allowed, Ask lets it go on and keeps
-  a note. When the app is back it says it was ended without you quitting it, and the Decision Log lists what happened
-  meanwhile. The rest stops after 15 seconds without the app: the event history, stories and the firewall, until it
-  opens again. Only quitting it yourself ends the holds.
-- **It decides before a launch or a protected file's open, not after.** In Ask and Strict, Endpoint Security holds them
-  until Hostwatch answers. Two things still slip past. One is what macOS's own programs do: they pass without a
-  question, unless you marked their pattern, which is then enforced right after it starts. The other is a launch while
-  the app is too busy to answer within a moment: it goes on, and is paused right after. A protected file in Strict
-  waits for the answer instead, and is blocked if none comes in time.
+  a note. Only quitting it yourself ends the holds.
+- **What stops without the app:** after 15 seconds, the event history, stories and the firewall, until it opens
+  again. When it's back it says it was ended without you quitting it, and the Decision Log lists what happened
+  meanwhile.
+- **It decides before a launch or a protected file's open, not after.** In Ask and Strict, Endpoint Security holds
+  them until Hostwatch answers. Two things still slip past.
+- **macOS's own programs:** they pass without a question, unless you marked their pattern, which is then enforced
+  right after it starts.
+- **A launch while the app is busy:** if it can't answer within a moment, the launch goes on and is paused right
+  after. A protected file in Strict waits for the answer instead, and is blocked if none comes in time.
 - **A file is protected by its path.** Endpoint Security names a file by one of its paths. Hostwatch holds making a
   hard link, a clone, a copy or a move of a protected file, so a new second name outside its place is asked about.
   A hard link made before protection was on, or by root or another user, still reaches the file from outside, and

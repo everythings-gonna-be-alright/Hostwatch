@@ -10,27 +10,30 @@ This pane covers startup, the collector, permissions, updates and resetting Host
   listed in System Settings ▸ General ▸ Login Items, where you can also remove it. If macOS asks for approval first,
   the setting says so, with **Open Login Items…**. Together with *Start collector when Hostwatch opens*, watching starts
   at login, with no password: the collector is a background service.
-- **Collector:** the status, and *Start…* or *Remove…*. The collector runs as a **background service**. The first
-  time you start it, macOS asks for your password once. It lists the collector under System Settings ▸ General ▸
+- **Collector:** the status, and *Start…* or *Remove…*. The collector runs as a **background service**. The pane
+  also shows its log (`/var/log/hostwatch-collector.log`).
+- **The first start:** macOS asks for your password once. It lists the collector under System Settings ▸ General ▸
   Login Items ▸ *Allow in the Background*, where you approve it once if asked. From then on macOS starts it at boot,
-  as root, and Hostwatch connects to it: no password at launch. *Remove…* unregisters it (your password again), for
-  example before uninstalling. *Register the collector when Hostwatch opens* is on by default. The pane also shows
-  the collector's log (`/var/log/hostwatch-collector.log`).
+  as root, and Hostwatch connects to it: no password at launch.
+- **Remove…:** unregisters it (your password again), for example before uninstalling. *Register the collector when
+  Hostwatch opens* is on by default.
 - **One collector per Mac:** it belongs to the copy of Hostwatch that registered it last. Open another copy and it
   takes the collector over by itself, with macOS's password prompt and no alarm. While the other copy is still open,
   the window asks instead, with **Use This Copy**, and takes over once that copy quits.
 - **Notify me when protection stops:** on by default. A macOS notification for the two problems that leave the Mac
-  unwatched. *Hostwatch isn't watching* comes the moment the connection to the collector drops, although you started
-  it and didn't stop or remove it. After launch it waits half a minute, while the service comes up. It comes even if
-  something else stopped the collector and macOS starts it again seconds later. It says when. After an update the
+  unwatched. macOS asks once whether Hostwatch may send notifications.
+- **Hostwatch isn't watching:** comes the moment the connection to the collector drops, although you started it and
+  didn't stop or remove it. It comes even if something else stopped the collector and macOS starts it again seconds
+  later, and it says when. After launch it waits half a minute, while the service comes up. After an update the
   collector says it restarts as the new version: that second isn't news, unless it isn't back within 20 seconds.
-  *The network filter
-  stopped* comes when the filter stops by itself while the Network Firewall is in Ask or Strict, not when you choose
-  Watch or Off. One notification per problem. It stays in Notification Center as a record, even when the problem
-  lasted seconds. A click opens where to fix it: this pane, or Network Firewall. While either problem lasts, the
-  menu bar icon has a red dot and the main window a banner with the way to fix it, whether this switch is on or off.
-  The switch also covers a threat list or malicious-package list that can't be updated, which opens Stories (see
-  Features, *A list that stops updating says so*). macOS asks once whether Hostwatch may send notifications.
+- **The network filter stopped:** comes when the filter stops by itself while the Network Firewall is in Ask or
+  Strict, not when you choose Watch or Off.
+- **One notification per problem:** it stays in Notification Center as a record, even when the problem lasted
+  seconds. A click opens where to fix it: this pane, or Network Firewall.
+- **With or without the switch:** while either problem lasts, the menu bar icon has a red dot and the main window a
+  banner with the way to fix it.
+- **Lists that can't be updated:** the switch also covers a threat list or malicious-package list that can't be
+  updated, which opens Stories (see Features, *When a list stops updating*).
 - **Permissions:** shows your Full Disk Access status, with an **Open Settings…** button, and *Data on disk*: whether
   Hostwatch's files are encrypted and where the key is kept (see
   [Encryption at rest](06-privacy-security-and-limits.md#encryption-at-rest)).
@@ -84,9 +87,9 @@ This pane controls how Hostwatch uses AI and how Claude Code can work with it.
   address, model, API key and a *Test* button.
 - **Claude:** which Claude model to use: Haiku (the default), Sonnet, Opus or Claude Code's own default.
 - **Suggestions:** *Suggest for new patterns automatically* and *Accept AI suggestions without asking*.
-- **Protection:** *Check new launches, file access and connections with AI first*, then how its notices at the top
-  right show: *Cards* (one for each check, the default), *One line* (every check in one small line, and each outcome
-  as a line for a moment) or *Off*. *Show them for* picks the kinds: launches, files, connections. Only the notices
+- **Protection:** *Check new launches, file access and connections with AI first*. Then how its notices at the top
+  right show: *Cards* (one for each check, the default), *One line* (every check in one small line, each outcome as a
+  line for a moment) or *Off*. *Show them for* picks the kinds: launches, files, connections. Only the notices
   change: the checks still run, and the Decision Log keeps what the AI let go on.
 - **Claude Code guard:** turn it on or off, see the hook fragment, and read the log. See
   [Claude Code guard](03-features.md#claude-code-guard).

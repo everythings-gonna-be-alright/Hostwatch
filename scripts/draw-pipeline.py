@@ -165,6 +165,7 @@ class Diagram:
     def __init__(self, name: str, title: str, subtitle: str, phase: str, step: int | None = None):
         self.name, self.title, self.subtitle, self.phase, self.step = name, title, subtitle, phase, step
         self.w = WIDTH
+        self.label = None                               # the header's label, when not one of the six phases
         self.body: list[str] = []
         self.bottom = 0.0
 
@@ -383,14 +384,17 @@ class Diagram:
 <rect width="{self.w}" height="{height}" rx="18" class="page"/>
 <path d="M40,{HEADER + .5} H{self.w - 40}" class="rule" stroke-width="1"/>
 """
-        if self.step is None:
+        if self.label:
+            num, label = "", self.label
+        elif self.step is None:
             num, label = "", "Hostwatch  ·  Event pipeline"
         elif self.step == 45:
             num, label = "4.0 – 5.0", "Signals and stories"
         else:
             num, label = f"{self.step}.0", STEPS[self.step - 1][1]
         body, self.body = self.body, []
-        self.map()
+        if not self.label:                               # the plain version has no phases to place itself among
+            self.map()
         lx = 40
         if num:
             self.text(lx, 50, num, 13, "ink", 500, True)
@@ -406,6 +410,50 @@ class Diagram:
         titles = []
         body = [f'<g transform="translate(0 {SHIFT})">'] + self.body + ['</g>']
         return head + "\n".join(header + titles) + "\n" + "\n".join(body) + "\n</svg>\n"
+
+
+# MARK: - For everyone
+
+def plain() -> Diagram:
+    """The same flow without code: what a person meets in the app. Shown on the Features page."""
+    d = Diagram("00-how-hostwatch-decides", "How Hostwatch decides",
+                "Everything is recorded and learned. Only what is new or adds up to something reaches you.", "capture")
+    d.label = "Hostwatch  ·  In plain words"
+    d.lane(24, 134, 1272, 370, "What happens", icon="repeat", hint="to every launch, file and connection")
+    steps = [
+        ("capture", "It happens", "eye", ["A program starts, opens a file or connects."], "bash → /tmp/x/payload"),
+        ("pattern", "A pattern", "fingerprint", ["Who did what. Seen before, it only counts."], "launch, high risk"),
+        ("pattern", "Who decides", "check", ["You, your rules, the learning day or AI. You come first."], "New: waits for you"),
+        ("story", "A story", "timeline", ["Signs from one program and its children add up."], "score 8: Dangerous"),
+        ("act", "It acts", "shield", ["Asks, blocks or warns, and keeps it all."], "payload frozen"),
+    ]
+    x, w, gap = 48, 206, 48
+    boxes = []
+    for i, (p, t, ic, lines, _) in enumerate(steps):                 # no step numbers: the arrows say the order
+        boxes.append(d.card(x + i * (w + gap), 180, w, p, t, lines, None, icon=ic, h=158))
+    for a, b in zip(boxes, boxes[1:]):
+        d.arrow([(a[0] + a[2] + 3, a[1] + 38), (b[0] - 3, b[1] + 38)])
+    d.add(f'<path d="M48,370.5 H1272" class="rule" stroke-width="1"/>')
+    d.icon(48, 388, "route", "plain", size=20)
+    d.text(76, 403, "Follow one event", 12.5, "ink", 500, True)
+    d.text(76 + text_width("Follow one event", 12.5, True) + 12, 403,
+           "A setup script downloads a program to /tmp, runs it, and the program calls home.", 13, "muted")
+    for (*_, ex), b in zip(steps, boxes):
+        d.add(f'<rect x="{b[0]}" y="424.5" width="{w}" height="54" rx="10" class="chip"/>')
+        d.text(b[0] + w / 2, 455, ex, 12, "ink", 500, True, anchor="middle")
+    for a, b in zip(boxes, boxes[1:]):
+        d.arrow([(a[0] + a[2] + 3, 451), (b[0] - 3, 451)])
+
+    d.lane(24, 528, 1272, 226, "What reaches you", "act", icon="bell", hint="the rest stays quiet")
+    reach = [
+        ("pattern", "Needs You", "person", ["A new pattern no rule or AI could settle waits for your decision."], "Patterns tab"),
+        ("story", "Stories", "alert", ["Signs that add up, with a sound and the whole chain to read."], "Stories tab"),
+        ("act", "A question", "question", ["In Ask, a launch, file or connection waits until you answer."], "Protection"),
+    ]
+    x, w, gap = 48, 376, 48
+    for i, (p, t, ic, lines, where) in enumerate(reach):
+        d.card(x + i * (w + gap), 572, w, p, t, lines, icon=ic, h=142, tag=where)
+    return d
 
 
 # MARK: - Overview
@@ -770,7 +818,7 @@ def act() -> Diagram:
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for make in (overview, capture, intake, patterns, stories, act):
+    for make in (plain, overview, capture, intake, patterns, stories, act):
         d = make()
         (OUT / f"{d.name}.svg").write_text(d.svg())
         print(f"wrote docs/pipeline/{d.name}.svg")

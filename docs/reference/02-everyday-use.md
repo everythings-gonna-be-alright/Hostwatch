@@ -85,15 +85,16 @@ Each item has a small icon. The menu offers:
 
 - **Ask AI: Is This Dangerous?** and **Watch Closely**
 - **Show Launch Chain**: who started the process, in its own window. One sentence says where it came from (a
-  terminal, an app, an AI session, macOS itself), then the chain reads top-down from launchd to the process, each
-  step with its icon, pid and command line. The step that decided the origin is marked, and each says how Hostwatch
-  knows it: a recorded launch, the process list, or running now. It is rebuilt from what Hostwatch recorded, so it
-  still works after every process in the chain has exited. *Copy* gives it as text, and Ask AI gets the same chain.
+  terminal, an app, an AI session, macOS itself). Then the chain reads top-down from launchd to the process, each
+  step with its icon, pid and command line.
+- **Reading the chain:** the step that decided the origin is marked, and each says how Hostwatch knows it: a recorded
+  launch, the process list, or running now. It is rebuilt from what Hostwatch recorded, so it still works after every
+  process in the chain has exited. *Copy* gives it as text, and Ask AI gets the same chain.
 - Mark its pattern, or **Mark All … From This Process** (with *Clear Rule*). With several events selected, the menu
   marks all their patterns at once.
-- **Don't Watch ▸** by short name, never a full path: *Don't Watch “curl”* (by its path), *Don't Watch What “zsh”
-  Starts*, *Don't Watch api.example.com*, *Don't Watch \*.example.com*, *Don't Watch Folder “Documents”*, or *Edit What
-  Isn't Watched*
+- **Don't Watch ▸** names things briefly, never by a full path. *Don't Watch “curl”* (by its path), *Don't Watch
+  What “zsh” Starts*, *Don't Watch api.example.com*, *Don't Watch \*.example.com*, *Don't Watch Folder “Documents”*,
+  or *Edit What Isn't Watched*.
 - **Copy Detail**, **Copy Process Path**, **Reveal in Finder**.
 
 #### Details panel

@@ -14,6 +14,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# The tasks the docs home offers under "I want to…", by their heading's id in How do I.
+WANTS = ["see-what-a-program-really-does", "see-what-happened-last-night", "see-what-an-ai-coding-agent-did",
+         "ask-whether-something-is-dangerous", "stop-being-asked-about-an-app-i-trust",
+         "keep-programs-away-from-my-keys-and-passwords", "be-asked-before-a-program-connects-somewhere-new",
+         "block-a-website-or-an-address"]
 SRC = ROOT / "docs" / "reference.md"                  # the front page: intro and the list of chapters
 CHAPTERS = ROOT / "docs" / "reference"               # one Markdown file per chapter (NN-name.md)
 OUT_DIR = ROOT / "docs" / "docs"                     # index.html (overview) and one page per chapter
@@ -64,6 +69,7 @@ def convert(md, seen=None, prefix=""):
     i, n = 0, len(lines)
     para = []
     seen = {} if seen is None else seen
+    blocks = []                                             # the "::: …" blocks open at this line, innermost last
 
     def flush():
         if para:
@@ -89,11 +95,21 @@ def convert(md, seen=None, prefix=""):
         if line.strip() == "::: details":
             flush()
             out.append('<div class="deep">')
+            blocks.append("</div><!-- /deep -->")
+            i += 1
+            continue
+        # "::: rules" … ":::", inside the details: the exact rules, folded under one line. What a person does comes
+        # first, how Hostwatch decides it is there for whoever wants it, and search and links still open it.
+        if line.strip() == "::: rules":
+            flush()
+            out.append('<details class="rules"><summary><span>Exact rules</span><small>How Hostwatch decides, '
+                       'every limit and edge case</small></summary><div class="rules-body">')
+            blocks.append("</div></details>")
             i += 1
             continue
         if line.strip() == ":::":
             flush()
-            out.append("</div><!-- /deep -->")
+            out.append(blocks.pop() if blocks else "</div><!-- /deep -->")
             i += 1
             continue
         if line.startswith("```"):
@@ -754,8 +770,19 @@ def list_parts(body):
         parts = re.findall(r'<h5 id="([^"]+)">(?:<a class="anchor"[^>]*>#</a>)?(.*?)</h5>', m.group(0), re.S)
         if not parts:
             return m.group(0)
-        links = "".join(f'<li><a href="#{sid}">{re.sub(r"<[^>]+>", "", title)}</a></li>' for sid, title in parts)
-        return f'<div class="parts"><p>In this feature</p><ul>{links}</ul></div>' + m.group(0)
+        # Parts in the exact rules are named on a row of their own, so the list says what is everyday and what is
+        # the fine print.
+        cut = m.group(0).find('<details class="rules">')
+        rules = set(re.findall(r'<h5 id="([^"]+)">', m.group(0)[cut:])) if cut >= 0 else set()
+        def links(ids):
+            return "".join(f'<li><a href="#{sid}">{re.sub(r"<[^>]+>", "", title)}</a></li>' for sid, title in parts if sid in ids)
+        practice = [sid for sid, _ in parts if sid not in rules]
+        html = '<div class="parts">'
+        if practice:
+            html += f'<p>In this feature</p><ul>{links(practice)}</ul>'
+        if rules:
+            html += f'<p class="rules-label">Exact rules</p><ul class="rules-parts">{links(rules)}</ul>'
+        return html + '</div>' + m.group(0)
     return re.sub(r'<div class="deep">.*?</div><!-- /deep -->', one, body, flags=re.S)
 
 
@@ -1183,6 +1210,12 @@ PAGE = """<!doctype html>
                    opacity: 0; visibility: hidden; transition: opacity .12s; pointer-events: none; }}
   a.term:hover::after, a.term:focus-visible::after {{ opacity: 1; visibility: visible; }}
   @media (hover: none) {{ a.term::after {{ display: none; }} }}
+  /* On a touch screen there is no hover: a tap shows the meaning in place, a second tap goes to the glossary. */
+  .termpop {{ position: absolute; z-index: 40; width: min(320px, calc(100vw - 32px)); box-sizing: border-box; padding: 12px 14px;
+             border-radius: 12px; background: var(--bg-raise); border: 1px solid var(--line-strong);
+             box-shadow: 0 10px 30px rgb(0 0 0 / 0.32); color: var(--body); font: 400 14px/1.55 var(--sans); }}
+  .termpop p {{ margin: 0; max-width: none; }}
+  .termpop a {{ display: inline-block; margin-top: 8px; color: var(--text); font-size: 13.5px; }}
   .updated {{ display: block; margin-top: 10px; font: 500 12px var(--mono); color: var(--dim); }}
   @media print {{
     header.top, nav.toc, .onpage, .totop, .foldbar, .pager, .copy, .topic-close, .themebtn, footer {{ display: none !important; }}
@@ -1240,11 +1273,12 @@ PAGE = """<!doctype html>
      pointer across it. */
   .gcards > div:has(b > a):hover, .cards a:hover, .steps a:hover {{
     background: var(--grain) padding-box, var(--surface) padding-box, var(--surface-edge-hot) border-box; }}
-  .gcards > div, .cards a, .steps a, .topic > summary {{ position: relative; }}
-  .gcards > div:has(b > a)::after, .cards a::after, .steps a::after, .topic > summary::before {{
+  .gcards > div, .cards a, .steps a, .topic > summary, .wants a {{ position: relative; }}
+  .gcards > div:has(b > a)::after, .cards a::after, .steps a::after, .topic > summary::before, .wants a::before {{
     content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .25s;
     background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgb(var(--ink) / 0.06), transparent 70%); }}
-  .gcards > div:has(b > a):hover::after, .cards a:hover::after, .steps a:hover::after, .topic > summary:hover::before {{ opacity: 1; }}
+  .gcards > div:has(b > a):hover::after, .cards a:hover::after, .steps a:hover::after, .topic > summary:hover::before,
+  .wants a:hover::before {{ opacity: 1; }}
   .topic > summary:hover {{ background: rgb(var(--ink) / 0.03); }}
   /* An opened topic keeps its frame with a bright edge. What is framed inside it is set in. */
   .topics > details.topic[open] {{ background: var(--grain) padding-box, var(--surface) padding-box, var(--surface-edge-hot) border-box; }}
@@ -1280,6 +1314,26 @@ PAGE = """<!doctype html>
              border: 1px solid var(--surface-edge); border-radius: var(--r-control); background: var(--surface); }}
   .parts a:hover {{ color: var(--text); border-color: var(--surface-edge-hot); }}
   .deep h5 {{ font-size: 15px; font-weight: 600; margin: 26px 0 8px; padding-top: 18px; border-top: 1px solid var(--surface-line); }}
+  .parts p.rules-label {{ margin-top: 12px; }}
+  .parts ul.rules-parts a {{ background: none; border: 1px dashed var(--line-strong); color: var(--dim); }}
+  .parts ul.rules-parts a:hover {{ color: var(--text); border-color: var(--text); }}
+  /* The exact rules: one quiet row at the foot of a feature. Opened, its parts read as the details always did. */
+  details.rules {{ margin: 28px 0 0; border: 1px solid var(--surface-line); border-radius: var(--r-control); background: var(--bg); }}
+  details.rules > summary {{ display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding: 12px 44px 12px 16px;
+                            position: relative; cursor: pointer; list-style: none; border-radius: inherit; }}
+  details.rules > summary::-webkit-details-marker {{ display: none; }}
+  details.rules > summary::after {{ content: ""; position: absolute; right: 18px; top: 18px; width: 6px; height: 6px;
+                                   border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
+                                   transform: rotate(-45deg); transition: transform .2s; }}
+  details.rules[open] > summary::after {{ transform: rotate(45deg); }}
+  details.rules > summary:hover {{ background: rgb(var(--ink) / 0.03); }}
+  details.rules > summary:focus-visible {{ outline: 2px solid var(--text); outline-offset: -2px; }}
+  details.rules > summary span {{ font-size: 14.5px; font-weight: 500; color: var(--text); }}
+  details.rules > summary small {{ font-size: 13px; color: var(--dim); }}
+  details.rules[open] > summary {{ border-bottom: 1px solid var(--surface-line); border-radius: var(--r-control) var(--r-control) 0 0; }}
+  .rules-body {{ padding: 0 16px 18px; }}
+  .rules-body > h5:first-child {{ border-top: 0; padding-top: 0; }}
+  .rules-body > :first-child {{ margin-top: 16px; }}
   nav.toc .contents > ol > li.here > ol {{ display: block; }}
   nav.toc .contents > ol > li.here.folded > ol {{ display: none !important; }}
   nav.toc .contents > ol > li.here {{ position: relative; }}
@@ -1339,6 +1393,26 @@ PAGE = """<!doctype html>
             margin: 44px 0 14px; display: flex; gap: 12px; align-items: center; }}
   .shelf-note {{ margin: -6px 0 16px; font-size: 14px; color: var(--muted); }}
   .shelf-note a {{ color: var(--text); }}
+  .shelf-note.more {{ margin: 12px 0 0; }}
+  /* I want to…: a task per row, the whole row the link. */
+  .wants {{ list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }}
+  .wants li, .parts li {{ margin: 0; padding-left: 0; }}
+  .wants li::before, .parts li::before {{ display: none; }}
+  .wants a {{ display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 100%; box-sizing: border-box;
+             padding: 12px 16px; border-radius: var(--r-control); text-decoration: none; color: var(--text); font-size: 15px;
+             border: 1px solid transparent; background: var(--grain) padding-box, var(--surface) padding-box, var(--surface-edge) border-box; }}
+  .wants a:hover {{ background: var(--grain) padding-box, var(--surface) padding-box, var(--surface-edge-hot) border-box; }}
+  .wants a::after {{ content: "→"; color: var(--dim); flex: none; }}
+  .wants a:focus-visible {{ outline: 2px solid var(--text); outline-offset: 2px; }}
+  /* The chapters, compact: the number, the title and one line of what it holds. */
+  .cards.compact {{ gap: 8px; margin: 14px 0 8px; }}
+  .cards.compact a {{ display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: 10px; padding: 12px 16px;
+                     border-radius: var(--r-control); }}
+  .cards.compact small {{ grid-row: span 2; display: block !important; padding-top: 4px; }}
+  .cards.compact small .gicon {{ display: none; }}
+  .cards.compact b {{ font-size: 15px; margin: 0 0 2px; }}
+  .cards.compact span {{ font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+  @media (max-width: 760px) {{ .wants {{ grid-template-columns: 1fr; }} }}
   /* Threat model: coverage badges from strongest (filled) to a gap (dashed), the same shades in the bar. */
   .lvl {{ display: inline-block; font: 500 11.5px/18px var(--mono); padding: 1px 9px; border-radius: 999px; white-space: nowrap;
           border: 1px solid var(--line-strong); color: var(--muted); margin: 0 6px 4px 0; }}
@@ -1760,7 +1834,7 @@ PAGE = """<!doctype html>
   themed();
   // The light on a card or a row follows the pointer.
   main.addEventListener("pointermove", e => {{
-    const el = e.target.closest(".gcards > div, .cards a, .steps a, .topic > summary"); if (!el) return;
+    const el = e.target.closest(".gcards > div, .cards a, .steps a, .topic > summary, .wants a"); if (!el) return;
     const r = el.getBoundingClientRect();
     el.style.setProperty("--mx", (e.clientX - r.left) + "px");
     el.style.setProperty("--my", (e.clientY - r.top) + "px");
@@ -1921,13 +1995,34 @@ PAGE = """<!doctype html>
       e.preventDefault(); e.stopPropagation();
     }});
   }}
+  // A glossary word on a touch screen: the first tap shows its meaning under it, with the way to the glossary. A tap
+  // anywhere else, or scrolling, closes it.
+  if (matchMedia("(hover: none)").matches) {{
+    let pop = null, owner = null;
+    const shut = () => {{ if (pop) pop.remove(); pop = owner = null; }};
+    document.addEventListener("click", e => {{
+      const t = e.target.closest("a.term");
+      if (!t) {{ if (pop && !pop.contains(e.target)) shut(); return; }}
+      if (t === owner) return;                               // a second tap follows the link
+      e.preventDefault(); shut();
+      pop = document.createElement("div"); pop.className = "termpop"; pop.setAttribute("role", "note");
+      const p = document.createElement("p"); p.textContent = t.dataset.def;
+      const a = document.createElement("a"); a.href = t.href; a.textContent = "In the glossary →";
+      pop.append(p, a); document.body.append(pop); owner = t;
+      const r = t.getBoundingClientRect(), w = pop.offsetWidth;
+      pop.style.left = Math.max(16, Math.min(innerWidth - w - 16, r.left)) + scrollX + "px";
+      pop.style.top = r.bottom + scrollY + 8 + "px";
+    }});
+    addEventListener("scroll", shut, {{ passive: true }});
+  }}
+
   // Printing shows everything: folded topics open first.
-  addEventListener("beforeprint", () => document.querySelectorAll("details.topic").forEach(d => d.open = true));
+  addEventListener("beforeprint", () => document.querySelectorAll("details.topic, details.rules").forEach(d => d.open = true));
   // Open all, close all: every topic of a folded chapter at once.
   const foldall = document.querySelector(".foldall");
   if (foldall) foldall.addEventListener("click", () => {{
     const on = foldall.getAttribute("aria-pressed") !== "true";
-    document.querySelectorAll("details.topic").forEach(d => d.open = on);
+    document.querySelectorAll("details.topic, details.rules").forEach(d => d.open = on);
     foldall.setAttribute("aria-pressed", on);
     foldall.textContent = on ? "Close all" : "Open all";
   }});
@@ -2119,10 +2214,12 @@ def main():
         for ch in chapters:
             if ch["id"] in DESIGNED and ch is not glossary:
                 ch["body"] = link_terms(ch["body"], terms, glossary["page"])
+    walls = 0                                            # chapters with a sentence or paragraph too long to read
     for ch in chapters:
         if ch["id"] in COMPARE:
             continue
         long_sentences, long_paragraphs = lint((CHAPTERS / ch["file"]).read_text())
+        walls += bool(long_sentences or long_paragraphs)
         if "--lint" in sys.argv:
             for kind, found in (("sentence", long_sentences), ("paragraph", long_paragraphs)):
                 for text in found:
@@ -2158,8 +2255,18 @@ def main():
                ("Building it", [c for c in numbered if c[1]["id"] == "for-developers"]),
                ("Compare", [c for c in numbered if c[1]["id"] in COMPARE]),
                ("Guides", [c for c in numbered if c[1]["id"] in GUIDES])]
-    cards = "".join(f'<h2 class="shelf">{name}</h2><div class="cards">' + "".join(card(n, ch) for n, ch in group) + "</div>"
+    # The sidebar already lists every chapter, so here they are compact rows: one line each, to scan, not to read.
+    cards = "".join(f'<h2 class="shelf">{name}</h2><div class="cards compact">' + "".join(card(n, ch) for n, ch in group) + "</div>"
                     for name, group in shelves if group)
+    # I want to…: the tasks people come for, straight to their steps in How do I.
+    howto = next((ch for ch in chapters if ch["id"] == "how-do-i"), None)
+    wants = ""
+    if howto:
+        titles = dict((slug(t), t) for t in re.findall(r"^#### (.+)$", (CHAPTERS / howto["file"]).read_text(), re.M))
+        picks = [t for t in WANTS if t in titles]
+        wants = ('<h2 class="shelf">I want to…</h2><ul class="wants">' + "".join(
+            f'<li><a href="{howto["page"]}#{t}">{html.escape(titles[t])}</a></li>' for t in picks) + "</ul>"
+            f'<p class="shelf-note more">Everything else, in a few steps each: <a href="{howto["page"]}">How do I…</a></p>')
     first = chapters[0]["page"]
     features = next((ch for ch in chapters if ch["id"] == "features"), None)
     fpage = features["page"] if features else first
@@ -2231,7 +2338,7 @@ def main():
         **common, title="Hostwatch docs: every feature, setting and rule", edit_url=f"{REPO}/blob/main/docs/reference.md",
         page="index.html", toc=menu(chapters, None), hero=hero, url=docs_url, description=html.escape(docs_desc),
         markdown=f"{SITE}reference.md", jsonld=ld(*nodes),
-        body=f'<section class="chapter intro">{start}{does}{cards}<div class="about">{intro_html}</div></section>{faq_block}'))
+        body=f'<section class="chapter intro">{start}{wants}{does}{cards}<div class="about">{intro_html}</div></section>{faq_block}'))
     sitemap = [(SITE, last_changed(ROOT / "docs" / "index.html"), "1.0"), (docs_url, last_changed(SRC), "0.9")]
 
     # One page per chapter.
@@ -2272,6 +2379,10 @@ def main():
     write_sitemap(sitemap)
     write_llms(chapters, blurbs, intro_md, faq_pairs)
     print(f"wrote docs/docs/index.html and {len(chapters)} chapter pages ({len(index)} sections in search)")
+    # A wall of text fails the docs check (docs/DOCS-DESIGN.md): the pages are written, the run says no.
+    if walls:
+        print("error: split the sentences over 35 words and paragraphs over 90 (--lint lists them)", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

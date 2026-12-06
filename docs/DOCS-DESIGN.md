@@ -19,7 +19,7 @@ the page.
 | Chapter | State |
 |---|---|
 | Getting started, Everyday use, the three guides | Written to this system |
-| Features | Written to this system: 19 features in the fixed shape, the rest as titled parts of their details |
+| Features | Written to this system: 19 features in the fixed shape, their details as titled parts, the exact rules folded |
 | Settings, Advanced, Privacy, For developers | Written to this system |
 | How do I…, Glossary | Written to this system, as topic rows |
 | Comparison pages | Their own layout (`compare_ui`), question cards shared |
@@ -55,6 +55,7 @@ Each one is ordinary Markdown. The left column is what you write.
 | A bulleted list right after a `###` or `####` heading | **Cards**, two across | The parts of a thing, or choices |
 | A `####` topic on a folded chapter | A **topic row** that opens | Reference detail under a section |
 | A `#####` heading inside `::: details` | A titled **part**, named in a list of links at the top of its topic | One aspect of a feature, such as its rules or its limits |
+| `::: rules` … `:::` inside `::: details` | **Exact rules**: one quiet row at the foot of the topic that opens on a click. Its parts are named on their own row in the topic's list | How Hostwatch decides: thresholds, edge cases, limits, the fine print |
 | A card that starts `**[Title](link).**` | A card you can click anywhere, with an arrow | Ways into other sections |
 | A bulleted list where every item is `**Label:** text` | **Rows**: the label on the left, the text on the right | Parts, options, definitions |
 | The same, when a label is *Blocked* or *You're asked* | Rows with **badges** | Outcomes |
@@ -66,7 +67,7 @@ Each one is ordinary Markdown. The left column is what you write.
 | `### Questions and answers` with `####` questions | **Question cards**, and page data for search engines | The questions people type |
 | A line that is only `![Caption](../images/site/name.webp)` | A **picture** of the window with its caption, full size on a click | One screen that replaces a paragraph of description |
 | A line that is only `![Caption](../pipeline/name.svg)` | A **diagram** in the site's theme, the column's full width. A click opens a viewer to zoom, move and step through the page's diagrams | A diagram from `docs/pipeline` |
-| A word the [glossary](reference/16-glossary.md) defines | Its **meaning on hover**, the first time in each section | Nothing to write: it happens by itself |
+| A word the [glossary](reference/16-glossary.md) defines | Its **meaning on hover**, the first time in each section. On a phone the first tap shows it, the second goes to the glossary | Nothing to write: it happens by itself |
 
 ### Rules for each
 
@@ -91,9 +92,16 @@ Each one is ordinary Markdown. The left column is what you write.
 ## Short topic, full details under it
 
 A chapter people read to learn the product keeps each topic short: what it is and how to use it, in 40 to 140
-words. The rest, every rule, limit and edge case, follows in the same topic between `::: details` and `:::`, which
-the page shows as soon as the topic is opened, with no second button. One page, one menu entry, nothing lost.
-Features works this way.
+words. The rest follows in the same topic between `::: details` and `:::`, which the page shows as soon as the topic
+is opened, with no second button. One page, one menu entry, nothing lost. Features works this way.
+
+The details have two depths. **In practice** comes first and is always shown: what you see, what you do, the common
+cases. **The exact rules** follow between `::: rules` and `:::`, folded under one row: how Hostwatch decides, every
+threshold, limit and edge case. A reader who wants to use the feature never wades through the spec, and the spec is
+still there, one click away, in search and in `llms-full.txt`. A link to a part inside the rules opens it.
+
+Ask of each part: does someone need this to use the feature today? Yes, it is practice. It explains why Hostwatch
+did something, or what it does at the edges, it is a rule.
 
 ### The shape of a feature
 
@@ -103,7 +111,7 @@ Every feature on the Features page has the same shape, so the eye finds the same
 2. **A picture**, when the feature has a window worth seeing.
 3. **Three rows:** *Where* it is in the app, what *You do*, and its *Default* (or the *Kinds* it comes in).
 4. **The details,** in titled parts (`#####`). Their names come first as links, so a long topic reads as a short
-   list before the text.
+   list before the text. How to use it comes first. The exact rules close the topic, folded (`::: rules`).
 
 A feature is something you open or turn on. How it works inside, its rules, limits and edge cases, is a part of its
 details, not a feature of its own. A part keeps the heading it had, so links to it still land and open it.
@@ -115,8 +123,10 @@ details, not a feature of its own. A part keeps the heading it had, so links to 
   sense alone. Write it last.
 - **Say what the reader does, then what Hostwatch does.** "Click *Open Settings…*", then what happens.
 - **Menu paths and button names in italics**, as the app spells them: *Settings ▸ Detection ▸ Learning day*.
-- **Short sentences, short paragraphs.** The build warns about a sentence over 35 words and a paragraph over 90.
-  `python3 scripts/build-docs.py --lint` lists them.
+- **Short sentences, short paragraphs.** A sentence over 35 words or a paragraph (or list item) over 90 fails the
+  docs check. `python3 scripts/build-docs.py --lint` lists them. Split a long list item into rows, each with its own
+  label, rather than one row holding an essay.
+- **Show how a thing is written before using it.** A notation (a pattern, a rule line) gets a key at its first use.
 - **Numbers and limits stay.** Shortening a page means moving detail into a topic row or to the chapter where it
   belongs. It never means dropping a fact.
 - **A short page links to the long one.** When detail moves to another chapter, the short page ends with a link to

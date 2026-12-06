@@ -9,6 +9,12 @@ Each page shows its place among the six phases in the top right corner. One exam
 The diagrams are drawn by `scripts/draw-pipeline.py`. When the pipeline changes, change the words there, run it, run
 `scripts/build-docs.py` (the website's developer docs show them) and commit what both write.
 
+## In plain words
+
+The same flow without code, for the Features page: what happens to every event, and what reaches you.
+
+![How Hostwatch decides](00-how-hostwatch-decides.svg)
+
 ## Overview
 
 Every event takes the top lane after it happened. A launch, a file open or a connection that is held also takes the
