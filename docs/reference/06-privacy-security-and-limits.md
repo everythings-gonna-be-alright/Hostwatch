@@ -107,10 +107,11 @@ Unix socket is a local file-like connection point that only processes on this Ma
     reused pid.
   - Rejections are logged with the process path.
 - **A service with no client does nothing.** When the app isn't connected for 15 seconds, the background service
-  stops its Endpoint Security client and packet capture, turns the firewall off (nothing is held with nobody to ask) and waits. The
-  next connection starts them again. Launch and file holds are the exception: unless you quit the app, they stay,
-  Strict blocking what you haven't allowed and Ask noting what went on, until the app is back. It also notices when an update replaced the app and restarts itself as the
-  new version.
+  stops its Endpoint Security client and packet capture, turns the firewall off (nothing is held with nobody to ask)
+  and waits. The next connection starts them again. It also notices when an update replaced the app and restarts
+  itself as the new version.
+- **Launch and file holds stay.** Unless you quit the app, they go on until it is back: Strict blocks what you haven't
+  allowed and Ask notes what went on.
 - **The app checks too:** it connects only when the socket is a socket owned by you, mode 0600, not a link, and in a
   root-owned folder that nobody else can write. Otherwise it refuses and the HUD says why. So a fake collector run by
   an ordinary user cannot feed it data.
@@ -152,8 +153,8 @@ The collector listens. It stops something only when protection is in Ask or Stri
 - **Network:** to find connections, the collector runs `tcpdump` as root. It reads only DNS answers and TCP SYN
   headers, no payloads. It also reads macOS's connection statistics, read-only. Nothing is captured to disk.
 - **Processes and files:** in Ask and Strict, the collector holds a launch, or an open, link, copy or move in a
-  protected place, until you or your rules answer, and denies what's blocked before it happens (see Protection). In Watch and Off it only
-  listens.
+  protected place, until you or your rules answer. It denies what's blocked before it happens (see Protection). In
+  Watch and Off it only listens.
 
 ### Reset Hostwatch
 
