@@ -303,12 +303,18 @@ shows a warning sign and a count while a session did something worth a look.
 - **The header:** what the agent did last ("Now: Ran git diff --stat, 3 s ago"), its project, branch and processes.
 - **The trace** (the default, *Trace · Timeline · Graph · Tree* switches): Claude Code's session as a story, read
   from its transcript. Each prompt is a card, the newest on top.
-  - **On the rail:** what the agent thought (*Reasoning*), wrote back (*Replies*) and each tool call, in order. Long
-    text opens on *More*.
+  - **Key Steps** (the default) keeps what changed files, reached out, failed or is worth a look. The reading,
+    searching and thinking between them fold into one line (*8 reads, 3 searches*), a click opens it. The last reply
+    closes the card as *Where it ended up*. *Everything* shows every step.
+  - **Older prompts fold to their gist:** files changed, commands run, connections, failures and the last reply.
+    Click a card's header to open or fold it. The newest and those worth a look stay open.
+  - **On the rail** in *Everything:* what the agent thought (*Reasoning*), wrote back (*Replies*) and each tool
+    call, in order. Long text opens on *More*.
   - **A tool call** shows its command or path, why it ran it, how long it took and whether it failed. Under it, what
     the Mac saw it cause: processes, files, connections. *What It Did* lists them, with the call's result.
   - **Not from a tool call** closes a card: what the Mac saw in that turn that no call explains (the agent's own
-    reads, hooks, servers it runs). Anything worth a look there shows without a click. Look here first.
+    reads, hooks, servers it runs). Anything worth a look there shows without a click. Look here first. *Key Steps*
+    shows it only when something there is worth a look.
   - *Worth a Look* keeps only the prompts where something was. Double-click a call to ask AI about it.
   - Codex, Cursor agent and Gemini CLI keep no transcript Hostwatch reads. Their trace offers the timeline.
 - **The timeline:** a lane per command, the newest on top, time running left to right, now at the right edge. A lane

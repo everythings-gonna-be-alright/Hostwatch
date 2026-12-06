@@ -98,6 +98,47 @@ import Testing
         #expect(AgentTrace.match("rg -n foo", TranscriptEntry(id: "g", kind: .tool, ts: 0, tool: "Grep", target: "TODO")) == 1)
     }
 
+    private func step(_ id: String, _ kind: TranscriptEntry.Kind, tool: String = "", target: String = "",
+                      text: String = "", seen: [ActivityEvent] = []) -> TraceStep {
+        var entry = TranscriptEntry(id: id, kind: kind, ts: clock)
+        entry.tool = tool; entry.target = target; entry.text = text
+        return TraceStep(entry: entry, seen: seen)
+    }
+
+    @Test func lookingIsRoutineAndChangingIsKey() {
+        #expect(AgentTrace.looksOnly("git status && ls -la 2>/dev/null | head -20"))
+        #expect(AgentTrace.looksOnly("cd /repo && grep -rn TODO src"))
+        #expect(!AgentTrace.looksOnly("cat a > b"))
+        #expect(!AgentTrace.looksOnly("git commit -m x"))
+        #expect(!AgentTrace.looksOnly("sed -i '' s/a/b/ f"))
+        #expect(AgentTrace.weight(step("1", .tool, tool: "Read", target: "/repo/a")) == .routine)
+        #expect(AgentTrace.weight(step("2", .tool, tool: "Edit", target: "/repo/a")) == .key)
+        #expect(AgentTrace.weight(step("3", .tool, tool: "Bash", target: "ls")) == .routine)
+        #expect(AgentTrace.weight(step("4", .tool, tool: "Bash", target: "swift build")) == .key)
+        let wrote = e(.file, pid: 200, ppid: agent, name: "ls", target: "/repo/x", extra: "w", at: clock)
+        #expect(AgentTrace.weight(step("5", .tool, tool: "Bash", target: "ls", seen: [wrote])) == .key)
+        #expect(AgentTrace.weight(step("6", .thinking, text: "hmm")) == .routine)
+    }
+
+    @Test func routineRunsFoldAndTheLastReplyIsTheOutcome() {
+        let turn = TraceTurn(prompt: nil, steps: [
+            step("a", .thinking, text: "Look first"),
+            step("b", .tool, tool: "Read", target: "/repo/a"),
+            step("c", .tool, tool: "Grep", target: "TODO"),
+            step("d", .tool, tool: "Edit", target: "/repo/a"),
+            step("e", .tool, tool: "Read", target: "/repo/b"),
+            step("f", .tool, tool: "Bash", target: "swift build"),
+            step("g", .said, text: "Done, the build passes."),
+        ], start: clock, end: clock + 10)
+        let focus = AgentTrace.focus(turn)
+        #expect(focus.map(\.id) == ["run|a", "d", "run|e", "f"])
+        if case .folded(let run) = focus[0] { #expect(AgentTrace.describe(run) == "1 read, 1 search, 1 thought") }
+        #expect(AgentTrace.outcome(turn)?.text == "Done, the build passes.")
+        let gist = AgentTrace.gist(turn)
+        #expect(gist.changed == ["/repo/a"])
+        #expect(gist.commands == 1)
+    }
+
     @Test func searchKeepsTheMatchingSteps() {
         let turns = AgentTrace.build(AgentTranscript.parse(transcript), events: [], agentPid: agent, project: "", now: clock + 60)
         let found = AgentTrace.filter(turns, "Foo.swift")

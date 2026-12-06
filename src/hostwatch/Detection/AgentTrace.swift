@@ -149,4 +149,135 @@ enum AgentTrace {
             return kept.steps.isEmpty && kept.unexplained.isEmpty ? nil : kept
         }
     }
+
+    // MARK: Focus
+
+    /// How much a step matters when you only want the gist.
+    enum Weight: Comparable { case routine, key, alert }
+
+    /// Programs that only look: a shell call of one of them, that wrote and reached nothing, is routine.
+    static let lookers: Set<String> = ["ls", "cat", "head", "tail", "grep", "rg", "find", "pwd", "echo", "wc", "which", "file",
+                                       "stat", "tree", "sed", "awk", "sort", "uniq", "diff", "du", "df", "date", "env",
+                                       "printenv", "whoami", "id", "uname", "sw_vers", "jq", "less", "more", "type"]
+    static let gitLooks: Set<String> = ["status", "diff", "log", "show", "branch", "rev-parse", "remote", "blame", "ls-files"]
+
+    /// A step that needs a look is an alert. Changes and reach are key: files written, commands that do something,
+    /// pages fetched, subagents, failures. Reading, searching, planning and thinking are routine.
+    static func weight(_ step: TraceStep) -> Weight {
+        if step.flagged { return .alert }
+        let e = step.entry
+        guard e.kind == .tool else { return .routine }
+        if e.failed { return .key }
+        switch AgentTranscript.kind(e.tool) {
+        case .write, .web, .agent, .other: return .key
+        case .read, .search, .plan: return .routine
+        case .shell:
+            if step.seen.contains(where: { $0.kind == .net || ($0.kind == .file && $0.extra.contains("w")) }) { return .key }
+            return looksOnly(e.target) ? .routine : .key
+        }
+    }
+
+    /// Whether every command of a shell line only looks ("ls -la && git status | head").
+    static func looksOnly(_ line: String) -> Bool {
+        let line = ["2>&1", "2>/dev/null", ">/dev/null"].reduce(line) { $0.replacingOccurrences(of: $1, with: "") }
+        let parts = line.components(separatedBy: CharacterSet(charactersIn: "|;&")).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        guard !parts.isEmpty, !line.contains(">") else { return false }
+        return parts.allSatisfy { part in
+            let words = part.split(separator: " ").map(String.init).filter { !$0.contains("=") || $0.hasPrefix("-") }
+            guard let program = words.first.map({ ($0 as NSString).lastPathComponent }) else { return true }
+            if program == "cd" { return true }
+            if program == "git" { return words.dropFirst().first { !$0.hasPrefix("-") }.map(gitLooks.contains) ?? true }
+            if program == "sed" { return words.contains("-n") && !words.contains("-i") }
+            return lookers.contains(program)
+        }
+    }
+
+    /// One line of a focused turn: a step that matters, or the routine ones between them, folded together.
+    enum Focus: Identifiable {
+        case step(TraceStep)
+        case folded([TraceStep])
+
+        var id: String {
+            switch self {
+            case .step(let s): s.id
+            case .folded(let list): "run|" + (list.first?.id ?? "")
+            }
+        }
+    }
+
+    /// The turn's steps as the gist: what matters, the routine runs between folded into one line each. The last
+    /// reply is left out: it is the turn's outcome, shown on its own.
+    static func focus(_ turn: TraceTurn) -> [Focus] {
+        let outcome = self.outcome(turn)?.id
+        var out: [Focus] = []
+        var run: [TraceStep] = []
+        for step in turn.steps where step.id != outcome {
+            if weight(step) == .routine {
+                run.append(step)
+            } else {
+                if !run.isEmpty { out.append(.folded(run)); run = [] }
+                out.append(.step(step))
+            }
+        }
+        if !run.isEmpty { out.append(.folded(run)) }
+        return out
+    }
+
+    /// What the agent said last in the turn: where it ended up.
+    static func outcome(_ turn: TraceTurn) -> TranscriptEntry? {
+        turn.steps.last { $0.entry.kind == .said && !$0.entry.sidechain }?.entry
+    }
+
+    /// A turn in figures, for its folded card: files changed, commands that did something, connections, failures.
+    struct Gist: Equatable {
+        var changed: [String] = []
+        var commands = 0
+        var looks = 0
+        var connections = 0
+        var failed = 0
+    }
+
+    static func gist(_ turn: TraceTurn) -> Gist {
+        var g = Gist()
+        var changed: [String] = []
+        for step in turn.steps where step.entry.kind == .tool {
+            let e = step.entry
+            if e.failed { g.failed += 1 }
+            switch AgentTranscript.kind(e.tool) {
+            case .write: if !e.target.isEmpty { changed.append(e.target) }
+            case .shell: if weight(step) == .routine { g.looks += 1 } else { g.commands += 1 }
+            default: break
+            }
+            for ev in step.seen {
+                if ev.kind == .net { g.connections += 1 }
+                if ev.kind == .file, ev.extra.contains("w") { changed.append(ev.target) }
+            }
+        }
+        var seen: Set<String> = []
+        g.changed = changed.filter { seen.insert($0).inserted }
+        return g
+    }
+
+    /// "8 reads, 3 searches, 2 thoughts": what a folded run holds.
+    static func describe(_ run: [TraceStep]) -> String {
+        var counts: [(String, String, Int)] = [("read", "reads", 0), ("search", "searches", 0), ("look", "looks", 0),
+                                               ("plan update", "plan updates", 0), ("thought", "thoughts", 0), ("reply", "replies", 0)]
+        for s in run {
+            let i: Int
+            switch s.entry.kind {
+            case .thinking: i = 4
+            case .said: i = 5
+            default:
+                switch AgentTranscript.kind(s.entry.tool) {
+                case .read: i = 0
+                case .search: i = 1
+                case .shell: i = 2
+                default: i = 3
+                }
+            }
+            counts[i].2 += 1
+        }
+        return counts.filter { $0.2 > 0 }.map { "\($0.2) \($0.2 == 1 ? $0.0 : $0.1)" }.joined(separator: ", ")
+    }
 }

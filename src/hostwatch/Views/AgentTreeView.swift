@@ -23,6 +23,25 @@ final class AgentsState: ObservableObject {
     @Published var showReplies = true
     @Published var onlyWorthALook = false
     @Published var traceFocus: String?
+    /// Key steps (what changed, reached or needs a look, the routine folded) or every step.
+    @Published var traceEverything = false
+    /// Prompt cards opened or folded by hand. Untouched, the newest and those worth a look are open.
+    @Published var turnsOpen: Set<String> = []
+    @Published var turnsClosed: Set<String> = []
+
+    func isOpen(_ turn: TraceTurn, newest: Bool) -> Bool {
+        if turnsClosed.contains(turn.id) { return false }
+        if turnsOpen.contains(turn.id) { return true }
+        return newest || turn.flagged
+    }
+
+    func toggleTurn(_ turn: TraceTurn, newest: Bool) {
+        if isOpen(turn, newest: newest) {
+            turnsOpen.remove(turn.id); turnsClosed.insert(turn.id)
+        } else {
+            turnsClosed.remove(turn.id); turnsOpen.insert(turn.id)
+        }
+    }
     let transcript = TranscriptReader()
     let traceMemo = ViewMemo<[TraceTurn]>()
     let saidMemo = ViewMemo<[String: String]>()

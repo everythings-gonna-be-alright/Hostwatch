@@ -13,7 +13,7 @@
 - **AI check notices read like macOS notifications** – *Checking node* as the title, the AI and the time in grey, the outcome as the icon's badge.
 - **Ask AI who tried to reach this Mac** – from the network map: who it likely is, why it tried, what to do.
 - **Agents in Events** – each coding agent's commands, files and connections as a live timeline, a graph or a tree you can fold (⌥⌘G).
-- **Agent trace** – each Claude Code prompt with its reasoning, replies and tool calls, every call joined to what the Mac saw it do.
+- **Agent trace** – each Claude Code prompt with its reasoning, replies and tool calls, every call joined to what the Mac saw it do. *Key Steps* folds the reading and searching, older prompts fold to their gist.
 - **Commands in plain words** – the agent graph and tree say what each command does, in the agent's words or the local AI's.
 - **An agent writing outside its project is worth a look** – counted on the Agents switch, and Ask AI reviews a whole session.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
