@@ -13,9 +13,15 @@ final class AgentsState: ObservableObject {
     @Published var opened: Set<String> = []
     @Published var closed: Set<String> = []
     @Published var rowSelection: String?
-    /// Graph or tree: the graph draws the picture, the tree reads long lines and folds.
-    @Published var view: Shown = .graph
-    enum Shown: Hashable { case graph, tree }
+    /// Timeline, graph or tree: the timeline shows when, the graph what joins what, the tree reads long lines.
+    @Published var view: Shown = .timeline
+    enum Shown: Hashable { case timeline, graph, tree }
+    /// The timeline's span, its open lanes, and the call clicked (kept in the strip below the lanes).
+    @Published var range: AgentTimeline.Range = .fifteen
+    @Published var lanesOpen: Set<String> = []
+    @Published var pinned: ActivityEvent?
+    @Published var pinnedLane = ""
+    let timelineMemo = ViewMemo<[AgentLane]>()
     /// The graph's selected box, and the column listed in full ("commands", "folders", "destinations").
     @Published var graphSelection: String?
     @Published var allOf: String?

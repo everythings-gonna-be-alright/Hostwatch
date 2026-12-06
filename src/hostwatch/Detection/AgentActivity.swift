@@ -215,34 +215,6 @@ enum AgentActivity {
         nodes.sorted { $0.last != $1.last ? $0.last > $1.last : $0.id < $1.id }
     }
 
-    // MARK: Over time
-
-    /// One minute of a session: its calls by kind.
-    struct Minute: Identifiable, Equatable {
-        var start: Date
-        var exec = 0, file = 0, net = 0
-        var id: Date { start }
-        var total: Int { exec + file + net }
-        func count(_ kind: EventKind) -> Int { kind == .exec ? exec : kind == .file ? file : net }
-    }
-
-    /// The `count` minutes up to `end`, oldest first: what the session's chart draws.
-    static func minutes(_ events: [ActivityEvent], end: Date, count: Int = 30) -> [Minute] {
-        let last = floor(end.timeIntervalSince1970 / 60) * 60
-        var out = (0..<count).map { Minute(start: Date(timeIntervalSince1970: last - Double(count - 1 - $0) * 60)) }
-        let first = last - Double(count - 1) * 60
-        for e in events where e.ts >= first && e.ts < last + 60 {
-            let i = Int((e.ts - first) / 60)
-            guard out.indices.contains(i) else { continue }
-            switch e.kind {
-            case .exec: out[i].exec += 1
-            case .file: out[i].file += 1
-            case .net: out[i].net += 1
-            }
-        }
-        return out
-    }
-
     // MARK: Words
 
     static func isFlagged(_ e: ActivityEvent, project: String = "") -> Bool {

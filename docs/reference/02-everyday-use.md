@@ -9,7 +9,7 @@ icon, the HUD, the window, Running Now, Agents and Time Travel.
 - **[HUD](#hud).** A compact overlay that shows activity as it happens, on top of other windows.
 - **[Window tabs](#window-tabs).** Events, Patterns, Protection, Stories and Network.
 - **[Running Now](#running-now).** Every process running at this moment, like Activity Monitor.
-- **[Agents](#agents).** What each coding agent runs, reads, writes and reaches, as a tree you can fold.
+- **[Agents](#agents).** What each coding agent runs, reads, writes and reaches, as a timeline of lanes.
 - **[Time Travel](#time-travel).** Go back to any recorded moment and see what happened.
 - **[Right-click a row](#right-click-a-row).** Ask AI, see who started it, mark it or hide it.
 
@@ -298,11 +298,22 @@ Agents shows each coding agent on this Mac (Claude Code, Codex, Cursor agent, Ge
 To open it, use the Events tab's switch (**Events · Running Now · Agents**), or *View ▸ Agents* (⌥⌘G). The switch
 shows a warning sign and a count while a session did something worth a look.
 
-- **Sessions on the left:** live ones first, ended ones for half an hour. Each shows its topic, project, age and how
-  many commands, file opens and connections it made.
-- **The header:** what the agent did last ("Ran git diff --stat, 3 s ago"), its project, branch and processes.
-- **The chart:** its calls minute by minute over the last 30 minutes, by kind. Hover a bar for its numbers.
-- **The graph** (the default, *Graph · Tree* switches): the agent, then its commands, then what they touched, in
+- **Sessions on top:** a strip of chips, live ones first, ended ones for half an hour. A chip shows the topic, a dot
+  while it runs and an orange count of what is worth a look.
+- **The header:** what the agent did last ("Now: Ran git diff --stat, 3 s ago"), its project, branch and processes.
+- **The timeline** (the default, *Timeline · Graph · Tree* switches): a lane per command, the newest on top, time
+  running left to right, now at the right edge.
+  - **Bars** are when a command ran, from its start to the last thing it did. A command run again is one lane with
+    a bar per run (`ls -la ×3`). Four or more different commands of one program share a lane (`git`).
+  - **Marks** on a bar are its calls: a dot for a read, a square for a write, a green dot for a connection, an orange
+    triangle for something worth a look.
+  - **Folded lanes** draw everything below them. Click a lane's name to open what it started, the folders it read and
+    wrote, and where it connected, a lane each. *Expand All* opens them all.
+  - **Span:** *5 min · 15 min · 1 hour · Session*. Lanes that ended earlier are left out, and *Show Session* brings
+    them back.
+  - **Point at a mark** to read the call in the strip below the lanes, click it to keep it there. *Ask AI…* and
+    *Launch Chain…* act on it. Right-click a lane for *Ask AI…*, *Launch Chain…*, *Watch Closely* and *Copy*.
+- **The graph:** the agent, then its commands, then what they touched, in
   the Network map's style. A command's box lists the commands it started, small beneath it. Folders and destinations
   are one box each, however many commands reached them. Lines are thicker for more calls and orange where something
   is worth a look.
@@ -325,7 +336,7 @@ shows a warning sign and a count while a session did something worth a look.
   count. An agent started in your home folder has no project, so nothing counts as outside.
 - **Ask AI…** in the header asks whether the session did anything risky. The AI reads the whole session: its
   commands, files written, files read by folder, connections and what was worth a look, secrets masked.
-- **Search:** the window's search field keeps the rows that match, with the branches that lead to them.
+- **Search:** the window's search field keeps the lanes and rows that match, with those that lead to them.
 - **Time Travel:** Agents shows the sessions in the window, rebuilt from what was recorded.
 
 It reads the events the list holds (the latest 5,000). For an older session, use Time Travel.

@@ -58,7 +58,8 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
 - `AgentSessions.swift` — coding-agent sessions (Claude Code, Cursor agent, Codex, Gemini CLI): one per agent process
   and its tree, by lineage at event time; named from Claude's transcript; replayed from history for Time Travel.
 - `AgentActivity.swift` — one session's events as a tree for Events ▸ Agents (by command or by kind, repeats folded):
-  pure. `AgentGraph.swift` makes the graph of it (agent, commands, what they touched): pure. `AgentEvidence.swift`: a session as Ask AI evidence.
+  pure. `AgentTimeline.swift` makes its lanes over time (a command per lane, runs and calls on it): pure.
+  `AgentGraph.swift` makes the graph of it (agent, commands, what they touched): pure. `AgentEvidence.swift`: a session as Ask AI evidence.
 - `NetSignals.swift`, `Domains.swift`, `DomainDetails.swift` — beaconing, raw IPs, first-seen domains, risk score.
 - `ThreatIntel.swift` — threat lists, matched locally. `Hold.swift` — holding a process while you decide.
 - `PackageGuard.swift` — malicious packages in your projects (ADR 0024): `MaliciousPackages.swift` (OSV's MAL-
@@ -113,7 +114,7 @@ wiring), `AppDelegate+Features/Overlay/Menus/Windows.swift`, `Settings.swift`, `
 tab or window (`PatternsView` with `PatternInspector`, `RulesView`, `StoriesView`, `NetworkView`, `RunningView`, `WatchView`,
 `FirewallView`, `StoryDetails`, `DiskView`, `TimelineBar`, `ClaudeGuardView`, `FullDiskAccessView`, `HeldView`,
 `DomainDetailView`, `MetricsViews`, `VitalsViews`),
-`OverviewView.swift` (the tab bar), `SharedViews.swift`, `DesignSystem.swift` (tokens, header actions, secondary windows), `SessionViews.swift` (the makers' marks, session facts), `AgentsView.swift`, `AgentGraphView.swift`, `AgentGraphInspector.swift`, `AgentTreeView.swift`, `AgentReviewView.swift` (Events ▸ Agents, and Ask AI about a session), `Tables.swift` (row models),
+`OverviewView.swift` (the tab bar), `SharedViews.swift`, `DesignSystem.swift` (tokens, header actions, secondary windows), `SessionViews.swift` (the makers' marks, session facts), `AgentsView.swift`, `AgentTimelineView.swift`, `AgentGraphView.swift`, `AgentGraphInspector.swift`, `AgentTreeView.swift`, `AgentReviewView.swift` (Events ▸ Agents, and Ask AI about a session), `Tables.swift` (row models),
 `EventsTable.swift` + `EventsTableCells.swift` (the Events list as an AppKit outline view with reused cells, ADR 0010), `EventMenus.swift` (its
 right-click menus), `LaunchChainView.swift` (the Show Launch Chain window), `Demo.swift` (demo build only).
 

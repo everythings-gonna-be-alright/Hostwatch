@@ -71,10 +71,4 @@ import Testing
         #expect(tree.map(\.title) == ["Commands", "Files", "Network"])
         #expect(tree.first { $0.title == "Files" }?.total == 3)
     }
-
-    @Test func minutesCountByKind() {
-        let m = AgentActivity.minutes(sample, end: Date(timeIntervalSince1970: clock + 30), count: 5)
-        #expect(m.count == 5)
-        #expect(m.reduce(0) { $0 + $1.total } == sample.count)
-    }
 }
