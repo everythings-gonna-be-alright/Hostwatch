@@ -22,6 +22,8 @@ struct AgentNode: Identifiable {
     var last: Double = 0
     /// Something in it is worth a look: a high-risk pattern, a threat-list hit, a beacon, a protection stop.
     var flagged = false
+    /// Why, in words ("wrote outside its project folder"): this node's own calls. `allReasons` adds the branch's.
+    var reasons: Set<String> = []
     var children: [AgentNode] = []
     /// The latest event it stands for: Ask AI and the launch chain take it.
     var event: ActivityEvent?
@@ -30,6 +32,7 @@ struct AgentNode: Identifiable {
 
     /// Calls in it and below.
     var total: Int { children.isEmpty ? count : children.reduce(0) { $0 + $1.total } }
+    var allReasons: Set<String> { children.reduce(reasons) { $0.union($1.allReasons) } }
 }
 
 enum AgentActivity {
@@ -38,14 +41,16 @@ enum AgentActivity {
     /// A program's commands fold under it from this many different command lines.
     static let programFold = 4
 
-    static func tree(_ events: [ActivityEvent], agentPid: Int, mode: Mode) -> [AgentNode] {
+    /// `project`: the session's working directory, so a write outside it counts as worth a look ("" for none).
+    static func tree(_ events: [ActivityEvent], agentPid: Int, mode: Mode, project: String = "") -> [AgentNode] {
         let sorted = events.sorted { ($0.ts, $0.seq) < ($1.ts, $1.seq) }
-        return mode == .process ? byProcess(sorted, agentPid: agentPid) : byKind(sorted, agentPid: agentPid)
+        let flag = { (e: ActivityEvent) in flagReason(e, project: project) }
+        return mode == .process ? byProcess(sorted, agentPid: agentPid, flag: flag) : byKind(sorted, agentPid: agentPid, flag: flag)
     }
 
     // MARK: By process
 
-    private static func byProcess(_ events: [ActivityEvent], agentPid: Int) -> [AgentNode] {
+    private static func byProcess(_ events: [ActivityEvent], agentPid: Int, flag: (ActivityEvent) -> String?) -> [AgentNode] {
         var launch: [Int: ActivityEvent] = [:]
         var activity: [Int: [ActivityEvent]] = [:]
         var childrenOf: [Int: [Int]] = [:]
@@ -74,19 +79,20 @@ enum AgentActivity {
             let own = activity[pid] ?? []
             let e = launch[pid] ?? own.last
             guard let e else { return nil }
+            let reason = launch[pid].flatMap(flag)
             var node = AgentNode(id: "p\(pid)", kind: .command, title: launch[pid].map(commandTitle) ?? e.name,
                                  detail: launch[pid]?.args ?? e.proc, first: e.ts, last: e.ts,
-                                 flagged: launch[pid].map(isFlagged) ?? false, event: launch[pid] ?? e)
-            node.children = newestFirst(merge(kids)) + fileFolders(own.filter { $0.kind == .file }, id: node.id)
-                + destinations(own.filter { $0.kind == .net }, id: node.id)
+                                 flagged: reason != nil, reasons: reason.map { [$0] } ?? [], event: launch[pid] ?? e)
+            node.children = newestFirst(merge(kids)) + fileFolders(own.filter { $0.kind == .file }, id: node.id, flag: flag)
+                + destinations(own.filter { $0.kind == .net }, id: node.id, flag: flag)
             node.last = max(node.last, node.children.map(\.last).max() ?? 0)
             node.flagged = node.flagged || node.children.contains(where: \.flagged)
             return node
         }
         let own = activity[agentPid] ?? []
         let top = (childrenOf[agentPid] ?? []).compactMap(process)
-        return newestFirst(foldPrograms(merge(top)) + fileFolders(own.filter { $0.kind == .file }, id: "agent")
-            + destinations(own.filter { $0.kind == .net }, id: "agent"))
+        return newestFirst(foldPrograms(merge(top)) + fileFolders(own.filter { $0.kind == .file }, id: "agent", flag: flag)
+            + destinations(own.filter { $0.kind == .net }, id: "agent", flag: flag))
     }
 
     /// Siblings with the same command and nothing below them fold into one node with a count.
@@ -100,6 +106,7 @@ enum AgentActivity {
                 out[i].first = min(out[i].first, n.first)
                 if n.last >= out[i].last { out[i].last = n.last; out[i].event = n.event }
                 out[i].flagged = out[i].flagged || n.flagged
+                out[i].reasons.formUnion(n.reasons)
             } else {
                 if n.kind == .command, n.children.isEmpty { at[key] = out.count }
                 out.append(n)
@@ -133,11 +140,12 @@ enum AgentActivity {
 
     // MARK: By kind
 
-    private static func byKind(_ events: [ActivityEvent], agentPid: Int) -> [AgentNode] {
+    private static func byKind(_ events: [ActivityEvent], agentPid: Int, flag: (ActivityEvent) -> String?) -> [AgentNode] {
         let launches = events.filter { $0.kind == .exec && $0.pid != agentPid }
         let commands = merge(launches.map { e in
-            AgentNode(id: "k\(e.id)", kind: .command, title: commandTitle(e), detail: e.args, first: e.ts, last: e.ts,
-                      flagged: isFlagged(e), event: e)
+            let reason = flag(e)
+            return AgentNode(id: "k\(e.id)", kind: .command, title: commandTitle(e), detail: e.args, first: e.ts, last: e.ts,
+                             flagged: reason != nil, reasons: reason.map { [$0] } ?? [], event: e)
         })
         var sections: [AgentNode] = []
         func section(_ kind: EventKind, _ title: String, _ children: [AgentNode]) {
@@ -148,15 +156,15 @@ enum AgentActivity {
                                       flagged: children.contains(where: \.flagged), children: children, eventKind: kind))
         }
         section(.exec, "Commands", newestFirst(foldPrograms(commands)))
-        section(.file, "Files", fileFolders(events.filter { $0.kind == .file }, id: "k"))
-        section(.net, "Network", destinations(events.filter { $0.kind == .net }, id: "k"))
+        section(.file, "Files", fileFolders(events.filter { $0.kind == .file }, id: "k", flag: flag))
+        section(.net, "Network", destinations(events.filter { $0.kind == .net }, id: "k", flag: flag))
         return sections
     }
 
     // MARK: Files and destinations
 
     /// Files by folder, each file once with how often it was opened and whether it was written.
-    private static func fileFolders(_ events: [ActivityEvent], id: String) -> [AgentNode] {
+    private static func fileFolders(_ events: [ActivityEvent], id: String, flag: (ActivityEvent) -> String?) -> [AgentNode] {
         guard !events.isEmpty else { return [] }
         var files: [String: AgentNode] = [:]
         for e in events {
@@ -166,7 +174,7 @@ enum AgentActivity {
             f.count += 1
             if e.extra.contains("w") { f.writes += 1 }
             f.last = max(f.last, e.ts)
-            f.flagged = f.flagged || isFlagged(e)
+            if let r = flag(e) { f.flagged = true; f.reasons.insert(r) }
             f.event = e
             files[e.target] = f
         }
@@ -181,7 +189,7 @@ enum AgentActivity {
     }
 
     /// Connections by where they went: the domain a name gave, else the address.
-    private static func destinations(_ events: [ActivityEvent], id: String) -> [AgentNode] {
+    private static func destinations(_ events: [ActivityEvent], id: String, flag: (ActivityEvent) -> String?) -> [AgentNode] {
         var out: [String: AgentNode] = [:]
         var ports: [String: Set<String>] = [:]
         for e in events {
@@ -190,7 +198,7 @@ enum AgentActivity {
                                             first: e.ts, last: e.ts)
             d.count += 1
             d.last = max(d.last, e.ts)
-            d.flagged = d.flagged || isFlagged(e)
+            if let r = flag(e) { d.flagged = true; d.reasons.insert(r) }
             d.event = e
             if let port = e.target.split(separator: ":").last { ports[place, default: []].insert(String(port)) }
             out[place] = d
@@ -237,8 +245,35 @@ enum AgentActivity {
 
     // MARK: Words
 
-    static func isFlagged(_ e: ActivityEvent) -> Bool {
-        e.signatureRisk == .high || !e.knownBad.isEmpty || !e.beacon.isEmpty || e.protection != .none
+    static func isFlagged(_ e: ActivityEvent, project: String = "") -> Bool {
+        flagReason(e, project: project) != nil
+    }
+
+    /// Why a call is worth a look, in words, or nil.
+    static func flagReason(_ e: ActivityEvent, project: String = "") -> String? {
+        if !e.knownBad.isEmpty { return "on a threat list: \(e.knownBad)" }
+        if e.protection != .none { return "protection: " + (e.protectionReason.isEmpty ? "would be stopped" : e.protectionReason) }
+        if e.signatureRisk == .high { return "high-risk pattern" + (e.signatureReason.isEmpty ? "" : ": \(e.signatureReason)") }
+        if !e.beacon.isEmpty { return "connects \(e.beacon) (beacon)" }
+        if writesOutside(e, project: project) { return "wrote outside its project folder" }
+        return nil
+    }
+
+    /// Where agents write by design: temporary folders, caches, and their own settings and transcripts.
+    static let ownPlaces = ["/tmp/", "/private/tmp/", "/var/folders/", "/private/var/folders/", "/dev/"]
+    static let ownHomePlaces = ["/.claude", "/.codex", "/.cursor", "/.gemini", "/Library/Caches/", "/.cache/", "/.npm/",
+                                "/Library/Application Support/Claude/", "/Library/Application Support/Cursor/"]
+
+    /// A write outside the session's project folder (its working directory), except where agents write by design.
+    /// Unknown when the agent started in your home folder or nowhere known.
+    static func writesOutside(_ e: ActivityEvent, project: String) -> Bool {
+        let home = AppPaths.userHome
+        guard e.kind == .file, e.extra.contains("w"), !project.isEmpty, project != home, project != "/" else { return false }
+        let path = e.target
+        if path == project || path.hasPrefix(project.hasSuffix("/") ? project : project + "/") { return false }
+        if ownPlaces.contains(where: { path.hasPrefix($0) }) { return false }
+        if ownHomePlaces.contains(where: { path.hasPrefix(home + $0) }) { return false }
+        return true
     }
 
     /// The command as you'd type it. Claude Code runs each one as `zsh -c "source <snapshot> && eval '<command>' …"`:

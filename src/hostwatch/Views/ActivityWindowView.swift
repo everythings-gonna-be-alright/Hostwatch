@@ -581,15 +581,8 @@ struct ActivityWindowView: View {
         HStack(spacing: 12) {
             let heavyCount = heavy.entries.count
             // Where the heavy card folds to: a flame and the count while something runs heavy.
-            IconSegments(selection: Binding(get: { running.agentsShowing ? 2 : running.showing ? 1 : 0 },
-                                            set: { running.showing = $0 == 1; running.agentsShowing = $0 == 2 }), items: [
-                .init(value: 0, title: "Events", symbol: "list.bullet"),
-                .init(value: 1, title: heavyCount > 0 ? "Running Now  \(heavyCount)" : "Running Now",
-                      symbol: heavyCount > 0 ? "flame.fill" : "cpu"),
-                .init(value: 2, title: "Agents", symbol: "sparkles"),
-            ], compact: compact)
-            .help(traveling ? "Events: what happened in the window · Running Now: what was running at the playhead (⌥⌘R) · Agents: what each coding agent did (⌥⌘G)"
-                  : "Events: what happened · Running Now: every process running at this moment (⌥⌘R) · Agents: what each coding agent does (⌥⌘G)")
+            EventsPaneSwitch(running: running, sessions: model.sessions, heavyCount: heavyCount, traveling: traveling,
+                             compact: compact)
             if agentsNow {
                 Text("Each coding agent's commands, files and connections. Click a branch to fold it.")
                     .font(.callout).foregroundStyle(.secondary).lineLimit(1)

@@ -13,6 +13,7 @@
 - **AI check notices read like macOS notifications** – *Checking node* as the title, the AI and the time in grey, the outcome as the icon's badge.
 - **Ask AI who tried to reach this Mac** – from the network map: who it likely is, why it tried, what to do.
 - **Agents in Events** – each coding agent's commands, files and connections as a live graph or a tree you can fold (⌥⌘G).
+- **An agent writing outside its project is worth a look** – counted on the Agents switch, and Ask AI reviews a whole session.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
 
 ### Fixes

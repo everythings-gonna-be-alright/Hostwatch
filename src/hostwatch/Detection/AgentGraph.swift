@@ -20,6 +20,8 @@ struct AgentGraph {
         var parts: [AgentNode] = []
         /// The commands that touched a folder or destination (their graph ids).
         var touchedBy: Set<String> = []
+        /// Why it is worth a look, in words, from every call it stands for.
+        var reasons: Set<String> { parts.reduce(into: Set<String>()) { $0.formUnion($1.allReasons) } }
     }
 
     struct Edge: Hashable {

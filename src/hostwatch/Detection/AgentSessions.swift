@@ -82,6 +82,8 @@ struct AgentSession: Identifiable, Codable, Equatable {
     var keys: Set<String> = []
     /// Domains (or hosts) its tree connected to (the Network tab's tag).
     var destinations: Set<String> = []
+    /// Calls worth a look (`AgentActivity.flagReason`): the Agents switch's badge. Optional: older saved lists lack it.
+    var warnings: Int?
 
     var isLive: Bool { ended == nil }
     /// The topic, as `claude --resume` lists it: the title, else the first prompt, else the project, else where and
@@ -180,6 +182,7 @@ final class AgentSessions: ObservableObject {
         }
         if !e.signatureKey.isEmpty { s.keys.insert(e.signatureKey) }
         if e.isFirst { s.newPatterns += 1 }
+        if AgentActivity.isFlagged(e, project: s.cwd) { s.warnings = (s.warnings ?? 0) + 1 }
         store[i] = s
         publishSoon()
         scheduleSave()

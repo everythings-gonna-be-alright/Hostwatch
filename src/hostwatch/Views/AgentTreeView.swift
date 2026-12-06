@@ -227,7 +227,7 @@ struct AgentTreeRow: View {
         HStack(spacing: 6) {
             if node.flagged {
                 Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(DS.attention)
-                    .help("Worth a look: a high-risk pattern, a threat-list match, a beacon or a protection stop is in here")
+                    .help("Worth a look: " + node.allReasons.sorted().joined(separator: ", "))
                     .accessibilityLabel("Worth a look")
             }
             if node.writes > 0 {

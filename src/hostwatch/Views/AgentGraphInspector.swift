@@ -54,11 +54,16 @@ struct AgentGraphInspector: View {
             Spacer(minLength: 0)
         }
         if node.flagged {
-            Label("Something in here is worth a look: a high-risk pattern, a threat-list match, a beacon or a protection stop.",
-                  systemImage: "exclamationmark.triangle.fill")
-                .font(.caption).foregroundStyle(.secondary)
-                .symbolRenderingMode(.multicolor)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(node.reasons.sorted(), id: \.self) { reason in
+                    Label(reason.prefix(1).uppercased() + reason.dropFirst(), systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .symbolRenderingMode(.multicolor)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Worth a look: " + node.reasons.sorted().joined(separator: ", "))
         }
         fact("Calls", node.count.formatted())
         if node.last > 0 { fact("Last", Date(timeIntervalSince1970: node.last).formatted(date: .omitted, time: .standard)) }

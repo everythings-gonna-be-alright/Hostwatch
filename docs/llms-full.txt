@@ -400,7 +400,8 @@ While the list is closed or the window is hidden, it isn't refreshed. Only the o
 
 Agents shows each coding agent on this Mac (Claude Code, Codex, Cursor agent, Gemini CLI) and what it is doing.
 
-To open it, use the Events tab's switch (**Events · Running Now · Agents**), or *View ▸ Agents* (⌥⌘G).
+To open it, use the Events tab's switch (**Events · Running Now · Agents**), or *View ▸ Agents* (⌥⌘G). The switch
+shows a warning sign and a count while a session did something worth a look.
 
 - **Sessions on the left:** live ones first, ended ones for half an hour. Each shows its topic, project, age and how
   many commands, file opens and connections it made.
@@ -420,10 +421,15 @@ To open it, use the Events tab's switch (**Events · Running Now · Agents**), o
   - **By Kind:** commands, files and network apart.
   - **Folding:** click a row to open or fold it, or use *Expand All* and *Collapse All*. Repeated calls show once with
     a count (`ls -la ×3`). Four or more different commands of one program fold under it (`git`).
-  - **Signs:** a dot pulses on what moved in the last seconds. An orange triangle marks a branch with a high-risk
-    pattern, a threat-list match, a beacon or a protection stop.
+  - **Signs:** a dot pulses on what moved in the last seconds. An orange triangle marks a branch worth a look, and
+    its tooltip says why.
   - **Actions:** double-click a row to ask AI about it, or right-click for *Show Launch Chain*, *Watch Closely…* and
     *Copy*. *Show in Events* lists only the session's events.
+- **Worth a look:** a high-risk pattern, a threat-list match, a beacon, a protection stop, or a write outside the
+  session's project folder. Temporary folders, caches and the agent's own settings (`~/.claude` and the like) don't
+  count. An agent started in your home folder has no project, so nothing counts as outside.
+- **Ask AI…** in the header asks whether the session did anything risky. The AI reads the whole session: its
+  commands, files written, files read by folder, connections and what was worth a look, secrets masked.
 - **Search:** the window's search field keeps the rows that match, with the branches that lead to them.
 - **Time Travel:** Agents shows the sessions in the window, rebuilt from what was recorded.
 

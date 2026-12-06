@@ -2,6 +2,32 @@ import Accessibility
 import Charts
 import SwiftUI
 
+/// Events · Running Now · Agents: the Events tab's switch. Running Now keeps a flame and a count while something
+/// runs heavy, Agents an orange count of the sessions with something worth a look. Its own view, following the
+/// sessions, so a count that moves redraws the switch and not the window.
+struct EventsPaneSwitch: View {
+    @ObservedObject var running: RunningProcesses
+    @ObservedObject var sessions: AgentSessions
+    let heavyCount: Int
+    let traveling: Bool
+    let compact: Bool
+
+    var body: some View {
+        let warned = sessions.sessions.filter { ($0.warnings ?? 0) > 0 }.count
+        IconSegments(selection: Binding(get: { running.agentsShowing ? 2 : running.showing ? 1 : 0 },
+                                        set: { running.showing = $0 == 1; running.agentsShowing = $0 == 2 }), items: [
+            .init(value: 0, title: "Events", symbol: "list.bullet"),
+            .init(value: 1, title: heavyCount > 0 ? "Running Now  \(heavyCount)" : "Running Now",
+                  symbol: heavyCount > 0 ? "flame.fill" : "cpu"),
+            .init(value: 2, title: warned > 0 ? "Agents  \(warned)" : "Agents",
+                  symbol: warned > 0 ? "exclamationmark.triangle.fill" : "sparkles",
+                  help: warned > 0 ? "\(warned) agent session\(warned == 1 ? "" : "s") did something worth a look" : nil),
+        ], compact: compact)
+        .help(traveling ? "Events: what happened in the window · Running Now: what was running at the playhead (⌥⌘R) · Agents: what each coding agent did (⌥⌘G)"
+              : "Events: what happened · Running Now: every process running at this moment (⌥⌘R) · Agents: what each coding agent does (⌥⌘G)")
+    }
+}
+
 /// Events ▸ Agents in the window: follows the live list and the sessions itself, so the window doesn't redraw on
 /// every batch, or Time Travel's window and the sessions replayed from it.
 struct AgentsPane: View {
@@ -179,7 +205,7 @@ private struct SessionDetail: View {
 
     var body: some View {
         let tree = state.view == .graph ? [] : state.memo.value([session.id, revision, events.count, state.mode.hashValue], live: true) {
-            AgentActivity.tree(events, agentPid: session.id, mode: state.mode)
+            AgentActivity.tree(events, agentPid: session.id, mode: state.mode, project: session.cwd)
         }
         let query = search.trimmingCharacters(in: .whitespaces)
         let shown = query.isEmpty ? tree : AgentTreeLine.filter(tree, query)
@@ -192,7 +218,7 @@ private struct SessionDetail: View {
             if state.view == .graph {
                 // The graph is made from the by-command tree, whatever the tree view's grouping, and searched the same way.
                 let byCommand = state.commandMemo.value([session.id, revision, events.count], live: true) {
-                    AgentActivity.tree(events, agentPid: session.id, mode: .process)
+                    AgentActivity.tree(events, agentPid: session.id, mode: .process, project: session.cwd)
                 }
                 let graph = state.graphMemo.value([AnyHashable(session.id), revision, events.count, query], live: true) {
                     AgentGraph.build(query.isEmpty ? byCommand : AgentTreeLine.filter(byCommand, query))
@@ -299,6 +325,8 @@ private struct SessionDetail: View {
             ])
             .help("Show the session as a graph or as a tree")
             if state.view == .tree { treeControls(tree) }
+            Button { actions.askAgent(session, events) } label: { Label("Ask AI…", systemImage: "sparkles") }
+                .help("Did this agent do anything risky? The AI reads every command, file and connection of the session")
             Button("Show in Events", action: showEvents)
                 .help("The Events list, only this session's events")
         }
