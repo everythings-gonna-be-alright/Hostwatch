@@ -10,6 +10,8 @@ struct AgentTimelineView: View {
     let lanes: [AgentLane]
     /// Claude Code's transcript, for the conversation rows above the lanes (empty: none).
     let entries: [TranscriptEntry]
+    /// What the agent said each command was for, by command.
+    let said: [String: String]
     let session: AgentSession
     /// Time Travel: the session's newest moment, the right edge. Nil while live: the clock is.
     let frozenEnd: Double?
@@ -19,7 +21,8 @@ struct AgentTimelineView: View {
     @StateObject private var hover = TimelineHover()
 
     static let labelWidth: CGFloat = 300
-    static let rowHeight: CGFloat = 28
+    /// Two lines: the command, and what it does or what it did.
+    static let rowHeight: CGFloat = 36
     static let trailing: CGFloat = DS.Space.l
     /// The lanes' coordinate space: the cursor and every track's pointer share it.
     static let space = "agent-timeline"
@@ -44,7 +47,7 @@ struct AgentTimelineView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .listCard()
         .task(id: lanes.map(\.id)) {
-            state.words.request(lanes.filter { $0.kind == .command }.prefix(40).map(\.title), said: CommandWords.said(entries))
+            state.words.request(lanes.filter { $0.kind == .command }.prefix(40).map(\.title), said: said)
         }
     }
 
@@ -65,8 +68,8 @@ struct AgentTimelineView: View {
                 .help("Move the window back to the latest calls and follow them")
             }
             Spacer(minLength: DS.Space.s)
-            legend
-            Spacer(minLength: DS.Space.s)
+            Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                .layoutPriority(-1)
             let all = AgentTimeline.openable(lanes)
             Button(state.lanesOpen.isEmpty ? "Expand All" : "Collapse All") {
                 withAnimation(.snappy(duration: 0.25)) { state.lanesOpen = state.lanesOpen.isEmpty ? all : [] }
@@ -78,7 +81,14 @@ struct AgentTimelineView: View {
         }
     }
 
-    private var legend: some View {
+    /// "14 commands · 3 worth a look": what the lanes hold.
+    private var summary: String {
+        let commands = lanes.filter { $0.kind == .command || $0.kind == .program }.count
+        let flagged = lanes.filter(\.flagged).count
+        return "\(commands) command\(commands == 1 ? "" : "s")" + (flagged > 0 ? " · \(flagged) worth a look" : "")
+    }
+
+    static var legend: some View {
         HStack(spacing: DS.Space.m) {
             legendItem("Ran") { RoundedRectangle(cornerRadius: 2).fill(EventKind.exec.color.opacity(0.6)).frame(width: 14, height: 7) }
             legendItem("Read") { Circle().fill(EventKind.file.color.opacity(0.7)).frame(width: 6, height: 6) }
@@ -91,7 +101,7 @@ struct AgentTimelineView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func legendItem(_ title: String, @ViewBuilder _ mark: () -> some View) -> some View {
+    private static func legendItem(_ title: String, @ViewBuilder _ mark: () -> some View) -> some View {
         HStack(spacing: 4) {
             mark().accessibilityHidden(true)
             Text(title).font(.caption).foregroundStyle(.secondary)
@@ -108,7 +118,6 @@ struct AgentTimelineView: View {
         let rows = AgentTimeline.rows(lanes, open: state.lanesOpen, allOpen: filtered, in: window)
         let hidden = lanes.filter { $0.last < window.lowerBound }.count
         let whole = min(start, window.lowerBound)...max(end, start + 60)
-        let said = CommandWords.said(entries)
         VStack(spacing: 0) {
             if state.range != .session {
                 HStack(spacing: DS.Space.s) {
@@ -226,16 +235,23 @@ private struct TimelineLaneRow: View {
                     .overlay(alignment: .bottomTrailing) {
                         if running { PulseDot(color: .exec).scaleEffect(0.8).offset(x: 3, y: 3) }
                     }
-                Text(lane.title)
-                    .font(.system(size: 12, design: lane.kind == .files || lane.kind == .network ? .default : .monospaced))
-                    .lineLimit(1).truncationMode(.middle)
-                Spacer(minLength: 4)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(lane.title)
+                        .font(.system(size: 12, weight: .medium, design: lane.kind == .files || lane.kind == .network ? .default : .monospaced))
+                        .lineLimit(1).truncationMode(.middle)
+                    Text(subtitle)
+                        .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                        .lineLimit(1).truncationMode(.tail)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if lane.flagged {
                     Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(DS.attention)
                         .help("Worth a look: " + lane.reasons.sorted().joined(separator: ", "))
                         .accessibilityHidden(true)
                 }
-                Text(count).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                if !count.isEmpty {
+                    Text(count).font(.caption).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+                }
             }
             .padding(.leading, DS.Space.m + CGFloat(row.depth) * 16)
             .padding(.trailing, DS.Space.s)
@@ -275,6 +291,24 @@ private struct TimelineLaneRow: View {
     /// "×3" for a command run three times, the number of calls for a place.
     private var count: String {
         lane.runs > 1 ? "×\(lane.runs)" : lane.kind == .command ? "" : lane.allMarks.count.formatted()
+    }
+
+    /// The second line: what the command does in plain words, else what the lane holds.
+    private var subtitle: String {
+        if let words { return words }
+        let reads = lane.allMarks.filter { $0.kind == .file && !$0.write }.count
+        let writes = lane.allMarks.filter(\.write).count, nets = lane.allMarks.filter { $0.kind == .net }.count
+        let started = lane.allSpans.count - lane.spans.count
+        var parts: [String] = []
+        if lane.kind == .program { parts.append(lane.detail) }
+        if started > 0 { parts.append("started \(started)") }
+        if reads > 0 { parts.append("\(reads) read\(reads == 1 ? "" : "s")") }
+        if writes > 0 { parts.append("\(writes) written") }
+        if nets > 0 { parts.append("\(nets) connection\(nets == 1 ? "" : "s")") }
+        if parts.isEmpty, let first = lane.allSpans.first {
+            parts.append(Date(timeIntervalSince1970: first.start).formatted(date: .omitted, time: .standard))
+        }
+        return parts.joined(separator: " · ")
     }
 
     private var accessibilityText: String {
@@ -444,10 +478,11 @@ private struct TimelineDetailStrip: View {
                 }
                 .buttonStyle(.glass).controlSize(.small).fixedSize()
             } else {
-                Image(systemName: "cursorarrow.rays").foregroundStyle(.secondary).accessibilityHidden(true)
-                Text("Point at a mark to read the call, click it to keep it here. Click a lane's name to open it. Pinch to zoom.")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                Spacer(minLength: 0)
+                AgentTimelineView.legend
+                Spacer(minLength: DS.Space.m)
+                Text("Point at a mark to read it, click to keep it here. Click a lane's name to open it.")
+                    .font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
+                    .layoutPriority(-1)
             }
         }
         .frame(height: 24)

@@ -208,8 +208,20 @@ struct SessionDetail: View {
 
     private var newest: Double { events.map(\.ts).max() ?? 0 }
 
+    /// A live session's lists are made again at most this often: events come in batches several times a second,
+    /// and remaking the trace, lanes and graph at each one made the window lag.
+    static let pause: TimeInterval = 1
+    /// What the agent said each command was for, made again only when the transcript grows.
+    private var said: [String: String] {
+        state.saidMemo.value(transcript.revision, live: true) { CommandWords.said(transcript.entries) }
+    }
+
+    /// What makes a list new at once rather than after the pause: another session or another search.
+    private var steady: AnyHashable { [AnyHashable(session.id), search, traveling] }
+
     var body: some View {
-        let tree = state.view != .tree ? [] : state.memo.value([session.id, revision, events.count, state.mode.hashValue], live: true) {
+        let tree = state.view != .tree ? [] : state.memo.value([session.id, revision, events.count, state.mode.hashValue], live: true,
+                                                               every: Self.pause, steady: [AnyHashable(steady), state.mode.hashValue]) {
             AgentActivity.tree(events, agentPid: session.id, mode: state.mode, project: session.cwd)
         }
         let query = search.trimmingCharacters(in: .whitespaces)
@@ -218,29 +230,30 @@ struct SessionDetail: View {
             switch state.view {
             case .trace:
                 let now = traveling ? newest : Date().timeIntervalSince1970
-                let turns = state.traceMemo.value([AnyHashable(session.id), revision, events.count, transcript.revision, query], live: true) {
+                let turns = state.traceMemo.value([AnyHashable(session.id), revision, events.count, transcript.revision, query], live: true,
+                                                   every: Self.pause, steady: steady) {
                     let all = AgentTrace.build(transcript.entries, events: events, agentPid: session.id, project: session.cwd, now: now)
                     return query.isEmpty ? all : AgentTrace.filter(all, query)
                 }
                 AgentTraceView(turns: turns, session: session, hasTranscript: transcript.path != nil,
                                oldest: events.map(\.ts).min() ?? 0, filtered: !query.isEmpty, actions: actions, state: state)
             case .timeline:
-                let lanes = state.timelineMemo.value([AnyHashable(session.id), revision, events.count, query], live: true) {
+                let lanes = state.timelineMemo.value([AnyHashable(session.id), revision, events.count, query], live: true,
+                                                     every: Self.pause, steady: steady) {
                     let all = AgentTimeline.build(events, agentPid: session.id, project: session.cwd)
                     return query.isEmpty ? all : AgentTimeline.filter(all, query)
                 }
-                AgentTimelineView(lanes: lanes, entries: transcript.entries, session: session, frozenEnd: traveling || !session.isLive ? newest : nil,
+                AgentTimelineView(lanes: lanes, entries: transcript.entries, said: said, session: session, frozenEnd: traveling || !session.isLive ? newest : nil,
                                   filtered: !query.isEmpty, actions: actions, state: state)
             case .graph:
                 // The graph is made from the by-command tree, whatever the tree view's grouping, and searched the same way.
-                let byCommand = state.commandMemo.value([session.id, revision, events.count], live: true) {
-                    AgentActivity.tree(events, agentPid: session.id, mode: .process, project: session.cwd)
-                }
-                let graph = state.graphMemo.value([AnyHashable(session.id), revision, events.count, query], live: true) {
-                    AgentGraph.build(query.isEmpty ? byCommand : AgentTreeLine.filter(byCommand, query))
+                let graph = state.graphMemo.value([AnyHashable(session.id), revision, events.count, query], live: true,
+                                                  every: Self.pause, steady: steady) {
+                    let byCommand = AgentActivity.tree(events, agentPid: session.id, mode: .process, project: session.cwd)
+                    return AgentGraph.build(query.isEmpty ? byCommand : AgentTreeLine.filter(byCommand, query))
                 }
                 AgentGraphView(graph: graph, session: session, now: traveling ? newest : Date().timeIntervalSince1970,
-                               actions: actions, said: CommandWords.said(transcript.entries), words: state.words, state: state)
+                               actions: actions, said: said, words: state.words, state: state, hover: state.graphHover)
             case .tree:
                 let shown = query.isEmpty ? tree : AgentTreeLine.filter(tree, query)
                 TreeWords(words: state.words) { words in
@@ -248,11 +261,16 @@ struct SessionDetail: View {
                 }
             }
         }
+        // The lists wait out the pause while events pour in: once they stop, one more redraw shows the latest.
+        .task(id: revision) {
+            guard session.isLive, !traveling else { return }
+            try? await Task.sleep(for: .seconds(Self.pause + 0.2))
+            if !Task.isCancelled { state.settle &+= 1 }
+        }
     }
 
     private func treeList(_ lines: [AgentTreeLine], query: String, words: CommandExplainer) -> some View {
-            let said = CommandWords.said(transcript.entries)
-            return ScrollView {
+            ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(lines) { line in
                         AgentTreeRow(line: line, state: state,

@@ -93,6 +93,31 @@ import Testing
         #expect(AgentTimeline.window(.five, sessionStart: clock, end: clock + 3600, edge: clock + 9999).upperBound == clock + 3600)
     }
 
+    @Test func callsAtTheSameTimeGetATrackEach() {
+        let t = AgentTimeline.tracks([(0, 10), (2, 5), (6, 8), (11, 12), (1, 9), (3, 4)], gap: 0.5, max: 3)
+        #expect(t == [0, 2, 2, 0, 1, 2])
+    }
+
+    @Test func aBusySessionIsQuickToLayOut() {
+        // 400 commands, each with files and children: what a long Claude Code session leaves in the list.
+        var events: [ActivityEvent] = []
+        for c in 0..<400 {
+            let pid = 1000 + c * 10, t = clock + Double(c) * 3
+            events.append(e(.exec, pid: pid, ppid: agent, name: "zsh", args: "/bin/zsh -c cmd\(c % 40) x", at: t))
+            events.append(e(.exec, pid: pid + 1, ppid: pid, name: "git", args: "/usr/bin/git status", at: t + 0.1))
+            for f in 0..<10 {
+                events.append(e(.file, pid: pid + 1, ppid: pid, name: "git", target: "/repo/d\(f % 3)/f\(f).txt", extra: "r", at: t + 0.2))
+            }
+        }
+        let start = Date()
+        let lanes = AgentTimeline.build(events, agentPid: agent, project: "/repo")
+        let rows = AgentTimeline.rows(lanes, open: AgentTimeline.openable(lanes), allOpen: false, in: clock...(clock + 2000))
+        _ = AgentTimeline.density(lanes, over: clock...(clock + 2000), count: 120)
+        let seconds = Date().timeIntervalSince(start)
+        #expect(!rows.isEmpty)
+        #expect(seconds < 1.0, "laying out \(events.count) events took \(seconds) s")
+    }
+
     @Test func theRulerTicksAreRoundAndInside() {
         let w = AgentTimeline.window(.fifteen, sessionStart: clock, end: clock + 3600)
         let ticks = AgentTimeline.ticks(w)

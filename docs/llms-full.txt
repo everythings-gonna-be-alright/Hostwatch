@@ -416,7 +416,8 @@ shows a warning sign and a count while a session did something worth a look.
     reads, hooks, servers it runs). Anything worth a look there shows without a click. Look here first.
   - *Worth a Look* keeps only the prompts where something was. Double-click a call to ask AI about it.
   - Codex, Cursor agent and Gemini CLI keep no transcript Hostwatch reads. Their trace offers the timeline.
-- **The timeline:** a lane per command, the newest on top, time running left to right, now at the right edge.
+- **The timeline:** a lane per command, the newest on top, time running left to right, now at the right edge. A lane
+  shows the command and, under it, what it does in plain words or what it did (*started 3 · 12 reads*).
   - **Bars** are when a command ran, from its start to the last thing it did. A command run again is one lane with
     a bar per run (`ls -la ×3`). Four or more different commands of one program share a lane (`git`).
   - **Marks** on a bar are its calls: a dot for a read, a square for a write, a green dot for a connection, an orange
@@ -428,8 +429,10 @@ shows a warning sign and a count while a session did something worth a look.
     *Show Session* brings them back.
   - **Look back:** the strip above the ruler is the whole session, its calls stacked by kind, orange on top where
     something was worth a look. Drag its frame to move the window. *Back to Now* follows the latest calls again.
-  - **The conversation** (Claude Code): two rows above the lanes, your prompts with the agent's reasoning and
-    replies, and its tool calls as bars from call to result. Click one to read it in the trace.
+  - **The conversation** (Claude Code): two rows above the lanes. Your prompts with their first words, the agent's
+    reasoning and replies as dots. Its tool calls as bars from call to result, labelled with what each was for, calls
+    at the same time on a track each. Click one to read it in the trace.
+  - **The key** to the marks sits in the strip under the lanes.
   - **Point at the lanes:** a line follows the pointer with its time, and a card beside it reads the call under it.
     Click a mark to keep it in the strip below, with *Ask AI…* and *Launch Chain…*. Right-click a lane for *Ask AI…*,
     *Launch Chain…*, *Watch Closely* and *Copy*.

@@ -25,6 +25,9 @@ final class AgentsState: ObservableObject {
     @Published var traceFocus: String?
     let transcript = TranscriptReader()
     let traceMemo = ViewMemo<[TraceTurn]>()
+    let saidMemo = ViewMemo<[String: String]>()
+    /// Bumped once events stop pouring in, for the redraw that shows the latest.
+    @Published var settle = 0
 
     func toggleTrace(_ id: String) {
         if traceOpen.contains(id) { traceOpen.remove(id) } else { traceOpen.insert(id) }
@@ -39,15 +42,14 @@ final class AgentsState: ObservableObject {
     let timelineMemo = ViewMemo<[AgentLane]>()
     /// The graph's selected box, and the column listed in full ("commands", "folders", "destinations").
     @Published var graphSelection: String?
-    /// The box under the pointer: its lines light up until you click one.
-    @Published var graphHover: String?
+    /// The box under the pointer: its lines light up until you click one. Its own object: a hover redraws the graph,
+    /// not the whole Agents view.
+    let graphHover = GraphHover()
     /// Each command in plain words, shared by the graph, the tree and the timeline.
     let words = CommandExplainer()
     @Published var allOf: String?
     let memo = ViewMemo<[AgentNode]>()
     let graphMemo = ViewMemo<AgentGraph>()
-    /// The by-command tree the graph is made from, kept apart from the tree view's.
-    let commandMemo = ViewMemo<[AgentNode]>()
 
     func isOpen(_ node: AgentNode, depth: Int) -> Bool {
         depth == 0 ? !closed.contains(node.id) : opened.contains(node.id)
@@ -79,6 +81,11 @@ final class AgentsState: ObservableObject {
 
     /// Anything open beyond the first level: the button then offers to fold it all.
     var anythingOpen: Bool { !opened.isEmpty }
+}
+
+@MainActor
+final class GraphHover: ObservableObject {
+    @Published var id: String?
 }
 
 /// One visible line of the tree, with what the connector lines need: which ancestors still have siblings below.

@@ -33,19 +33,34 @@ struct AgentLane: Identifiable {
     var marks: [Mark] = []
     var children: [AgentLane] = []
 
-    var allMarks: [Mark] { children.reduce(marks) { $0 + $1.allMarks } }
-    var allSpans: [Span] { children.reduce(spans) { $0 + $1.allSpans } }
-    var first: Double { min(spans.map(\.start).min() ?? .infinity, marks.map(\.ts).min() ?? .infinity,
-                            children.map(\.first).min() ?? .infinity) }
-    var last: Double { max(spans.map(\.end).max() ?? 0, marks.map(\.ts).max() ?? 0, children.map(\.last).max() ?? 0) }
+    /// Why its own runs were worth a look (a span carries only the flag).
+    var spanReasons: Set<String> = []
+
+    // Worked out once by `refresh()` when the lane is made, not at every redraw: a lane read them for each row,
+    // each second, walking everything below it every time, and a busy session's timeline lagged.
+    /// Its calls and runs with those of every lane below it: what a folded lane draws.
+    private(set) var allMarks: [Mark] = []
+    private(set) var allSpans: [Span] = []
+    private(set) var first: Double = .infinity
+    private(set) var last: Double = 0
+    /// Why it, or anything below it, is worth a look.
+    private(set) var reasons: Set<String> = []
+
     /// Runs of it (a command run ten times is one lane with ten bars).
     var runs: Int { spans.count }
     var calls: Int { allMarks.count + allSpans.count }
-    /// Why it, or anything below it, is worth a look.
-    var reasons: Set<String> { children.reduce(spanReasons.union(marks.compactMap(\.reason))) { $0.union($1.reasons) } }
-    /// Why its own runs were worth a look (a span carries only the flag).
-    var spanReasons: Set<String> = []
     var flagged: Bool { !reasons.isEmpty }
+
+    /// Works out the totals from its own calls and its children's totals (children refreshed first).
+    mutating func refresh() {
+        allMarks = marks + children.flatMap(\.allMarks)
+        allSpans = spans + children.flatMap(\.allSpans)
+        first = min(spans.map(\.start).min() ?? .infinity, marks.map(\.ts).min() ?? .infinity, children.map(\.first).min() ?? .infinity)
+        last = max(spans.map(\.end).max() ?? 0, marks.map(\.ts).max() ?? 0, children.map(\.last).max() ?? 0)
+        reasons = children.reduce(spanReasons.union(marks.compactMap(\.reason))) { $0.union($1.reasons) }
+    }
+
+    func refreshed() -> AgentLane { var l = self; l.refresh(); return l }
 }
 
 enum AgentTimeline {
@@ -86,8 +101,10 @@ enum AgentTimeline {
             var l = AgentLane(id: "p\(pid)", kind: .command, title: launch[pid].map(AgentActivity.commandTitle) ?? e.name,
                               detail: launch[pid]?.args ?? e.proc)
             l.children = merge(kids) + places(own, id: l.id, mark: mark)
+            l.refresh()
             l.spans = [AgentLane.Span(start: e.ts, end: max(e.ts, l.last), flagged: reason != nil, event: e)]
             if let reason { l.spanReasons = [reason] }
+            l.refresh()
             return l
         }
 
@@ -97,11 +114,11 @@ enum AgentTimeline {
         let files = own.filter { $0.kind == .file }, nets = own.filter { $0.kind == .net }
         if !files.isEmpty {
             lanes.append(AgentLane(id: "agent|files", kind: .files, title: "Files the agent opened",
-                                   children: places(files, id: "agent", mark: mark)))
+                                   children: places(files, id: "agent", mark: mark)).refreshed())
         }
         if !nets.isEmpty {
             lanes.append(AgentLane(id: "agent|net", kind: .network, title: "The agent's connections",
-                                   children: places(nets, id: "agent", mark: mark)))
+                                   children: places(nets, id: "agent", mark: mark)).refreshed())
         }
         return newestStartFirst(lanes)
     }
@@ -122,7 +139,7 @@ enum AgentTimeline {
             }
             out[key, default: lane].marks.append(mark(e))
         }
-        return newestStartFirst(Array(out.values))
+        return newestStartFirst(out.values.map { $0.refreshed() })
     }
 
     /// Sibling lanes of the same command become one, their runs side by side.
@@ -136,6 +153,7 @@ enum AgentTimeline {
                 out[i].marks += l.marks
                 out[i].spanReasons.formUnion(l.spanReasons)
                 out[i].children = mergeChildren(out[i].children + l.children)
+                out[i].refresh()
             } else {
                 at[l.title] = out.count
                 out.append(l)
@@ -150,7 +168,7 @@ enum AgentTimeline {
         var places: [String: AgentLane] = [:]
         for l in lanes where l.kind != .command {
             let key = "\(l.kind)|\(l.detail.isEmpty ? l.title : l.detail)"
-            if var p = places[key] { p.marks += l.marks; places[key] = p } else { places[key] = l }
+            if var p = places[key] { p.marks += l.marks; places[key] = p.refreshed() } else { places[key] = l }
         }
         commands += places.values
         return commands
@@ -168,7 +186,7 @@ enum AgentTimeline {
             guard l.kind == .command, folded.contains(name) else { out.append(l); continue }
             guard placed.insert(name).inserted, let group = groups[name] else { continue }
             out.append(AgentLane(id: "prog|\(name)", kind: .program, title: name,
-                                 detail: "\(group.count) different commands", children: newestStartFirst(group)))
+                                 detail: "\(group.count) different commands", children: newestStartFirst(group)).refreshed())
         }
         return out
     }
@@ -186,7 +204,7 @@ enum AgentTimeline {
             var kept = l
             kept.children = filter(l.children, query)
             kept.marks = l.marks.filter { $0.event.target.lowercased().contains(q) || $0.event.host.lowercased().contains(q) }
-            return kept.children.isEmpty && kept.marks.isEmpty ? nil : kept
+            return kept.children.isEmpty && kept.marks.isEmpty ? nil : kept.refreshed()
         }
     }
 
@@ -233,16 +251,32 @@ enum AgentTimeline {
             guard range.contains(t) else { return nil }
             return min(out.count - 1, Int((t - range.lowerBound) / width * Double(out.count)))
         }
-        func walk(_ l: AgentLane) {
-            for s in l.spans { if let i = at(s.start) { out[i].exec += 1; if s.flagged { out[i].flagged = true } } }
-            for m in l.marks {
+        for l in lanes {
+            for s in l.allSpans { if let i = at(s.start) { out[i].exec += 1; if s.flagged { out[i].flagged = true } } }
+            for m in l.allMarks {
                 guard let i = at(m.ts) else { continue }
                 if m.kind == .net { out[i].net += 1 } else { out[i].file += 1 }
                 if m.reason != nil { out[i].flagged = true }
             }
-            l.children.forEach(walk)
         }
-        lanes.forEach(walk)
+        return out
+    }
+
+    /// A track for each bar (start, end), so that bars on one track don't overlap: each goes on the first track free
+    /// `gap` before its start. From `max` tracks on, the rest share the last.
+    static func tracks(_ bars: [(start: Double, end: Double)], gap: Double, max: Int) -> [Int] {
+        var ends: [Double] = []
+        var out = Array(repeating: 0, count: bars.count)
+        for i in bars.indices.sorted(by: { bars[$0].start < bars[$1].start }) {
+            let (start, end) = bars[i]
+            if let t = ends.firstIndex(where: { $0 + gap <= start }) {
+                out[i] = t; ends[t] = end
+            } else if ends.count < max {
+                out[i] = ends.count; ends.append(end)
+            } else {
+                out[i] = max - 1; ends[max - 1] = Swift.max(ends[max - 1], end)
+            }
+        }
         return out
     }
 

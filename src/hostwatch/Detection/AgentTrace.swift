@@ -57,13 +57,17 @@ enum AgentTrace {
         // The process tree: each process to the command the agent started it under.
         var launch: [Int: ActivityEvent] = [:]
         for e in events where e.kind == .exec && e.pid != agentPid && launch[e.pid] == nil { launch[e.pid] = e }
+        var roots: [Int: Int?] = [:]
         func root(_ pid: Int) -> Int? {
+            if let known = roots[pid] { return known }
             var p = pid, seen: Set<Int> = []
+            var found: Int?
             while let e = launch[p], seen.insert(p).inserted {
-                if e.ppid == agentPid || launch[e.ppid] == nil { return p }
+                if e.ppid == agentPid || launch[e.ppid] == nil { found = p; break }
                 p = e.ppid
             }
-            return nil
+            roots[pid] = found
+            return found
         }
 
         // A command the agent started belongs to the shell or search call running then, the one whose words match best.
@@ -80,17 +84,21 @@ enum AgentTrace {
             }
         }
 
-        var explained: Set<Int> = []   // event seq
+        // The file tools by the path they name: the agent opens thousands of files, each looked up, not searched for.
+        var fileCalls: [String: [Int]] = [:]
+        for i in calls.indices {
+            let entry = turns[calls[i].turn].steps[calls[i].step].entry
+            let k = AgentTranscript.kind(entry.tool)
+            if k == .read || k == .write { fileCalls[entry.target, default: []].append(i) }
+        }
+
+        var explained: Set<Int> = []   // index in events
         for (n, e) in events.enumerated() {
             var call: Int?
             if e.pid == agentPid {
                 // The agent's own reads and writes: the file tool on that path, then.
                 guard e.kind == .file else { continue }
-                call = calls.indices.last { i in
-                    let entry = turns[calls[i].turn].steps[calls[i].step].entry
-                    let k = AgentTranscript.kind(entry.tool)
-                    return (k == .read || k == .write) && entry.target == e.target && calls[i].from <= e.ts && e.ts <= calls[i].to
-                }
+                call = fileCalls[e.target]?.last { calls[$0].from <= e.ts && e.ts <= calls[$0].to }
             } else if let r = root(e.pid) {
                 call = owner[r]
             }

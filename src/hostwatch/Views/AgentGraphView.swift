@@ -23,6 +23,7 @@ struct AgentGraphView: View {
     let said: [String: String]
     @ObservedObject var words: CommandExplainer
     @ObservedObject var state: AgentsState
+    @ObservedObject var hover: GraphHover
 
     var body: some View {
         HStack(alignment: .top, spacing: DS.Space.m) {
@@ -45,7 +46,7 @@ struct AgentGraphView: View {
     }
 
     /// The selected box and its neighbours, else the one under the pointer and its: the rest of the graph dims.
-    private var related: Set<String>? { (state.graphSelection ?? state.graphHover).map { graph.related(to: $0) } }
+    private var related: Set<String>? { (state.graphSelection ?? hover.id).map { graph.related(to: $0) } }
 
     // MARK: Columns
 
@@ -84,7 +85,7 @@ struct AgentGraphView: View {
                         path.move(to: start)
                         let mid = (start.x + end.x) / 2
                         path.addCurve(to: end, control1: CGPoint(x: mid, y: start.y), control2: CGPoint(x: mid, y: end.y))
-                        let focus = state.graphSelection ?? state.graphHover
+                        let focus = state.graphSelection ?? hover.id
                         let lit = focus.map { edge.from == $0 || edge.to == $0 } ?? false
                         let dim = focus != nil && !lit
                         let width = min(3.5, 1 + log2(max(1, Double(edge.weight))) / 2.5) + (lit ? 0.75 : 0)
@@ -148,7 +149,7 @@ struct AgentGraphView: View {
                                     ? CommandWords.lookup(node.title, said: said, made: words.made) : nil) { select(node.id) }
                             .anchorPreference(key: AgentBoxFrames.self, value: .bounds) { [node.id: $0] }
                             .onHover { inside in
-                                if inside { state.graphHover = node.id } else if state.graphHover == node.id { state.graphHover = nil }
+                                if inside { hover.id = node.id } else if hover.id == node.id { hover.id = nil }
                             }
                     }
                     if section.more > 0 {
