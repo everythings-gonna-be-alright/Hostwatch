@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
 
-// Events ▸ Agents ▸ Graph: the agent, its commands and what they touched, in the Network map's design. Click a box
-// and its lines light up while the rest dims, and the panel on the right says what it did.
+// Events ▸ Agents ▸ Graph: the agent, its commands and what they touched, in the Network map's design. Each command
+// says what it does in plain words (the agent's own, else the local AI's). Point at a box and its lines light up,
+// click it to keep them lit while the rest dims, and the panel on the right says what it did.
 
 /// Where each box is drawn, for the lines between them.
 private struct AgentBoxFrames: PreferenceKey {
@@ -18,42 +19,57 @@ struct AgentGraphView: View {
     /// The newest moment in the session: what moved within seconds of it pulses.
     let now: Double
     let actions: HUDActions
+    /// What the agent said each command was for (Claude Code's transcript), by command.
+    let said: [String: String]
+    @ObservedObject var words: CommandExplainer
     @ObservedObject var state: AgentsState
 
     var body: some View {
         HStack(alignment: .top, spacing: DS.Space.m) {
             Group {
                 if let all = state.allOf {
-                    AgentGraphList(graph: graph, column: all, state: state)
+                    AgentGraphList(graph: graph, column: all, said: said, words: words, state: state)
                 } else {
                     ScrollView { canvas.padding(DS.Space.l) }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .listCard()
-            AgentGraphInspector(graph: graph, session: session, actions: actions, state: state)
-                .frame(width: 290)
+            AgentGraphInspector(graph: graph, session: session, actions: actions, said: said, words: words, state: state)
+                .frame(width: 300)
+        }
+        .task(id: graph.commands.map(\.title)) {
+            // The commands on screen get their words: those the agent didn't explain are asked of the AI.
+            words.request(graph.commands.filter { $0.kind == .command }.map(\.title), said: said)
         }
     }
 
-    private var related: Set<String>? { state.graphSelection.map { graph.related(to: $0) } }
+    /// The selected box and its neighbours, else the one under the pointer and its: the rest of the graph dims.
+    private var related: Set<String>? { (state.graphSelection ?? state.graphHover).map { graph.related(to: $0) } }
 
     // MARK: Columns
 
     private var canvas: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 36) {
-                header("Agent").frame(width: 130, alignment: .leading)
-                header("Commands").frame(maxWidth: .infinity, alignment: .leading)
-                header("What they touched").frame(maxWidth: .infinity, alignment: .leading)
+                header("Agent").frame(width: 120, alignment: .leading)
+                HStack {
+                    header("Commands")
+                    Spacer(minLength: DS.Space.s)
+                    plainWordsSwitch
+                }
+                .frame(minWidth: 340, maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(1)
+                header("What they touched").frame(minWidth: 220, maxWidth: 380, alignment: .leading)
             }
             HStack(alignment: .top, spacing: 36) {
-                agentBox.frame(width: 130)
+                agentBox.frame(width: 120)
                 column([("", graph.commands, graph.moreCommands, "commands", "commands")])
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(minWidth: 340, maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(1)
                 column([("Files", graph.folders, graph.moreFolders, "folders", "folders"),
                         ("Network", graph.destinations, graph.moreDestinations, "destinations", "destinations")])
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(minWidth: 220, maxWidth: 380, alignment: .leading)
             }
         }
         .backgroundPreferenceValue(AgentBoxFrames.self) { anchors in
@@ -68,10 +84,11 @@ struct AgentGraphView: View {
                         path.move(to: start)
                         let mid = (start.x + end.x) / 2
                         path.addCurve(to: end, control1: CGPoint(x: mid, y: start.y), control2: CGPoint(x: mid, y: end.y))
-                        let dim = related.map { !($0.contains(edge.from) && $0.contains(edge.to)) } ?? false
-                        let lit = related != nil && !dim
-                        let width = min(3.5, 1 + log2(max(1, Double(edge.weight))) / 2.5) + (lit ? 0.5 : 0)
-                        let color = edge.flagged ? DS.attention : Color.secondary
+                        let focus = state.graphSelection ?? state.graphHover
+                        let lit = focus.map { edge.from == $0 || edge.to == $0 } ?? false
+                        let dim = focus != nil && !lit
+                        let width = min(3.5, 1 + log2(max(1, Double(edge.weight))) / 2.5) + (lit ? 0.75 : 0)
+                        let color = edge.flagged ? DS.attention : lit ? Color.primary : Color.secondary
                         let strength = lit ? 0.95 : edge.flagged ? 0.85 : busy ? 0.35 : 0.55
                         context.stroke(path, with: .color(color.opacity(dim ? 0.10 : strength)),
                                        style: StrokeStyle(lineWidth: width, lineCap: .round))
@@ -85,6 +102,10 @@ struct AgentGraphView: View {
 
     private func header(_ text: String) -> some View {
         Text(text.uppercased()).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+    }
+
+    private var plainWordsSwitch: some View {
+        PlainWordsSwitch(words: words) { words.request(graph.commands.filter { $0.kind == .command }.map(\.title), said: said) }
     }
 
     private var agentBox: some View {
@@ -122,8 +143,13 @@ struct AgentGraphView: View {
                     ForEach(section.nodes) { node in
                         AgentBox(node: node, selected: state.graphSelection == node.id,
                                  dimmed: related.map { !$0.contains(node.id) } ?? false,
-                                 active: now - node.last < 15 && node.last > 0) { select(node.id) }
+                                 active: now - node.last < 15 && node.last > 0, now: now,
+                                 words: words.enabled && node.kind == .command
+                                    ? CommandWords.lookup(node.title, said: said, made: words.made) : nil) { select(node.id) }
                             .anchorPreference(key: AgentBoxFrames.self, value: .bounds) { [node.id: $0] }
+                            .onHover { inside in
+                                if inside { state.graphHover = node.id } else if state.graphHover == node.id { state.graphHover = nil }
+                            }
                     }
                     if section.more > 0 {
                         Button { state.allOf = section.key } label: {
@@ -150,6 +176,29 @@ struct AgentGraphView: View {
     }
 }
 
+/// Plain words for each command, on or off: on by default where the commands stay on this Mac. `turnedOn` asks for
+/// the words of what is on screen at once.
+struct PlainWordsSwitch: View {
+    @ObservedObject var words: CommandExplainer
+    let turnedOn: () -> Void
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { words.enabled }, set: { on in
+            words.enabled = on
+            if on { turnedOn() }
+        })) {
+            HStack(spacing: 4) {
+                if words.working { ProgressView().controlSize(.mini) } else { Image(systemName: "text.bubble") }
+                Text("Plain Words")
+            }
+        }
+        .toggleStyle(.button).buttonStyle(.glass).controlSize(.small)
+        .help(words.problem.map { "Plain words for each command. \($0)" }
+              ?? "Plain words for each command: the agent's own first, the rest written by \(words.origin), secrets masked")
+        .accessibilityLabel("Plain words for each command")
+    }
+}
+
 /// A light tile on the card, darker than what is behind it in either appearance, as the map's tiles are.
 enum BoxFill {
     static func fill(selected: Bool) -> Color {
@@ -160,21 +209,39 @@ enum BoxFill {
     }
 }
 
-/// One box: its kind's tile, the command or place, the commands it started small beneath, and its calls.
+/// One box: its kind's tile, what it does in plain words, the command or place, the commands it started small
+/// beneath, its calls and how long ago.
 struct AgentBox: View {
     let node: AgentGraph.Node
     let selected: Bool
     let dimmed: Bool
     let active: Bool
+    var now: Double = 0
+    /// A command in plain words, and whether the AI wrote them (else the agent did).
+    var words: (text: String, byAI: Bool)? = nil
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(alignment: .top, spacing: 8) {
                 tile.padding(.top, 1)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(node.title).font(.system(size: 12, weight: selected ? .semibold : .medium, design: .monospaced))
-                        .lineLimit(1).truncationMode(.middle)
+                VStack(alignment: .leading, spacing: 3) {
+                    if let words {
+                        HStack(alignment: .firstTextBaseline, spacing: 4) {
+                            Text(words.text).font(.system(size: 12.5, weight: selected ? .semibold : .medium))
+                                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                            Image(systemName: words.byAI ? "sparkles" : "quote.bubble")
+                                .font(.system(size: 8.5)).foregroundStyle(.tertiary)
+                                .help(words.byAI ? "Written by the AI from the command" : "The agent's own words for it")
+                                .accessibilityLabel(words.byAI ? "Written by AI" : "The agent's words")
+                        }
+                    }
+                    Text(node.title)
+                        .font(.system(size: words == nil ? 12 : 11, weight: words == nil ? (selected ? .semibold : .medium) : .regular,
+                                      design: .monospaced))
+                        .foregroundStyle(words == nil ? Color.primary : Color.secondary)
+                        .lineLimit(2).truncationMode(.middle)
+                        .fixedSize(horizontal: false, vertical: true)
                     if !node.subtitle.isEmpty {
                         Text(node.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
@@ -198,13 +265,17 @@ struct AgentBox: View {
                                 .accessibilityLabel("Worth a look")
                         }
                         Text(node.count.formatted()).font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+                            .help("\(node.count) calls")
                     }
                     if node.writes > 0 {
                         Image(systemName: "pencil").font(.system(size: 9)).foregroundStyle(.secondary).help("Wrote here")
                     }
+                    if now > 0, node.last > 0 {
+                        Text(Self.ago(now - node.last)).font(.caption2).monospacedDigit().foregroundStyle(.tertiary)
+                    }
                 }
             }
-            .padding(.horizontal, 10).padding(.vertical, 7)
+            .padding(.horizontal, 10).padding(.vertical, 8)
             .background(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).fill(BoxFill.fill(selected: selected)))
             .overlay(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous)
                 .strokeBorder(selected ? Color.primary.opacity(0.8) : node.flagged ? DS.attention.opacity(0.6) : Color.primary.opacity(0.2),
@@ -212,10 +283,15 @@ struct AgentBox: View {
             .contentShape(RoundedRectangle(cornerRadius: DS.Radius.inset))
         }
         .buttonStyle(.plain)
-        .opacity(dimmed ? 0.4 : 1)
-        .help(node.title)
+        .opacity(dimmed ? 0.35 : 1)
+        .help(words.map { "\($0.text)\n\(node.title)" } ?? node.title)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// "now", "40 s", "3 min", "2 h": how long ago it last did something.
+    static func ago(_ s: Double) -> String {
+        s < 5 ? "now" : s < 60 ? "\(Int(s)) s" : s < 3600 ? "\(Int(s / 60)) min" : "\(Int(s / 3600)) h"
     }
 
     private var kind: EventKind {
@@ -241,6 +317,8 @@ struct AgentBox: View {
 private struct AgentGraphList: View {
     let graph: AgentGraph
     let column: String
+    let said: [String: String]
+    @ObservedObject var words: CommandExplainer
     @ObservedObject var state: AgentsState
 
     private var nodes: [AgentGraph.Node] {
@@ -267,7 +345,12 @@ private struct AgentGraphList: View {
                     ForEach(nodes) { n in
                         Button { state.graphSelection = n.id } label: {
                             HStack(spacing: DS.Space.s) {
-                                Text(n.title).font(.system(size: 12, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    if words.enabled, n.kind == .command, let w = CommandWords.lookup(n.title, said: said, made: words.made) {
+                                        Text(w.text).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                                    }
+                                    Text(n.title).font(.system(size: 12, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                                }
                                 if !n.subtitle.isEmpty { Text(n.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                                 Spacer(minLength: DS.Space.s)
                                 if n.flagged {

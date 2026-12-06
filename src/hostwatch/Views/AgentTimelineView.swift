@@ -43,6 +43,9 @@ struct AgentTimelineView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .listCard()
+        .task(id: lanes.map(\.id)) {
+            state.words.request(lanes.filter { $0.kind == .command }.prefix(40).map(\.title), said: CommandWords.said(entries))
+        }
     }
 
     // MARK: Toolbar
@@ -105,6 +108,7 @@ struct AgentTimelineView: View {
         let rows = AgentTimeline.rows(lanes, open: state.lanesOpen, allOpen: filtered, in: window)
         let hidden = lanes.filter { $0.last < window.lowerBound }.count
         let whole = min(start, window.lowerBound)...max(end, start + 60)
+        let said = CommandWords.said(entries)
         VStack(spacing: 0) {
             if state.range != .session {
                 HStack(spacing: DS.Space.s) {
@@ -128,6 +132,8 @@ struct AgentTimelineView: View {
                 LazyVStack(spacing: 0) {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
                         TimelineLaneRow(row: row, striped: i % 2 == 1, window: window, live: following, now: end,
+                                        words: state.words.enabled && row.lane.kind == .command
+                                            ? CommandWords.lookup(row.lane.title, said: said, made: state.words.made)?.text : nil,
                                         state: state, hover: hover, actions: actions)
                     }
                     if hidden > 0 { earlier(hidden) }
@@ -176,6 +182,8 @@ private struct TimelineLaneRow: View {
     let window: ClosedRange<Double>
     let live: Bool
     let now: Double
+    /// The command in plain words, when known.
+    let words: String?
     @ObservedObject var state: AgentsState
     let hover: TimelineHover
     let actions: HUDActions
@@ -236,7 +244,7 @@ private struct TimelineLaneRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(lane.detail.isEmpty ? lane.title : lane.detail)
+        .help((words.map { $0 + "\n" } ?? "") + (lane.detail.isEmpty ? lane.title : lane.detail))
         .accessibilityLabel(accessibilityText)
         .accessibilityHint(lane.children.isEmpty ? "" : row.open ? "Folds the lane" : "Opens the lane")
     }

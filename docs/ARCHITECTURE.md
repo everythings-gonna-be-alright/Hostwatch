@@ -105,7 +105,8 @@ decision you made, with its time: answers, marks, rules, modes).
 registration and status), `CollectorLauncher.swift`, `CollectorSocket.swift`, `UpdateRestart.swift` (when the service restarts as an updated app:
 only once the new app is whole and signed, pure).
 
-**`AI/`** — `AskAI.swift` / `AskAIView.swift` (the Ask AI window), `MCPServer.swift`, `MCPAccess.swift` (read-only
+**`AI/`** — `AskAI.swift` / `AskAIView.swift` (the Ask AI window), `CommandExplainer.swift` (an agent's commands in
+plain words: its own, else the local model's), `MCPServer.swift`, `MCPAccess.swift` (read-only
 MCP for Claude Code), `ClaudeUsage.swift` (tokens and cost).
 
 **`App/`** — `Main.swift` (entry point and command-line modes), `App.swift` (`AppDelegate`'s state and launch

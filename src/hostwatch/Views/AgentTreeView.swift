@@ -39,6 +39,10 @@ final class AgentsState: ObservableObject {
     let timelineMemo = ViewMemo<[AgentLane]>()
     /// The graph's selected box, and the column listed in full ("commands", "folders", "destinations").
     @Published var graphSelection: String?
+    /// The box under the pointer: its lines light up until you click one.
+    @Published var graphHover: String?
+    /// Each command in plain words, shared by the graph, the tree and the timeline.
+    let words = CommandExplainer()
     @Published var allOf: String?
     let memo = ViewMemo<[AgentNode]>()
     let graphMemo = ViewMemo<AgentGraph>()
@@ -119,6 +123,8 @@ struct AgentTreeLine: Identifiable {
 struct AgentTreeRow: View {
     let line: AgentTreeLine
     @ObservedObject var state: AgentsState
+    /// The command in plain words, when known.
+    var words: (text: String, byAI: Bool)? = nil
     let actions: HUDActions
     /// The newest moment in the session: what moved within seconds of it pulses.
     let now: Double
@@ -240,6 +246,10 @@ struct AgentTreeRow: View {
             }
             if node.kind == .destination || node.kind == .program, !node.detail.isEmpty {
                 Text(node.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+            }
+            if let words {
+                Text(words.text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .help(words.byAI ? "Written by the AI from the command" : "The agent's own words for it")
             }
         }
     }

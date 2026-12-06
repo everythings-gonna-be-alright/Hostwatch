@@ -674,6 +674,8 @@ what one session did, not just what `zsh` or `git` did in general.
   (*Claude in ~, 16:24*).
 - **The trace:** Events ▸ Agents ▸ Trace reads the shown session's transcript on this Mac, every 2 s while it runs.
   Secrets are masked, nothing is saved, and it leaves the Mac only inside an *Ask AI…* about the session.
+- **Plain words:** commands without the agent's own description go to the local AI model, secrets masked. Its words
+  are kept sealed in `command-words.json`.
 - **How events are matched:** by process lineage at the moment each event arrives. A child that detaches and is
   adopted by `launchd` keeps its session. An agent started by an agent (a sub-agent) is part of the outer session.
   Claude Code's own helper processes aren't sessions.

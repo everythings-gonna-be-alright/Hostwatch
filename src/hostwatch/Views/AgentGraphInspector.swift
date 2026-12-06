@@ -8,6 +8,8 @@ struct AgentGraphInspector: View {
     let graph: AgentGraph
     let session: AgentSession
     let actions: HUDActions
+    let said: [String: String]
+    @ObservedObject var words: CommandExplainer
     @ObservedObject var state: AgentsState
 
     var body: some View {
@@ -40,7 +42,7 @@ struct AgentGraphInspector: View {
             if !session.cwd.isEmpty { fact("Folder", AgentActivity.shortPath(session.cwd), data: true) }
             if !session.branch.isEmpty { fact("Branch", session.branch, data: true) }
             fact("Did", "\(session.launches) commands · \(session.files) file opens · \(session.connections) connections")
-            Text("Select a box to see what it did. Its lines light up, and the rest of the graph dims.")
+            Text("Point at a box to light up its lines. Click it to see what it did here, and the rest of the graph dims.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -49,7 +51,8 @@ struct AgentGraphInspector: View {
 
     @ViewBuilder private func details(_ node: AgentGraph.Node) -> some View {
         HStack(alignment: .top, spacing: DS.Space.m) {
-            AgentBox(node: node, selected: false, dimmed: false, active: false) {}
+            AgentBox(node: node, selected: false, dimmed: false, active: false,
+                     words: node.kind == .command && words.enabled ? CommandWords.lookup(node.title, said: said, made: words.made) : nil) {}
                 .allowsHitTesting(false)
             Spacer(minLength: 0)
         }

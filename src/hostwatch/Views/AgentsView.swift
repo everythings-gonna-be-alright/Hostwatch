@@ -240,19 +240,25 @@ struct SessionDetail: View {
                     AgentGraph.build(query.isEmpty ? byCommand : AgentTreeLine.filter(byCommand, query))
                 }
                 AgentGraphView(graph: graph, session: session, now: traveling ? newest : Date().timeIntervalSince1970,
-                               actions: actions, state: state)
+                               actions: actions, said: CommandWords.said(transcript.entries), words: state.words, state: state)
             case .tree:
                 let shown = query.isEmpty ? tree : AgentTreeLine.filter(tree, query)
-                treeList(AgentTreeLine.lines(shown, state: state, allOpen: !query.isEmpty), query: query)
+                TreeWords(words: state.words) { words in
+                    treeList(AgentTreeLine.lines(shown, state: state, allOpen: !query.isEmpty), query: query, words: words)
+                }
             }
         }
     }
 
-    private func treeList(_ lines: [AgentTreeLine], query: String) -> some View {
-            ScrollView {
+    private func treeList(_ lines: [AgentTreeLine], query: String, words: CommandExplainer) -> some View {
+            let said = CommandWords.said(transcript.entries)
+            return ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(lines) { line in
-                        AgentTreeRow(line: line, state: state, actions: actions, now: traveling ? newest : Date().timeIntervalSince1970)
+                        AgentTreeRow(line: line, state: state,
+                                     words: words.enabled && line.node.kind == .command
+                                        ? CommandWords.lookup(line.node.title, said: said, made: words.made) : nil,
+                                     actions: actions, now: traveling ? newest : Date().timeIntervalSince1970)
                     }
                 }
                 .padding(DS.Space.s)
@@ -265,6 +271,9 @@ struct SessionDetail: View {
             }
             .frame(maxHeight: .infinity)
             .listCard()
+            .task(id: lines.map(\.id)) {
+                words.request(lines.filter { $0.node.kind == .command }.prefix(60).map(\.node.title), said: said)
+            }
     }
 
     // MARK: Header
@@ -371,5 +380,14 @@ struct SessionDetail: View {
                 }
             }
             .help(state.anythingOpen ? "Fold every branch" : "Open every branch")
+            PlainWordsSwitch(words: state.words) {}
     }
+}
+
+/// Hands the tree the plain words, and redraws it when new ones arrive.
+private struct TreeWords<Content: View>: View {
+    @ObservedObject var words: CommandExplainer
+    @ViewBuilder let content: (CommandExplainer) -> Content
+
+    var body: some View { content(words) }
 }
