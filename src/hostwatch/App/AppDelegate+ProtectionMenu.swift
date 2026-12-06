@@ -60,11 +60,13 @@ extension AppDelegate {
 
     @objc func pauseProtection(_ sender: NSMenuItem) {
         guard let minutes = sender.representedObject as? Double else { return }
-        if minutes > 0 {
-            protection.pause(minutes: minutes)
-        } else if let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: Date())) {
-            protection.pause(minutes: tomorrow.timeIntervalSinceNow / 60)
-        }
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: Date()))
+        let length = minutes > 0 ? minutes : (tomorrow?.timeIntervalSinceNow ?? 0) / 60
+        guard length > 0 else { return }
+        let until = Date().addingTimeInterval(length * 60)
+        guard ProtectionConfirm.pause(until: minutes > 0 ? until.formatted(date: .omitted, time: .shortened) : "tomorrow")
+        else { return }
+        protection.pause(minutes: length)
     }
 
     @objc func resumeProtection() { protection.resume() }
@@ -74,8 +76,11 @@ extension AppDelegate {
         let parts = tag.split(separator: "|").map(String.init)
         guard parts.count == 2 else { return }
         if parts[0] == "net" {
-            if let mode = FirewallMode(rawValue: parts[1]) { firewall.mode = mode }
+            guard let mode = FirewallMode(rawValue: parts[1]),
+                  mode != .off || firewall.mode == .off || ProtectionConfirm.turnOff("Network") else { return }
+            firewall.mode = mode
         } else if let area = ProtectionArea(rawValue: parts[0]), let mode = ProtectionMode(rawValue: parts[1]) {
+            guard mode != .off || protection.mode(area) == .off || ProtectionConfirm.turnOff(area.title) else { return }
             protection.setMode(mode, for: area)
         }
     }

@@ -159,7 +159,10 @@ struct ProtectionOverview: View {
                 switch state {
                 case .off: Button("Start Watching") { startWatching() }.buttonStyle(.glassProminent)
                 case .paused: Button("Resume") { protection.resume() }.buttonStyle(.glassProminent)
-                default: Button("Pause for 15 Minutes") { protection.pause(minutes: 15) }.buttonStyle(.glass)
+                default: Button("Pause for 15 Minutes") {
+                    let until = Date().addingTimeInterval(15 * 60).formatted(date: .omitted, time: .shortened)
+                    if ProtectionConfirm.pause(until: until) { protection.pause(minutes: 15) }
+                }.buttonStyle(.glass)
                 }
                 HelpLink { help.open.toggle() }
                     .popover(isPresented: $help.open, arrowEdge: .bottom) { howItWorks }
@@ -453,7 +456,8 @@ private struct AreaCard: View {
                 KindTile(kind: area == .launches ? .exec : .file, size: 22)
                 Text(area.title).font(.headline)
             }
-            Picker(area.title, selection: Binding(get: { mode }, set: { protection.setMode($0, for: area) })) {
+            Picker(area.title, selection: ProtectionConfirm.mode(area.title, get: { mode }, isOff: { $0 == .off },
+                                                                 set: { protection.setMode($0, for: area) })) {
                 ForEach(ProtectionMode.allCases, id: \.self) { Text($0.short).tag($0) }
             }
             .pickerStyle(.segmented)
@@ -511,7 +515,8 @@ private struct FirewallCard: View {
                 KindTile(kind: .net, size: 22)
                 Text("Network").font(.headline)
             }
-            Picker("Network", selection: $firewall.mode) {
+            Picker("Network", selection: ProtectionConfirm.mode("Network", get: { firewall.mode }, isOff: { $0 == .off },
+                                                                set: { firewall.mode = $0 })) {
                 ForEach(FirewallMode.allCases, id: \.self) { Text($0.short).tag($0) }
             }
             .pickerStyle(.segmented)

@@ -4,6 +4,7 @@
 
 ### New
 
+- **Turning protection off asks first** – a pause, or Launches, Files, Network or Packages set to Off, needs a confirm.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
 
 ### Fixes
