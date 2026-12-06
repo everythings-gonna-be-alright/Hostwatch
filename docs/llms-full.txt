@@ -410,9 +410,9 @@ To open it, use the Events tab's switch (**Events · Running Now · Agents**), o
   the Network map's style. A command's box lists the commands it started, small beneath it. Folders and destinations
   are one box each, however many commands reached them. Lines are thicker for more calls and orange where something
   is worth a look.
-  - **Click a box:** its lines light up and the rest dims. The panel on the right shows what it did: a command's full
-    line, what it started, the folders it read or wrote and where it connected, a folder's files, a destination's ports,
-    and who reached them. *Ask AI…* and *Launch Chain…* are there too.
+  - **Click a box:** its lines light up and the rest dims. The panel on the right shows what it did. For a command: its
+    full line, what it started, the folders it read or wrote and where it connected. For a folder or destination: its
+    files or ports, and who reached them. *Ask AI…* and *Launch Chain…* are there too.
   - **Busy sessions:** each column shows its newest 12. *and 8 more commands* lists them all.
 - **The tree:** lines join each call to what started it.
   - **By Command:** each command, with the commands it started, the files it read and wrote (by folder) and where it
