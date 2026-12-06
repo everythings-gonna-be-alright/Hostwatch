@@ -21,6 +21,8 @@ final class AgentsState: ObservableObject {
     @Published var lanesOpen: Set<String> = []
     @Published var pinned: ActivityEvent?
     @Published var pinnedLane = ""
+    /// Where you moved the timeline's right edge to, nil while it follows now.
+    @Published var windowEdge: Double?
     let timelineMemo = ViewMemo<[AgentLane]>()
     /// The graph's selected box, and the column listed in full ("commands", "folders", "destinations").
     @Published var graphSelection: String?

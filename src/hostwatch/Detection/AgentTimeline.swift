@@ -199,10 +199,10 @@ enum AgentTimeline {
     }
 
     /// The open lanes as rows, those that did nothing inside `window` left out. While searching, all is open.
-    static func rows(_ lanes: [AgentLane], open: Set<String>, allOpen: Bool, after start: Double) -> [Row] {
+    static func rows(_ lanes: [AgentLane], open: Set<String>, allOpen: Bool, in window: ClosedRange<Double>) -> [Row] {
         var out: [Row] = []
         func walk(_ list: [AgentLane], depth: Int) {
-            for l in list where l.last >= start {
+            for l in list where l.last >= window.lowerBound && l.first <= window.upperBound {
                 let isOpen = !l.children.isEmpty && (allOpen || open.contains(l.id))
                 out.append(Row(lane: l, depth: depth, open: isOpen))
                 if isOpen { walk(l.children, depth: depth + 1) }
@@ -219,6 +219,33 @@ enum AgentTimeline {
         }
     }
 
+    /// The calls of a stretch of time in `count` equal slices, for the overview above the lanes.
+    struct Slice: Equatable {
+        var exec = 0, file = 0, net = 0
+        var flagged = false
+        var total: Int { exec + file + net }
+    }
+
+    static func density(_ lanes: [AgentLane], over range: ClosedRange<Double>, count: Int) -> [Slice] {
+        var out = Array(repeating: Slice(), count: max(1, count))
+        let width = max(1, range.upperBound - range.lowerBound)
+        func at(_ t: Double) -> Int? {
+            guard range.contains(t) else { return nil }
+            return min(out.count - 1, Int((t - range.lowerBound) / width * Double(out.count)))
+        }
+        func walk(_ l: AgentLane) {
+            for s in l.spans { if let i = at(s.start) { out[i].exec += 1; if s.flagged { out[i].flagged = true } } }
+            for m in l.marks {
+                guard let i = at(m.ts) else { continue }
+                if m.kind == .net { out[i].net += 1 } else { out[i].file += 1 }
+                if m.reason != nil { out[i].flagged = true }
+            }
+            l.children.forEach(walk)
+        }
+        lanes.forEach(walk)
+        return out
+    }
+
     // MARK: Time
 
     enum Range: String, CaseIterable {
@@ -233,6 +260,10 @@ enum AgentTimeline {
             }
         }
 
+        /// A pinch steps one span in or out.
+        var closer: Range { self == .session ? .hour : self == .hour ? .fifteen : .five }
+        var wider: Range { self == .five ? .fifteen : self == .fifteen ? .hour : .session }
+
         var seconds: Double? {
             switch self {
             case .five: 300
@@ -243,9 +274,13 @@ enum AgentTimeline {
         }
     }
 
-    /// The window drawn: `range` up to `end`, or the whole session (with a little room on each side).
-    static func window(_ range: Range, sessionStart: Double, end: Double) -> ClosedRange<Double> {
-        if let s = range.seconds { return (end - s)...end }
+    /// The window drawn: `range` up to `end` (or up to `edge`, where you moved it), or the whole session with a little
+    /// room on each side.
+    static func window(_ range: Range, sessionStart: Double, end: Double, edge: Double? = nil) -> ClosedRange<Double> {
+        if let s = range.seconds {
+            let right = min(end, max(edge ?? end, sessionStart + s))
+            return (right - s)...right
+        }
         let span = max(60, end - sessionStart)
         return (sessionStart - span * 0.02)...(end + span * 0.01)
     }

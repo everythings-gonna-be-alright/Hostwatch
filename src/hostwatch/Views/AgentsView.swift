@@ -100,6 +100,7 @@ struct AgentsView: View {
                         state.allOf = nil
                         state.pinned = nil
                         state.lanesOpen = []
+                        state.windowEdge = nil
                     }
                 }
             }

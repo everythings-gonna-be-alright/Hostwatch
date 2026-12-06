@@ -73,10 +73,24 @@ import Testing
 
     @Test func rowsShowOpenLanesAndLeaveOutWhatEndedBeforeTheWindow() {
         let lanes = AgentTimeline.build(sample, agentPid: agent)
-        let folded = AgentTimeline.rows(lanes, open: [], allOpen: false, after: clock + 8)
+        let folded = AgentTimeline.rows(lanes, open: [], allOpen: false, in: (clock + 8)...(clock + 100))
         #expect(folded.map(\.lane.title) == ["The agent's connections", "Files the agent opened", "ls -la"])
-        let open = AgentTimeline.rows(lanes, open: AgentTimeline.openable(lanes), allOpen: false, after: 0)
+        let open = AgentTimeline.rows(lanes, open: AgentTimeline.openable(lanes), allOpen: false, in: 0...(clock + 100))
         #expect(open.contains { $0.depth == 1 && $0.lane.kind == .folder })
+    }
+
+    @Test func theOverviewCountsEveryCallOnce() {
+        let lanes = AgentTimeline.build(sample, agentPid: agent)
+        let slices = AgentTimeline.density(lanes, over: clock...(clock + 60), count: 6)
+        #expect(slices.count == 6)
+        #expect(slices.reduce(0) { $0 + $1.total } == sample.count)
+        #expect(slices[0].exec == 1 && slices[0].file == 2)
+    }
+
+    @Test func aMovedWindowStaysInsideTheSession() {
+        let w = AgentTimeline.window(.five, sessionStart: clock, end: clock + 3600, edge: clock + 60)
+        #expect(w == clock...(clock + 300))
+        #expect(AgentTimeline.window(.five, sessionStart: clock, end: clock + 3600, edge: clock + 9999).upperBound == clock + 3600)
     }
 
     @Test func theRulerTicksAreRoundAndInside() {

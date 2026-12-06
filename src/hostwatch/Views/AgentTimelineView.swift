@@ -2,15 +2,9 @@ import AppKit
 import SwiftUI
 
 // Events ▸ Agents ▸ Timeline: a session as lanes over time. Each command is a lane, its bars when it ran, its
-// marks what it read, wrote and reached. A folded lane draws everything below it. Point at a mark to read the
-// call, click it to keep it in the strip below. Live sessions scroll with the clock.
-
-/// What the pointer is over: kept out of `AgentsState`, so moving the mouse redraws the strip and not the lanes.
-@MainActor
-final class TimelineHover: ObservableObject {
-    @Published var event: ActivityEvent?
-    @Published var lane = ""
-}
+// marks what it read, wrote and reached. A folded lane draws everything below it. A cursor follows the pointer with
+// the call under it, a click keeps the call in the strip below. Pinch or pick a span to zoom, drag the overview to
+// look back. Live sessions scroll with the clock.
 
 struct AgentTimelineView: View {
     let lanes: [AgentLane]
@@ -23,7 +17,10 @@ struct AgentTimelineView: View {
     @StateObject private var hover = TimelineHover()
 
     static let labelWidth: CGFloat = 300
-    static let rowHeight: CGFloat = 26
+    static let rowHeight: CGFloat = 28
+    static let trailing: CGFloat = DS.Space.l
+    /// The lanes' coordinate space: the cursor and every track's pointer share it.
+    static let space = "agent-timeline"
 
     var body: some View {
         VStack(spacing: 0) {
@@ -39,7 +36,7 @@ struct AgentTimelineView: View {
                 }
             }
             Divider()
-            TimelineDetailStrip(hover: hover, state: state, project: session.cwd, actions: actions)
+            TimelineDetailStrip(state: state, project: session.cwd, actions: actions)
                 .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.s)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -54,7 +51,14 @@ struct AgentTimelineView: View {
                 .init(value: $0, title: $0.title, symbol: $0 == .session ? "arrow.left.and.right" : "clock",
                       help: $0 == .session ? "From the session's start to now" : "The last \($0.title)")
             })
-            .help("How much time the lanes show")
+            .help("How much time the lanes show. Pinch the lanes to zoom")
+            if state.windowEdge != nil, state.range != .session {
+                Button { withAnimation(.snappy(duration: 0.25)) { state.windowEdge = nil } } label: {
+                    Label(frozenEnd == nil ? "Back to Now" : "Back to the End", systemImage: "arrow.right.to.line")
+                }
+                .buttonStyle(.glass).controlSize(.small)
+                .help("Move the window back to the latest calls and follow them")
+            }
             Spacer(minLength: DS.Space.s)
             legend
             Spacer(minLength: DS.Space.s)
@@ -92,18 +96,33 @@ struct AgentTimelineView: View {
     // MARK: Lanes
 
     @ViewBuilder private func content(end: Double, live: Bool) -> some View {
-        let window = AgentTimeline.window(state.range, sessionStart: session.started.timeIntervalSince1970, end: end)
-        let rows = AgentTimeline.rows(lanes, open: state.lanesOpen, allOpen: filtered, after: window.lowerBound)
+        let start = session.started.timeIntervalSince1970
+        let edge = state.range == .session ? nil : state.windowEdge
+        let window = AgentTimeline.window(state.range, sessionStart: start, end: end, edge: edge)
+        let following = live && edge == nil
+        let rows = AgentTimeline.rows(lanes, open: state.lanesOpen, allOpen: filtered, in: window)
         let hidden = lanes.filter { $0.last < window.lowerBound }.count
+        let whole = min(start, window.lowerBound)...max(end, start + 60)
         VStack(spacing: 0) {
-            TimelineRuler(window: window, live: live)
-                .frame(height: 22)
-                .padding(.leading, Self.labelWidth)
+            if state.range != .session {
+                HStack(spacing: DS.Space.s) {
+                    Text("Session").font(.caption).foregroundStyle(.secondary)
+                        .frame(width: Self.labelWidth - DS.Space.m - DS.Space.s, alignment: .trailing)
+                    TimelineOverview(slices: AgentTimeline.density(lanes, over: whole, count: 120), session: whole,
+                                     window: window, following: edge == nil) { new in state.windowEdge = new }
+                        .frame(height: 26)
+                }
+                .padding(.leading, DS.Space.m).padding(.trailing, Self.trailing).padding(.top, DS.Space.s)
+            }
+            TimelineRuler(window: window, live: following)
+                .frame(height: 24)
+                .padding(.leading, Self.labelWidth).padding(.trailing, Self.trailing)
             Divider()
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(rows) { row in
-                        TimelineLaneRow(row: row, window: window, live: live, state: state, hover: hover, actions: actions)
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
+                        TimelineLaneRow(row: row, striped: i % 2 == 1, window: window, live: following, now: end,
+                                        state: state, hover: hover, actions: actions)
                     }
                     if hidden > 0 { earlier(hidden) }
                 }
@@ -116,14 +135,25 @@ struct AgentTimelineView: View {
                 }
             }
             .frame(maxHeight: .infinity)
+            .gesture(MagnifyGesture().onEnded { g in
+                withAnimation(.snappy(duration: 0.25)) {
+                    if g.magnification > 1.15 { state.range = state.range.closer }
+                    if g.magnification < 0.87 { state.range = state.range.wider }
+                }
+            })
         }
+        .overlay {
+            TimelineCursor(hover: hover, window: window, project: session.cwd, trackX: Self.labelWidth,
+                           trailing: Self.trailing, rulerY: state.range == .session ? 24 : 24 + 26 + DS.Space.s)
+        }
+        .coordinateSpace(name: Self.space)
     }
 
     /// Lanes that ended before the window: say so, and offer the whole session.
     private func earlier(_ n: Int) -> some View {
         HStack(spacing: DS.Space.s) {
             Text("\(n) earlier lane\(n == 1 ? "" : "s") before this window").font(.caption).foregroundStyle(.secondary)
-            Button("Show Session") { state.range = .session }
+            Button("Show Session") { withAnimation(.snappy(duration: 0.25)) { state.range = .session } }
                 .buttonStyle(.glass).controlSize(.small)
                 .help("Show the whole session, from its start")
         }
@@ -132,45 +162,14 @@ struct AgentTimelineView: View {
     }
 }
 
-// MARK: - Ruler
-
-/// The times above the lanes, on the same scale as their tracks, with "now" at the right edge while live.
-private struct TimelineRuler: View {
-    let window: ClosedRange<Double>
-    let live: Bool
-
-    var body: some View {
-        Canvas { ctx, size in
-            let span = window.upperBound - window.lowerBound
-            let ticks = AgentTimeline.ticks(window)
-            let seconds = ticks.count > 1 && ticks[1] - ticks[0] < 60
-            for t in ticks {
-                let x = CGFloat((t - window.lowerBound) / span) * size.width
-                ctx.fill(Path(CGRect(x: x, y: size.height - 5, width: 0.5, height: 5)), with: .color(.secondary.opacity(0.6)))
-                let date = Date(timeIntervalSince1970: t)
-                let label = seconds ? date.formatted(.dateTime.hour().minute().second()) : date.formatted(.dateTime.hour().minute())
-                guard x > 24, x < size.width - (live ? 44 : 24) else { continue }
-                ctx.draw(Text(label).font(.system(size: 10)).monospacedDigit().foregroundStyle(.secondary),
-                         at: CGPoint(x: x, y: size.height / 2 - 2))
-            }
-            if live {
-                ctx.draw(Text("now").font(.system(size: 10, weight: .semibold)).foregroundStyle(.primary),
-                         at: CGPoint(x: size.width - 4, y: size.height / 2 - 2), anchor: .trailing)
-            }
-        }
-        .padding(.trailing, DS.Space.l)
-        .accessibilityElement()
-        .accessibilityLabel("From \(Date(timeIntervalSince1970: window.lowerBound).formatted(date: .omitted, time: .shortened)) to "
-                            + (live ? "now" : Date(timeIntervalSince1970: window.upperBound).formatted(date: .omitted, time: .shortened)))
-    }
-}
-
 // MARK: - A lane
 
 private struct TimelineLaneRow: View {
     let row: AgentTimeline.Row
+    let striped: Bool
     let window: ClosedRange<Double>
     let live: Bool
+    let now: Double
     @ObservedObject var state: AgentsState
     let hover: TimelineHover
     let actions: HUDActions
@@ -187,11 +186,11 @@ private struct TimelineLaneRow: View {
             GeometryReader { geo in
                 track(width: geo.size.width)
             }
-            .padding(.trailing, DS.Space.l)
+            .padding(.trailing, AgentTimelineView.trailing)
         }
         .frame(height: AgentTimelineView.rowHeight)
         .background {
-            Rectangle().fill(over.open ? DS.insetFill : row.depth == 0 ? Color.clear : Color.primary.opacity(0.02))
+            Rectangle().fill(over.open ? DS.insetFill : striped ? Color.primary.opacity(0.025) : Color.clear)
         }
         .onHover { over.open = $0 }
         .contextMenu { menu }
@@ -210,6 +209,9 @@ private struct TimelineLaneRow: View {
                     .opacity(lane.children.isEmpty ? 0 : 1)
                     .accessibilityHidden(true)
                 icon
+                    .overlay(alignment: .bottomTrailing) {
+                        if running { PulseDot(color: .exec).scaleEffect(0.8).offset(x: 3, y: 3) }
+                    }
                 Text(lane.title)
                     .font(.system(size: 12, design: lane.kind == .files || lane.kind == .network ? .default : .monospaced))
                     .lineLimit(1).truncationMode(.middle)
@@ -224,6 +226,7 @@ private struct TimelineLaneRow: View {
             .padding(.leading, DS.Space.m + CGFloat(row.depth) * 16)
             .padding(.trailing, DS.Space.s)
             .frame(maxHeight: .infinity)
+            .background(alignment: .leading) { rails }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -231,6 +234,20 @@ private struct TimelineLaneRow: View {
         .accessibilityLabel(accessibilityText)
         .accessibilityHint(lane.children.isEmpty ? "" : row.open ? "Folds the lane" : "Opens the lane")
     }
+
+    /// A thin line for each level above: the lanes inside a command read as its own.
+    private var rails: some View {
+        HStack(spacing: 0) {
+            ForEach(0..<row.depth, id: \.self) { _ in
+                Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1).padding(.leading, 5).frame(width: 16, alignment: .leading)
+            }
+        }
+        .padding(.leading, DS.Space.m)
+        .accessibilityHidden(true)
+    }
+
+    /// Something in it moved in the last seconds of a live session.
+    private var running: Bool { live && lane.last >= now - 4 }
 
     @ViewBuilder private var icon: some View {
         switch lane.kind {
@@ -251,6 +268,7 @@ private struct TimelineLaneRow: View {
         if lane.runs > 1 { parts.append("ran \(lane.runs) times") }
         let n = lane.allMarks.count
         if n > 0 { parts.append("\(n) call\(n == 1 ? "" : "s")") }
+        if running { parts.append("running now") }
         if lane.flagged { parts.append("worth a look: " + lane.reasons.sorted().joined(separator: ", ")) }
         return parts.joined(separator: ", ")
     }
@@ -279,9 +297,14 @@ private struct TimelineLaneRow: View {
             let own = Set(lane.spans.map(\.event.seq))
             for s in spans where s.end >= window.lowerBound && s.start <= window.upperBound {
                 let x0 = max(0, x(s.start, width)), x1 = min(width, x(s.end, width))
-                let rect = CGRect(x: x0, y: mid - 5, width: max(3, x1 - x0), height: 10)
-                let path = Path(roundedRect: rect, cornerRadius: 3)
-                ctx.fill(path, with: .color(EventKind.exec.color.opacity(own.contains(s.event.seq) ? 0.55 : 0.22)))
+                let mine = own.contains(s.event.seq)
+                let rect = CGRect(x: x0, y: mid - (mine ? 6 : 4), width: max(4, x1 - x0), height: mine ? 12 : 8)
+                let path = Path(roundedRect: rect, cornerRadius: mine ? 4 : 3)
+                let tint = EventKind.exec.color
+                ctx.fill(path, with: .linearGradient(Gradient(colors: [tint.opacity(mine ? 0.6 : 0.25), tint.opacity(mine ? 0.35 : 0.15)]),
+                                                     startPoint: CGPoint(x: 0, y: rect.minY), endPoint: CGPoint(x: 0, y: rect.maxY)))
+                if mine { ctx.fill(Path(roundedRect: CGRect(x: x0, y: rect.minY, width: 2, height: rect.height), cornerRadius: 1),
+                                   with: .color(tint)) }
                 if s.flagged { ctx.stroke(path, with: .color(DS.attention), lineWidth: 1.5) }
                 if s.event.seq == pinned { ctx.stroke(path, with: .color(.primary), lineWidth: 1.5) }
             }
@@ -299,13 +322,18 @@ private struct TimelineLaneRow: View {
             if live { ctx.fill(Path(CGRect(x: size.width - 1, y: 0, width: 1, height: size.height)), with: .color(.primary.opacity(0.35))) }
         }
         .contentShape(Rectangle())
-        .onContinuousHover { phase in
+        .onContinuousHover(coordinateSpace: .named(AgentTimelineView.space)) { phase in
             switch phase {
             case .active(let p):
-                let e = nearest(p.x, width: width)
-                if hover.event?.seq != e?.seq { hover.event = e; hover.lane = lane.title }
+                let e = nearest(p.x - AgentTimelineView.labelWidth, width: width)
+                hover.lane = lane.title
+                hover.laneID = lane.id
+                if hover.event?.seq != e?.seq { hover.event = e }
+                hover.point = p
             case .ended:
-                if hover.lane == lane.title { hover.event = nil }
+                guard hover.laneID == lane.id else { return }
+                hover.point = nil
+                hover.event = nil
             }
         }
         .onTapGesture(coordinateSpace: .local) { p in
@@ -368,16 +396,15 @@ private struct TimelineLaneRow: View {
 
 // MARK: - Detail strip
 
-/// Under the lanes: the call the pointer is on, or the one clicked, in words, with what you can do with it.
+/// Under the lanes: the call you clicked, in words, with what you can do with it.
 private struct TimelineDetailStrip: View {
-    @ObservedObject var hover: TimelineHover
     @ObservedObject var state: AgentsState
     let project: String
     let actions: HUDActions
 
     var body: some View {
-        let e = hover.event ?? state.pinned
-        let lane = hover.event != nil ? hover.lane : state.pinnedLane
+        let e = state.pinned
+        let lane = state.pinnedLane
         HStack(spacing: DS.Space.s) {
             if let e {
                 KindTile(kind: e.kind, size: 18)
@@ -398,14 +425,12 @@ private struct TimelineDetailStrip: View {
                     Button { actions.askAI(e) } label: { Label("Ask AI…", systemImage: "sparkles") }
                         .help("Is this dangerous? The AI reads this call's evidence")
                     if e.kind == .exec { Button("Launch Chain…") { actions.showLaunchChain(e) } }
-                    if state.pinned != nil {
-                        Button("Clear") { state.pinned = nil }.help("Let go of the call you clicked")
-                    }
+                    Button("Clear") { state.pinned = nil }.help("Let go of the call you clicked")
                 }
                 .buttonStyle(.glass).controlSize(.small).fixedSize()
             } else {
                 Image(systemName: "cursorarrow.rays").foregroundStyle(.secondary).accessibilityHidden(true)
-                Text("Point at a mark to read the call. Click it to keep it here. Click a lane's name to open what is inside it.")
+                Text("Point at a mark to read the call, click it to keep it here. Click a lane's name to open it. Pinch to zoom.")
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 Spacer(minLength: 0)
             }

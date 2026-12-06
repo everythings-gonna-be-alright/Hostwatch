@@ -414,10 +414,14 @@ shows a warning sign and a count while a session did something worth a look.
     triangle for something worth a look.
   - **Folded lanes** draw everything below them. Click a lane's name to open what it started, the folders it read and
     wrote, and where it connected, a lane each. *Expand All* opens them all.
-  - **Span:** *5 min · 15 min · 1 hour · Session*. Lanes that ended earlier are left out, and *Show Session* brings
-    them back.
-  - **Point at a mark** to read the call in the strip below the lanes, click it to keep it there. *Ask AI…* and
-    *Launch Chain…* act on it. Right-click a lane for *Ask AI…*, *Launch Chain…*, *Watch Closely* and *Copy*.
+  - **Running now:** a pulsing dot on a lane's icon while it moved in the last seconds.
+  - **Zoom:** *5 min · 15 min · 1 hour · Session*, or pinch the lanes. Lanes that ended earlier are left out, and
+    *Show Session* brings them back.
+  - **Look back:** the strip above the ruler is the whole session, its calls stacked by kind, orange on top where
+    something was worth a look. Drag its frame to move the window. *Back to Now* follows the latest calls again.
+  - **Point at the lanes:** a line follows the pointer with its time, and a card beside it reads the call under it.
+    Click a mark to keep it in the strip below, with *Ask AI…* and *Launch Chain…*. Right-click a lane for *Ask AI…*,
+    *Launch Chain…*, *Watch Closely* and *Copy*.
 - **The graph:** the agent, then its commands, then what they touched, in
   the Network map's style. A command's box lists the commands it started, small beneath it. Folders and destinations
   are one box each, however many commands reached them. Lines are thicker for more calls and orange where something
