@@ -11,7 +11,7 @@ struct EventsPaneSwitch: View {
     let compact: Bool
 
     var body: some View {
-        let warned = sessions.sessions.filter { ($0.warnings ?? 0) > 0 }.count
+        let warned = sessions.live.filter { ($0.warnings ?? 0) > 0 }.count
         IconSegments(selection: Binding(get: { running.agentsShowing ? 2 : running.showing ? 1 : 0 },
                                         set: { running.showing = $0 == 1; running.agentsShowing = $0 == 2 }), items: [
             .init(value: 0, title: "Events", symbol: "list.bullet"),
@@ -19,7 +19,7 @@ struct EventsPaneSwitch: View {
                   symbol: heavyCount > 0 ? "flame.fill" : "cpu"),
             .init(value: 2, title: warned > 0 ? "Agents  \(warned)" : "Agents",
                   symbol: warned > 0 ? "exclamationmark.triangle.fill" : "sparkles",
-                  help: warned > 0 ? "\(warned) agent session\(warned == 1 ? "" : "s") did something worth a look" : nil),
+                  help: warned > 0 ? "\(warned) running agent\(warned == 1 ? "" : "s") did something worth a look" : nil),
         ], compact: compact)
         .help(traveling ? "Events: what happened in the window · Running Now: what was running at the playhead (⌥⌘R) · Agents: what each coding agent did (⌥⌘G)"
               : "Events: what happened · Running Now: every process running at this moment (⌥⌘R) · Agents: what each coding agent does (⌥⌘G)")
@@ -41,7 +41,8 @@ struct AgentsPane: View {
 
     var body: some View {
         let history = feed.history
-        AgentsView(sessions: traveling ? replayed() : store.sessions,
+        // Live: only the agents running now, an ended session leaves the strip.
+        AgentsView(sessions: traveling ? replayed() : store.live,
                    events: traveling ? travel.listed : history,
                    belongs: traveling ? { e, s in s.pids.contains(e.pid) } : { e, s in e.session == s.id },
                    revision: traveling ? travel.revision : max(history.first?.seq ?? 0, history.last?.seq ?? 0),
@@ -120,7 +121,7 @@ struct AgentsView: View {
                 .frame(width: 52, height: 52)
                 .glassEffect(.regular, in: Circle())
                 .accessibilityHidden(true)
-            Text(traveling ? "No coding agents in this window" : "No coding agents yet").font(.headline)
+            Text(traveling ? "No coding agents in this window" : "No coding agents running").font(.headline)
             Text("When Claude Code, Codex, Cursor agent or Gemini CLI runs on this Mac, it shows here with the commands it "
                  + "runs, the files it reads and writes, and where it connects.")
                 .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)

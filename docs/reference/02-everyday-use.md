@@ -298,8 +298,8 @@ Agents shows each coding agent on this Mac (Claude Code, Codex, Cursor agent, Ge
 To open it, use the Events tab's switch (**Events · Running Now · Agents**), or *View ▸ Agents* (⌥⌘G). The switch
 shows a warning sign and a count while a session did something worth a look.
 
-- **Sessions on top:** a strip of chips, live ones first, ended ones for half an hour. A chip shows the topic, a dot
-  while it runs and an orange count of what is worth a look.
+- **Sessions on top:** a chip for each agent running now, with its topic and an orange count of what is worth a
+  look. An agent that quits leaves the strip. Time Travel shows every session in its window.
 - **The header:** what the agent did last ("Now: Ran git diff --stat, 3 s ago"), its project, branch and processes.
 - **The timeline** (the default, *Timeline · Graph · Tree* switches): a lane per command, the newest on top, time
   running left to right, now at the right edge.
