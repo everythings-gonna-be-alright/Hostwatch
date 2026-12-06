@@ -20,7 +20,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: light)" srcset="assets/readme-hero-light.jpg">
-    <img src="assets/readme-hero-dark.jpg" width="100%" alt="Hostwatch: intrusion detection that understands your Mac. Learns what's normal, flags what isn't, and tells you the story. Beside it, the live HUD with a story about CleanMyDisk, and a question: node wants to connect to registry.npmjs.org, with what the AI thinks, Block or Allow.">
+    <img src="assets/readme-hero-dark.jpg" width="100%" alt="Hostwatch: intrusion detection that understands your Mac. Learns what's normal, flags what isn't, tells you the story and asks you about the rest. Beside it, the live HUD with a story about CleanMyDisk, and a question: node wants to connect to registry.npmjs.org, with what the AI thinks, Block or Allow.">
   </picture>
 </p>
 
