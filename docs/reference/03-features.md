@@ -658,6 +658,8 @@ what one session did, not just what `zsh` or `git` did in general.
   chat. Hostwatch reads the session id on its command line and keeps one session across those restarts.
 - **One-off runs:** `claude -p` calls a front end makes (naming a chat, writing a commit message) join only once
   they run a command. One that runs nothing leaves no session.
+- **Helpers:** Claude Code starts copies of itself for small jobs. One with no conversation of its own that runs
+  nothing is not shown as a session.
 - **Running Now ▸ Group:** the same control groups the running processes under their parent process (*By
   Process*) or under the AI session they belong to (*By AI Session*). CPU, memory, threads and writes are added up
   per group, and the PID column shows the count of processes.

@@ -158,3 +158,26 @@ extension AgentTraceTests {
         #expect(text.contains("prompt: Run the tests please"))
     }
 }
+
+/// A transcript longer than the reader's window is read from its end: the last prompts, not the whole file.
+@MainActor @Suite struct TranscriptReaderTests {
+    @Test func aHugeTranscriptIsReadFromItsEnd() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("hw-huge-\(UUID().uuidString).jsonl")
+        defer { try? FileManager.default.removeItem(at: url) }
+        func prompt(_ text: String) -> String {
+            "{\"type\":\"user\",\"uuid\":\"\(UUID().uuidString)\",\"timestamp\":\"2026-12-06T10:00:00.000Z\","
+                + "\"message\":{\"role\":\"user\",\"content\":\"\(text)\"}}\n"
+        }
+        let filler = "{\"type\":\"progress\",\"data\":\"" + String(repeating: "x", count: 4_000) + "\"}\n"
+        var text = prompt("The first prompt")
+        text += String(repeating: filler, count: Int(TranscriptReader.window) / filler.utf8.count + 50)
+        text += prompt("The last prompt")
+        try Data(text.utf8).write(to: url)
+
+        let reader = TranscriptReader()
+        reader.follow(url.path, live: false)
+        for _ in 0..<200 where reader.revision < 2 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(reader.skipped)
+        #expect(reader.entries.map(\.text) == ["The last prompt"])
+    }
+}

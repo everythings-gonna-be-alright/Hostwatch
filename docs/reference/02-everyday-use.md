@@ -319,6 +319,7 @@ shows a warning sign and a count while a session did something worth a look.
     shows it only when something there is worth a look.
   - *Worth a Look* keeps only the prompts where something was. Double-click a call to ask AI about it.
   - Codex, Cursor agent and Gemini CLI keep no transcript Hostwatch reads. Their trace offers the timeline.
+  - A transcript over 16 MB is read from its end: the latest prompts show, earlier ones are left out.
 - **The timeline:** a lane per command, the newest on top, time running left to right, now at the right edge. A lane
   shows the command and, under it, what it does in plain words or what it did (*started 3 · 12 reads*).
   - **Bars** are when a command ran, from its start to the last thing it did. A command run again is one lane with

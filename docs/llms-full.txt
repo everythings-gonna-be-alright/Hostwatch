@@ -424,6 +424,7 @@ shows a warning sign and a count while a session did something worth a look.
     shows it only when something there is worth a look.
   - *Worth a Look* keeps only the prompts where something was. Double-click a call to ask AI about it.
   - Codex, Cursor agent and Gemini CLI keep no transcript Hostwatch reads. Their trace offers the timeline.
+  - A transcript over 16 MB is read from its end: the latest prompts show, earlier ones are left out.
 - **The timeline:** a lane per command, the newest on top, time running left to right, now at the right edge. A lane
   shows the command and, under it, what it does in plain words or what it did (*started 3 · 12 reads*).
   - **Bars** are when a command ran, from its start to the last thing it did. A command run again is one lane with
@@ -1308,6 +1309,8 @@ what one session did, not just what `zsh` or `git` did in general.
   chat. Hostwatch reads the session id on its command line and keeps one session across those restarts.
 - **One-off runs:** `claude -p` calls a front end makes (naming a chat, writing a commit message) join only once
   they run a command. One that runs nothing leaves no session.
+- **Helpers:** Claude Code starts copies of itself for small jobs. One with no conversation of its own that runs
+  nothing is not shown as a session.
 - **Running Now ▸ Group:** the same control groups the running processes under their parent process (*By
   Process*) or under the AI session they belong to (*By AI Session*). CPU, memory, threads and writes are added up
   per group, and the PID column shows the count of processes.

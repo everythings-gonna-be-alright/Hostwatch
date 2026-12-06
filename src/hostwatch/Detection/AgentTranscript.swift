@@ -165,6 +165,12 @@ final class TranscriptReader: ObservableObject {
     @Published private(set) var path: String?
     /// Grows with each read, for the views' memos.
     @Published private(set) var revision = 0
+    /// Whether the file's start was left out: it was longer than `window`.
+    @Published private(set) var skipped = false
+
+    /// How much of a transcript's end is read when it is opened. A session running for days writes hundreds of
+    /// megabytes (758 MB seen), all of it read into memory and parsed to show its last prompts.
+    nonisolated static let window: UInt64 = 16 << 20
 
     private var offset: UInt64 = 0
     private var pending = Data()
@@ -175,7 +181,7 @@ final class TranscriptReader: ObservableObject {
     func follow(_ path: String?, live: Bool) {
         if path != self.path {
             self.path = path
-            entries = []; offset = 0; pending = Data(); revision += 1
+            entries = []; offset = 0; pending = Data(); skipped = false; revision += 1
             read()
         }
         timer?.invalidate()
@@ -195,9 +201,17 @@ final class TranscriptReader: ObservableObject {
         Task.detached(priority: .utility) {
             var data = carry
             var end = from
+            var late = false
             if let h = FileHandle(forReadingAtPath: path) {
-                try? h.seek(toOffset: from)
-                if let more = try? h.readToEnd() { data.append(more); end = from + UInt64(more.count) }
+                var start = from
+                // Opened: only its end. The first line there is cut, so it starts after the first newline.
+                if from == 0, let size = try? h.seekToEnd(), size > Self.window { start = size - Self.window; late = true }
+                try? h.seek(toOffset: start)
+                if var more = try? h.readToEnd() {
+                    end = start + UInt64(more.count)
+                    if late { more = more.firstIndex(of: 0x0A).map { Data(more[more.index(after: $0)...]) } ?? Data() }
+                    data.append(more)
+                }
                 try? h.close()
             }
             // Only whole lines: the last one may still be being written.
@@ -211,6 +225,7 @@ final class TranscriptReader: ObservableObject {
                 guard self.path == path else { return }
                 self.offset = end
                 self.pending = rest
+                if late { self.skipped = true }
                 if changed { self.entries = list; self.revision += 1 }
             }
         }

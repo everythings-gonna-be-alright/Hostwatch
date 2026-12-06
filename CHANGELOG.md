@@ -20,7 +20,8 @@
 
 ### Fixes
 
-- **Agent sessions hold still** – a chat that Orca or an IDE restarts stays one session, one-off `claude -p` calls stay out, the chips keep their order.
+- **Agent sessions hold still** – a chat that Orca or an IDE restarts stays one session, one-off `claude -p` calls and Claude Code's helpers stay out, the chips keep their order.
+- **A huge agent transcript opens fast** – the trace reads its last 16 MB, not all of it (758 MB seen).
 - **Agent sessions named clearly** – the latest title, the repository and branch under it, and your last prompt.
 - **Apple's own code counts as Apple** – Xcode's tools and the iOS Simulator's system no longer ask as an untrusted developer.
 - **A shell line in pieces is read whole** – a quote inside a `-c` command no longer lets a calm start hide the rest.

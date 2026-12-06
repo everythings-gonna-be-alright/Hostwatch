@@ -95,8 +95,6 @@ struct AgentSession: Identifiable, Codable, Equatable {
     var lastPrompt: String?
 
     var isLive: Bool { ended == nil }
-    /// Whether the strip shows it: running, and not a one-off that has run nothing.
-    var isShown: Bool { isLive && !(oneShot == true && pids.count <= 1) }
     /// Where it works: "ProcessHUD › brant" for a worktree, else the folder ("ProcessHUD").
     var place: String {
         guard let repo, !repo.isEmpty, repo != project else { return project }
@@ -170,8 +168,18 @@ final class AgentSessions: ObservableObject {
     func session(_ id: Int) -> AgentSession? { index[successor[id] ?? id].map { store[$0] } }
     func session(forPid pid: Int) -> AgentSession? { sessionOf[pid].flatMap { session($0) } }
     var live: [AgentSession] { store.filter(\.isLive) }
-    /// What the Agents strip shows: running sessions, without one-off runs that did nothing.
-    var shown: [AgentSession] { store.filter(\.isShown) }
+    /// What the Agents strip shows: running sessions that are a conversation or did something.
+    var shown: [AgentSession] { store.filter(isShown) }
+
+    /// A running agent shows once it ran something or, for Claude Code, holds a transcript of its own. A Claude Code
+    /// process that is neither is one of its helpers: a chip named after the folder came for a moment and went, next
+    /// to the real session in that folder. A one-off (`claude -p`) shows only once it ran something.
+    private func isShown(_ s: AgentSession) -> Bool {
+        guard s.isLive else { return false }
+        if s.pids.count > 1 { return true }
+        if s.oneShot == true { return false }
+        return s.agent != .claude || transcriptOf[s.id] != nil
+    }
 
     /// The transcript a Claude Code session is following, or the one found for it (Events ▸ Agents ▸ Trace reads it).
     func transcriptPath(of s: AgentSession) -> String? {

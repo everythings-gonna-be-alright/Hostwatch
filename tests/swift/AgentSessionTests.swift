@@ -439,3 +439,30 @@ import Testing
         #expect(s.name == "Claude · ProcessHUD › brant · Agents trace")
     }
 }
+
+/// A Claude Code process with no conversation of its own that ran nothing is a helper, not a session to show.
+@MainActor @Suite(.serialized) struct AgentSessionHelpers {
+    @Test func aClaudeProcessWithNoTranscriptThatRanNothingStaysOut() throws {
+        _ = TestEnv.ready
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("hw-projects-\(UUID().uuidString)")
+        let folder = root.appendingPathComponent("-Users-alex-src-Hovir")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let saved = AgentSessions.projectsRoot
+        AgentSessions.projectsRoot = root
+        defer { AgentSessions.projectsRoot = saved }
+        try Data("{\"type\":\"ai-title\",\"aiTitle\":\"Natural voice preview delay\"}\n".utf8)
+            .write(to: folder.appendingPathComponent("aaa.jsonl"))
+
+        let s = AgentSessions(fileURL: nil)
+        s.isAlive = { _ in true }
+        s.workingDirectory = { _ in "/Users/alex/src/Hovir" }
+        let claude = "/Users/alex/.local/share/claude/versions/2.1.337"
+        s.observe(exec(claude, pid: 500, ppid: 1, parent: "/opt/homebrew/bin/fish", args: "claude"))
+        s.observe(exec(claude, pid: 900, ppid: 1, parent: "/sbin/launchd", args: "rg --files"))   // no file left for it
+        #expect(s.live.count == 2)
+        #expect(s.shown.map(\.topic) == ["Natural voice preview delay"])
+        s.observe(exec("/usr/bin/git", pid: 901, ppid: 900, parent: claude, args: "git status"))  // it ran something
+        #expect(s.shown.count == 2)
+    }
+}

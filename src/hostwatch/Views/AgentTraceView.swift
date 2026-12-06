@@ -36,6 +36,12 @@ struct AgentTraceView: View {
                                 TraceTurnCard(turn: turn, newest: turn.id == newest, session: session, oldest: oldest,
                                               actions: actions, state: state)
                             }
+                            if state.transcript.skipped && !shown.isEmpty {
+                                Label("Earlier prompts are left out: this transcript is too long to read whole.",
+                                      systemImage: "clock.arrow.circlepath")
+                                    .font(.callout).foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity)
+                            }
                         }
                         .padding(DS.Space.l)
                         .overlay {
@@ -172,7 +178,8 @@ private struct TraceTurnCard: View {
         Button { withAnimation(.snappy(duration: 0.25)) { state.toggleTurn(turn, newest: newest) } } label: {
             HStack(alignment: .center, spacing: DS.Space.m) {
                 SymbolTile(symbol: turn.prompt == nil ? "clock.arrow.circlepath" : "person.fill", color: .secondary, size: RailStep<EmptyView>.node)
-                Text(turn.prompt == nil ? "Before the first prompt" : "You asked").font(.headline)
+                Text(turn.prompt != nil ? "You asked" : state.transcript.skipped ? "From an earlier prompt" : "Before the first prompt")
+                    .font(.headline)
                 Text(Date(timeIntervalSince1970: turn.start).formatted(date: .omitted, time: .shortened))
                     .font(.caption).monospacedDigit().foregroundStyle(.secondary)
                 Spacer(minLength: DS.Space.s)
