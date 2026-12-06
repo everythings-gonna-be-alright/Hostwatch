@@ -225,6 +225,7 @@ import Testing
 /// Naming without the hook (the transcript found by working directory and start time), and Running Now groups.
 @MainActor @Suite(.serialized) struct AgentSessionNaming {
     @Test func transcriptFoundByFolderAndStart() throws {
+        _ = TestEnv.ready                                   // first: `exec` below would point projectsRoot back at its own folder
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("hw-projects-\(UUID().uuidString)")
         let folder = root.appendingPathComponent("-Users-alex-Documents-my-app")        // "/" and "." become "-"
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
