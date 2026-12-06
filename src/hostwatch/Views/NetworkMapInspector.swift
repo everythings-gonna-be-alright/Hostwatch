@@ -200,6 +200,7 @@ struct NetworkMapInspector: View {
                 Button("Clear Tries") { store.forgetTries(from: ips[0]); state.selection = nil }.buttonStyle(.glass).controlSize(.small)
             }
         }
+        if let remote = list.first?.remote { askAI(remote) }
     }
 
     // MARK: Internet
@@ -221,6 +222,14 @@ struct NetworkMapInspector: View {
             Spacer()
             Button("Clear Tries") { store.forgetTries(from: node.ref); state.selection = nil }.buttonStyle(.glass).controlSize(.small)
         }
+        if !list.isEmpty { askAI(node.ref) }
+    }
+
+    /// Who it is and why it tried, from the AI: the same window as a process's, with the tries as its evidence.
+    private func askAI(_ remote: String) -> some View {
+        Button { actions.askAboutTries(remote) } label: { Label("Ask AI: Who Is This?…", systemImage: "sparkles").frame(maxWidth: .infinity) }
+            .buttonStyle(.glass).controlSize(.small)
+            .help("The AI reads its tries, the device, what listens on those ports and the threat lists, and says who it likely is and why it tried")
     }
 
     // MARK: This Mac

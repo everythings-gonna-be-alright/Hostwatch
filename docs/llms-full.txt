@@ -1614,6 +1614,9 @@ The map counts what each program sends, and the addresses that tried to reach th
   that tried to connect to this Mac since you last looked. The map's *Tried to Connect* menu has *Mark as Seen* (keeps
   the tries, clears the count), *Clear Refused Tries* and *Clear All Incoming Tries*. Right-click a device, an address
   or *Closed ports* ▸ *Clear Tries* for just those.
+- **Ask AI who it is:** select a device or an address that tried, then *Ask AI: Who Is This?…* in the details panel
+  (or right-click it). The window is Ask AI's, with the address, the device, the ports tried and what listens there.
+  The AI says who it likely is, why it tried and what to do. [Evidence for a try](#evidence-collected) lists what it reads.
 - **Search:** the window's search field filters the map by name. A program, a domain, a device's name, model or maker,
   an address or a port keeps what matches and what it connects to.
 
@@ -2543,6 +2546,14 @@ The window also has **Re-collect** (gather the evidence again), **Copy Answer** 
 - reverse DNS and the process's current connections (network events)
 - file type and flags (file events)
 - other recent activity from the same PID
+
+For an address that tried to reach this Mac (Network map ▸ *Ask AI: Who Is This?…*):
+
+- the tries: when, how many, at which ports, refused or which program they reached
+- your network or the internet, the network's name and whether you trust it, and whether you blocked it
+- the device: its name, model, maker, hardware address, and when it was first seen
+- the programs listening on the tried ports, with their signatures
+- threat-list matches, Hostwatch's story about it, this Mac's own connections to it, and reverse DNS
 
 ##### How Claude is run
 
