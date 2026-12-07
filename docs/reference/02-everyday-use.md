@@ -306,7 +306,8 @@ shows a warning sign and a count while a session did something worth a look.
   diff --stat, 3 s ago"), where it works and its processes. For Claude Code the transcript decides: thinking is
   working.
 - **None running:** the agents Hostwatch knows, and the sessions that ended in the last half hour, each with *Show in
-  Events*.
+  Events*. Right after Hostwatch starts it says *Looking for coding agents…* instead, until it has read the programs
+  running now, and agents already running show within a second or two.
 - **The trace** (the default, *Trace · Timeline · Graph · Tree* switches): Claude Code's session as a story, read
   from its transcript. Each prompt is a card, the newest on top.
   - **A tree:** under your prompt, each of the model's replies (what it said, its tokens, *Reasoning* on a click),

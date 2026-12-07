@@ -112,6 +112,8 @@ final class HUDModel: ObservableObject {
     var onGuardAway: (([String: Any]) -> Void)?
     /// The collector said who it is (`nil`: it said nothing, so it's from before 0.19): version, app path, Endpoint Security.
     var onCollectorHello: (([String: Any]?) -> Void)?
+    /// Connected to the collector (at launch, and after each reconnect).
+    var onConnected: (() -> Void)?
     private var helloTimer: Timer?
     /// Whether the collector watches launches and file opens (off: Full Disk Access missing, it retries by itself).
     var onSensor: ((SensorStatus) -> Void)?
@@ -409,6 +411,7 @@ final class HUDModel: ObservableObject {
                     self.connected = true
                     self.sendConfig()
                     self.receiveNext(conn)
+                    self.onConnected?()
                     // A collector from 0.19 on says hello at once: none within a few seconds is an older one.
                     self.helloTimer?.invalidate()
                     self.helloTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in

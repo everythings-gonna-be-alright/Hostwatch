@@ -60,6 +60,25 @@ import Testing
         #expect(s.live.filter { $0.id == 200 }.count == 1)
     }
 
+    /// Until the first process list and its transcript look-up, an empty strip means "still looking": the agents
+    /// already running when Hostwatch started come with that list.
+    @Test func theFirstLookEndsWithTheProcessList() async {
+        let s = engine()
+        #expect(!s.looked)
+        s.observe(exec(git, pid: 300, ppid: 1, parent: zsh, args: "git status"))       // events alone don't end it
+        #expect(!s.looked)
+        s.learn([RunningProcessInfo(pid: 200, ppid: 1, start: 0, uid: 501, user: "me", name: "claude", path: claude,
+                                    args: "claude", cpu: nil, cpuTime: 0, mem: 0, threads: 1)])
+        for _ in 0..<100 where !s.looked { try? await Task.sleep(for: .milliseconds(20)) }  // the look-up runs off the main thread
+        #expect(s.looked)
+        let none = engine()
+        none.learn([])                                                                   // nothing to look up: done at once
+        #expect(none.looked)
+        let never = engine()
+        never.doneLooking()                                                              // no list came: given up
+        #expect(never.looked)
+    }
+
     /// A child reparented to launchd (it daemonized) keeps its session: lineage is decided when it is born.
     @Test func reparentedChildrenStay() {
         let s = engine()

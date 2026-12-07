@@ -138,6 +138,10 @@ final class AgentSessions: ObservableObject {
     /// once when a session starts, ends or is named, and at most once a second for the counts every event moves
     /// (publishing those as they came re-rendered the window per event).
     @Published private(set) var sessions: [AgentSession] = []
+    /// The first look is done: the process list read and each agent's transcript looked up. Until then an empty strip
+    /// means "still looking", not "none running" (agents already running when Hostwatch starts come with that list).
+    @Published private(set) var looked = false
+    private var sawProcessList = false
     private var store: [AgentSession] = []
     private var publishScheduled = false
     /// Ended sessions stay listed this long.
@@ -250,7 +254,14 @@ final class AgentSessions: ObservableObject {
             add(Self.make(pid: p.pid, agent: CodingAgent.of(p.path)!, started: at, lastSeen: now(),
                           cwd: workingDirectory(p.pid) ?? "", args: p.args))
         }
+        sawProcessList = true
         checkEnded()
+        if !lookingUp { doneLooking() }                     // nothing to look up: done now, else when it ends
+    }
+
+    /// The first look is over (or given up on: no process list came).
+    func doneLooking() {
+        if !looked { looked = true }
     }
 
     /// The guard hook saw a tool call: the agent's pid (found by the hook), Claude Code's session id and the
@@ -341,6 +352,7 @@ final class AgentSessions: ObservableObject {
                 }
             }.value
             lookingUp = false
+            defer { if sawProcessList { doneLooking() } }
             var changed = false
             for f in found {
                 guard let i = index[f.id] else { continue }

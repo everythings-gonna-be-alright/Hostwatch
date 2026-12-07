@@ -190,6 +190,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             self?.processRecorder.receive(list)             // about once a minute, for Running Now in Time Travel
             self?.sessions.learn(list)
         }
+        // The process list at once on connecting: agents already running show in Agents within a second, not at the
+        // next list (a minute, or never while history and Running Now are off). A minute without one ends the wait.
+        model.onConnected = { [weak self] in _ = self?.model.requestProcesses() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in self?.sessions.doneLooking() }
         claudeGuard.onRequest = { [weak self] request in
             self?.sessions.learn(hookAgentPid: request.agentPid, sessionID: request.session, cwd: request.cwd,
                                  transcript: request.transcript)

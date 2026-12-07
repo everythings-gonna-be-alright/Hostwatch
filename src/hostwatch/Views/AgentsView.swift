@@ -42,7 +42,7 @@ struct AgentsPane: View {
     var body: some View {
         let history = feed.history
         // Live: only the agents running now, an ended session leaves the strip, a one-off that did nothing never joins.
-        AgentsView(sessions: traveling ? replayed() : store.shown,
+        AgentsView(sessions: traveling ? replayed() : store.shown, looking: !traveling && !store.looked,
                    recent: traveling ? [] : Array(store.sessions.filter { !$0.isLive && ($0.pids.count > 1 || !$0.title.isEmpty) }
                        .sorted { ($0.ended ?? $0.lastSeen) > ($1.ended ?? $1.lastSeen) }.prefix(5)),
                    events: traveling ? travel.listed : history,
@@ -57,6 +57,8 @@ struct AgentsPane: View {
 /// lane per command over time, what each read, wrote and reached marked on it. Graph and Tree show the same calls.
 struct AgentsView: View {
     let sessions: [AgentSession]
+    /// Hostwatch just started and hasn't read the running processes yet: none shown doesn't mean none running.
+    var looking = false
     /// Sessions that ended in the last half hour, offered when none runs.
     var recent: [AgentSession] = []
     /// The events to read from: the live list, or Time Travel's window.
@@ -160,7 +162,27 @@ struct AgentsView: View {
         sessions.sorted { ($0.isLive ? 1 : 0, $0.started, $0.id) > ($1.isLive ? 1 : 0, $1.started, $1.id) }
     }
 
-    private var empty: some View {
+    @ViewBuilder private var empty: some View {
+        if looking { lookingNow } else { noneRunning }
+    }
+
+    /// While the first look runs: what it does, not "none running".
+    private var lookingNow: some View {
+        VStack(spacing: DS.Space.m) {
+            ProgressView().controlSize(.regular)
+                .frame(width: 52, height: 52)
+                .glassEffect(.regular, in: Circle())
+            Text("Looking for coding agents…").font(.headline)
+            Text("Hostwatch reads the programs running now and each agent's transcript. Agents that were already running "
+                 + "show here in a moment.")
+                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .frame(maxWidth: 440)
+        }
+        .padding(DS.Space.xl)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var noneRunning: some View {
         VStack(spacing: DS.Space.m) {
             Image(systemName: "sparkles").font(.system(size: 22, weight: .medium)).foregroundStyle(.secondary)
                 .frame(width: 52, height: 52)
