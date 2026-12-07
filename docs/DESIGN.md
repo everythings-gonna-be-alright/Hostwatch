@@ -90,8 +90,11 @@ the ones a machine can check.
 
 ## 7. Feedback
 
-- **Show waiting.** A check that takes seconds shows it is working and how long it may take (the AI notice's bar
-  draining along its bottom edge, with the seconds left). Time is shown by one animation, not by redrawing every frame.
+- **Show waiting.** A check that takes seconds shows it is working and how long it may take (the AI notice's comet
+  round its edge, with the seconds left where a notification shows its time). Time is shown by one animation, not by
+  redrawing every frame.
+- **Notices read like macOS notifications.** An icon with a badge for the kind or the outcome, a title that says what
+  happened, a grey line under it, the body, the time top right. Neutral glass: the badge carries the colour.
 - **Three notices at most.** Floating notices show three cards, newest on top, and stack the rest behind the third
   with a line that counts them, as macOS groups notifications.
 - **One question at a time.** One action never opens two panels. A second question waits for the first answer and

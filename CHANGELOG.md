@@ -4,6 +4,7 @@
 
 ### New
 
+- **AI check notices read like macOS notifications** – *Checking node* as the title, the AI and the time in grey, the outcome as the icon's badge.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
 
 ### Fixes
