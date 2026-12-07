@@ -54,15 +54,45 @@ struct AgentTraceView: View {
                         guard let id else { return }
                         withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) }
                     }
+                    .onChange(of: state.traceJump) { _, _ in land(proxy) }
                     .onAppear {
-                        // Come from a click on the timeline: bring that step into view.
-                        if let id = state.traceFocus { DispatchQueue.main.async { proxy.scrollTo(id, anchor: .center) } }
+                        // Come from a click on the timeline: find what it was, else bring the last step into view.
+                        if !state.traceTarget.isEmpty { land(proxy) }
+                        else if let id = state.traceFocus { DispatchQueue.main.async { proxy.scrollTo(id, anchor: .center) } }
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .listCard()
+    }
+
+    /// Opens the way to the call that caused what you clicked on the timeline (its prompt, the subagent that made
+    /// it, the call itself) and scrolls to it: to the prompt first, as a lazy list only knows the rows it has drawn.
+    private func land(_ proxy: ScrollViewProxy) {
+        let target = state.traceTarget
+        state.traceTarget = []
+        guard let spot = AgentTrace.spot(of: target, in: turns) else { return }
+        state.traceMarked = Set(target.map(\.id))
+        state.turnsClosed.remove(spot.turn)
+        state.turnsOpen.insert(spot.turn)
+        if state.onlyWorthALook, turns.first(where: { $0.id == spot.turn })?.flagged != true { state.onlyWorthALook = false }
+        if let parent = spot.parent { state.traceOpen.insert("call|" + parent) }
+        let to: String
+        if let call = spot.call {
+            state.traceOpen.insert("call|" + call)
+            to = call
+        } else {
+            state.traceOpen.insert("else|" + spot.turn)
+            to = "else|" + spot.turn
+        }
+        state.traceFocus = to
+        DispatchQueue.main.async {
+            proxy.scrollTo(spot.turn, anchor: .top)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(to, anchor: .center) }
+            }
+        }
     }
 
     private var empty: String {
@@ -316,6 +346,7 @@ private struct UnexplainedStep: View {
 
     var body: some View {
         let open = state.traceOpen.contains("else|" + turn.id)
+        let focused = state.traceFocus == "else|" + turn.id
         RailStep(symbol: "questionmark", isFirst: first, isLast: last, attention: !turn.unexplainedReasons.isEmpty) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
@@ -334,13 +365,15 @@ private struct UnexplainedStep: View {
                         .font(.caption).foregroundStyle(DS.attention)
                 }
                 if open {
-                    TraceEventList(events: turn.unexplained, start: turn.start, limit: 60, project: project, actions: actions)
+                    TraceEventList(events: turn.unexplained, start: turn.start, limit: 60, project: project, actions: actions,
+                                   marked: focused ? state.traceMarked : [])
                 } else if !turn.unexplainedReasons.isEmpty {
                     // What needs a look shows without a click.
                     TraceEventList(events: turn.unexplained, start: turn.start, limit: 5, project: project, actions: actions, onlyFlagged: true)
                 }
             }
         }
+        .id("else|" + turn.id)
     }
 }
 
@@ -354,11 +387,14 @@ struct TraceEventList: View {
     let project: String
     let actions: HUDActions
     var onlyFlagged = false
+    /// What you clicked on the timeline: highlighted, and shown even past the limit.
+    var marked: Set<UUID> = []
 
     var body: some View {
         let list = onlyFlagged ? events.filter { AgentActivity.flagReason($0, project: project) != nil } : events
+        let shown = Array(list.prefix(limit)) + list.dropFirst(limit).filter { marked.contains($0.id) }
         VStack(alignment: .leading, spacing: 1) {
-            ForEach(Array(list.prefix(limit).enumerated()), id: \.offset) { _, ev in
+            ForEach(Array(shown.enumerated()), id: \.offset) { _, ev in
                 row(ev)
             }
             if list.count > limit {
@@ -382,6 +418,9 @@ struct TraceEventList: View {
             Text("+" + AgentTraceTitles.duration(max(0, ev.ts - start))).font(.caption2).monospacedDigit().foregroundStyle(.tertiary)
         }
         .padding(.horizontal, 6).padding(.vertical, 3)
+        .background {
+            if marked.contains(ev.id) { RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(DS.selectionFill) }
+        }
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { actions.askAI(ev) }
         .contextMenu {

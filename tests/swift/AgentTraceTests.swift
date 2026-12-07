@@ -156,6 +156,37 @@ import Testing
         #expect(AgentTrace.replies(old).map { $0.calls.map(\.id) } == [["b"], ["d"]])
     }
 
+    @Test func aClickOnTheTimelineLandsOnTheCallThatCausedIt() {
+        let run1 = e(.exec, pid: 20, ppid: 10, name: "sh", args: "deploy.sh", at: clock + 2)
+        let run2 = e(.exec, pid: 21, ppid: 10, name: "sh", args: "deploy.sh", at: clock + 20)
+        let sub = e(.file, pid: 22, ppid: 10, name: "cat", target: "/repo/b", at: clock + 13)
+        let loose = e(.net, pid: 10, ppid: 1, name: "claude", target: "1.2.3.4:443", at: clock + 5)
+        var first = part("a", .tool, "m1", tool: "Bash", target: "./deploy.sh", at: 1, end: 3)
+        first.seen = [run1]
+        var agent = part("f", .tool, "m2", tool: "Agent", target: "Review", at: 10, end: 30)
+        agent.seen = []
+        var inside = part("g", .tool, "s1", tool: "Bash", target: "cat b", side: true, at: 12)
+        inside.seen = [sub]
+        var again = part("h", .tool, "m3", tool: "Bash", target: "./deploy.sh", at: 19, end: 21)
+        again.seen = [run2]
+        var one = TraceTurn(prompt: nil, steps: [first], start: clock, end: clock + 5)
+        one.unexplained = [loose]
+        let two = TraceTurn(prompt: nil, steps: [agent, inside, again], start: clock + 9, end: clock + 31)
+        let turns = [one, two]
+        // A script run twice: its last run.
+        #expect(AgentTrace.spot(of: [run1, run2], in: turns) == TraceSpot(turn: two.id, call: "h"))
+        #expect(AgentTrace.spot(of: [run1], in: turns) == TraceSpot(turn: one.id, call: "a"))
+        // A subagent's call: its subagent opens on the way.
+        #expect(AgentTrace.spot(of: [sub], in: turns) == TraceSpot(turn: two.id, call: "g", parent: "f"))
+        // No call caused it: with what no call explains.
+        #expect(AgentTrace.spot(of: [loose], in: turns) == TraceSpot(turn: one.id))
+        // Not in the trace at all: the prompt running then.
+        #expect(AgentTrace.spot(of: [e(.exec, pid: 30, ppid: 10, name: "ls", at: clock + 25)], in: turns) == TraceSpot(turn: two.id))
+        // Kept in Key Steps though routine, inside its subagent.
+        let replies = AgentTrace.replies(two)
+        #expect(AgentTrace.matters(replies[1], keep: "g"))
+    }
+
     @Test func theGistSaysWhatChanged() {
         let turn = TraceTurn(prompt: nil, steps: [
             step("d", .tool, tool: "Edit", target: "/repo/a"),

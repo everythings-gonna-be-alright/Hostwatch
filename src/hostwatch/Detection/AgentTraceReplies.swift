@@ -29,6 +29,16 @@ struct TraceCall: Identifiable {
     var flagged: Bool { step.flagged || children.contains(where: \.flagged) }
     /// The subagent's own calls (its reasoning and replies stay folded inside it).
     var childCalls: [TraceStep] { children.filter { $0.entry.kind == .tool } }
+    /// It is this call or one its subagent made.
+    func holds(_ id: String?) -> Bool { id != nil && (step.id == id || children.contains { $0.id == id }) }
+}
+
+/// Where a click on the timeline lands in the trace: the prompt, the call that caused it (nil: no call did, it is
+/// with what no call explains), and the subagent call to open when a subagent made it.
+struct TraceSpot: Equatable {
+    var turn: String
+    var call: String?
+    var parent: String?
 }
 
 extension AgentTrace {
@@ -95,7 +105,7 @@ extension AgentTrace {
     /// A reply matters when one of its calls does (changed something, reached out, failed, worth a look) or holds
     /// `keep` (the call you came from on the timeline).
     static func matters(_ reply: TraceReply, keep: String? = nil) -> Bool {
-        reply.calls.contains { $0.id == keep || weight($0.step) != .routine || $0.flagged }
+        reply.calls.contains { $0.holds(keep) || weight($0.step) != .routine || $0.flagged }
     }
 
     /// Key Steps: the replies that matter, the routine ones between them folded together, the closing one left out
@@ -131,5 +141,27 @@ extension AgentTrace {
     /// Routine replies in words: "8 reads, 3 searches, 2 thoughts".
     static func describe(_ replies: [TraceReply]) -> String {
         describe(replies.flatMap { $0.thinking + $0.said + $0.calls.map(\.step) })
+    }
+
+    /// The call that caused most of these events, the latest on a tie: a script run three times lands on its last
+    /// run. Else the prompt whose unexplained events hold them, else the prompt running at the newest of them.
+    static func spot(of events: [ActivityEvent], in turns: [TraceTurn]) -> TraceSpot? {
+        let ids = Set(events.map(\.id))
+        guard !ids.isEmpty else { return nil }
+        var best: (count: Int, spot: TraceSpot)?
+        for turn in turns {
+            for reply in replies(turn) {
+                for call in reply.calls {
+                    for (step, parent) in [(call.step, nil)] + call.childCalls.map({ ($0, Optional(call.id)) }) {
+                        let n = step.seen.reduce(0) { $0 + (ids.contains($1.id) ? 1 : 0) }
+                        if n > 0 && n >= (best?.count ?? 0) { best = (n, TraceSpot(turn: turn.id, call: step.id, parent: parent)) }
+                    }
+                }
+            }
+        }
+        if let best { return best.spot }
+        if let turn = turns.last(where: { $0.unexplained.contains { ids.contains($0.id) } }) { return TraceSpot(turn: turn.id) }
+        guard let at = events.map(\.ts).max(), let turn = turns.last(where: { $0.start <= at }) else { return nil }
+        return TraceSpot(turn: turn.id)
     }
 }

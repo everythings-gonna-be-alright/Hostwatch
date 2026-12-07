@@ -41,7 +41,7 @@ struct AgentTimelineView: View {
                 }
             }
             Divider()
-            TimelineDetailStrip(state: state, project: session.cwd, actions: actions)
+            TimelineDetailStrip(state: state, project: session.cwd, traceable: !entries.isEmpty, actions: actions)
                 .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.s)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -143,7 +143,7 @@ struct AgentTimelineView: View {
                         TimelineLaneRow(row: row, striped: i % 2 == 1, window: window, live: following, now: end,
                                         words: state.words.enabled && row.lane.kind == .command
                                             ? CommandWords.lookup(row.lane.title, said: said, made: state.words.made)?.text : nil,
-                                        state: state, hover: hover, actions: actions)
+                                        traceable: !entries.isEmpty, state: state, hover: hover, actions: actions)
                     }
                     if hidden > 0 { earlier(hidden) }
                 }
@@ -193,6 +193,8 @@ private struct TimelineLaneRow: View {
     let now: Double
     /// The command in plain words, when known.
     let words: String?
+    /// The session has a transcript: a command's name finds the call that ran it.
+    let traceable: Bool
     @ObservedObject var state: AgentsState
     let hover: TimelineHover
     let actions: HUDActions
@@ -221,48 +223,77 @@ private struct TimelineLaneRow: View {
 
     // MARK: Label
 
+    /// A command's name finds it in the trace, its arrow opens it. Elsewhere the name opens the lane.
+    private var findsCall: Bool { traceable && (lane.kind == .command || lane.kind == .program) }
+
     private var label: some View {
-        Button { toggle() } label: {
-            HStack(spacing: 6) {
+        HStack(spacing: 6) {
+            Button { toggle() } label: {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 9, weight: .semibold))
                     .rotationEffect(.degrees(row.open ? 90 : 0))
                     .foregroundStyle(.secondary)
-                    .frame(width: 12)
-                    .opacity(lane.children.isEmpty ? 0 : 1)
-                    .accessibilityHidden(true)
-                icon
-                    .overlay(alignment: .bottomTrailing) {
-                        if running { PulseDot(color: .exec).scaleEffect(0.8).offset(x: 3, y: 3) }
-                    }
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(lane.title)
-                        .font(.system(size: 12, weight: .medium, design: lane.kind == .files || lane.kind == .network ? .default : .monospaced))
-                        .lineLimit(1).truncationMode(.middle)
-                    Text(subtitle)
-                        .font(.system(size: 10.5)).foregroundStyle(.secondary)
-                        .lineLimit(1).truncationMode(.tail)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if lane.flagged {
-                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(DS.attention)
-                        .help("Worth a look: " + lane.reasons.sorted().joined(separator: ", "))
-                        .accessibilityHidden(true)
-                }
-                if !count.isEmpty {
-                    Text(count).font(.caption).monospacedDigit().foregroundStyle(.secondary).fixedSize()
-                }
+                    .frame(width: 12, height: AgentTimelineView.rowHeight)
+                    .contentShape(Rectangle())
             }
-            .padding(.leading, DS.Space.m + CGFloat(row.depth) * 16)
-            .padding(.trailing, DS.Space.s)
-            .frame(maxHeight: .infinity)
-            .background(alignment: .leading) { rails }
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .opacity(lane.children.isEmpty ? 0 : 1)
+            .disabled(lane.children.isEmpty)
+            .help(row.open ? "Fold the lane" : "Open the lane: what this command started and touched")
+            .accessibilityLabel(row.open ? "Fold \(lane.title)" : "Open \(lane.title)")
+            .accessibilityHidden(lane.children.isEmpty)
+            Button { findsCall ? state.show(inTrace: laneEvents) : toggle() } label: { name }
+                .buttonStyle(.plain)
+                .help((words.map { $0 + "\n" } ?? "") + (lane.detail.isEmpty ? lane.title : lane.detail)
+                      + (findsCall ? "\nClick to find the call that ran it in the trace" : ""))
+                .accessibilityLabel(accessibilityText)
+                .accessibilityHint(findsCall ? "Shows the call that ran it in the trace"
+                                   : lane.children.isEmpty ? "" : row.open ? "Folds the lane" : "Opens the lane")
         }
-        .buttonStyle(.plain)
-        .help((words.map { $0 + "\n" } ?? "") + (lane.detail.isEmpty ? lane.title : lane.detail))
-        .accessibilityLabel(accessibilityText)
-        .accessibilityHint(lane.children.isEmpty ? "" : row.open ? "Folds the lane" : "Opens the lane")
+        .padding(.leading, DS.Space.m + CGFloat(row.depth) * 16)
+        .padding(.trailing, DS.Space.s)
+        .frame(maxHeight: .infinity)
+        .background {
+            // A command at work now: its name lit. Folders and places keep the dot.
+            RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(.clear)
+                .liveGlow(running && (lane.kind == .command || lane.kind == .program), radius: DS.Radius.chip)
+                .padding(.vertical, 3).padding(.leading, DS.Space.xs + CGFloat(row.depth) * 16).padding(.trailing, 2)
+        }
+        .background(alignment: .leading) { rails }
+    }
+
+    /// What the lane itself ran and touched (all below it when it has nothing of its own).
+    private var laneEvents: [ActivityEvent] {
+        let own = lane.spans.map(\.event) + lane.marks.map(\.event)
+        return own.isEmpty ? lane.allSpans.map(\.event) + lane.allMarks.map(\.event) : own
+    }
+
+    private var name: some View {
+        HStack(spacing: 6) {
+            icon
+                .overlay(alignment: .bottomTrailing) {
+                    if running { PulseDot(color: .exec).scaleEffect(0.8).offset(x: 3, y: 3) }
+                }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(lane.title)
+                    .font(.system(size: 12, weight: .medium, design: lane.kind == .files || lane.kind == .network ? .default : .monospaced))
+                    .lineLimit(1).truncationMode(.middle)
+                Text(subtitle)
+                    .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                    .lineLimit(1).truncationMode(.tail)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if lane.flagged {
+                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(DS.attention)
+                    .help("Worth a look: " + lane.reasons.sorted().joined(separator: ", "))
+                    .accessibilityHidden(true)
+            }
+            if !count.isEmpty {
+                Text(count).font(.caption).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .contentShape(Rectangle())
     }
 
     /// A thin line for each level above: the lanes inside a command read as its own.
@@ -430,6 +461,7 @@ private struct TimelineLaneRow: View {
 
     @ViewBuilder private var menu: some View {
         let latest = (lane.allMarks.map(\.event) + lane.allSpans.map(\.event)).max { $0.ts < $1.ts }
+        if findsCall { Button("Show in Trace", systemImage: "text.book.closed") { state.show(inTrace: laneEvents) } }
         if let e = lane.spans.last?.event ?? latest {
             Button("Ask AI…", systemImage: "sparkles") { actions.askAI(e) }
             if e.kind == .exec { Button("Launch Chain…") { actions.showLaunchChain(e) } }
@@ -449,6 +481,7 @@ private struct TimelineLaneRow: View {
 private struct TimelineDetailStrip: View {
     @ObservedObject var state: AgentsState
     let project: String
+    let traceable: Bool
     let actions: HUDActions
 
     var body: some View {
@@ -471,6 +504,10 @@ private struct TimelineDetailStrip: View {
                 }
                 Spacer(minLength: DS.Space.s)
                 HStack(spacing: DS.Space.s) {
+                    if traceable {
+                        Button { state.show(inTrace: [e]) } label: { Label("Show in Trace", systemImage: "text.book.closed") }
+                            .help("The tool call that caused it, opened and marked in the trace")
+                    }
                     Button { actions.askAI(e) } label: { Label("Ask AI…", systemImage: "sparkles") }
                         .help("Is this dangerous? The AI reads this call's evidence")
                     if e.kind == .exec { Button("Launch Chain…") { actions.showLaunchChain(e) } }
@@ -480,7 +517,8 @@ private struct TimelineDetailStrip: View {
             } else {
                 AgentTimelineView.legend
                 Spacer(minLength: DS.Space.m)
-                Text("Point at a mark to read it, click to keep it here. Click a lane's name to open it.")
+                Text(traceable ? "Point at a mark to read it, click to keep it here. Click a command to find it in the trace."
+                              : "Point at a mark to read it, click to keep it here. Click a lane's name to open it.")
                     .font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
                     .layoutPriority(-1)
             }

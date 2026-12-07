@@ -424,7 +424,7 @@ shows a warning sign and a count while a session did something worth a look.
     behind *3 routine calls*. The last reply closes the card as *Where it ended up*. *Everything* shows all.
   - **While the agent runs,** the newest prompt ends on where it is now: *Thinking*, *Running* with the command, or
     *Done, waiting for your next prompt*, with the time since. Its header says *Working* or *Waiting for you*, even
-    folded.
+    folded. What works now has a slow light around it: the live step, a running call, a working session's chip.
   - **Tokens:** each reply shows what the model read for it (the conversation so far) and wrote, as *in 148k · out
     3.0k*. A prompt and the whole session show their total. Hover for the cache: most of what is read again comes
     from it.
@@ -444,9 +444,12 @@ shows a warning sign and a count while a session did something worth a look.
     a bar per run (`ls -la ×3`). Four or more different commands of one program share a lane (`git`).
   - **Marks** on a bar are its calls: a dot for a read, a square for a write, a green dot for a connection, an orange
     triangle for something worth a look.
-  - **Folded lanes** draw everything below them. Click a lane's name to open what it started, the folders it read and
-    wrote, and where it connected, a lane each. *Expand All* opens them all.
-  - **Running now:** a pulsing dot on a lane's icon while it moved in the last seconds.
+  - **Folded lanes** draw everything below them. Click a lane's arrow to open what it started, the folders it read
+    and wrote, and where it connected, a lane each. *Expand All* opens them all.
+  - **Click a command's name** to find it in the trace: the call that ran it opens, outlined, what you clicked
+    marked in what the Mac saw. A script run three times lands on its last run. What no call ran lands in *Not from
+    a tool call*. Without a transcript the name opens the lane.
+  - **Running now:** a pulsing dot on a lane's icon and a light around its name while it moved in the last seconds.
   - **Zoom:** *5 min · 15 min · 1 hour · Session*, or pinch the lanes. Lanes that ended earlier are left out, and
     *Show Session* brings them back.
   - **Look back:** the strip above the ruler is the whole session, its calls stacked by kind, orange on top where
@@ -456,8 +459,8 @@ shows a warning sign and a count while a session did something worth a look.
     at the same time on a track each. Click one to read it in the trace.
   - **The key** to the marks sits in the strip under the lanes.
   - **Point at the lanes:** a line follows the pointer with its time, and a card beside it reads the call under it.
-    Click a mark to keep it in the strip below, with *Ask AI…* and *Launch Chain…*. Right-click a lane for *Ask AI…*,
-    *Launch Chain…*, *Watch Closely* and *Copy*.
+    Click a mark to keep it in the strip below, with *Show in Trace*, *Ask AI…* and *Launch Chain…*. Right-click a
+    lane for *Show in Trace*, *Ask AI…*, *Launch Chain…*, *Watch Closely* and *Copy*.
 - **The graph:** the agent, then its commands, then what they touched, in the Network map's style. A command's box
   says what it does in plain words, then the command, the commands it started small beneath it, its calls and how long
   ago. Folders and destinations are one box each, however many commands reached them. Lines are thicker for more calls

@@ -17,6 +17,8 @@
 - **Live agent trace with tokens** – a running session shows where it is now (thinking, running a command, waiting for you), and every reply, prompt and session its tokens.
 - **The trace as a tree** – each tool call under the reply that made it, a subagent's calls under its call, each call one line that opens.
 - **Working or idle** – each running agent says whether it works or waits for you, and the empty Agents view lists what ended lately.
+- **From the timeline to the trace** – click a command and the trace opens on the call that ran it, outlined.
+- **What works now is lit** – a slow light circles the live step, a running call, a working session, a busy lane and its graph box.
 - **Commands in plain words** – the agent graph and tree say what each command does, in the agent's words or the local AI's.
 - **An agent writing outside its project is worth a look** – counted on the Agents switch, and Ask AI reviews a whole session.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.

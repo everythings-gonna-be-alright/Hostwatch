@@ -257,7 +257,11 @@ private struct SessionChip: View {
             .padding(.horizontal, 10).padding(.vertical, 4)
             .foregroundStyle(selected ? Color.primary : Color.secondary)
             .background {
-                Capsule().fill(selected ? DS.selectionFill : hover.open ? DS.insetFill : .clear)
+                // Lit while it works, checked every few seconds as an idle agent sends nothing that would redraw it.
+                TimelineView(.periodic(from: .now, by: 5)) { ctx in
+                    Capsule().fill(selected ? DS.selectionFill : hover.open ? DS.insetFill : .clear)
+                        .liveGlow(session.isLive && (said ?? session.activity(now: ctx.date)) == .working, in: Capsule())
+                }
             }
             .contentShape(Capsule())
         }
@@ -547,6 +551,7 @@ struct ActivityBadge: View {
             .foregroundStyle(a == .working ? .primary : .secondary)
             .padding(.horizontal, 7).padding(.vertical, 1)
             .background(Capsule().fill(a == .working ? DS.selectionFill : DS.insetFill))
+            .liveGlow(a == .working, in: Capsule())
             .help(Self.words(a, now: ctx.date))
         }
         .fixedSize()

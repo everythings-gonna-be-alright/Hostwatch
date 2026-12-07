@@ -23,6 +23,16 @@ final class AgentsState: ObservableObject {
     @Published var showReplies = true
     @Published var onlyWorthALook = false
     @Published var traceFocus: String?
+    /// What a click on the timeline asked the trace to find, bumped per jump, and the events it was, marked there.
+    @Published var traceTarget: [ActivityEvent] = []
+    @Published var traceJump = 0
+    @Published var traceMarked: Set<UUID> = []
+
+    func show(inTrace events: [ActivityEvent]) {
+        traceTarget = events
+        traceJump += 1
+        view = .trace
+    }
     /// Key steps (what changed, reached or needs a look, the routine folded) or every step.
     @Published var traceEverything = false
     /// Prompt cards opened or folded by hand. Untouched, the newest and those worth a look are open.
@@ -175,6 +185,9 @@ struct AgentTreeRow: View {
     static let indent: CGFloat = 20
     private var node: AgentNode { line.node }
     private var selected: Bool { state.rowSelection == node.id }
+    /// A command that did something in the last seconds: lit. Its files and places keep the dot only, so a busy tree
+    /// doesn't light up whole.
+    private var working: Bool { node.eventKind == .exec && node.last > 0 && now - node.last < 15 }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -192,6 +205,7 @@ struct AgentTreeRow: View {
                 RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous)
                     .fill(selected ? DS.selectionFill : hover.open ? DS.insetFill : .clear)
             }
+            .liveGlow(working)
         }
         .frame(height: 30)
         .contentShape(Rectangle())

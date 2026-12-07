@@ -25,7 +25,8 @@ struct LiveStep: View {
                         .font(.caption).monospacedDigit().foregroundStyle(.secondary).fixedSize()
                 }
             }
-            .padding(.vertical, 2)
+            .padding(.horizontal, 8).padding(.vertical, 5)
+            .liveGlow(!LiveChip.waiting(live))
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Now: " + LiveChip.title(live))
@@ -44,6 +45,7 @@ struct LiveChip: View {
         .font(.caption.weight(.semibold))
         .padding(.horizontal, 7).padding(.vertical, 2)
         .background(Capsule().fill(DS.selectionFill))
+        .liveGlow(!Self.waiting(live), in: Capsule())
         .help(Self.title(live))
     }
 

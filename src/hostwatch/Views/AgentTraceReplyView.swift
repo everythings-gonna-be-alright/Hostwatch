@@ -52,7 +52,7 @@ struct ReplyRow: View {
     }
 
     private func matters(_ c: TraceCall) -> Bool {
-        c.id == state.traceFocus || c.flagged || AgentTrace.weight(c.step) != .routine
+        c.holds(state.traceFocus) || c.flagged || AgentTrace.weight(c.step) != .routine
     }
 
     private var header: some View {
@@ -162,6 +162,25 @@ struct CallTree: View {
     }
 }
 
+/// The call you came to from the timeline: a ring that blinks twice as it arrives, then stays.
+private struct FocusRing: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let ring = RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).strokeBorder(Color.primary.opacity(0.45), lineWidth: 1.5)
+        if reduceMotion {
+            ring
+        } else {
+            ring.keyframeAnimator(initialValue: 1.0, repeating: false) { v, k in v.opacity(k) } keyframes: { _ in
+                LinearKeyframe(0.15, duration: 0.25)
+                LinearKeyframe(1.0, duration: 0.25)
+                LinearKeyframe(0.15, duration: 0.25)
+                LinearKeyframe(1.0, duration: 0.25)
+            }
+        }
+    }
+}
+
 /// One tool call in one line, opening to the whole.
 struct CallRow: View {
     let call: TraceCall
@@ -175,6 +194,8 @@ struct CallRow: View {
     private var key: String { "call|" + e.id }
     /// The call you clicked on the timeline.
     private var focused: Bool { state.traceFocus == e.id }
+    /// Running now: no result yet, in a session still running (an interrupted call has none either).
+    private var running: Bool { e.end == nil && session.isLive }
 
     var body: some View {
         let open = state.traceOpen.contains(key)
@@ -195,10 +216,12 @@ struct CallRow: View {
                     .padding(.leading, 8)
             }
         }
-        .padding(.vertical, 1).padding(.horizontal, focused ? 4 : 0)
+        .padding(.vertical, running || focused ? 3 : 1).padding(.horizontal, running || focused ? 6 : 0)
         .background {
             if focused { RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(DS.selectionFill) }
         }
+        .overlay { if focused { FocusRing() } }
+        .liveGlow(running)
         .id(e.id)
         .contextMenu {
             Button("Copy") {
@@ -291,7 +314,8 @@ struct CallRow: View {
             if step.seen.isEmpty {
                 Text(seenNothing).font(.caption).foregroundStyle(.tertiary)
             } else {
-                TraceEventList(events: step.seen, start: e.ts, limit: 40, project: session.cwd, actions: actions)
+                TraceEventList(events: step.seen, start: e.ts, limit: 40, project: session.cwd, actions: actions,
+                               marked: focused ? state.traceMarked : [])
             }
             if !e.result.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {

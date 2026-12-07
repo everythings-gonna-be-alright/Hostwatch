@@ -281,6 +281,7 @@ struct AgentBox: View {
             .overlay(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous)
                 .strokeBorder(selected ? Color.primary.opacity(0.8) : node.flagged ? DS.attention.opacity(0.6) : Color.primary.opacity(0.2),
                               lineWidth: selected || node.flagged ? 1.5 : 0.5))
+            .liveGlow(active && !node.flagged, radius: DS.Radius.inset)
             .contentShape(RoundedRectangle(cornerRadius: DS.Radius.inset))
         }
         .buttonStyle(.plain)
