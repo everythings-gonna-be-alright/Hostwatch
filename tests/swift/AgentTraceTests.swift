@@ -120,19 +120,48 @@ import Testing
         #expect(AgentTrace.weight(step("6", .thinking, text: "hmm")) == .routine)
     }
 
-    @Test func routineRunsFoldAndTheLastReplyIsTheOutcome() {
+    /// A step of reply `m` (empty: a transcript without reply ids).
+    private func part(_ id: String, _ kind: TranscriptEntry.Kind, _ m: String, tool: String = "", target: String = "",
+                      text: String = "", side: Bool = false, at: Double = 0, end: Double? = nil, ends: Bool = false) -> TraceStep {
+        var s = step(id, kind, tool: tool, target: target, text: text)
+        s.entry.message = m; s.entry.sidechain = side; s.entry.endsTurn = ends
+        s.entry.ts = clock + at; s.entry.end = end.map { clock + $0 }
+        return s
+    }
+
+    @Test func callsAreTheChildrenOfTheReplyThatMadeThem() {
         let turn = TraceTurn(prompt: nil, steps: [
-            step("a", .thinking, text: "Look first"),
-            step("b", .tool, tool: "Read", target: "/repo/a"),
-            step("c", .tool, tool: "Grep", target: "TODO"),
+            part("a", .thinking, "m1", text: "Look first"),
+            part("b", .tool, "m1", tool: "Read", target: "/repo/a"),
+            part("c", .tool, "m1", tool: "Grep", target: "TODO"),
+            part("d", .said, "m2", text: "Now the fix."),
+            part("e", .tool, "m2", tool: "Edit", target: "/repo/a"),
+            part("f", .tool, "m3", tool: "Agent", target: "Review", at: 10, end: 30),
+            part("g", .tool, "s1", tool: "Read", target: "/repo/b", side: true, at: 12),
+            part("h", .tool, "m4", tool: "Bash", target: "swift build", at: 31),
+            part("i", .said, "m5", text: "Done, the build passes.", at: 40, ends: true),
+        ], start: clock, end: clock + 40)
+        let replies = AgentTrace.replies(turn)
+        #expect(replies.map(\.id) == ["m1", "m2", "m3", "m4", "m5"])
+        #expect(replies[0].calls.map(\.id) == ["b", "c"] && replies[0].thinking.map(\.id) == ["a"])
+        #expect(replies[2].calls[0].childCalls.map(\.id) == ["g"])          // the subagent's read, under its call
+        #expect(AgentTrace.closing(replies)?.id == "m5")
+        let items = AgentTrace.keyItems(replies)
+        #expect(items.map(\.id) == ["run|m1", "m2", "m3", "m4"])
+        if case .folded(let run) = items[0] { #expect(AgentTrace.describe(run) == "1 read, 1 search, 1 thought") }
+        #expect(AgentTrace.keyItems(replies, keep: "c").map(\.id).first == "m1")   // the call you came from stays
+        // Without reply ids: reasoning and text start a reply, calls join it.
+        let old = TraceTurn(prompt: nil, steps: [part("a", .thinking, ""), part("b", .tool, "", tool: "Read"),
+                                                 part("c", .said, ""), part("d", .tool, "", tool: "Edit")], start: clock, end: clock)
+        #expect(AgentTrace.replies(old).map { $0.calls.map(\.id) } == [["b"], ["d"]])
+    }
+
+    @Test func theGistSaysWhatChanged() {
+        let turn = TraceTurn(prompt: nil, steps: [
             step("d", .tool, tool: "Edit", target: "/repo/a"),
-            step("e", .tool, tool: "Read", target: "/repo/b"),
             step("f", .tool, tool: "Bash", target: "swift build"),
             step("g", .said, text: "Done, the build passes."),
         ], start: clock, end: clock + 10)
-        let focus = AgentTrace.focus(turn)
-        #expect(focus.map(\.id) == ["run|a", "d", "run|e", "f"])
-        if case .folded(let run) = focus[0] { #expect(AgentTrace.describe(run) == "1 read, 1 search, 1 thought") }
         #expect(AgentTrace.outcome(turn)?.text == "Done, the build passes.")
         let gist = AgentTrace.gist(turn)
         #expect(gist.changed == ["/repo/a"])
@@ -161,12 +190,11 @@ import Testing
         let total = AgentTranscript.usage(entries)
         #expect(total.output == 1_000 && total.cacheRead == 200_000 && total.context == 202_004)
         let turn = AgentTrace.build(entries, events: [], agentPid: agent, project: "/repo")[0]
-        let billed = AgentTrace.billed(turn)
-        #expect(Set(billed.keys) == ["t1", entries[3].id])                  // the call carries m1, not its reasoning
+        let replies = AgentTrace.replies(turn)
+        #expect(replies.map(\.id) == ["m1", "m2"] && replies.map { $0.tokens?.output } == [500, 500])
         #expect(AgentTrace.tokens(turn).output == 1_000)
         #expect(AgentTrace.live(turn) == .waiting(since: clock + 6))
-        // Reasoning hidden: still on the call. Reasoning shown alone: on it.
-        #expect(AgentTrace.lastShown(billed, in: turn, shown: ["t1"]).keys.contains("t1"))
+        #expect(AgentTrace.live(entries: entries) == .waiting(since: clock + 6))
     }
 
     @Test func aRunningSessionIsWorkingOrWaiting() {
@@ -182,6 +210,8 @@ import Testing
         turn.steps = [TraceStep(entry: call)]
         #expect(AgentTrace.live(turn) == .thinking(since: clock + 4))       // the model reads the result
         #expect(LiveChip.ticking(75.6) == "1 min 15 s")
+        #expect(AgentTrace.live(entries: [call]) == .thinking(since: clock + 4))
+        #expect(AgentTrace.live(entries: []) == nil)
     }
 
     @Test func searchKeepsTheMatchingSteps() {
@@ -226,3 +256,34 @@ extension AgentTraceTests {
         #expect(reader.entries.map(\.text) == ["The last prompt"])
     }
 }
+
+/// The fold buttons go by the session on screen, and touch only its prompts.
+@MainActor @Suite struct TraceFoldTests {
+    private func turn(_ id: String) -> TraceTurn {
+        TraceTurn(prompt: TranscriptEntry(id: id, kind: .prompt, ts: 0), start: 0, end: 0)
+    }
+
+    @Test func foldingOneSessionLeavesAnotherAsItWas() {
+        let state = AgentsState()
+        let a = [turn("a1"), turn("a2")], b = [turn("b1"), turn("b2")]
+        #expect(state.anyTurnOpen(a) && state.anyTurnOpen(b))              // the newest of each is open
+        state.setTurns(a, open: false)
+        #expect(!state.anyTurnOpen(a))
+        #expect(state.anyTurnOpen(b))                                       // Fold All, not Open All, over here
+        state.setTurns(b, open: true)
+        #expect(!state.anyTurnOpen(a) && b.allSatisfy { state.isOpen($0, newest: false) })
+    }
+
+    @Test func aSessionIsWorkingOrIdle() {
+        let now = Date()
+        var s = AgentSession(id: 1, agent: .claude, started: now.addingTimeInterval(-600), lastSeen: now, pids: [1])
+        s.lastWork = now.addingTimeInterval(-5)
+        #expect(s.activity(now: now) == .working)
+        s.lastWork = now.addingTimeInterval(-300)
+        #expect(s.activity(now: now) == .idle(since: now.addingTimeInterval(-300)))
+        #expect(ActivityBadge.short(s.activity(now: now), now: now) == "Idle 5 min")
+        s.ended = now
+        #expect(s.activity(now: now) == .ended)
+    }
+}
+

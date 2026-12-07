@@ -61,7 +61,8 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
 - `AgentActivity.swift` — one session's events as a tree for Events ▸ Agents (by command or by kind, repeats folded):
   pure. `AgentTimeline.swift` makes its lanes over time (a command per lane, runs and calls on it): pure.
   `AgentTranscript.swift` reads Claude Code's transcript (prompts, reasoning, replies, tool calls), `AgentTrace.swift`
-  joins each tool call to the events it caused: pure, the reader follows the file in the background.
+  joins each tool call to the events it caused, `AgentTraceReplies.swift` makes it a tree (replies, their calls, a
+  subagent's under its call): pure, the reader follows the file in the background.
   `AgentGraph.swift` makes the graph of it (agent, commands, what they touched): pure. `AgentEvidence.swift`: a session as Ask AI evidence.
 - `NetSignals.swift`, `Domains.swift`, `DomainDetails.swift` — beaconing, raw IPs, first-seen domains, risk score.
 - `ThreatIntel.swift` — threat lists, matched locally. `Hold.swift` — holding a process while you decide.

@@ -43,6 +43,8 @@ struct AgentsPane: View {
         let history = feed.history
         // Live: only the agents running now, an ended session leaves the strip, a one-off that did nothing never joins.
         AgentsView(sessions: traveling ? replayed() : store.shown,
+                   recent: traveling ? [] : Array(store.sessions.filter { !$0.isLive && ($0.pids.count > 1 || !$0.title.isEmpty) }
+                       .sorted { ($0.ended ?? $0.lastSeen) > ($1.ended ?? $1.lastSeen) }.prefix(5)),
                    events: traveling ? travel.listed : history,
                    belongs: traveling ? { e, s in s.pids.contains(e.pid) } : { e, s in s.owns(e.session) },
                    revision: traveling ? travel.revision : max(history.first?.seq ?? 0, history.last?.seq ?? 0),
@@ -55,6 +57,8 @@ struct AgentsPane: View {
 /// lane per command over time, what each read, wrote and reached marked on it. Graph and Tree show the same calls.
 struct AgentsView: View {
     let sessions: [AgentSession]
+    /// Sessions that ended in the last half hour, offered when none runs.
+    var recent: [AgentSession] = []
     /// The events to read from: the live list, or Time Travel's window.
     let events: [ActivityEvent]
     /// Whether an event is a session's (live: its session id, Time Travel: its pids).
@@ -69,6 +73,15 @@ struct AgentsView: View {
     /// Claude Code's transcript for a session, for the trace (nil for the agents that keep none Hostwatch reads).
     let transcriptPath: (AgentSession) -> String?
     @ObservedObject var state: AgentsState
+
+    /// What the transcript on screen says the shown session is doing: truer than its last command (it may think for
+    /// a minute without touching a file).
+    private var said: AgentSession.Activity? {
+        guard let c = current, c.isLive, !traveling, state.transcript.path != nil, state.transcript.path == transcriptPath(c),
+              let live = AgentTrace.live(entries: state.transcript.entries) else { return nil }
+        if case .waiting(let since) = live { return .idle(since: Date(timeIntervalSince1970: since)) }
+        return .working
+    }
 
     /// The session you picked, found through a restart (its earlier process ids), else the one active last.
     private var current: AgentSession? {
@@ -122,7 +135,7 @@ struct AgentsView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: DS.Space.xs) {
                 ForEach(ordered) { s in
-                    SessionChip(session: s, selected: s.id == current?.id) {
+                    SessionChip(session: s, selected: s.id == current?.id, said: s.id == current?.id ? said : nil) {
                         guard state.selected != s.id else { return }
                         state.selected = s.id
                         state.rowSelection = nil
@@ -154,12 +167,57 @@ struct AgentsView: View {
                 .glassEffect(.regular, in: Circle())
                 .accessibilityHidden(true)
             Text(traveling ? "No coding agents in this window" : "No coding agents running").font(.headline)
-            Text("When Claude Code, Codex, Cursor agent or Gemini CLI runs on this Mac, it shows here with the commands it "
-                 + "runs, the files it reads and writes, and where it connects.")
+            Text("When one runs on this Mac, it shows here with what it asked, the commands it runs, the files it reads "
+                 + "and writes, and where it connects.")
                 .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                .frame(maxWidth: 420)
+                .frame(maxWidth: 440)
+            HStack(spacing: DS.Space.s) {
+                ForEach(CodingAgent.allCases, id: \.self) { a in
+                    HStack(spacing: 5) {
+                        AgentBadge(agent: a, size: 14)
+                        Text(a.title).font(.caption).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Capsule().fill(DS.insetFill))
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Watches Claude Code, Codex, Cursor agent and Gemini CLI")
+            if !recent.isEmpty { recentList }
         }
         .padding(DS.Space.xl)
+    }
+
+    /// What ran lately: each ended session, and a way to its events.
+    private var recentList: some View {
+        VStack(alignment: .leading, spacing: DS.Space.xs) {
+            Text("Ended in the last half hour").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                .padding(.leading, DS.Space.s)
+            VStack(spacing: 0) {
+                ForEach(Array(recent.enumerated()), id: \.element.id) { i, s in
+                    if i > 0 { Divider().padding(.leading, 40) }
+                    HStack(spacing: DS.Space.m) {
+                        AgentBadge(agent: s.agent, size: 20)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(s.topic).font(.callout).lineLimit(1)
+                            Text(([s.topic == s.place ? "" : s.place, s.branch].filter { !$0.isEmpty }
+                                  + ["ended " + RelativeDateTimeFormatter.short.localizedString(for: s.ended ?? s.lastSeen, relativeTo: Date())])
+                                .joined(separator: " · "))
+                                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Spacer(minLength: DS.Space.m)
+                        Button("Show in Events") { showEvents(s) }
+                            .buttonStyle(.glass).controlSize(.small)
+                            .help("The Events list, this session only")
+                    }
+                    .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+                    .help(s.tooltip)
+                }
+            }
+            .background(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).fill(DS.insetFill))
+        }
+        .frame(maxWidth: 520)
+        .padding(.top, DS.Space.m)
     }
 }
 
@@ -167,6 +225,8 @@ struct AgentsView: View {
 private struct SessionChip: View {
     let session: AgentSession
     let selected: Bool
+    /// Its state from its transcript, for the one on screen.
+    var said: AgentSession.Activity?
     let select: () -> Void
     @StateObject private var hover = ExpandState()
 
@@ -183,11 +243,7 @@ private struct SessionChip: View {
                 }
                 .frame(maxWidth: 240, alignment: .leading)
                 .fixedSize()
-                if session.isLive {
-                    Image(systemName: "circle.fill").font(.system(size: 6)).foregroundStyle(.primary)
-                        .symbolEffect(.pulse, options: .repeating)
-                        .accessibilityLabel("Running now")
-                }
+                ActivityDot(session: session, said: said)
                 if let n = session.warnings, n > 0 {
                     HStack(spacing: 2) {
                         Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 9))
@@ -229,6 +285,13 @@ struct SessionDetail: View {
     let showEvents: () -> Void
     @ObservedObject var state: AgentsState
     @ObservedObject var transcript: TranscriptReader
+
+    /// The header's state from the transcript when it is this session's.
+    private var transcriptActivity: AgentSession.Activity? {
+        guard session.isLive, !traveling, transcript.path != nil, let live = AgentTrace.live(entries: transcript.entries) else { return nil }
+        if case .waiting(let since) = live { return .idle(since: Date(timeIntervalSince1970: since)) }
+        return .working
+    }
 
     private var newest: Double { events.map(\.ts).max() ?? 0 }
 
@@ -327,9 +390,7 @@ struct SessionDetail: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: DS.Space.s) {
                     Text(session.topic).font(.headline).lineLimit(1)
-                    Text(session.isLive ? "Live" : "Ended").font(.caption.weight(.semibold))
-                        .padding(.horizontal, 7).padding(.vertical, 1)
-                        .background(Capsule().fill(DS.selectionFill))
+                    ActivityBadge(session: session, said: transcriptActivity)
                     Text(facts).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 if let asked = session.lastPrompt, asked != session.topic {
@@ -423,12 +484,13 @@ struct SessionDetail: View {
                       help: "Commands, files and network apart, files by folder"),
             ])
             .help("Group the calls: under the command that made them, or by kind")
-            Button(state.anythingOpen ? "Collapse All" : "Expand All") {
+            let anyOpen = state.anythingOpen(tree)
+            Button(anyOpen ? "Collapse All" : "Expand All") {
                 withAnimation(.snappy(duration: 0.25)) {
-                    if state.anythingOpen { state.collapseAll(tree) } else { state.expandAll(tree) }
+                    if anyOpen { state.collapseAll(tree) } else { state.expandAll(tree) }
                 }
             }
-            .help(state.anythingOpen ? "Fold every branch" : "Open every branch")
+            .help(anyOpen ? "Fold every branch" : "Open every branch")
             PlainWordsSwitch(words: state.words) {}
     }
 }
@@ -440,3 +502,75 @@ private struct TreeWords<Content: View>: View {
 
     var body: some View { content(words) }
 }
+
+// MARK: - Working or idle
+
+/// A running session's state in a dot: filled and pulsing while it works, a quiet ring while it waits. Checked every
+/// few seconds, as an idle agent sends nothing that would redraw it.
+struct ActivityDot: View {
+    let session: AgentSession
+    /// What its transcript says, when known: it wins over its last command.
+    var said: AgentSession.Activity?
+
+    var body: some View {
+        if session.isLive {
+            TimelineView(.periodic(from: .now, by: 5)) { ctx in
+                let a = said ?? session.activity(now: ctx.date)
+                Group {
+                    if a == .working {
+                        Image(systemName: "circle.fill").foregroundStyle(.primary).symbolEffect(.pulse, options: .repeating)
+                    } else {
+                        Image(systemName: "circle").foregroundStyle(.secondary)
+                    }
+                }
+                .font(.system(size: 6, weight: .bold))
+                .help(ActivityBadge.words(a, now: ctx.date))
+                .accessibilityLabel(ActivityBadge.words(a, now: ctx.date))
+            }
+        }
+    }
+}
+
+/// The session header's state: Working, Idle 12 min, Ended.
+struct ActivityBadge: View {
+    let session: AgentSession
+    var said: AgentSession.Activity?
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 5)) { ctx in
+            let a = said ?? session.activity(now: ctx.date)
+            HStack(spacing: 4) {
+                if a == .working { PulseDot(color: .exec) }
+                Text(Self.short(a, now: ctx.date))
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(a == .working ? .primary : .secondary)
+            .padding(.horizontal, 7).padding(.vertical, 1)
+            .background(Capsule().fill(a == .working ? DS.selectionFill : DS.insetFill))
+            .help(Self.words(a, now: ctx.date))
+        }
+        .fixedSize()
+    }
+
+    static func short(_ a: AgentSession.Activity, now: Date) -> String {
+        switch a {
+        case .working: "Working"
+        case .idle(let since): "Idle " + idle(now.timeIntervalSince(since))
+        case .ended: "Ended"
+        }
+    }
+
+    static func words(_ a: AgentSession.Activity, now: Date) -> String {
+        switch a {
+        case .working: "Working: running a call, thinking, or it touched a file in the last seconds"
+        case .idle(let since): "Running, idle for \(idle(now.timeIntervalSince(since))): waiting for you or thinking"
+        case .ended: "Ended"
+        }
+    }
+
+    static func idle(_ s: TimeInterval) -> String {
+        let m = Int(s / 60)
+        return m < 1 ? "\(Int(s)) s" : m < 60 ? "\(m) min" : "\(m / 60) h \(m % 60) min"
+    }
+}
+

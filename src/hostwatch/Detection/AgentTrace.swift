@@ -22,7 +22,8 @@ struct TraceTurn: Identifiable {
     var unexplainedReasons: Set<String> = []
     var start: Double
     var end: Double
-    var id: String { prompt?.id ?? "start" }
+    /// The prompt's id, or (before the first prompt) its first step's: one per session, as fold state is kept by it.
+    var id: String { prompt?.id ?? "start|" + (steps.first?.id ?? "") }
     var tools: Int { steps.filter { $0.entry.kind == .tool }.count }
     var flagged: Bool { !unexplainedReasons.isEmpty || steps.contains(where: \.flagged) }
 }
@@ -193,37 +194,6 @@ enum AgentTrace {
         }
     }
 
-    /// One line of a focused turn: a step that matters, or the routine ones between them, folded together.
-    enum Focus: Identifiable {
-        case step(TraceStep)
-        case folded([TraceStep])
-
-        var id: String {
-            switch self {
-            case .step(let s): s.id
-            case .folded(let list): "run|" + (list.first?.id ?? "")
-            }
-        }
-    }
-
-    /// The turn's steps as the gist: what matters, the routine runs between folded into one line each. The last
-    /// reply is left out: it is the turn's outcome, shown on its own.
-    static func focus(_ turn: TraceTurn) -> [Focus] {
-        let outcome = self.outcome(turn)?.id
-        var out: [Focus] = []
-        var run: [TraceStep] = []
-        for step in turn.steps where step.id != outcome {
-            if weight(step) == .routine {
-                run.append(step)
-            } else {
-                if !run.isEmpty { out.append(.folded(run)); run = [] }
-                out.append(.step(step))
-            }
-        }
-        if !run.isEmpty { out.append(.folded(run)) }
-        return out
-    }
-
     /// What the agent said last in the turn: where it ended up.
     static func outcome(_ turn: TraceTurn) -> TranscriptEntry? {
         turn.steps.last { $0.entry.kind == .said && !$0.entry.sidechain }?.entry
@@ -283,26 +253,6 @@ enum AgentTrace {
 
     // MARK: Tokens
 
-    /// Each reply's tokens on the last of its steps, by step id: a reply of reasoning, text and a call is billed
-    /// once, where it ends.
-    static func billed(_ turn: TraceTurn) -> [String: TokenUsage] {
-        var last: [String: (id: String, usage: TokenUsage)] = [:]
-        for s in turn.steps { if let u = s.entry.usage, !s.entry.message.isEmpty { last[s.entry.message] = (s.id, u) } }
-        return Dictionary(last.values.map { ($0.id, $0.usage) }, uniquingKeysWith: { a, _ in a })
-    }
-
-    /// A reply's tokens on the last of its steps that is shown: with reasoning or replies hidden, its call carries them.
-    static func lastShown(_ billed: [String: TokenUsage], in turn: TraceTurn, shown: Set<String>) -> [String: TokenUsage] {
-        var out: [String: TokenUsage] = [:]
-        var lastShownOf: [String: String] = [:]
-        for s in turn.steps where shown.contains(s.id) && !s.entry.message.isEmpty { lastShownOf[s.entry.message] = s.id }
-        for s in turn.steps {
-            guard let u = billed[s.id] else { continue }
-            if let at = lastShownOf[s.entry.message] { out[at] = u }
-        }
-        return out
-    }
-
     /// The turn's tokens, each reply once.
     static func tokens(_ turn: TraceTurn) -> TokenUsage { AgentTranscript.usage(turn.steps.map(\.entry)) }
 
@@ -313,6 +263,16 @@ enum AgentTrace {
         case thinking(since: Double)
         case running(TranscriptEntry)
         case waiting(since: Double)
+    }
+
+    /// The same, from a transcript's entries: nil when it has none.
+    static func live(entries: [TranscriptEntry]) -> Live? {
+        guard let last = entries.last(where: { !$0.sidechain }) else { return nil }
+        switch last.kind {
+        case .prompt: return .thinking(since: last.ts)
+        case .tool where last.end == nil: return .running(last)
+        default: return last.endsTurn ? .waiting(since: last.ts) : .thinking(since: last.end ?? last.ts)
+        }
     }
 
     /// The newest turn's state, from its last step on the main thread of the conversation (a subagent's steps

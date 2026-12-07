@@ -97,12 +97,10 @@ struct AgentTraceView: View {
                     .help("The session so far" + (state.transcript.skipped ? ", in the part of its transcript read" : "")
                           + ". " + TokenTag.words(spent, total: true))
             }
-            let anyOpen = !state.turnsOpen.isEmpty || state.turnsClosed.isEmpty
+            // This session's prompts only: the fold sets hold every session's.
+            let anyOpen = state.anyTurnOpen(turns)
             Button(anyOpen ? "Fold All" : "Open All") {
-                withAnimation(.snappy(duration: 0.25)) {
-                    let ids = Set(turns.map(\.id))
-                    if anyOpen { state.turnsOpen = []; state.turnsClosed = ids } else { state.turnsClosed = []; state.turnsOpen = ids }
-                }
+                withAnimation(.snappy(duration: 0.25)) { state.setTurns(turns, open: !anyOpen) }
             }
             .help(anyOpen ? "Fold every prompt to its gist" : "Open every prompt")
         }
@@ -193,7 +191,7 @@ private struct TraceTurnCard: View {
                 Spacer(minLength: DS.Space.s)
                 HStack(spacing: 6) {
                     if turn.tools > 0 { Chip(text: "\(turn.tools) tool call\(turn.tools == 1 ? "" : "s")", symbol: "wrench.and.screwdriver", color: .secondary) }
-                    if turn.end - turn.start >= 1 { Chip(text: TraceStepView.duration(turn.end - turn.start), symbol: "timer", color: .secondary) }
+                    if turn.end - turn.start >= 1 { Chip(text: AgentTraceTitles.duration(turn.end - turn.start), symbol: "timer", color: .secondary) }
                     let spent = AgentTrace.tokens(turn)
                     if !spent.isEmpty { TokenTag(usage: spent, total: true) }
                     if let live { LiveChip(live: live) }
@@ -242,311 +240,66 @@ private struct TraceTurnCard: View {
         }
     }
 
-    // MARK: Key steps
+    // MARK: Steps
 
-    /// What matters, the routine runs between folded, the last reply as the outcome, and what no call explains only
-    /// when something there needs a look.
+    /// Key Steps: the replies whose calls matter, the routine ones between folded into one line, the closing reply
+    /// as where it ended up. Everything: every reply and call. Then what no call explains, and where a running
+    /// agent is now.
     @ViewBuilder private var keySteps: some View {
-        let items = AgentTrace.focus(turn)
-        let outcome = AgentTrace.outcome(turn)
+        let replies = AgentTrace.replies(turn)
+        let items = AgentTrace.keyItems(replies, keep: state.traceFocus)
+        let closing = AgentTrace.closing(replies)
         let showElse = !turn.unexplainedReasons.isEmpty
         let live = self.live
-        let count = items.count + (outcome == nil ? 0 : 1) + (showElse ? 1 : 0) + (live == nil ? 0 : 1)
-        let billed = AgentTrace.billed(turn)
-        // While the agent works, its last words are not where it ended up yet.
-        let done = live.map { if case .waiting = $0 { true } else { false } } ?? true
+        let count = items.count + (closing == nil ? 0 : 1) + (showElse ? 1 : 0) + (live == nil ? 0 : 1)
         if count > 0 {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
                     switch item {
-                    case .step(let step):
-                        TraceStepView(step: step, session: session, oldest: oldest, first: i == 0, last: i == count - 1,
-                                      actions: actions, state: state, tokens: billed[step.id])
-                            .id(step.id)
+                    case .reply(let r):
+                        ReplyRow(reply: r, session: session, oldest: oldest, first: i == 0, last: i == count - 1,
+                                 full: false, actions: actions, state: state)
                     case .folded(let run):
-                        FoldedRun(run: run, session: session, oldest: oldest, first: i == 0, last: i == count - 1,
-                                  actions: actions, state: state, billed: billed)
+                        FoldedReplies(replies: run, session: session, oldest: oldest, first: i == 0, last: i == count - 1,
+                                      actions: actions, state: state)
                     }
                 }
-                if let outcome, let step = turn.steps.first(where: { $0.id == outcome.id }) {
-                    TraceStepView(step: step, session: session, oldest: oldest, first: items.isEmpty,
-                                  last: !showElse && live == nil, actions: actions, state: state, outcome: done,
-                                  tokens: billed[step.id])
-                        .id(step.id)
+                if let closing {
+                    ReplyRow(reply: closing, session: session, oldest: oldest, first: items.isEmpty,
+                             last: !showElse && live == nil, full: false, actions: actions, state: state,
+                             closing: live.map(LiveChip.waiting) ?? true)
                 }
-                if showElse {
-                    UnexplainedStep(turn: turn, project: session.cwd, first: count == 1, last: live == nil,
-                                    actions: actions, state: state)
-                }
-                if let live { LiveStep(live: live, first: count == 1) }
-            }
-        }
-    }
-
-    // MARK: Everything
-
-    private var steps: [TraceStep] {
-        turn.steps.filter { s in
-            switch s.entry.kind {
-            case .thinking: state.showReasoning
-            case .said: state.showReplies
-            default: true
+                tail(showElse: showElse, live: live, first: count == 1)
             }
         }
     }
 
     @ViewBuilder private var everything: some View {
-        let list = steps
+        let all = AgentTrace.replies(turn)
+        let closing = AgentTrace.closing(all)?.id
+        // A reply with nothing to show (its reasoning switched off, no call) leaves no empty row.
+        let replies = all.filter { r in
+            !r.calls.isEmpty || r.id == closing || (state.showReplies && !r.said.isEmpty) || (state.showReasoning && !r.thinking.isEmpty)
+        }
         let hasElse = !turn.unexplained.isEmpty
         let live = self.live
-        let billed = AgentTrace.lastShown(AgentTrace.billed(turn), in: turn, shown: Set(list.map(\.id)))
-        if !list.isEmpty || hasElse || live != nil {
+        if !replies.isEmpty || hasElse || live != nil {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(list.enumerated()), id: \.element.id) { i, step in
-                    TraceStepView(step: step, session: session, oldest: oldest, first: i == 0,
-                                  last: i == list.count - 1 && !hasElse && live == nil, actions: actions, state: state,
-                                  tokens: billed[step.id])
-                        .id(step.id)
+                ForEach(Array(replies.enumerated()), id: \.element.id) { i, r in
+                    ReplyRow(reply: r, session: session, oldest: oldest, first: i == 0,
+                             last: i == replies.count - 1 && !hasElse && live == nil, full: true,
+                             actions: actions, state: state, closing: r.id == closing && (live.map(LiveChip.waiting) ?? true))
                 }
-                if hasElse {
-                    UnexplainedStep(turn: turn, project: session.cwd, first: list.isEmpty, last: live == nil,
-                                    actions: actions, state: state)
-                }
-                if let live { LiveStep(live: live, first: list.isEmpty && !hasElse) }
+                tail(showElse: hasElse, live: live, first: replies.isEmpty)
             }
         }
     }
 
-}
-
-/// Routine steps between two that matter, as one quiet line: "8 reads, 3 searches, 2 thoughts". Opens in place.
-private struct FoldedRun: View {
-    let run: [TraceStep]
-    let session: AgentSession
-    let oldest: Double
-    let first: Bool
-    let last: Bool
-    let actions: HUDActions
-    @ObservedObject var state: AgentsState
-    /// Each reply's tokens by the step that carries them.
-    var billed: [String: TokenUsage] = [:]
-
-    private var key: String { "run|" + (run.first?.id ?? "") }
-
-    var body: some View {
-        let open = state.traceOpen.contains(key)
-        VStack(alignment: .leading, spacing: 0) {
-            RailStep(symbol: "ellipsis", quiet: true, isFirst: first, isLast: last && !open) {
-                Button { withAnimation(.snappy(duration: 0.2)) { state.toggleTrace(key) } } label: {
-                    HStack(spacing: 6) {
-                        Text(AgentTrace.describe(run)).font(.callout).foregroundStyle(.secondary)
-                        let spent = run.compactMap { billed[$0.id] }.reduce(TokenUsage(), +)
-                        if !spent.isEmpty { TokenTag(usage: spent, total: true) }
-                        Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(.tertiary)
-                        Spacer(minLength: 0)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(open ? "Fold these steps" : "Show these steps: routine reading, searching and thinking")
-                .accessibilityLabel(AgentTrace.describe(run))
-                .accessibilityHint(open ? "Folds them" : "Shows them")
-            }
-            if open {
-                ForEach(Array(run.enumerated()), id: \.element.id) { i, step in
-                    TraceStepView(step: step, session: session, oldest: oldest, first: false, last: last && i == run.count - 1,
-                                  actions: actions, state: state, tokens: billed[step.id])
-                        .id(step.id)
-                }
-            }
+    @ViewBuilder private func tail(showElse: Bool, live: AgentTrace.Live?, first: Bool) -> some View {
+        if showElse {
+            UnexplainedStep(turn: turn, project: session.cwd, first: first, last: live == nil, actions: actions, state: state)
         }
-    }
-}
-
-// MARK: - A step
-
-private struct TraceStepView: View {
-    let step: TraceStep
-    let session: AgentSession
-    let oldest: Double
-    let first: Bool
-    let last: Bool
-    let actions: HUDActions
-    @ObservedObject var state: AgentsState
-    /// The turn's last reply, shown as where it ended up.
-    var outcome = false
-    /// The tokens of the reply this step ends, when it does.
-    var tokens: TokenUsage?
-
-    private var e: TranscriptEntry { step.entry }
-
-    var body: some View {
-        switch e.kind {
-        case .thinking:
-            RailStep(symbol: "brain", quiet: true, isFirst: first, isLast: last) {
-                VStack(alignment: .leading, spacing: 2) {
-                    caption("Thought")
-                    ExpandableText(text: e.text, lines: 2, font: .callout, italic: true, open: state.traceOpen.contains(e.id)) {
-                        state.toggleTrace(e.id)
-                    }
-                    .foregroundStyle(.secondary)
-                }
-            }
-        case .said:
-            RailStep(symbol: "text.bubble.fill", isFirst: first, isLast: last) {
-                VStack(alignment: .leading, spacing: 2) {
-                    caption(outcome ? "Where it ended up" : "\(session.agent.title) said")
-                    ExpandableText(text: e.text, lines: 4, font: .callout, open: state.traceOpen.contains(e.id)) { state.toggleTrace(e.id) }
-                }
-            }
-        default:
-            RailStep(symbol: AgentTraceTitles.symbol(e.tool), tint: AgentTraceTitles.tint(e.tool), isFirst: first, isLast: last, attention: step.flagged) {
-                tool
-                    .padding(focused ? 6 : 0)
-                    .background {
-                        if focused { RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(DS.selectionFill) }
-                    }
-            }
-        }
-    }
-
-    /// The call you clicked on the timeline.
-    private var focused: Bool { state.traceFocus == e.id }
-
-    private func caption(_ text: String) -> some View {
-        HStack(spacing: 6) {
-            Text(text).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-            Text(Date(timeIntervalSince1970: e.ts).formatted(date: .omitted, time: .standard))
-                .font(.caption2).monospacedDigit().foregroundStyle(.tertiary)
-            if let tokens { TokenTag(usage: tokens) }
-        }
-    }
-
-    // MARK: Tool call
-
-    private var tool: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
-                Text(AgentTraceTitles.title(e.tool)).font(.callout.weight(.semibold)).help(e.tool)
-                if !e.text.isEmpty {
-                    Text(e.text).font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
-                }
-                if e.sidechain { Chip(text: "Subagent", symbol: "person.2", color: .secondary) }
-                Spacer(minLength: DS.Space.s)
-                status
-                if let tokens { TokenTag(usage: tokens) }
-                Text(Date(timeIntervalSince1970: e.ts).formatted(date: .omitted, time: .standard))
-                    .font(.caption2).monospacedDigit().foregroundStyle(.tertiary).fixedSize()
-            }
-            if !e.target.isEmpty {
-                Text(e.target)
-                    .font(.system(size: 12, design: .monospaced))
-                    .lineLimit(3).truncationMode(.middle)
-                    .textSelection(.enabled)
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(Color.primary.opacity(0.05)))
-            }
-            ForEach(step.reasons.sorted(), id: \.self) { reason in
-                Label(reason.prefix(1).uppercased() + reason.dropFirst(), systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption).foregroundStyle(DS.attention)
-            }
-            seenLine
-            if state.traceOpen.contains("seen|" + e.id) { opened }
-        }
-        .contextMenu {
-            Button("Copy") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(e.target, forType: .string)
-            }
-            if let first = step.seen.first {
-                Button("Ask AI…", systemImage: "sparkles") { actions.askAI(first) }
-                if first.kind == .exec { Button("Launch Chain…") { actions.showLaunchChain(first) } }
-            }
-        }
-    }
-
-    @ViewBuilder private var status: some View {
-        if e.end == nil {
-            HStack(spacing: 4) {
-                ProgressView().controlSize(.mini)
-                Text("Running").font(.caption).foregroundStyle(.secondary)
-            }
-        } else if e.failed {
-            Label("Failed", systemImage: "xmark.circle").font(.caption).foregroundStyle(.secondary)
-                .help("The tool reported an error")
-        } else if let end = e.end, end - e.ts >= 0.5 {
-            Text(Self.duration(end - e.ts)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
-        }
-    }
-
-    /// What the Mac saw for this call, in figures, and the switch that lists it.
-    private var seenLine: some View {
-        let execs = step.seen.filter { $0.kind == .exec }.count
-        let files = step.seen.filter { $0.kind == .file }
-        let writes = files.filter { $0.extra.contains("w") }.count
-        let nets = step.seen.filter { $0.kind == .net }.count
-        let open = state.traceOpen.contains("seen|" + e.id)
-        return HStack(spacing: DS.Space.m) {
-            if step.seen.isEmpty {
-                Text(seenNothing).font(.caption).foregroundStyle(.tertiary)
-            } else {
-                if execs > 0 { figure(.exec, "\(execs) process\(execs == 1 ? "" : "es")") }
-                if !files.isEmpty { figure(.file, "\(files.count) file\(files.count == 1 ? "" : "s")" + (writes > 0 ? ", \(writes) written" : "")) }
-                if nets > 0 { figure(.net, "\(nets) connection\(nets == 1 ? "" : "s")") }
-            }
-            Spacer(minLength: 0)
-            if !step.seen.isEmpty || !e.result.isEmpty {
-                Button { withAnimation(.snappy(duration: 0.2)) { state.toggleTrace("seen|" + e.id) } } label: {
-                    Label(open ? "Hide" : "What It Did", systemImage: open ? "chevron.up" : "chevron.down")
-                        .font(.caption.weight(.medium))
-                }
-                .buttonStyle(.glass).controlSize(.mini)
-                .help(open ? "Fold the list" : "List what the Mac saw for this call, and its result")
-            }
-        }
-    }
-
-    private var seenNothing: String {
-        if AgentTranscript.kind(e.tool) == .shell, e.ts < oldest { return "Older than the events list: Time Travel has what it did" }
-        switch AgentTranscript.kind(e.tool) {
-        case .shell: return e.end == nil ? "Nothing seen yet" : "The Mac saw nothing for it"
-        case .read, .write: return "Done inside the agent"
-        default: return "Done inside the agent or on its server"
-        }
-    }
-
-    private func figure(_ kind: EventKind, _ text: String) -> some View {
-        HStack(spacing: 4) {
-            KindTile(kind: kind, size: 14)
-            Text(text).font(.caption).monospacedDigit().foregroundStyle(.secondary)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var opened: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if !step.seen.isEmpty {
-                TraceEventList(events: step.seen, start: e.ts, limit: 40, project: session.cwd, actions: actions)
-            }
-            if !e.result.isEmpty {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(e.failed ? "Error" : "Result").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    Text(e.result).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
-                        .lineLimit(8).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(.horizontal, 10).padding(.vertical, 6)
-                .background(RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(Color.primary.opacity(0.04)))
-            }
-        }
-    }
-
-    // MARK: Words
-
-    static func duration(_ s: Double) -> String {
-        s < 60 ? String(format: "%.1f s", s) : s < 3600 ? "\(Int(s) / 60) min \(Int(s) % 60) s" : "\(Int(s) / 3600) h \(Int(s) % 3600 / 60) min"
+        if let live { LiveStep(live: live, first: first && !showElse) }
     }
 }
 
@@ -594,7 +347,7 @@ private struct UnexplainedStep: View {
 // MARK: - Events under a step
 
 /// What the Mac saw, a row per call: kind, verb, what, and how long after the step began.
-private struct TraceEventList: View {
+struct TraceEventList: View {
     let events: [ActivityEvent]
     let start: Double
     let limit: Int
@@ -626,7 +379,7 @@ private struct TraceEventList: View {
             if let reason {
                 Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 9)).foregroundStyle(DS.attention).help(reason)
             }
-            Text("+" + TraceStepView.duration(max(0, ev.ts - start))).font(.caption2).monospacedDigit().foregroundStyle(.tertiary)
+            Text("+" + AgentTraceTitles.duration(max(0, ev.ts - start))).font(.caption2).monospacedDigit().foregroundStyle(.tertiary)
         }
         .padding(.horizontal, 6).padding(.vertical, 3)
         .contentShape(Rectangle())
@@ -673,6 +426,10 @@ enum AgentTraceTitles {
         case .plan: "checklist"
         case .other: "wrench.and.screwdriver.fill"
         }
+    }
+
+    static func duration(_ s: Double) -> String {
+        s < 60 ? String(format: "%.1f s", s) : s < 3600 ? "\(Int(s) / 60) min \(Int(s) % 60) s" : "\(Int(s) / 3600) h \(Int(s) % 3600 / 60) min"
     }
 
     static func tint(_ tool: String) -> Color {

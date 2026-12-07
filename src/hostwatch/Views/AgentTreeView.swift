@@ -35,6 +35,17 @@ final class AgentsState: ObservableObject {
         return newest || turn.flagged
     }
 
+    /// Whether any of these prompts (the session on screen) is open: what Fold All and Open All go by.
+    func anyTurnOpen(_ turns: [TraceTurn]) -> Bool {
+        turns.contains { isOpen($0, newest: $0.id == turns.last?.id) }
+    }
+
+    /// Folds or opens these prompts, leaving other sessions' as they were.
+    func setTurns(_ turns: [TraceTurn], open: Bool) {
+        let ids = Set(turns.map(\.id))
+        if open { turnsClosed.subtract(ids); turnsOpen.formUnion(ids) } else { turnsOpen.subtract(ids); turnsClosed.formUnion(ids) }
+    }
+
     func toggleTurn(_ turn: TraceTurn, newest: Bool) {
         if isOpen(turn, newest: newest) {
             turnsOpen.remove(turn.id); turnsClosed.insert(turn.id)
@@ -98,8 +109,13 @@ final class AgentsState: ObservableObject {
         closed = Set(nodes.map(\.id))
     }
 
-    /// Anything open beyond the first level: the button then offers to fold it all.
-    var anythingOpen: Bool { !opened.isEmpty }
+    /// Anything of this tree open beyond the first level: the button then offers to fold it all. Asked of the tree on
+    /// screen: the sets hold every session's, and one folded or opened elsewhere set the button wrong here.
+    func anythingOpen(_ nodes: [AgentNode]) -> Bool {
+        guard !opened.isEmpty else { return false }
+        func walk(_ n: AgentNode) -> Bool { opened.contains(n.id) || n.children.contains(where: walk) }
+        return nodes.contains(where: walk)
+    }
 }
 
 @MainActor

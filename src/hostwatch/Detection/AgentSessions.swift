@@ -93,6 +93,9 @@ struct AgentSession: Identifiable, Codable, Equatable {
     var repo: String?
     /// What you asked last: what the session is about now.
     var lastPrompt: String?
+    /// When it last did work: started a process or touched a file. Connections don't count: an idle agent keeps its
+    /// connection to its server alive.
+    var lastWork: Date?
 
     var isLive: Bool { ended == nil }
     /// Where it works: "ProcessHUD › brant" for a worktree, else the folder ("ProcessHUD").
@@ -100,6 +103,16 @@ struct AgentSession: Identifiable, Codable, Equatable {
         guard let repo, !repo.isEmpty, repo != project else { return project }
         return project.isEmpty ? repo : "\(repo) › \(project)"
     }
+    /// Working: did something in the last `idleAfter` seconds. Idle: running, waiting (for you, most often).
+    enum Activity: Equatable { case working, idle(since: Date), ended }
+    static let idleAfter: TimeInterval = 20
+
+    func activity(now: Date = Date()) -> Activity {
+        guard isLive else { return .ended }
+        let last = lastWork ?? started
+        return now.timeIntervalSince(last) < Self.idleAfter ? .working : .idle(since: last)
+    }
+
     /// Whether an event with this session id is this session's (its own, or an earlier process of it).
     func owns(_ id: Int) -> Bool { id == self.id || formerIDs?.contains(id) == true }
     /// The topic, as `claude --resume` lists it: the title, else the first prompt, else the project, else where and
@@ -211,8 +224,8 @@ final class AgentSessions: ObservableObject {
         s.lastSeen = max(s.lastSeen, at)
         s.events += 1
         switch e.kind {
-        case .exec: s.launches += 1; s.pids.insert(e.pid)
-        case .file: s.files += 1
+        case .exec: s.launches += 1; s.pids.insert(e.pid); s.lastWork = max(s.lastWork ?? at, at)
+        case .file: s.files += 1; s.lastWork = max(s.lastWork ?? at, at)
         case .net:
             s.connections += 1
             let host = e.host.isEmpty ? String(e.target.split(separator: ":").first ?? "") : e.host
@@ -394,6 +407,7 @@ final class AgentSessions: ObservableObject {
         for o in earlier {
             s.started = min(s.started, o.started)
             s.lastSeen = max(s.lastSeen, o.lastSeen)
+            if let w = o.lastWork { s.lastWork = max(s.lastWork ?? w, w) }
             s.events += o.events; s.launches += o.launches; s.files += o.files; s.connections += o.connections
             s.newPatterns += o.newPatterns
             if let w = o.warnings { s.warnings = (s.warnings ?? 0) + w }

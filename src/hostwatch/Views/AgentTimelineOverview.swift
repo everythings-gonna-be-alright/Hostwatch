@@ -377,6 +377,7 @@ private struct NoteHover: ViewModifier {
             .onTapGesture(coordinateSpace: .local) { p in
                 guard let e = nearest(p) else { return }
                 state.traceFocus = e.id
+                state.traceOpen.insert("call|" + e.id)          // opened where it lands
                 state.view = .trace
             }
             .help("Click to read it in the trace")

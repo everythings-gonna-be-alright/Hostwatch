@@ -165,6 +165,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AIWorkingGlow` | A comet of light round a card or capsule while an AI looks at something (the AI check notices) |
 | `SidebarRail`, `RailButton` | A sidebar that collapses to icons |
 | `RailStep`, `ExpandableText` | Things that happened one after another, as nodes on a line (the agent trace, `pulsing` for what is happening now), and long text that opens on More |
+| `BranchRow` | A child under its parent as in a tree, an elbow from the line on the left: tool calls under the reply that made them |
 | `TokenTag` | A model's token use as a quiet figure: a step's read and written, or a total, the cache spelled out on hover |
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |

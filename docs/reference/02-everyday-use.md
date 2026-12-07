@@ -299,27 +299,34 @@ To open it, use the Events tab's switch (**Events · Running Now · Agents**), o
 shows a warning sign and a count while a session did something worth a look.
 
 - **Sessions on top:** a chip for each agent running now, the newest first, with its topic, where it works
-  (*ProcessHUD › brant · main*) and an orange count of what is worth a look. The order holds still and the session
-  you look at stays shown. An agent that quits leaves the strip. Time Travel shows every session in its window.
-- **The header:** your last prompt (*Last asked*), what the agent did last ("Now: Ran git diff --stat, 3 s ago"),
-  where it works and its processes.
+  (*ProcessHUD › brant · main*) and an orange count of what is worth a look. A filled, pulsing dot means it is
+  working, a ring means it is idle, waiting for you. The order holds still and the session you look at stays shown.
+  An agent that quits leaves the strip. Time Travel shows every session in its window.
+- **The header:** *Working* or *Idle 12 min*, your last prompt (*Last asked*), what the agent did last ("Now: Ran git
+  diff --stat, 3 s ago"), where it works and its processes. For Claude Code the transcript decides: thinking is
+  working.
+- **None running:** the agents Hostwatch knows, and the sessions that ended in the last half hour, each with *Show in
+  Events*.
 - **The trace** (the default, *Trace · Timeline · Graph · Tree* switches): Claude Code's session as a story, read
   from its transcript. Each prompt is a card, the newest on top.
-  - **Key Steps** (the default) keeps what changed files, reached out, failed or is worth a look. The reading,
-    searching and thinking between them fold into one line (*8 reads, 3 searches*), a click opens it. The last reply
-    closes the card as *Where it ended up*. *Everything* shows every step.
+  - **A tree:** under your prompt, each of the model's replies (what it said, its tokens, *Reasoning* on a click),
+    and under each reply the tool calls it made. A subagent's calls hang under the call that started it.
+  - **A tool call is one line:** what it did, on what, small figures for what the Mac saw (processes, files,
+    connections), how long it took or whether it failed. A click opens why it ran, the full command, what the Mac
+    saw it cause and its result.
+  - **Key Steps** (the default) keeps the replies whose calls changed files, reached out, failed or are worth a
+    look. Routine replies between them fold into one line (*8 reads, 3 searches*), and a reply's routine calls wait
+    behind *3 routine calls*. The last reply closes the card as *Where it ended up*. *Everything* shows all.
   - **While the agent runs,** the newest prompt ends on where it is now: *Thinking*, *Running* with the command, or
     *Done, waiting for your next prompt*, with the time since. Its header says *Working* or *Waiting for you*, even
     folded.
-  - **Tokens:** each step shows what the model read for it (the conversation so far) and wrote, as *in 148k · out
+  - **Tokens:** each reply shows what the model read for it (the conversation so far) and wrote, as *in 148k · out
     3.0k*. A prompt and the whole session show their total. Hover for the cache: most of what is read again comes
     from it.
   - **Older prompts fold to their gist:** files changed, commands run, connections, failures and the last reply.
     Click a card's header to open or fold it. The newest and those worth a look stay open.
-  - **On the rail** in *Everything:* what the agent thought (*Reasoning*), wrote back (*Replies*) and each tool
-    call, in order. Long text opens on *More*.
-  - **A tool call** shows its command or path, why it ran it, how long it took and whether it failed. Under it, what
-    the Mac saw it cause: processes, files, connections. *What It Did* lists them, with the call's result.
+  - **In Everything,** *Reasoning* and *Replies* show or hide the model's thinking and text. Long text opens on
+    *More*.
   - **Not from a tool call** closes a card: what the Mac saw in that turn that no call explains (the agent's own
     reads, hooks, servers it runs). Anything worth a look there shows without a click. Look here first. *Key Steps*
     shows it only when something there is worth a look.

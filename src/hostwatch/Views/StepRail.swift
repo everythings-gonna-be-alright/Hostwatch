@@ -119,3 +119,35 @@ struct TokenTag: View {
             + "\(f(u.input)) new. Wrote \(f(u.output))."
     }
 }
+
+/// A child under its parent, as in a tree: an elbow from a line down the left, the line going on to the next child.
+/// The last child ends the line at its elbow. Tool calls under the reply that made them.
+struct BranchRow<Content: View>: View {
+    var isLast = false
+    @ViewBuilder var content: Content
+
+    /// Where the elbow meets the row: the middle of its first line.
+    static var elbow: CGFloat { 11 }
+    private var line: Color { Color.primary.opacity(0.14) }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 4) {
+            Color.clear.frame(width: 12).frame(maxHeight: .infinity)
+                .overlay(alignment: .topLeading) {
+                    VStack(spacing: 0) {
+                        Rectangle().fill(line).frame(width: 1.5, height: Self.elbow)
+                        Rectangle().fill(isLast ? Color.clear : line).frame(width: 1.5)
+                    }
+                }
+                .overlay(alignment: .topLeading) {
+                    Rectangle().fill(line).frame(width: 11, height: 1.5).offset(y: Self.elbow - 0.75)
+                }
+                .accessibilityHidden(true)
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, isLast ? 0 : 2)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+

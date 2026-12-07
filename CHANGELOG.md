@@ -14,7 +14,9 @@
 - **Ask AI who tried to reach this Mac** – from the network map: who it likely is, why it tried, what to do.
 - **Agents in Events** – each coding agent's commands, files and connections as a live timeline, a graph or a tree you can fold (⌥⌘G).
 - **Agent trace** – each Claude Code prompt with its reasoning, replies and tool calls, every call joined to what the Mac saw it do. *Key Steps* folds the reading and searching, older prompts fold to their gist.
-- **Live agent trace with tokens** – a running session shows where it is now (thinking, running a command, waiting for you), and every step, prompt and session its tokens.
+- **Live agent trace with tokens** – a running session shows where it is now (thinking, running a command, waiting for you), and every reply, prompt and session its tokens.
+- **The trace as a tree** – each tool call under the reply that made it, a subagent's calls under its call, each call one line that opens.
+- **Working or idle** – each running agent says whether it works or waits for you, and the empty Agents view lists what ended lately.
 - **Commands in plain words** – the agent graph and tree say what each command does, in the agent's words or the local AI's.
 - **An agent writing outside its project is worth a look** – counted on the Agents switch, and Ask AI reviews a whole session.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
@@ -23,6 +25,7 @@
 
 - **Agent sessions hold still** – a chat that Orca or an IDE restarts stays one session, one-off `claude -p` calls and Claude Code's helpers stay out, the chips keep their order.
 - **A huge agent transcript opens fast** – the trace reads its last 16 MB, not all of it (758 MB seen).
+- **Fold All and Expand All follow the session on screen** – folding one session no longer flips the button on another.
 - **Agent sessions named clearly** – the latest title, the repository and branch under it, and your last prompt.
 - **Apple's own code counts as Apple** – Xcode's tools and the iOS Simulator's system no longer ask as an untrusted developer.
 - **A shell line in pieces is read whole** – a quote inside a `-c` command no longer lets a calm start hide the rest.
