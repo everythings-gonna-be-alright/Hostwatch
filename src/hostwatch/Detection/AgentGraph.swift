@@ -20,6 +20,8 @@ struct AgentGraph {
         var parts: [AgentNode] = []
         /// The commands that touched a folder or destination (their graph ids).
         var touchedBy: Set<String> = []
+        /// A command's processes (see `AgentNode.pids`).
+        var pids: Set<Int> = []
         /// Why it is worth a look, in words, from every call it stands for.
         var reasons: Set<String> { parts.reduce(into: Set<String>()) { $0.formUnion($1.allReasons) } }
     }
@@ -31,7 +33,21 @@ struct AgentGraph {
         var flagged: Bool
     }
 
+    /// One of your prompts (Claude Code), before the commands its tool calls ran, with the reasoning that opened it.
+    struct Prompt: Identifiable {
+        var id: String
+        /// The trace's turn, to open it there.
+        var turn: String
+        var text: String
+        var thinking: String
+        var ts: Double
+        /// The commands on screen it ran (graph ids), with how many times.
+        var commands: [String: Int]
+        var flagged: Bool
+    }
+
     static let agentID = "agent"
+    static let promptLimit = 8
     static let limit = 12
 
     var commands: [Node] = []
@@ -42,11 +58,20 @@ struct AgentGraph {
     var allFolders: [Node] = []
     var allDestinations: [Node] = []
     var edges: [Edge] = []
+    /// Your prompts, newest first: those that ran a command on screen, and the latest.
+    var prompts: [Prompt] = []
 
     var moreCommands: Int { allCommands.count - commands.count }
     var moreFolders: Int { allFolders.count - folders.count }
     var moreDestinations: Int { allDestinations.count - destinations.count }
     var isEmpty: Bool { allCommands.isEmpty && allFolders.isEmpty && allDestinations.isEmpty }
+
+    func prompt(_ id: String) -> Prompt? { prompts.first { $0.id == id } }
+
+    /// A prompt or a thought on one line: its line breaks as spaces.
+    static func flat(_ text: String) -> String {
+        text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ")
+    }
 
     func node(_ id: String) -> Node? {
         (allCommands + allFolders + allDestinations).first { $0.id == id }
@@ -99,7 +124,7 @@ struct AgentGraph {
                 g.allCommands.append(Node(id: id, kind: n.kind, title: n.title,
                                           subtitle: n.kind == .program ? n.detail : "", count: n.total, last: n.last,
                                           flagged: n.flagged, nested: nested,
-                                          parts: [n]))
+                                          parts: [n], pids: n.pids))
                 links.append(Edge(from: agentID, to: id, weight: n.total, flagged: n.flagged))
                 walk(n, source: id)
             case .folder, .destination:
@@ -129,5 +154,38 @@ struct AgentGraph {
         }
         g.edges = merged.values.sorted { ($0.from, $0.to) < ($1.from, $1.to) }
         return g
+    }
+
+    /// Puts your prompts before the commands they led to: a prompt's lines go to the commands its tool calls ran,
+    /// in place of the agent's. A command run for two prompts is joined to both.
+    mutating func lead(from turns: [TraceTurn], limit: Int = AgentGraph.promptLimit) {
+        var byPid: [Int: String] = [:]
+        for c in commands { for pid in c.pids { byPid[pid] = c.id } }
+        var out: [Prompt] = []
+        for turn in turns.reversed() {
+            guard let prompt = turn.prompt else { continue }
+            var runs: [String: Int] = [:]
+            for step in turn.steps where step.entry.kind == .tool {
+                for e in step.seen where e.kind == .exec {
+                    if let id = byPid[e.pid] { runs[id, default: 0] += 1 }
+                }
+            }
+            guard !runs.isEmpty || out.isEmpty else { continue }
+            let thought = turn.steps.first { $0.entry.kind == .thinking && !$0.entry.sidechain && !$0.entry.text.isEmpty }
+            out.append(Prompt(id: "q|" + turn.id, turn: turn.id, text: prompt.text, thinking: thought?.entry.text ?? "",
+                              ts: prompt.ts, commands: runs, flagged: turn.flagged))
+            if out.count == limit { break }
+        }
+        let flagged = Dictionary(uniqueKeysWithValues: commands.map { ($0.id, $0.flagged) })
+        var claimed: Set<String> = []
+        for p in out {
+            for (c, n) in p.commands {
+                edges.append(Edge(from: p.id, to: c, weight: n, flagged: flagged[c] ?? false))
+                claimed.insert(c)
+            }
+        }
+        edges.removeAll { $0.from == Self.agentID && claimed.contains($0.to) }
+        edges.sort { ($0.from, $0.to) < ($1.from, $1.to) }
+        prompts = out
     }
 }

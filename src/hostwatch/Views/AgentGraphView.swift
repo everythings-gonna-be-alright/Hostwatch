@@ -1,9 +1,9 @@
 import AppKit
 import SwiftUI
 
-// Events ▸ Agents ▸ Graph: the agent, its commands and what they touched, in the Network map's design. Each command
-// says what it does in plain words (the agent's own, else the local AI's). Point at a box and its lines light up,
-// click it to keep them lit while the rest dims, and the panel on the right says what it did.
+// Events ▸ Agents ▸ Graph: the agent and your prompts, the commands they led to and what those touched, in the
+// Network map's design. Each command says what it does in plain words (the agent's own, else the local AI's). Point
+// at a box and its lines light up, click it to keep them lit while the rest dims, and the panel says what it did.
 
 /// Where each box is drawn, for the lines between them.
 private struct AgentBoxFrames: PreferenceKey {
@@ -31,13 +31,23 @@ struct AgentGraphView: View {
                 if let all = state.allOf {
                     AgentGraphList(graph: graph, column: all, said: said, words: words, state: state)
                 } else {
-                    ScrollView { canvas.padding(DS.Space.l) }
+                    // Both ways: narrower than its columns need, the graph scrolls sideways instead of squeezing.
+                    GeometryReader { geo in
+                        ScrollView([.horizontal, .vertical]) {
+                            canvas.padding(DS.Space.l)
+                                .frame(width: max(geo.size.width, minWidth), alignment: .topLeading)
+                                .frame(minHeight: geo.size.height, alignment: .top)
+                        }
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .listCard()
-            AgentGraphInspector(graph: graph, session: session, actions: actions, said: said, words: words, state: state)
-                .frame(width: 300)
+            if state.graphPanel {
+                AgentGraphInspector(graph: graph, session: session, actions: actions, said: said, words: words, state: state)
+                    .frame(width: 300)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
         }
         .task(id: graph.commands.map(\.title)) {
             // The commands on screen get their words: those the agent didn't explain are asked of the AI.
@@ -50,21 +60,30 @@ struct AgentGraphView: View {
 
     // MARK: Columns
 
+    /// The first column: the agent alone, or wide enough to read your prompts under it.
+    private var firstWidth: CGFloat { graph.prompts.isEmpty ? 120 : 220 }
+    private var minWidth: CGFloat { firstWidth + 340 + 220 + 2 * 36 + 2 * DS.Space.l }
+
     private var canvas: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 36) {
-                header("Agent").frame(width: 120, alignment: .leading)
+                header(graph.prompts.isEmpty ? "Agent" : "Agent and prompts").frame(width: firstWidth, alignment: .leading)
                 HStack {
                     header("Commands")
                     Spacer(minLength: DS.Space.s)
                     plainWordsSwitch
+                    GraphPanelButton(state: state)
                 }
                 .frame(minWidth: 340, maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(1)
                 header("What they touched").frame(minWidth: 220, maxWidth: 380, alignment: .leading)
             }
             HStack(alignment: .top, spacing: 36) {
-                agentBox.frame(width: 120)
+                VStack(alignment: .leading, spacing: 6) {
+                    agentBox
+                    prompts
+                }
+                .frame(width: firstWidth)
                 column([("", graph.commands, graph.moreCommands, "commands", "commands")])
                     .frame(minWidth: 340, maxWidth: .infinity, alignment: .leading)
                     .layoutPriority(1)
@@ -94,11 +113,34 @@ struct AgentGraphView: View {
                         context.stroke(path, with: .color(color.opacity(dim ? 0.10 : strength)),
                                        style: StrokeStyle(lineWidth: width, lineCap: .round))
                     }
+                    // Boxes are see-through tiles: a line passing under one (the agent's own reads, crossing the
+                    // commands) is cut out, so no line shows over a box.
+                    context.blendMode = .clear
+                    for a in anchors.values {
+                        context.fill(Path(roundedRect: proxy[a], cornerRadius: DS.Radius.inset, style: .continuous), with: .color(.black))
+                    }
                 }
             }
             .accessibilityHidden(true)
         }
-        .animation(.snappy(duration: 0.25), value: state.graphSelection)
+        // The lines are drawn where the boxes end up: boxes that slid there (a selection, words arriving, the panel)
+        // left the lines above or below them meanwhile. Only the dimming fades.
+        .transaction { $0.animation = nil }
+    }
+
+    /// Your prompts under the agent, newest first, each with the reasoning that opened it.
+    @ViewBuilder private var prompts: some View {
+        if !graph.prompts.isEmpty {
+            Text("Prompts").font(.caption).foregroundStyle(.secondary).padding(.top, 6)
+            ForEach(graph.prompts) { p in
+                PromptBox(prompt: p, selected: state.graphSelection == p.id,
+                          dimmed: related.map { !$0.contains(p.id) } ?? false) { select(p.id) }
+                    .anchorPreference(key: AgentBoxFrames.self, value: .bounds) { [p.id: $0] }
+                    .onHover { inside in
+                        if inside { hover.id = p.id } else if hover.id == p.id { hover.id = nil }
+                    }
+            }
+        }
     }
 
     private func header(_ text: String) -> some View {
@@ -200,6 +242,68 @@ struct PlainWordsSwitch: View {
     }
 }
 
+/// Shows or hides the panel beside the graph, for room.
+struct GraphPanelButton: View {
+    @ObservedObject var state: AgentsState
+
+    var body: some View {
+        Button { withAnimation(.snappy(duration: 0.25)) { state.graphPanel.toggle() } } label: {
+            Image(systemName: "sidebar.trailing")
+        }
+        .buttonStyle(.glass).controlSize(.small)
+        .help(state.graphPanel ? "Hide the panel" : "Show the panel: what the selected box did")
+        .accessibilityLabel(state.graphPanel ? "Hide the panel" : "Show the panel")
+    }
+}
+
+/// One of your prompts: when, its first words, and the reasoning that opened it.
+struct PromptBox: View {
+    let prompt: AgentGraph.Prompt
+    let selected: Bool
+    let dimmed: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    SymbolTile(symbol: "person.fill", color: .secondary, size: 16)
+                    Text(Date(timeIntervalSince1970: prompt.ts).formatted(date: .omitted, time: .shortened))
+                        .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    Spacer(minLength: 4)
+                    if prompt.flagged {
+                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(DS.attention)
+                            .accessibilityLabel("Worth a look")
+                    }
+                }
+                Text(AgentGraph.flat(prompt.text))
+                    .font(.system(size: 12, weight: selected ? .semibold : .medium))
+                    .lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                if !prompt.thinking.isEmpty {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Image(systemName: "brain").font(.system(size: 9)).foregroundStyle(.tertiary).accessibilityLabel("Reasoning")
+                        Text(AgentGraph.flat(prompt.thinking)).font(.caption).foregroundStyle(.secondary)
+                            .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).fill(BoxFill.fill(selected: selected)))
+            .overlay(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous)
+                .strokeBorder(selected ? Color.primary.opacity(0.8) : prompt.flagged ? DS.attention.opacity(0.6) : Color.primary.opacity(0.2),
+                              lineWidth: selected || prompt.flagged ? 1.5 : 0.5))
+            .contentShape(RoundedRectangle(cornerRadius: DS.Radius.inset))
+        }
+        .buttonStyle(.plain)
+        .opacity(dimmed ? 0.35 : 1)
+        .animation(.snappy(duration: 0.2), value: dimmed)
+        .help("You asked: " + prompt.text.prefix(400) + (prompt.thinking.isEmpty ? "" : "\n\nIts reasoning: " + prompt.thinking.prefix(400)))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
 /// A light tile on the card, darker than what is behind it in either appearance, as the map's tiles are.
 enum BoxFill {
     static func fill(selected: Bool) -> Color {
@@ -286,6 +390,7 @@ struct AgentBox: View {
         }
         .buttonStyle(.plain)
         .opacity(dimmed ? 0.35 : 1)
+        .animation(.snappy(duration: 0.2), value: dimmed)
         .help(words.map { "\($0.text)\n\(node.title)" } ?? node.title)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
@@ -339,6 +444,7 @@ private struct AgentGraphList: View {
                 Button("Graph") { state.allOf = nil }
                     .buttonStyle(.glass).controlSize(.small)
                     .help("Back to the graph")
+                GraphPanelButton(state: state)
             }
             .padding(DS.Space.m)
             Divider()

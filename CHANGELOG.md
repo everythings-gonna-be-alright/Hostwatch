@@ -18,6 +18,7 @@
 - **The trace as a tree** – each tool call under the reply that made it, a subagent's calls under its call, each call one line that opens.
 - **Working or idle** – each running agent says whether it works or waits for you, and the empty Agents view lists what ended lately.
 - **From the timeline to the trace** – click a command and the trace opens on the call that ran it, outlined.
+- **Your prompts in the agent graph** – each with its reasoning, joined to the commands it led to.
 - **What works now is lit** – a slow light circles the live step, a running call, a working session, a busy lane and its graph box.
 - **Commands in plain words** – the agent graph and tree say what each command does, in the agent's words or the local AI's.
 - **An agent writing outside its project is worth a look** – counted on the Agents switch, and Ask AI reviews a whole session.
@@ -27,6 +28,7 @@
 
 - **Agent sessions hold still** – a chat that Orca or an IDE restarts stays one session, one-off `claude -p` calls and Claude Code's helpers stay out, the chips keep their order.
 - **A huge agent transcript opens fast** – the trace reads its last 16 MB, not all of it (758 MB seen).
+- **The agent graph's lines stay on their boxes** – no line over a box or beside it while the boxes move, the graph scrolls sideways, its panel hides.
 - **Fold All and Expand All follow the session on screen** – folding one session no longer flips the button on another.
 - **Agent sessions named clearly** – the latest title, the repository and branch under it, and your last prompt.
 - **Apple's own code counts as Apple** – Xcode's tools and the iOS Simulator's system no longer ask as an untrusted developer.

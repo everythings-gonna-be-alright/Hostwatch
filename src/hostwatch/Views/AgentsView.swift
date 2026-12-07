@@ -307,6 +307,16 @@ struct SessionDetail: View {
         state.saidMemo.value(transcript.revision, live: true) { CommandWords.said(transcript.entries) }
     }
 
+    /// The trace's prompts, shared by the trace and the graph.
+    private func turns(_ query: String) -> [TraceTurn] {
+        let now = traveling ? newest : Date().timeIntervalSince1970
+        return state.traceMemo.value([AnyHashable(session.id), revision, events.count, transcript.revision, query], live: true,
+                                     every: Self.pause, steady: steady) {
+            let all = AgentTrace.build(transcript.entries, events: events, agentPid: session.id, project: session.cwd, now: now)
+            return query.isEmpty ? all : AgentTrace.filter(all, query)
+        }
+    }
+
     /// What makes a list new at once rather than after the pause: another session or another search.
     private var steady: AnyHashable { [AnyHashable(session.id), search, traveling] }
 
@@ -320,13 +330,7 @@ struct SessionDetail: View {
             header(tree)
             switch state.view {
             case .trace:
-                let now = traveling ? newest : Date().timeIntervalSince1970
-                let turns = state.traceMemo.value([AnyHashable(session.id), revision, events.count, transcript.revision, query], live: true,
-                                                   every: Self.pause, steady: steady) {
-                    let all = AgentTrace.build(transcript.entries, events: events, agentPid: session.id, project: session.cwd, now: now)
-                    return query.isEmpty ? all : AgentTrace.filter(all, query)
-                }
-                AgentTraceView(turns: turns, session: session, hasTranscript: transcript.path != nil,
+                AgentTraceView(turns: turns(query), session: session, hasTranscript: transcript.path != nil,
                                oldest: events.map(\.ts).min() ?? 0, filtered: !query.isEmpty, actions: actions, state: state)
             case .timeline:
                 let lanes = state.timelineMemo.value([AnyHashable(session.id), revision, events.count, query], live: true,
@@ -338,10 +342,14 @@ struct SessionDetail: View {
                                   filtered: !query.isEmpty, actions: actions, state: state)
             case .graph:
                 // The graph is made from the by-command tree, whatever the tree view's grouping, and searched the same way.
-                let graph = state.graphMemo.value([AnyHashable(session.id), revision, events.count, query], live: true,
+                // Your prompts lead to the commands they ran, from the same trace the Trace tab shows.
+                let turns = transcript.path == nil ? [] : turns(query)
+                let graph = state.graphMemo.value([AnyHashable(session.id), revision, events.count, transcript.revision, query], live: true,
                                                   every: Self.pause, steady: steady) {
                     let byCommand = AgentActivity.tree(events, agentPid: session.id, mode: .process, project: session.cwd)
-                    return AgentGraph.build(query.isEmpty ? byCommand : AgentTreeLine.filter(byCommand, query))
+                    var g = AgentGraph.build(query.isEmpty ? byCommand : AgentTreeLine.filter(byCommand, query))
+                    g.lead(from: turns)
+                    return g
                 }
                 AgentGraphView(graph: graph, session: session, now: traveling ? newest : Date().timeIntervalSince1970,
                                actions: actions, said: said, words: state.words, state: state, hover: state.graphHover)

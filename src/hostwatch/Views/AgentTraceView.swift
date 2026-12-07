@@ -57,7 +57,7 @@ struct AgentTraceView: View {
                     .onChange(of: state.traceJump) { _, _ in land(proxy) }
                     .onAppear {
                         // Come from a click on the timeline: find what it was, else bring the last step into view.
-                        if !state.traceTarget.isEmpty { land(proxy) }
+                        if !state.traceTarget.isEmpty || state.traceTurn != nil { land(proxy) }
                         else if let id = state.traceFocus { DispatchQueue.main.async { proxy.scrollTo(id, anchor: .center) } }
                     }
                 }
@@ -70,6 +70,15 @@ struct AgentTraceView: View {
     /// Opens the way to the call that caused what you clicked on the timeline (its prompt, the subagent that made
     /// it, the call itself) and scrolls to it: to the prompt first, as a lazy list only knows the rows it has drawn.
     private func land(_ proxy: ScrollViewProxy) {
+        if let turn = state.traceTurn {
+            // A prompt from the graph: opened, on top.
+            state.traceTurn = nil
+            state.turnsClosed.remove(turn)
+            state.turnsOpen.insert(turn)
+            if state.onlyWorthALook, turns.first(where: { $0.id == turn })?.flagged != true { state.onlyWorthALook = false }
+            DispatchQueue.main.async { withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(turn, anchor: .top) } }
+            return
+        }
         let target = state.traceTarget
         state.traceTarget = []
         guard let spot = AgentTrace.spot(of: target, in: turns) else { return }

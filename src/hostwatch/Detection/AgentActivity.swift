@@ -29,6 +29,8 @@ struct AgentNode: Identifiable {
     var event: ActivityEvent?
     /// For a section: what it lists.
     var eventKind: EventKind?
+    /// A command's processes, its repeats merged in: how a prompt's tool calls find the commands they ran.
+    var pids: Set<Int> = []
 
     /// Calls in it and below.
     var total: Int { children.isEmpty ? count : children.reduce(0) { $0 + $1.total } }
@@ -83,6 +85,7 @@ enum AgentActivity {
             var node = AgentNode(id: "p\(pid)", kind: .command, title: launch[pid].map(commandTitle) ?? e.name,
                                  detail: launch[pid]?.args ?? e.proc, first: e.ts, last: e.ts,
                                  flagged: reason != nil, reasons: reason.map { [$0] } ?? [], event: launch[pid] ?? e)
+            node.pids = [pid]
             node.children = newestFirst(merge(kids)) + fileFolders(own.filter { $0.kind == .file }, id: node.id, flag: flag)
                 + destinations(own.filter { $0.kind == .net }, id: node.id, flag: flag)
             node.last = max(node.last, node.children.map(\.last).max() ?? 0)
@@ -107,6 +110,7 @@ enum AgentActivity {
                 if n.last >= out[i].last { out[i].last = n.last; out[i].event = n.event }
                 out[i].flagged = out[i].flagged || n.flagged
                 out[i].reasons.formUnion(n.reasons)
+                out[i].pids.formUnion(n.pids)
             } else {
                 if n.kind == .command, n.children.isEmpty { at[key] = out.count }
                 out.append(n)
@@ -125,11 +129,13 @@ enum AgentActivity {
             let name = program(of: n)
             guard n.kind == .command, folded.contains(name) else { out.append(n); continue }
             guard placed.insert(name).inserted, let group = byProgram[name] else { continue }
-            out.append(AgentNode(id: "prog|\(name)|\(n.id)", kind: .program, title: name,
-                                 detail: "\(group.count) different commands", count: group.reduce(0) { $0 + $1.total },
-                                 first: group.map(\.first).min() ?? 0, last: group.map(\.last).max() ?? 0,
-                                 flagged: group.contains(where: \.flagged), children: newestFirst(group),
-                                 event: group.max { $0.last < $1.last }?.event))
+            var folded = AgentNode(id: "prog|\(name)|\(n.id)", kind: .program, title: name,
+                                   detail: "\(group.count) different commands", count: group.reduce(0) { $0 + $1.total },
+                                   first: group.map(\.first).min() ?? 0, last: group.map(\.last).max() ?? 0,
+                                   flagged: group.contains(where: \.flagged), children: newestFirst(group),
+                                   event: group.max { $0.last < $1.last }?.event)
+            folded.pids = group.reduce(into: Set<Int>()) { $0.formUnion($1.pids) }
+            out.append(folded)
         }
         return out
     }

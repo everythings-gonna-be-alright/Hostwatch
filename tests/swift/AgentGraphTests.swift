@@ -57,4 +57,34 @@ import Testing
         #expect(g.commands.first?.title == "tool19")
         #expect(g.edges.count == 12)              // lines only to boxes on screen
     }
+
+    @Test func aPromptLeadsToTheCommandsItRan() throws {
+        let build1 = e(.exec, pid: 200, ppid: agent, name: "swift", args: "/usr/bin/swift build", at: t0 + 2)
+        let build2 = e(.exec, pid: 201, ppid: agent, name: "swift", args: "/usr/bin/swift build", at: t0 + 22)
+        let ls = e(.exec, pid: 300, ppid: agent, name: "ls", args: "/bin/ls", at: t0 + 5)
+        var g = graph([build1, ls, build2])
+        func turn(_ id: String, at t: Double, thought: String, ran: [ActivityEvent]) -> TraceTurn {
+            var call = TraceStep(entry: TranscriptEntry(id: id + "c", kind: .tool, ts: t + 1, tool: "Bash"))
+            call.seen = ran
+            return TraceTurn(prompt: TranscriptEntry(id: id, kind: .prompt, ts: t, text: "Fix the\nbuild " + id),
+                             steps: [TraceStep(entry: TranscriptEntry(id: id + "t", kind: .thinking, ts: t, text: thought)), call],
+                             start: t, end: t + 9)
+        }
+        let quiet = TraceTurn(prompt: TranscriptEntry(id: "q0", kind: .prompt, ts: t0 - 9, text: "Hello"), start: t0 - 9, end: t0 - 8)
+        g.lead(from: [quiet, turn("q1", at: t0, thought: "Build first", ran: [build1, ls]),
+                      turn("q2", at: t0 + 20, thought: "Again", ran: [build2])])
+        let build = try #require(g.commands.first { $0.title == "swift build" }).id
+        let list = try #require(g.commands.first { $0.title == "ls" }).id
+        // Newest first, a prompt that ran nothing on screen left out.
+        #expect(g.prompts.map(\.id) == ["q|q2", "q|q1"])
+        #expect(g.prompts[1].commands == [build: 1, list: 1] && g.prompts[1].thinking == "Build first")
+        // The merged build is joined to both prompts, and the agent's own lines to them are gone.
+        #expect(Set(g.edges.map { "\($0.from)>\($0.to)" }) == ["q|q1>\(build)", "q|q1>\(list)", "q|q2>\(build)"])
+        #expect(g.related(to: "q|q2") == ["q|q2", build])
+        #expect(AgentGraph.flat("Fix the\n  build") == "Fix the build")
+        // Only the latest prompt, when none ran a command: no lines change.
+        var alone = graph([ls])
+        alone.lead(from: [quiet])
+        #expect(alone.prompts.map(\.id) == ["q|q0"] && alone.edges.map(\.from) == [AgentGraph.agentID])
+    }
 }

@@ -15,7 +15,9 @@ struct AgentGraphInspector: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if let id = state.graphSelection, id != AgentGraph.agentID, let node = graph.node(id) {
+                if let id = state.graphSelection, let p = graph.prompt(id) {
+                    prompt(p)
+                } else if let id = state.graphSelection, id != AgentGraph.agentID, let node = graph.node(id) {
                     details(node)
                 } else {
                     agent
@@ -42,9 +44,55 @@ struct AgentGraphInspector: View {
             if !session.cwd.isEmpty { fact("Folder", AgentActivity.shortPath(session.cwd), data: true) }
             if !session.branch.isEmpty { fact("Branch", session.branch, data: true) }
             fact("Did", "\(session.launches) commands · \(session.files) file opens · \(session.connections) connections")
-            Text("Point at a box to light up its lines. Click it to see what it did here, and the rest of the graph dims.")
+            Text("Point at a box to light up its lines. Click it to see what it did here, and the rest of the graph dims. "
+                 + "A prompt's lines go to the commands it led to.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    // MARK: A prompt
+
+    @ViewBuilder private func prompt(_ p: AgentGraph.Prompt) -> some View {
+        HStack(spacing: DS.Space.m) {
+            SymbolTile(symbol: "person.fill", color: .secondary, size: 22)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("You asked").font(.headline)
+                Text(Date(timeIntervalSince1970: p.ts).formatted(date: .abbreviated, time: .standard))
+                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            }
+        }
+        Text(p.text).font(.callout).lineLimit(14).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+        if !p.thinking.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Label("Its reasoning", systemImage: "brain").font(.caption).foregroundStyle(.secondary)
+                Text(p.thinking).font(.callout).foregroundStyle(.secondary).lineLimit(12).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        let ran = graph.commands.filter { p.commands[$0.id] != nil }
+        if !ran.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Led to").font(.caption).foregroundStyle(.secondary)
+                ForEach(ran) { c in
+                    Button { state.graphSelection = c.id } label: {
+                        HStack(spacing: 6) {
+                            Text(c.title).font(.system(size: 12, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                            Spacer(minLength: 4)
+                            if let n = p.commands[c.id], n > 1 { Text("×\(n)").font(.caption).monospacedDigit().foregroundStyle(.secondary) }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Select \(c.title)")
+                }
+            }
+        }
+        HStack {
+            Button { state.show(turn: p.turn) } label: { Label("Show in Trace", systemImage: "text.book.closed") }
+                .help("This prompt in the trace, opened: every reply and call")
+            Spacer(minLength: 0)
+        }
+        .buttonStyle(.glass).controlSize(.small)
     }
 
     // MARK: A box
@@ -84,6 +132,20 @@ struct AgentGraphInspector: View {
             let started = root.children.filter { $0.kind == .command || $0.kind == .program }
             if !started.isEmpty {
                 list("Started", started.prefix(10).map { ($0.title, $0.total, $0.flagged) }, more: started.count - 10)
+            }
+        }
+        let asked = graph.prompts.filter { $0.commands[node.id] != nil }
+        if !asked.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("For your prompt").font(.caption).foregroundStyle(.secondary)
+                ForEach(asked) { p in
+                    Button { state.graphSelection = p.id } label: {
+                        Text(AgentGraph.flat(p.text)).font(.system(size: 12)).lineLimit(2)
+                            .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Select this prompt")
+                }
             }
         }
         let out = graph.edges.filter { $0.from == node.id }

@@ -27,9 +27,17 @@ final class AgentsState: ObservableObject {
     @Published var traceTarget: [ActivityEvent] = []
     @Published var traceJump = 0
     @Published var traceMarked: Set<UUID> = []
+    /// A prompt to open in the trace (from the graph).
+    @Published var traceTurn: String?
 
     func show(inTrace events: [ActivityEvent]) {
         traceTarget = events
+        traceJump += 1
+        view = .trace
+    }
+
+    func show(turn: String) {
+        traceTurn = turn
         traceJump += 1
         view = .trace
     }
@@ -82,6 +90,8 @@ final class AgentsState: ObservableObject {
     let timelineMemo = ViewMemo<[AgentLane]>()
     /// The graph's selected box, and the column listed in full ("commands", "folders", "destinations").
     @Published var graphSelection: String?
+    /// The panel beside the graph: hide it for room.
+    @Published var graphPanel = true
     /// The box under the pointer: its lines light up until you click one. Its own object: a hover redraws the graph,
     /// not the whole Agents view.
     let graphHover = GraphHover()
