@@ -113,23 +113,66 @@ struct RailTile: ViewModifier {
     }
 }
 
-/// The small button that collapses the sidebar to its rail, and expands it again.
+/// The small button that collapses the sidebar to its rail, and expands it again. On the right, a panel's.
 struct SidebarCollapseButton: View {
     let collapsed: Bool
+    var edge = HorizontalEdge.leading
     let action: () -> Void
     nonisolated static let size = CGSize(width: 26, height: 22)
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "sidebar.leading")
+            Image(systemName: edge == .leading ? "sidebar.leading" : "sidebar.trailing")
                 .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(.secondary)
                 .frame(width: Self.size.width, height: Self.size.height)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .help(collapsed ? "Expand the sidebar (⌃⌘S)" : "Collapse the sidebar to icons (⌃⌘S)")
-        .accessibilityLabel(collapsed ? "Expand sidebar" : "Collapse sidebar")
+        .help(edge == .trailing ? (collapsed ? "Show the panel" : "Hide the panel")
+              : collapsed ? "Expand the sidebar (⌃⌘S)" : "Collapse the sidebar to icons (⌃⌘S)")
+        .accessibilityLabel(edge == .trailing ? (collapsed ? "Show panel" : "Hide panel")
+                            : collapsed ? "Expand sidebar" : "Collapse sidebar")
+    }
+}
+
+/// A panel beside a list or a graph, its hide button in its own top corner. Hidden, it folds to a slim rail with the
+/// same button in the same place, as a sidebar folds to its rail: a button far off in a toolbar didn't read as the
+/// panel's.
+struct FoldingPanel<Content: View>: View {
+    let title: String
+    let width: CGFloat
+    @Binding var shown: Bool
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Group {
+            if shown {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .center) {
+                        Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                        Spacer()
+                        button
+                    }
+                    .padding(.leading, DS.Space.l)
+                    .padding(.trailing, SidebarMetrics.buttonInset)
+                    .padding(.top, 10)
+                    content
+                }
+                .frame(width: width)
+            } else {
+                VStack { button; Spacer(minLength: 0) }
+                    .padding(.top, 10)
+                    .frame(width: SidebarMetrics.railWidth)
+            }
+        }
+        .sidePanel()
+    }
+
+    private var button: some View {
+        SidebarCollapseButton(collapsed: !shown, edge: .trailing) {
+            withAnimation(.snappy(duration: 0.22)) { shown.toggle() }
+        }
     }
 }
 

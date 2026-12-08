@@ -4,6 +4,7 @@
 
 ### New
 
+- **A panel's hide button is on the panel** – the agent graph's details and the Patterns inspector fold to a slim rail from their own corner.
 - **Agent sessions in a sidebar** – on the left as on Protection, folding to a rail of agent marks (⌃⌘S).
 - **The agent trace reads top down** – a time column from the prompt's clock to *now*, each call in words before its command, the running call named once.
 - **New stories notify you** – a macOS notification with the chain and its signs. Click it to open the story.

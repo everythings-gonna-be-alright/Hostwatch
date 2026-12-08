@@ -163,6 +163,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `QuestionSplit`, `QuestionAnswers`, `QuestionKindChip`, `QuestionIcon`, `QuestionFact` | A question that waits for your answer: facts left, judgement right, tinted by `QuestionTint` |
 | `QuestionInboxPanel` | Several questions as a deck: edges behind, a footer to step and answer a program's together |
 | `AIWorkingGlow` | A comet of light round a card or capsule while an AI looks at something (the AI check notices) |
+| `FoldingPanel` | A panel on the right with its hide button in its own corner, folding to a slim rail |
 | `SidebarRail`, `RailButton`, `RailTile` | A sidebar that collapses to icons, `RailTile` for an icon that isn't a symbol (an agent's mark) |
 | `RailStep`, `ExpandableText` | Things that happened one after another, as nodes on a line (the agent trace, `pulsing` for what is happening now, `time` for a column that says when, `quiet` for a step in passing as a dot), and long text that opens on More |
 | `BranchRow` | A child under its parent as in a tree, an elbow from the line on the left: tool calls under the reply that made them |

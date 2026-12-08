@@ -23,10 +23,11 @@ struct AgentGraphInspector: View {
                     agent
                 }
             }
-            .padding(DS.Space.hero)
+            .padding(.horizontal, DS.Space.l)
+            .padding(.top, DS.Space.s)
+            .padding(.bottom, DS.Space.hero)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .sidePanel()
     }
 
     // MARK: The agent

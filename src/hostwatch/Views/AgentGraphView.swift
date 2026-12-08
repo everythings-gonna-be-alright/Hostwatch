@@ -43,10 +43,8 @@ struct AgentGraphView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .listCard()
-            if state.graphPanel {
+            FoldingPanel(title: "Details", width: 300, shown: $state.graphPanel) {
                 AgentGraphInspector(graph: graph, session: session, actions: actions, said: said, words: words, state: state)
-                    .frame(width: 300)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
         .task(id: graph.commands.map(\.title)) {
@@ -72,7 +70,6 @@ struct AgentGraphView: View {
                     header("Commands")
                     Spacer(minLength: DS.Space.s)
                     plainWordsSwitch
-                    GraphPanelButton(state: state)
                 }
                 .frame(minWidth: 340, maxWidth: .infinity, alignment: .leading)
                 .layoutPriority(1)
@@ -239,20 +236,6 @@ struct PlainWordsSwitch: View {
         .help(words.problem.map { "Plain words for each command. \($0)" }
               ?? "Plain words for each command: the agent's own first, the rest written by \(words.origin), secrets masked")
         .accessibilityLabel("Plain words for each command")
-    }
-}
-
-/// Shows or hides the panel beside the graph, for room.
-struct GraphPanelButton: View {
-    @ObservedObject var state: AgentsState
-
-    var body: some View {
-        Button { withAnimation(.snappy(duration: 0.25)) { state.graphPanel.toggle() } } label: {
-            Image(systemName: "sidebar.trailing")
-        }
-        .buttonStyle(.glass).controlSize(.small)
-        .help(state.graphPanel ? "Hide the panel" : "Show the panel: what the selected box did")
-        .accessibilityLabel(state.graphPanel ? "Hide the panel" : "Show the panel")
     }
 }
 
@@ -444,7 +427,6 @@ private struct AgentGraphList: View {
                 Button("Graph") { state.allOf = nil }
                     .buttonStyle(.glass).controlSize(.small)
                     .help("Back to the graph")
-                GraphPanelButton(state: state)
             }
             .padding(DS.Space.m)
             Divider()

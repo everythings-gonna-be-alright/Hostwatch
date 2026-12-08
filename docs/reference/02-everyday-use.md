@@ -376,8 +376,8 @@ shows a warning sign and a count while a session did something worth a look.
   - **Your prompts** (Claude Code) sit under the agent, newest first, each with the reasoning that opened it. Its
     lines go to the commands it led to. Click one for the whole prompt, its reasoning, what it ran and *Show in
     Trace*.
-  - **Wider than the window,** the graph scrolls sideways. The panel button beside *Plain Words* hides the panel for
-    room.
+  - **Wider than the window,** the graph scrolls sideways. The button in the panel's corner folds it to a slim rail
+    for room.
   - **Point at a box:** its lines light up. **Click it** to keep them lit while the rest dims. The panel on the right shows what it did. For a command: its
     full line, what it started, the folders it read or wrote and where it connected. For a folder or destination: its
     files or ports, and who reached them. *Ask AI…* and *Launch Chain…* are there too.

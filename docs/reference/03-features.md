@@ -268,8 +268,8 @@ A program with one pattern stays a plain row. Marking, deleting or asking about 
 listed patterns. Right-click it for *Show Only* that program.
 
 The Pattern column wraps (up to three lines), and hovering it says what it means in plain
-words (*reads anything under ~/Documents/work*). The **inspector** has the selected pattern in full. It is the
-sidebar button at the right of the toolbar, shown by default. It shows:
+words (*reads anything under ~/Documents/work*). The **inspector** has the selected pattern in full. The button in
+its corner folds it to a slim rail. It shows:
 
 - the plain words, and the pattern and program as selectable text
 - who decided it and why, and the AI's suggestion

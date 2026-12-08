@@ -106,11 +106,8 @@ struct PatternsView: View {
                 .sheet(isPresented: $combine.show) { CombineSheet(state: combine, signatures: signatures) }
             HStack(spacing: 10) {
                 table(rows).listCard()
-                if inspector.shown {
+                FoldingPanel(title: "Inspector", width: 320, shown: $inspector.shown) {
                     PatternInspector(signatures: signatures, actions: actions)
-                        .frame(width: 320)
-                        .sidePanel()
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
                 }
             }
             footer(rows)
@@ -365,9 +362,6 @@ struct PatternsView: View {
             selectShown: { [list, signatures] in
                 signatures.selection = Set(list.rows.flatMap { $0.children ?? [$0] }.filter { !$0.isGroup }.map(\.id))
             }, active: active)
-            Toggle(isOn: $inspector.shown.animation(.snappy(duration: 0.2))) { Image(systemName: "sidebar.trailing") }
-                .toggleStyle(.button)
-                .help(inspector.shown ? "Hide the inspector" : "Show the inspector: the selected pattern in full")
         }
         .controlSize(.small)
         .buttonBorderShape(.capsule)                    // every toolbar button the shape of the Show and Group controls
