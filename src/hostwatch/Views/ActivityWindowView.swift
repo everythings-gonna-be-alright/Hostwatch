@@ -584,7 +584,7 @@ struct ActivityWindowView: View {
             EventsPaneSwitch(running: running, sessions: model.sessions, heavyCount: heavyCount, traveling: traveling,
                              compact: compact)
             if agentsNow {
-                Text("Each coding agent's commands, files and connections. Click a branch to fold it.")
+                Text("What each coding agent asked, and the commands, files and connections that followed.")
                     .font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 Spacer(minLength: 0)
             } else if runningNow {

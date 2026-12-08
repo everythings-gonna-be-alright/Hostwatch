@@ -251,8 +251,9 @@ extension AppDelegate {
         case #selector(backToNow):
             return travel.active
         case #selector(toggleSidebar):
-            mi.title = rulesTab.sidebarShown(model.windowTab) ? "Collapse Sidebar" : "Expand Sidebar"
-            return RulesTabState.hasSidebar(model.windowTab)
+            let shown = agentsSidebarHere ? AgentsView.sidebarOpen : rulesTab.sidebarShown(model.windowTab)
+            mi.title = shown ? "Collapse Sidebar" : "Expand Sidebar"
+            return agentsSidebarHere || RulesTabState.hasSidebar(model.windowTab)
         case #selector(toggleTwoLineRows):
             mi.state = UserDefaults.standard.object(forKey: PatternsView.twoLineKey) as? Bool ?? true ? .on : .off
             return model.windowTab == 1
@@ -548,7 +549,11 @@ extension AppDelegate {
 
     @objc func togglePause() { model.paused.toggle() }
     @objc func backToNow() { travel.exit() }
-    @objc func toggleSidebar() { rulesTab.toggleSidebar(model.windowTab) }
+    @objc func toggleSidebar() {
+        if agentsSidebarHere { AgentsView.sidebarOpen.toggle() } else { rulesTab.toggleSidebar(model.windowTab) }
+    }
+    /// Events ▸ Agents has a sidebar of its own: the sessions.
+    private var agentsSidebarHere: Bool { model.windowTab == 0 && running.agentsShowing }
     @objc func toggleTwoLineRows() {
         let on = UserDefaults.standard.object(forKey: PatternsView.twoLineKey) as? Bool ?? true
         UserDefaults.standard.set(!on, forKey: PatternsView.twoLineKey)

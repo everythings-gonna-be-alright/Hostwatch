@@ -72,7 +72,7 @@ The app's menus are available while a Hostwatch window is open.
 |------|----------|
 | *File* | Export Events… (⇧⌘E: the list, or the selected events, as JSON lines), Close Window (⌘W) |
 | *Edit* | Undo, Redo, Cut, Copy, Paste, Select All, Find (⌘F) |
-| *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns and Protection), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
+| *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
 | *History* | Time Travel (⌥⌘T), Earlier (⌘[), Later (⌘]), Back to Now, Pause List (⌥⌘P), Clear List (⌘K) |
 | *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Stop Watching… |
 | *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Hold Suspicious Processes, Start/Stop Collector, Protection Overview |
@@ -298,10 +298,12 @@ Agents shows each coding agent on this Mac (Claude Code, Codex, Cursor agent, Ge
 To open it, use the Events tab's switch (**Events · Running Now · Agents**), or *View ▸ Agents* (⌥⌘G). The switch
 shows a warning sign and a count while a session did something worth a look.
 
-- **Sessions on top:** a chip for each agent running now, the newest first, with its topic, where it works
+- **Sessions on the left:** each agent running now, newest first, with its topic, where it works
   (*ProcessHUD › brant · main*) and an orange count of what is worth a look. A filled, pulsing dot means it is
   working, a ring means it is idle, waiting for you. The order holds still and the session you look at stays shown.
-  An agent that quits leaves the strip. Time Travel shows every session in its window.
+  An agent that quits leaves the list. Time Travel shows every session in its window.
+- **Fold the sidebar** with its button or ⌃⌘S, as on Protection: a rail keeps each agent's mark, its dot and its
+  count in view.
 - **The header:** *Working* or *Idle 12 min*, your last prompt (*Last asked*), what the agent did last ("Now: Ran git
   diff --stat, 3 s ago"), where it works and its processes. For Claude Code the transcript decides: thinking is
   working.

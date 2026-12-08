@@ -41,7 +41,7 @@ struct AgentsPane: View {
 
     var body: some View {
         let history = feed.history
-        // Live: only the agents running now, an ended session leaves the strip, a one-off that did nothing never joins.
+        // Live: only the agents running now, an ended session leaves the sidebar, a one-off that did nothing never joins.
         AgentsView(sessions: traveling ? replayed() : store.shown, looking: !traveling && !store.looked,
                    recent: traveling ? [] : Array(store.sessions.filter { !$0.isLive && ($0.pids.count > 1 || !$0.title.isEmpty) }
                        .sorted { ($0.ended ?? $0.lastSeen) > ($1.ended ?? $1.lastSeen) }.prefix(5)),
@@ -53,8 +53,8 @@ struct AgentsPane: View {
     }
 }
 
-/// Events ▸ Agents: the sessions as a strip on top, and the selected one below it, all the room to its timeline: a
-/// lane per command over time, what each read, wrote and reached marked on it. The graph joins the same calls.
+/// Events ▸ Agents: the sessions in a sidebar that folds to a rail, as Protection's does, and the selected one beside
+/// it: its trace, its timeline and its graph.
 struct AgentsView: View {
     let sessions: [AgentSession]
     /// Hostwatch just started and hasn't read the running processes yet: none shown doesn't mean none running.
@@ -75,6 +75,13 @@ struct AgentsView: View {
     /// Claude Code's transcript for a session, for the trace (nil for the agents that keep none Hostwatch reads).
     let transcriptPath: (AgentSession) -> String?
     @ObservedObject var state: AgentsState
+    /// The sessions' sidebar, or its rail: remembered between launches, and the menu's ⌃⌘S changes it too.
+    @AppStorage(AgentsView.sidebarKey) private var sidebarShown = true
+    nonisolated static let sidebarKey = "agentsSidebar"
+    static var sidebarOpen: Bool {
+        get { UserDefaults.standard.object(forKey: sidebarKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: sidebarKey) }
+    }
 
     /// What the transcript on screen says the shown session is doing: truer than its last command (it may think for
     /// a minute without touching a file).
@@ -99,8 +106,10 @@ struct AgentsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s) {
-            if !sessions.isEmpty { sessionStrip }
+        HStack(alignment: .top, spacing: DS.Space.s) {
+            if !sessions.isEmpty {
+                if sidebarShown { sessionSidebar } else { sessionRail }
+            }
             if let current {
                 SessionDetail(session: current, events: events(of: current), revision: revision,
                               traveling: traveling, search: search, actions: actions, showEvents: { showEvents(current) },
@@ -132,27 +141,61 @@ struct AgentsView: View {
 
     // MARK: Sessions
 
-    /// One chip per session, live first: the selected one raised, as a tab is.
-    private var sessionStrip: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: DS.Space.xs) {
+    /// The sessions, live first, beside the one shown: Protection's sidebar, its title level with the button that folds
+    /// it to a rail.
+    private var sessionSidebar: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center) {
+                Text("Sessions").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                Spacer()
+                SidebarCollapseButton(collapsed: false) { toggleSidebar() }
+            }
+            .padding(.leading, 18)
+            .padding(.trailing, 8)
+            .padding(.top, 10)
+            List(selection: Binding<Int?>(get: { current?.id }, set: { id in ordered.first { $0.id == id }.map(pick) })) {
                 ForEach(ordered) { s in
-                    SessionChip(session: s, selected: s.id == current?.id, said: s.id == current?.id ? said : nil) {
-                        guard state.selected != s.id else { return }
-                        state.selected = s.id
-                        state.graphSelection = nil
-                        state.allOf = nil
-                        state.pinned = nil
-                        state.lanesOpen = []
-                        state.windowEdge = nil
-                    }
+                    SessionRow(session: s, said: s.id == current?.id ? said : nil).tag(s.id)
                 }
             }
-            .padding(DS.Space.xs)
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .accessibilityLabel(traveling ? "Sessions in the Time Travel window" : "Agent sessions")
         }
-        .background(Capsule().fill(Color.primary.opacity(0.04)))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(traveling ? "Sessions in the Time Travel window" : "Agent sessions")
+        .frame(width: SidebarMetrics.width)
+        .frame(maxHeight: .infinity)
+        .modifier(SidebarGlass(padding: 0))
+    }
+
+    /// Folded: each session's maker's mark, its state and its count still in view.
+    private var sessionRail: some View {
+        SidebarRail(expand: toggleSidebar, inset: 0) {
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 6) {
+                    ForEach(ordered) { s in
+                        SessionRailButton(session: s, selected: s.id == current?.id, said: s.id == current?.id ? said : nil) {
+                            pick(s)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+        }
+    }
+
+    private func toggleSidebar() {
+        withAnimation(.snappy(duration: 0.22)) { sidebarShown.toggle() }
+    }
+
+    /// Shows a session, each view starting fresh for it.
+    private func pick(_ s: AgentSession) {
+        guard state.selected != s.id else { return }
+        state.selected = s.id
+        state.graphSelection = nil
+        state.allOf = nil
+        state.pinned = nil
+        state.lanesOpen = []
+        state.windowEdge = nil
     }
 
     /// Live first, then by when each started, the newest first: an order that holds still while agents work. By last
@@ -242,59 +285,64 @@ struct AgentsView: View {
     }
 }
 
-/// One session in the strip: its maker's mark, topic, a dot while it runs, and a count of what is worth a look.
-private struct SessionChip: View {
+/// One session in the sidebar: its maker's mark, topic and where it works, a dot while it runs, and a count of what is
+/// worth a look.
+private struct SessionRow: View {
     let session: AgentSession
-    let selected: Bool
     /// Its state from its transcript, for the one on screen.
     var said: AgentSession.Activity?
+
+    var body: some View {
+        HStack(spacing: DS.Space.s) {
+            AgentBadge(agent: session.agent, size: 18)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(session.topic).font(.callout).lineLimit(1).truncationMode(.tail)
+                if !session.workplace.isEmpty {
+                    Text(session.workplace).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                }
+            }
+            Spacer(minLength: 0)
+            if let n = session.warnings, n > 0 {
+                HStack(spacing: 2) {
+                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 9))
+                    Text(n.formatted()).font(.caption).monospacedDigit()
+                }
+                .foregroundStyle(DS.attention)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(n) worth a look")
+            }
+            ActivityDot(session: session, said: said)
+        }
+        .padding(.vertical, 2)
+        .help(session.tooltip)
+    }
+}
+
+/// One session in the rail: its maker's mark, the orange count on its corner, the dot below while it runs.
+private struct SessionRailButton: View {
+    let session: AgentSession
+    let selected: Bool
+    var said: AgentSession.Activity?
     let select: () -> Void
-    @StateObject private var hover = ExpandState()
 
     var body: some View {
         Button(action: select) {
-            HStack(spacing: 6) {
-                AgentBadge(agent: session.agent, size: 18)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(session.topic).font(.system(size: 12, weight: selected ? .semibold : .regular))
-                        .lineLimit(1).truncationMode(.tail)
-                    if !where_.isEmpty {
-                        Text(where_).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                    }
-                }
-                .frame(maxWidth: 240, alignment: .leading)
-                .fixedSize()
-                ActivityDot(session: session, said: said)
-                if let n = session.warnings, n > 0 {
-                    HStack(spacing: 2) {
-                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 9))
-                        Text(n.formatted()).font(.caption).monospacedDigit()
-                    }
-                    .foregroundStyle(DS.attention)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("\(n) worth a look")
-                }
-            }
-            .padding(.horizontal, 10).padding(.vertical, 4)
-            .foregroundStyle(selected ? Color.primary : Color.secondary)
-            .background {
-                // Lit while it works, checked every few seconds as an idle agent sends nothing that would redraw it.
-                TimelineView(.periodic(from: .now, by: 5)) { ctx in
-                    Capsule().fill(selected ? DS.selectionFill : hover.open ? DS.insetFill : .clear)
-                        .liveGlow(session.isLive && (said ?? session.activity(now: ctx.date)) == .working, in: Capsule())
-                }
-            }
-            .contentShape(Capsule())
+            AgentBadge(agent: session.agent, size: 20)
+                .opacity(selected ? 1 : 0.75)
+                .modifier(RailTile(selected: selected, badge: session.warnings ?? 0, badgeColor: DS.attention))
+                .overlay(alignment: .bottomTrailing) { ActivityDot(session: session, said: said).offset(x: -3, y: -3) }
         }
         .buttonStyle(.plain)
-        .onHover { hover.open = $0 }
         .help(session.tooltip)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityLabel(session.topic)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
+}
 
+extension AgentSession {
     /// Where it works, under the topic: "ProcessHUD › brant · feat/agents-now". Two sessions on one topic differ here.
-    private var where_: String {
-        [session.topic == session.place ? "" : session.place, session.branch].filter { !$0.isEmpty }.joined(separator: " · ")
+    var workplace: String {
+        [topic == place ? "" : place, branch].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
 
