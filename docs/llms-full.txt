@@ -403,10 +403,12 @@ Agents shows each coding agent on this Mac (Claude Code, Codex, Cursor agent, Ge
 To open it, use the Events tab's switch (**Events · Running Now · Agents**), or *View ▸ Agents* (⌥⌘G). The switch
 shows a warning sign and a count while a session did something worth a look.
 
-- **Sessions on the left:** each agent running now, newest first, with its topic, where it works
-  (*ProcessHUD › brant · main*) and an orange count of what is worth a look. A filled, pulsing dot means it is
-  working, a ring means it is idle, waiting for you. The order holds still and the session you look at stays shown.
-  An agent that quits leaves the list. Time Travel shows every session in its window.
+- **Sessions on the left:** each agent running now, newest first. A row has its topic, where it works and when it
+  started (*ProcessHUD › brant · main · 20:56*), and an orange count of what is worth a look. A filled, pulsing dot
+  means it is working, a ring means it is idle, waiting for you. An agent that quits leaves the list. Time Travel
+  shows every session in its window.
+- **Sort** with the button beside the title: *Newest First*, *Oldest First*, *Running First* or *By Name*. The order
+  holds still and the session you look at stays shown.
 - **Fold the sidebar** with its button or ⌃⌘S, as on Protection: a rail keeps each agent's mark, its dot and its
   count in view.
 - **The header:** *Working* or *Idle 12 min*, your last prompt (*Last asked*), what the agent did last ("Now: Ran git

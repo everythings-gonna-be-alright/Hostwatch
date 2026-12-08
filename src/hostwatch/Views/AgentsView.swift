@@ -77,6 +77,8 @@ struct AgentsView: View {
     @ObservedObject var state: AgentsState
     /// The sessions' sidebar, or its rail: remembered between launches, and the menu's ⌃⌘S changes it too.
     @AppStorage(AgentsView.sidebarKey) private var sidebarShown = true
+    /// The sidebar's order, kept between launches.
+    @AppStorage("agentsSessionOrder") private var order = AgentSessionOrder.newest
     nonisolated static let sidebarKey = "agentsSidebar"
     static var sidebarOpen: Bool {
         get { UserDefaults.standard.object(forKey: sidebarKey) as? Bool ?? true }
@@ -148,6 +150,7 @@ struct AgentsView: View {
             HStack(alignment: .center) {
                 Text("Sessions").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
                 Spacer()
+                orderMenu
                 SidebarCollapseButton(collapsed: false) { toggleSidebar() }
             }
             .padding(.leading, 18)
@@ -201,8 +204,27 @@ struct AgentsView: View {
 
     /// Live first, then by when each started, the newest first: an order that holds still while agents work. By last
     /// activity, chips swapped places on every call.
-    private var ordered: [AgentSession] {
-        sessions.sorted { ($0.isLive ? 1 : 0, $0.started, $0.id) > ($1.isLive ? 1 : 0, $1.started, $1.id) }
+    private var ordered: [AgentSession] { order.sorted(sessions) }
+
+    private var orderMenu: some View {
+        Menu {
+            Picker("Sort Sessions", selection: $order) {
+                ForEach(AgentSessionOrder.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
+                .font(.system(size: 12, weight: .regular))
+                .foregroundStyle(.secondary)
+                .frame(width: SidebarCollapseButton.size.width, height: SidebarCollapseButton.size.height)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.borderless)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Sort the sessions: \(order.title)")
+        .accessibilityLabel("Sort sessions, \(order.title)")
     }
 
     @ViewBuilder private var empty: some View {
@@ -298,9 +320,8 @@ private struct SessionRow: View {
             AgentBadge(agent: session.agent, size: 18)
             VStack(alignment: .leading, spacing: 0) {
                 Text(session.topic).font(.callout).lineLimit(1).truncationMode(.tail)
-                if !session.workplace.isEmpty {
-                    Text(session.workplace).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                }
+                Text(([session.workplace, Self.started(session.started)].filter { !$0.isEmpty }).joined(separator: " · "))
+                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 0)
             if let n = session.warnings, n > 0 {
@@ -316,6 +337,14 @@ private struct SessionRow: View {
         }
         .padding(.vertical, 2)
         .help(session.tooltip)
+    }
+}
+
+extension SessionRow {
+    /// When it started, by the sort it goes by: "20:56" today, "5 Dec 20:56" before.
+    static func started(_ date: Date) -> String {
+        Calendar.current.isDateInToday(date) ? date.formatted(date: .omitted, time: .shortened)
+            : date.formatted(.dateTime.day().month(.abbreviated).hour().minute())
     }
 }
 

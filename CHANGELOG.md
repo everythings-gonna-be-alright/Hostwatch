@@ -8,7 +8,7 @@
 - **Dive into one prompt** – click a prompt's button on the agent timeline and the lanes show only its stretch, the arrows step to the next.
 - **The agent graph is a tree** – the agent leads to your prompts, each prompt to its commands, and what no prompt asked for sits in its own box.
 - **A panel's hide button is on the panel** – the agent graph's details and the Patterns inspector fold to a slim rail from their own corner.
-- **Agent sessions in a sidebar** – on the left as on Protection, folding to a rail of agent marks (⌃⌘S).
+- **Agent sessions in a sidebar** – on the left as on Protection, folding to a rail of agent marks (⌃⌘S), newest started first or sorted as you pick.
 - **The agent trace reads top down** – a time column from the prompt's clock to *now*, each call in words before its command, the running call named once.
 - **New stories notify you** – a macOS notification with the chain and its signs. Click it to open the story.
 - **Attempts to reach this Mac notify you** – a port scan, a new device, or any try on a network you don't trust.

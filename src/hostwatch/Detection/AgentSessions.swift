@@ -570,3 +570,32 @@ final class AgentSessions: ObservableObject {
         return (try? decoder.decode([AgentSession].self, from: data)) ?? []
     }
 }
+
+/// How the Agents sidebar lists its sessions. Newest First by default: a session holds its place, the one you just
+/// started is on top.
+enum AgentSessionOrder: String, CaseIterable, Sendable {
+    case newest, oldest, live, name
+
+    var title: String {
+        switch self {
+        case .newest: "Newest First"
+        case .oldest: "Oldest First"
+        case .live: "Running First"
+        case .name: "By Name"
+        }
+    }
+
+    /// Ties go by process id: the order never flickers between two redraws.
+    func sorted(_ sessions: [AgentSession]) -> [AgentSession] {
+        switch self {
+        case .newest: sessions.sorted { ($0.started, $0.id) > ($1.started, $1.id) }
+        case .oldest: sessions.sorted { ($0.started, $0.id) < ($1.started, $1.id) }
+        case .live: sessions.sorted { ($0.isLive ? 1 : 0, $0.started, $0.id) > ($1.isLive ? 1 : 0, $1.started, $1.id) }
+        case .name:
+            sessions.sorted { a, b in
+                let c = a.topic.localizedStandardCompare(b.topic)
+                return c == .orderedSame ? a.id < b.id : c == .orderedAscending
+            }
+        }
+    }
+}
