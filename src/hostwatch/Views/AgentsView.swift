@@ -54,7 +54,7 @@ struct AgentsPane: View {
 }
 
 /// Events ▸ Agents: the sessions as a strip on top, and the selected one below it, all the room to its timeline: a
-/// lane per command over time, what each read, wrote and reached marked on it. Graph and Tree show the same calls.
+/// lane per command over time, what each read, wrote and reached marked on it. The graph joins the same calls.
 struct AgentsView: View {
     let sessions: [AgentSession]
     /// Hostwatch just started and hasn't read the running processes yet: none shown doesn't mean none running.
