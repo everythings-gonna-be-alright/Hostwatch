@@ -161,7 +161,7 @@ struct PatternsView: View {
                       selection: $signatures.selection, sortOrder: $signatures.patternOrder,
                       cell: { item, column in cell(item, column) },
                       band: { AnyView(band($0)) },
-                      onDoubleClick: { actions.askAI($0.entry.exampleEvent) },
+                      onDoubleClick: { actions.askQuickly($0.entry.exampleEvent) },
                       menu: { id in contextMenu(id) })
             .overlay {
                 if rows.isEmpty && list.built {

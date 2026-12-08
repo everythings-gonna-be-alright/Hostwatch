@@ -338,7 +338,7 @@ shows a warning sign and a count while a session did something worth a look.
   - **Not from a tool call** closes a card: what the Mac saw in that turn that no call explains (the agent's own
     reads, hooks, servers it runs). Click it, or its count, to list them. Anything worth a look there shows without a
     click. Look here first.
-  - *Worth a Look* keeps only the prompts where something was. Double-click a call to ask AI about it.
+  - *Worth a Look* keeps only the prompts where something was. Double-click a call for a quick AI answer.
   - Codex, Cursor agent and Gemini CLI keep no transcript Hostwatch reads. Their trace offers the timeline.
   - A transcript over 16 MB is read from its end: the latest prompts show, earlier ones are left out.
 - **The timeline:** a lane per command, the newest on top, time running left to right, now at the right edge. A lane

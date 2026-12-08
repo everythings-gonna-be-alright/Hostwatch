@@ -443,7 +443,7 @@ shows a warning sign and a count while a session did something worth a look.
   - **Not from a tool call** closes a card: what the Mac saw in that turn that no call explains (the agent's own
     reads, hooks, servers it runs). Click it, or its count, to list them. Anything worth a look there shows without a
     click. Look here first.
-  - *Worth a Look* keeps only the prompts where something was. Double-click a call to ask AI about it.
+  - *Worth a Look* keeps only the prompts where something was. Double-click a call for a quick AI answer.
   - Codex, Cursor agent and Gemini CLI keep no transcript Hostwatch reads. Their trace offers the timeline.
   - A transcript over 16 MB is read from its end: the latest prompts show, earlier ones are left out.
 - **The timeline:** a lane per command, the newest on top, time running left to right, now at the right edge. A lane
@@ -926,7 +926,7 @@ How the HUD, Events and the Patterns tab show patterns, and what you can do with
   - Events show Time · Kind · Status · Process · PID · PPID · Detail.
   - Patterns show Status (🔥 = high-risk) · Kind · Process · Pattern · Decided By · Signer · Reason · Count ·
     First Seen · Last Seen.
-- **Ask the AI:** double-click a row to ask the AI (the engine you picked).
+- **Ask the AI:** double-click a row for a quick answer from the engine you picked (see Ask AI below).
 - **Searching and marking:** Patterns can be searched and multi-selected. Right-click to mark one or many
   patterns, or **Mark All … From This Process** as a whole-process rule.
 - **Decided By** column: *You*, *Rule: …*, *Baseline: Slack (…)*, *AI (on-device)* / *AI (Claude)*, *AI suggests
@@ -2662,18 +2662,26 @@ AI explains and helps decide, only when you ask, on your Mac or with Claude.
 
 #### Ask AI: is this dangerous?
 
-Double-click anything and an AI looks at the evidence on your Mac, then explains in plain words whether it's dangerous.
+Double-click anything and an AI looks at the evidence on your Mac, then says in a few lines whether it's dangerous.
 
-- **Where:** any process, connection or file row, or right-click ▸ *Ask AI: Is This Dangerous?…*.
-- **You do:** review and edit the evidence, then send it (⌘↩).
+- **Where:** any pattern, HUD row, trace call or story step, or right-click ▸ *Ask AI: Is This Dangerous?…*.
+- **You do:** read the quick answer, or open the full window to review and edit the evidence, then send it (⌘↩).
 - **Default:** secrets masked, and Claude gets no tools. A question takes about 10 s and $0.02 to $0.05.
 
 ::: details
 
-##### Asking
+##### A quick answer
 
-1. In the activity window, **double-click** any process, connection or file row. Or right-click it →
-   **Ask AI: Is This Dangerous?…**.
+**Double-click** a pattern, a HUD row, a call in an agent's trace or a story's step. A small window opens by the
+pointer and asks at once: the verdict, what it is and why, in a few lines. The evidence goes without a review, secrets
+masked, and the window says which engine answered.
+
+- ***Open Full Answer…*** (⌘↩) takes the same evidence to the full window and asks there for the whole answer.
+- **Escape** closes it, and the next double-click takes its place.
+
+##### Asking in the full window
+
+1. Right-click a row → **Ask AI: Is This Dangerous?…**, or use an *Ask AI…* button.
 2. With Claude as the engine, a window opens and collects local evidence (listed below).
 3. **Review and edit the evidence before sending.** Obvious secrets are masked automatically: bearer tokens,
    `--password=`, URL credentials, `ghp_`, `sk-` and `AKIA…` keys.

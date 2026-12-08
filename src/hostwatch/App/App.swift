@@ -104,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         toggleCollector: { [weak self] in self?.toggleCollector() },
         quit: { NSApp.terminate(nil) },
         askAI: { [weak self] event in self?.openAskAI(for: event) },
+        quickAsk: { [weak self] event in self?.openQuickAsk(for: event) },
         askStory: { [weak self] story in self?.openAskAI(for: story) },
         askAgent: { [weak self] session, events, said in self?.openAskAI(forAgent: session, events: events, said: said) },
         openStories: { [weak self] in self?.openStories() },
@@ -121,6 +122,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         launchChain: { [weak self] event in self?.launchChainReport(for: event) }
     )
     var askWindows: [NSWindow] = []
+    /// The double-click's quick answer: one at a time, the next double-click takes its place.
+    var quickAsk: (window: NSWindow, analysis: AIAnalysis)?
     /// Watch Closely windows, by session id.
     var watches: [String: (session: WatchSession, window: NSWindow)] = [:]
     /// Learns this Mac's normal behaviour in waves after the first launch (a fresh pattern store).

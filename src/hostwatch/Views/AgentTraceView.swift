@@ -414,7 +414,7 @@ struct TraceEventList: View {
             if marked.contains(ev.id) { RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(DS.selectionFill) }
         }
         .contentShape(Rectangle())
-        .onTapGesture(count: 2) { actions.askAI(ev) }
+        .onTapGesture(count: 2) { actions.askQuickly(ev) }
         .contextMenu {
             Button("Ask AI…", systemImage: "sparkles") { actions.askAI(ev) }
             if ev.kind == .exec { Button("Launch Chain…") { actions.showLaunchChain(ev) } }
