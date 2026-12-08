@@ -28,7 +28,8 @@ struct ReplyRow: View {
         RailStep(symbol: closing ? "flag.checkered" : "sparkle", tint: .primary, quiet: reply.calls.isEmpty && !closing,
                  isFirst: first, isLast: last, attention: reply.flagged) {
             VStack(alignment: .leading, spacing: 6) {
-                header
+                // Key Steps leave out who and when: the rail says it is the agent, the prompt's line says when.
+                if full || closing { header } else if !reply.thinking.isEmpty { reasoningButton }
                 if showThinking {
                     ForEach(reply.thinking) { t in
                         ExpandableText(text: t.entry.text, lines: 3, font: .callout, italic: true,
@@ -60,17 +61,19 @@ struct ReplyRow: View {
             Text(closing ? "Where it ended up" : session.agent.short).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             Text(Date(timeIntervalSince1970: reply.ts).formatted(date: .omitted, time: .standard))
                 .font(.caption2).monospacedDigit().foregroundStyle(.tertiary)
-            if !reply.thinking.isEmpty && !(state.traceEverything && state.showReasoning) {
-                Button { withAnimation(.snappy(duration: 0.2)) { state.toggleTrace(thinkKey) } } label: {
-                    Label(state.traceOpen.contains(thinkKey) ? "Hide Reasoning" : "Reasoning", systemImage: "brain")
-                        .font(.caption)
-                }
-                .buttonStyle(.plain).foregroundStyle(.secondary)
-                .help("What the model thought before this reply")
-            }
+            if !reply.thinking.isEmpty && !(state.traceEverything && state.showReasoning) { reasoningButton }
             Spacer(minLength: DS.Space.s)
-            if let t = reply.tokens { TokenTag(usage: t) }
+            if full, let t = reply.tokens { TokenTag(usage: t) }
         }
+    }
+
+    private var reasoningButton: some View {
+        Button { withAnimation(.snappy(duration: 0.2)) { state.toggleTrace(thinkKey) } } label: {
+            Label(state.traceOpen.contains(thinkKey) ? "Hide Reasoning" : "Reasoning", systemImage: "brain")
+                .font(.caption)
+        }
+        .buttonStyle(.plain).foregroundStyle(.secondary)
+        .help("What the model thought before this reply")
     }
 }
 
@@ -97,8 +100,6 @@ struct FoldedReplies: View {
                         Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 9, weight: .semibold))
                             .foregroundStyle(.tertiary)
                         Spacer(minLength: DS.Space.s)
-                        let spent = replies.compactMap(\.tokens).reduce(TokenUsage(), +)
-                        if !spent.isEmpty { TokenTag(usage: spent, total: true) }
                     }
                     .contentShape(Rectangle())
                 }
@@ -277,11 +278,13 @@ struct CallRow: View {
         }
     }
 
+    /// Quiet, without the kind's colour: the call's words lead, these only count.
     private func figure(_ kind: EventKind, _ n: Int) -> some View {
-        HStack(spacing: 3) {
-            KindTile(kind: kind, size: 12)
-            Text("\(n)").font(.caption2).monospacedDigit().foregroundStyle(.secondary)
+        HStack(spacing: 2) {
+            Image(systemName: kind.symbol).font(.system(size: 9, weight: .medium)).accessibilityHidden(true)
+            Text("\(n)").font(.caption2).monospacedDigit()
         }
+        .foregroundStyle(.tertiary)
     }
 
     @ViewBuilder private var status: some View {

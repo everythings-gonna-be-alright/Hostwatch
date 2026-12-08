@@ -199,6 +199,14 @@ import Testing
         #expect(gist.commands == 1)
     }
 
+    @Test func aFoldedCardSaysItInOneLine() {
+        let g = AgentTrace.Gist(changed: ["/r/a.swift", "/r/b.swift", "/r/c.swift", "/r/d.swift"], commands: 1, connections: 2, failed: 1)
+        #expect(g.line(tools: 9) == "Changed a.swift, b.swift, c.swift and 1 more · ran 1 command · 2 connections · 1 failed")
+        #expect(AgentTrace.Gist(commands: 2).line(tools: 2) == "Ran 2 commands")
+        #expect(AgentTrace.Gist().line(tools: 4) == "Only read and searched")
+        #expect(AgentTrace.Gist().line(tools: 0).isEmpty)
+    }
+
     /// One reply per line part, as Claude Code writes it: each part repeats the reply's usage.
     private func reply(_ id: String, at t: Double, _ parts: [[String: Any]], stop: String) -> String {
         line(["type": "assistant", "uuid": UUID().uuidString, "timestamp": time(t), "message": [

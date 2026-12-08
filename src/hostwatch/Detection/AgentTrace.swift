@@ -206,6 +206,22 @@ enum AgentTrace {
         var looks = 0
         var connections = 0
         var failed = 0
+
+        /// One quiet line under a folded card: "Changed App.swift, Store.swift and 2 more · ran 3 commands · 1 failed".
+        /// Empty when the turn made no calls.
+        func line(tools: Int) -> String {
+            var parts: [String] = []
+            if !changed.isEmpty {
+                parts.append("Changed " + changed.prefix(3).map { ($0 as NSString).lastPathComponent }.joined(separator: ", ")
+                             + (changed.count > 3 ? " and \(changed.count - 3) more" : ""))
+            }
+            if commands > 0 { parts.append("ran \(commands) command\(commands == 1 ? "" : "s")") }
+            if connections > 0 { parts.append("\(connections) connection\(connections == 1 ? "" : "s")") }
+            if failed > 0 { parts.append("\(failed) failed") }
+            if parts.isEmpty { return tools > 0 ? "Only read and searched" : "" }
+            parts[0] = parts[0].prefix(1).uppercased() + parts[0].dropFirst()
+            return parts.joined(separator: " · ")
+        }
     }
 
     static func gist(_ turn: TraceTurn) -> Gist {

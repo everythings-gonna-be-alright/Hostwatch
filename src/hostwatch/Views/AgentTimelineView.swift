@@ -59,7 +59,7 @@ struct AgentTimelineView: View {
     private var toolbar: some View {
         HStack(spacing: DS.Space.m) {
             IconSegments(selection: $state.range, items: AgentTimeline.Range.allCases.map {
-                .init(value: $0, title: $0.title, symbol: $0 == .session ? "arrow.left.and.right" : "clock",
+                .init(value: $0, title: $0.title, symbol: nil,
                       help: $0 == .session ? "From the session's start to now" : "The last \($0.title)")
             })
             .help("How much time the lanes show. Pinch the lanes to zoom")
@@ -74,7 +74,7 @@ struct AgentTimelineView: View {
             Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                 .layoutPriority(-1)
             let all = AgentTimeline.openable(lanes)
-            Button(state.lanesOpen.isEmpty ? "Expand All" : "Collapse All") {
+            Button(state.lanesOpen.isEmpty ? "Open All" : "Fold All") {
                 withAnimation(.snappy(duration: 0.25)) { state.lanesOpen = state.lanesOpen.isEmpty ? all : [] }
             }
             .buttonStyle(.glass).controlSize(.small)
@@ -93,7 +93,7 @@ struct AgentTimelineView: View {
 
     static var legend: some View {
         HStack(spacing: DS.Space.m) {
-            legendItem("Ran") { RoundedRectangle(cornerRadius: 2).fill(EventKind.exec.color.opacity(0.6)).frame(width: 14, height: 7) }
+            legendItem("Ran") { RoundedRectangle(cornerRadius: 2).fill(EventKind.exec.color.opacity(0.45)).frame(width: 14, height: 7) }
             legendItem("Read") { Circle().fill(EventKind.file.color.opacity(0.7)).frame(width: 6, height: 6) }
             legendItem("Wrote") { RoundedRectangle(cornerRadius: 1.5).fill(EventKind.file.color).frame(width: 8, height: 8) }
             legendItem("Connected") { Circle().fill(EventKind.net.color).frame(width: 7, height: 7) }
@@ -142,8 +142,8 @@ struct AgentTimelineView: View {
             }
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-                        TimelineLaneRow(row: row, striped: i % 2 == 1, window: window, live: following, now: end,
+                    ForEach(rows) { row in
+                        TimelineLaneRow(row: row, window: window, live: following, now: end,
                                         words: state.words.enabled && row.lane.kind == .command
                                             ? CommandWords.lookup(row.lane.title, said: said, made: state.words.made)?.text : nil,
                                         traceable: !entries.isEmpty, state: state, hover: hover, actions: actions)
@@ -201,7 +201,6 @@ struct AgentTimelineView: View {
 
 private struct TimelineLaneRow: View {
     let row: AgentTimeline.Row
-    let striped: Bool
     let window: ClosedRange<Double>
     let live: Bool
     let now: Double
@@ -229,7 +228,8 @@ private struct TimelineLaneRow: View {
         }
         .frame(height: AgentTimelineView.rowHeight)
         .background {
-            Rectangle().fill(over.open ? DS.insetFill : striped ? Color.primary.opacity(0.025) : Color.clear)
+            // No stripes: the hover band follows the pointer across the row instead.
+            Rectangle().fill(over.open ? DS.insetFill : Color.clear)
         }
         .onHover { over.open = $0 }
         .contextMenu { menu }
@@ -293,7 +293,7 @@ private struct TimelineLaneRow: View {
                     .font(.system(size: 12, weight: .medium, design: lane.kind == .files || lane.kind == .network ? .default : .monospaced))
                     .lineLimit(1).truncationMode(.middle)
                 Text(subtitle)
-                    .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                    .font(.system(size: 10.5)).foregroundStyle(words == nil ? .tertiary : .secondary)
                     .lineLimit(1).truncationMode(.tail)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -393,11 +393,7 @@ private struct TimelineLaneRow: View {
                 let mine = own.contains(s.event.seq)
                 let rect = CGRect(x: x0, y: mid - (mine ? 6 : 4), width: max(4, x1 - x0), height: mine ? 12 : 8)
                 let path = Path(roundedRect: rect, cornerRadius: mine ? 4 : 3)
-                let tint = EventKind.exec.color
-                ctx.fill(path, with: .linearGradient(Gradient(colors: [tint.opacity(mine ? 0.6 : 0.25), tint.opacity(mine ? 0.35 : 0.15)]),
-                                                     startPoint: CGPoint(x: 0, y: rect.minY), endPoint: CGPoint(x: 0, y: rect.maxY)))
-                if mine { ctx.fill(Path(roundedRect: CGRect(x: x0, y: rect.minY, width: 2, height: rect.height), cornerRadius: 1),
-                                   with: .color(tint)) }
+                ctx.fill(path, with: .color(EventKind.exec.color.opacity(mine ? 0.45 : 0.18)))
                 if s.flagged { ctx.stroke(path, with: .color(DS.attention), lineWidth: 1.5) }
                 if s.event.seq == pinned { ctx.stroke(path, with: .color(.primary), lineWidth: 1.5) }
             }
@@ -531,8 +527,7 @@ private struct TimelineDetailStrip: View {
             } else {
                 AgentTimelineView.legend
                 Spacer(minLength: DS.Space.m)
-                Text(traceable ? "Point at a mark to read it, click to keep it here. Click a command to find it in the trace."
-                              : "Point at a mark to read it, click to keep it here. Click a lane's name to open it.")
+                Text("Click a mark to keep it here")
                     .font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
                     .layoutPriority(-1)
             }

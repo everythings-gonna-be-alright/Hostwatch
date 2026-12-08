@@ -8,7 +8,8 @@ struct IconSegments<Value: Hashable>: View {
     struct Item {
         let value: Value
         let title: String
-        let symbol: String
+        /// None: the title alone (a picker of spans, where one icon for every segment says nothing).
+        let symbol: String?
         var help: String? = nil
     }
 
@@ -22,9 +23,11 @@ struct IconSegments<Value: Hashable>: View {
                 let selected = selection == item.value
                 Button { selection = item.value } label: {
                     HStack(spacing: 5) {
-                        Image(systemName: item.symbol)
-                            .symbolVariant(selected ? .fill : .none)
-                            .font(.system(size: 11, weight: .medium))
+                        if let symbol = item.symbol {
+                            Image(systemName: symbol)
+                                .symbolVariant(selected ? .fill : .none)
+                                .font(.system(size: 11, weight: .medium))
+                        }
                         if !compact {
                             Text(item.title).font(.system(size: 12, weight: selected ? .semibold : .regular))
                                 .lineLimit(1).fixedSize()

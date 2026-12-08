@@ -4,7 +4,8 @@ import SwiftUI
 // Events ▸ Agents ▸ Trace: the session as a story. Each prompt is a card, the newest on top. Inside it, on a rail,
 // what the agent thought, said and did, in order, and under each tool call what the Mac saw it cause. What no tool
 // call explains closes the card. Key Steps (the default) keeps what changed, reached out or needs a look and folds
-// the reading and searching between them; older cards fold to their gist. Everything shows every step.
+// the reading and searching between them, older cards fold to how they ended. Everything shows every step. Your
+// prompt is the headline, figures stay quiet: the eye lands on what you asked and what came of it.
 
 struct AgentTraceView: View {
     let turns: [TraceTurn]
@@ -123,10 +124,16 @@ struct AgentTraceView: View {
             Toggle(isOn: $state.onlyWorthALook) { Label("Worth a Look", systemImage: "exclamationmark.triangle") }
                 .help("Only the prompts where something was worth a look")
             if state.traceEverything {
-                Toggle(isOn: $state.showReasoning) { Label("Reasoning", systemImage: "brain") }
-                    .help("Show what the agent thought before it acted")
-                Toggle(isOn: $state.showReplies) { Label("Replies", systemImage: "text.bubble") }
-                    .help("Show what the agent wrote back")
+                Menu {
+                    Toggle("Reasoning", isOn: $state.showReasoning)
+                    Toggle("Replies", isOn: $state.showReplies)
+                } label: {
+                    Label("Show", systemImage: "line.3.horizontal.decrease")
+                }
+                .toggleStyle(.automatic)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help("Show or hide what the agent thought and what it wrote back")
             }
             Spacer(minLength: DS.Space.s)
             Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(1).layoutPriority(-1)
@@ -219,20 +226,18 @@ private struct TraceTurnCard: View {
 
     // MARK: Header
 
+    /// One quiet line: who, when and the figures. Only the live state and a warning stand out.
     private var header: some View {
         Button { withAnimation(.snappy(duration: 0.25)) { state.toggleTurn(turn, newest: newest) } } label: {
             HStack(alignment: .center, spacing: DS.Space.m) {
                 SymbolTile(symbol: turn.prompt == nil ? "clock.arrow.circlepath" : "person.fill", color: .secondary, size: RailStep<EmptyView>.node)
                 Text(turn.prompt != nil ? "You asked" : state.transcript.skipped ? "From an earlier prompt" : "Before the first prompt")
-                    .font(.headline)
-                Text(Date(timeIntervalSince1970: turn.start).formatted(date: .omitted, time: .shortened))
-                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    .font(.callout.weight(.semibold)).foregroundStyle(.secondary)
+                Text(figures).font(.caption).monospacedDigit().foregroundStyle(.tertiary)
+                    .lineLimit(1).layoutPriority(-1)
+                    .help(tokensHelp)
                 Spacer(minLength: DS.Space.s)
                 HStack(spacing: 6) {
-                    if turn.tools > 0 { Chip(text: "\(turn.tools) tool call\(turn.tools == 1 ? "" : "s")", symbol: "wrench.and.screwdriver", color: .secondary) }
-                    if turn.end - turn.start >= 1 { Chip(text: AgentTraceTitles.duration(turn.end - turn.start), symbol: "timer", color: .secondary) }
-                    let spent = AgentTrace.tokens(turn)
-                    if !spent.isEmpty { TokenTag(usage: spent, total: true) }
                     if let live { LiveChip(live: live) }
                     if turn.flagged { Chip(text: "Worth a look", symbol: "exclamationmark.triangle.fill", color: DS.attention) }
                 }
@@ -250,31 +255,36 @@ private struct TraceTurnCard: View {
         .accessibilityHint(open ? "Folds the prompt" : "Opens the prompt")
     }
 
+    /// "14:02 · 12 tool calls · 3 min 10 s · 148k tokens"
+    private var figures: String {
+        var parts = [Date(timeIntervalSince1970: turn.start).formatted(date: .omitted, time: .shortened)]
+        if turn.tools > 0 { parts.append("\(turn.tools) tool call\(turn.tools == 1 ? "" : "s")") }
+        if turn.end - turn.start >= 1 { parts.append(AgentTraceTitles.duration(turn.end - turn.start)) }
+        let spent = AgentTrace.tokens(turn)
+        if !spent.isEmpty { parts.append("\(TokenUsage.short(spent.total)) tokens") }
+        return parts.joined(separator: " · ")
+    }
+
+    private var tokensHelp: String {
+        let spent = AgentTrace.tokens(turn)
+        return spent.isEmpty ? "" : TokenTag.words(spent, total: true)
+    }
+
     // MARK: Folded
 
-    /// The turn in one glance: what changed, what ran, where it reached, and how it ended.
+    /// The turn in one glance: how it ended, then in one quiet line what changed, ran and reached.
     private var gist: some View {
         let g = AgentTrace.gist(turn)
-        return VStack(alignment: .leading, spacing: 6) {
-            FlowLayout(spacing: 6) {
-                if !g.changed.isEmpty { Chip(text: "Changed \(g.changed.count) file\(g.changed.count == 1 ? "" : "s")", symbol: "pencil", color: .secondary) }
-                if g.commands > 0 { Chip(text: "Ran \(g.commands) command\(g.commands == 1 ? "" : "s")", symbol: "terminal", color: .secondary) }
-                if g.connections > 0 { Chip(text: "\(g.connections) connection\(g.connections == 1 ? "" : "s")", symbol: "globe", color: .secondary) }
-                if g.failed > 0 { Chip(text: "\(g.failed) failed", symbol: "xmark.circle", color: .secondary) }
-                if g.changed.isEmpty && g.commands == 0 && g.connections == 0 && turn.tools > 0 {
-                    Chip(text: "Only read and searched", symbol: "eye", color: .secondary)
-                }
-            }
-            if !g.changed.isEmpty {
-                Text(g.changed.prefix(4).map { ($0 as NSString).lastPathComponent }.joined(separator: ", ")
-                     + (g.changed.count > 4 ? " and \(g.changed.count - 4) more" : ""))
-                    .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
-            }
+        return VStack(alignment: .leading, spacing: 4) {
             if let end = AgentTrace.outcome(turn) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Image(systemName: "text.bubble.fill").font(.system(size: 10)).foregroundStyle(.secondary).accessibilityHidden(true)
+                    Image(systemName: "flag.checkered").font(.system(size: 10)).foregroundStyle(.secondary).accessibilityHidden(true)
                     Text(end.text).font(.callout).foregroundStyle(.secondary).lineLimit(2)
                 }
+            }
+            let line = g.line(tools: turn.tools)
+            if !line.isEmpty {
+                Text(line).font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
             }
         }
     }
@@ -359,15 +369,19 @@ private struct UnexplainedStep: View {
         RailStep(symbol: "questionmark", isFirst: first, isLast: last, attention: !turn.unexplainedReasons.isEmpty) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
-                    Text("Not from a tool call").font(.callout.weight(.semibold))
-                    Text("the agent's own work, hooks and servers it runs").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    Spacer(minLength: DS.Space.s)
                     Button { withAnimation(.snappy(duration: 0.2)) { state.toggleTrace("else|" + turn.id) } } label: {
-                        Label(open ? "Hide" : "Show \(turn.unexplained.count)", systemImage: open ? "chevron.up" : "chevron.down")
-                            .font(.caption.weight(.medium))
+                        HStack(spacing: 6) {
+                            Text("Not from a tool call").font(.callout.weight(.semibold))
+                            Text("\(turn.unexplained.count)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                            Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 9, weight: .semibold))
+                                .foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.glass).controlSize(.mini)
-                    .help("What the Mac saw in this turn that no tool call explains")
+                    .buttonStyle(.plain)
+                    .help("What the Mac saw in this turn that no tool call explains: the agent's own work, hooks and servers it runs")
+                    .accessibilityHint(open ? "Hides them" : "Shows them")
+                    Spacer(minLength: DS.Space.s)
                 }
                 ForEach(turn.unexplainedReasons.sorted(), id: \.self) { reason in
                     Label(reason.prefix(1).uppercased() + reason.dropFirst(), systemImage: "exclamationmark.triangle.fill")

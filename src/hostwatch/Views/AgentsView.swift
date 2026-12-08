@@ -140,7 +140,6 @@ struct AgentsView: View {
                     SessionChip(session: s, selected: s.id == current?.id, said: s.id == current?.id ? said : nil) {
                         guard state.selected != s.id else { return }
                         state.selected = s.id
-                        state.rowSelection = nil
                         state.graphSelection = nil
                         state.allOf = nil
                         state.pinned = nil
@@ -343,13 +342,9 @@ struct SessionDetail: View {
     private var steady: AnyHashable { [AnyHashable(session.id), search, traveling] }
 
     var body: some View {
-        let tree = state.view != .tree ? [] : state.memo.value([session.id, revision, events.count, state.mode.hashValue], live: true,
-                                                               every: Self.pause, steady: [AnyHashable(steady), state.mode.hashValue]) {
-            AgentActivity.tree(events, agentPid: session.id, mode: state.mode, project: session.cwd)
-        }
         let query = search.trimmingCharacters(in: .whitespaces)
         VStack(alignment: .leading, spacing: DS.Space.s) {
-            header(tree)
+            header
             switch state.view {
             case .trace:
                 AgentTraceView(turns: turns(query), session: session, hasTranscript: transcript.path != nil,
@@ -363,23 +358,18 @@ struct SessionDetail: View {
                 AgentTimelineView(lanes: lanes, entries: transcript.entries, said: said, session: session, frozenEnd: traveling || !session.isLive ? newest : nil,
                                   filtered: !query.isEmpty, actions: actions, state: state)
             case .graph:
-                // The graph is made from the by-command tree, whatever the tree view's grouping, and searched the same way.
+                // The graph is made from the by-command tree, searched by its words.
                 // Your prompts lead to the commands they ran, from the same trace the Trace tab shows.
                 let turns = transcript.path == nil ? [] : turns(query)
                 let graph = state.graphMemo.value([AnyHashable(session.id), revision, events.count, transcript.revision, query], live: true,
                                                   every: Self.pause, steady: steady) {
                     let byCommand = AgentActivity.tree(events, agentPid: session.id, mode: .process, project: session.cwd)
-                    var g = AgentGraph.build(query.isEmpty ? byCommand : AgentTreeLine.filter(byCommand, query))
+                    var g = AgentGraph.build(query.isEmpty ? byCommand : AgentActivity.filter(byCommand, query))
                     g.lead(from: turns)
                     return g
                 }
                 AgentGraphView(graph: graph, session: session, now: traveling ? newest : Date().timeIntervalSince1970,
                                actions: actions, said: said, words: state.words, state: state, hover: state.graphHover)
-            case .tree:
-                let shown = query.isEmpty ? tree : AgentTreeLine.filter(tree, query)
-                TreeWords(words: state.words) { words in
-                    treeList(AgentTreeLine.lines(shown, state: state, allOpen: !query.isEmpty), query: query, words: words)
-                }
             }
         }
         // The lists wait out the pause while events pour in: once they stop, one more redraw shows the latest.
@@ -390,35 +380,10 @@ struct SessionDetail: View {
         }
     }
 
-    private func treeList(_ lines: [AgentTreeLine], query: String, words: CommandExplainer) -> some View {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(lines) { line in
-                        AgentTreeRow(line: line, state: state,
-                                     words: words.enabled && line.node.kind == .command
-                                        ? CommandWords.lookup(line.node.title, said: said, made: words.made) : nil,
-                                     actions: actions, now: traveling ? newest : Date().timeIntervalSince1970)
-                    }
-                }
-                .padding(DS.Space.s)
-                .overlay {
-                    if lines.isEmpty {
-                        Text(query.isEmpty ? "Nothing recorded for this session in the list yet." : "Nothing in this session matches “\(query)”.")
-                            .font(.callout).foregroundStyle(.secondary).padding(.top, 40)
-                    }
-                }
-            }
-            .frame(maxHeight: .infinity)
-            .listCard()
-            .task(id: lines.map(\.id)) {
-                words.request(lines.filter { $0.node.kind == .command }.prefix(60).map(\.node.title), said: said)
-            }
-    }
-
     // MARK: Header
 
     /// One slim band: who, what about, what it is doing now, and the switches. The lanes get the rest.
-    private func header(_ tree: [AgentNode]) -> some View {
+    private var header: some View {
         HStack(alignment: .center, spacing: DS.Space.m) {
             AgentBadge(agent: session.agent, size: 28)
             VStack(alignment: .leading, spacing: 2) {
@@ -438,7 +403,7 @@ struct SessionDetail: View {
             }
             .layoutPriority(-1)
             Spacer(minLength: DS.Space.s)
-            controls(tree)
+            controls
         }
         .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.m)
         .cardSurface(DS.Radius.card)
@@ -486,7 +451,7 @@ struct SessionDetail: View {
         }
     }
 
-    private func controls(_ tree: [AgentNode]) -> some View {
+    private var controls: some View {
         HStack(spacing: DS.Space.s) {
             IconSegments(selection: $state.view, items: [
                 .init(value: .trace, title: "Trace", symbol: "list.bullet.rectangle",
@@ -495,11 +460,8 @@ struct SessionDetail: View {
                       help: "A lane per command over time, with what each read, wrote and reached"),
                 .init(value: .graph, title: "Graph", symbol: "point.3.filled.connected.trianglepath.dotted",
                       help: "The agent, its commands and what they touched, joined by lines"),
-                .init(value: .tree, title: "Tree", symbol: "list.bullet.indent",
-                      help: "Every call in an outline you can fold"),
             ])
-            .help("Show the session as a story, over time, as a graph or as a tree")
-            if state.view == .tree { treeControls(tree) }
+            .help("Show the session as a story, over time or as a graph")
             Button { actions.askAgent(session, events, transcript.entries) } label: { Label("Ask AI…", systemImage: "sparkles") }
                 .help("Did this agent do anything risky? The AI reads every command, file and connection of the session")
             Button("Show in Events", action: showEvents)
@@ -509,32 +471,6 @@ struct SessionDetail: View {
         .controlSize(.small)
         .fixedSize()
     }
-
-    @ViewBuilder private func treeControls(_ tree: [AgentNode]) -> some View {
-            IconSegments(selection: $state.mode, items: [
-                .init(value: .process, title: "By Command", symbol: "point.3.connected.trianglepath.dotted",
-                      help: "Each command with what it started, read, wrote and reached"),
-                .init(value: .kind, title: "By Kind", symbol: "square.grid.2x2",
-                      help: "Commands, files and network apart, files by folder"),
-            ])
-            .help("Group the calls: under the command that made them, or by kind")
-            let anyOpen = state.anythingOpen(tree)
-            Button(anyOpen ? "Collapse All" : "Expand All") {
-                withAnimation(.snappy(duration: 0.25)) {
-                    if anyOpen { state.collapseAll(tree) } else { state.expandAll(tree) }
-                }
-            }
-            .help(anyOpen ? "Fold every branch" : "Open every branch")
-            PlainWordsSwitch(words: state.words) {}
-    }
-}
-
-/// Hands the tree the plain words, and redraws it when new ones arrive.
-private struct TreeWords<Content: View>: View {
-    @ObservedObject var words: CommandExplainer
-    @ViewBuilder let content: (CommandExplainer) -> Content
-
-    var body: some View { content(words) }
 }
 
 // MARK: - Working or idle

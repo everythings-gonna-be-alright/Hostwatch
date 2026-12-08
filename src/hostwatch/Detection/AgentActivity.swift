@@ -276,6 +276,19 @@ enum AgentActivity {
     }
 
     /// "~/Documents/ProcessHUD/src" for a folder in your home.
+    /// The nodes whose words match, with the branches that lead to them: the graph's search.
+    static func filter(_ nodes: [AgentNode], _ query: String) -> [AgentNode] {
+        let q = query.lowercased()
+        return nodes.compactMap { n in
+            if n.title.lowercased().contains(q) || n.detail.lowercased().contains(q) { return n }
+            let kids = filter(n.children, query)
+            guard !kids.isEmpty else { return nil }
+            var copy = n
+            copy.children = kids
+            return copy
+        }
+    }
+
     static func shortPath(_ path: String) -> String {
         let home = AppPaths.userHome
         return path == home ? "~" : path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path

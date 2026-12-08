@@ -119,7 +119,7 @@ wiring), `AppDelegate+Features/Overlay/Menus/Windows.swift`, `Settings.swift`, `
 tab or window (`PatternsView` with `PatternInspector`, `RulesView`, `StoriesView`, `NetworkView`, `RunningView`, `WatchView`,
 `FirewallView`, `StoryDetails`, `DiskView`, `TimelineBar`, `ClaudeGuardView`, `FullDiskAccessView`, `HeldView`,
 `DomainDetailView`, `MetricsViews`, `VitalsViews`),
-`OverviewView.swift` (the tab bar), `SharedViews.swift`, `DesignSystem.swift` (tokens, header actions, secondary windows), `SessionViews.swift` (the makers' marks, session facts), `AgentsView.swift`, `AgentTraceView.swift`, `StepRail.swift`, `AgentTimelineView.swift`, `AgentTimelineOverview.swift`, `AgentGraphView.swift`, `AgentGraphInspector.swift`, `AgentTreeView.swift`, `AgentReviewView.swift` (Events ▸ Agents, and Ask AI about a session), `Tables.swift` (row models),
+`OverviewView.swift` (the tab bar), `SharedViews.swift`, `DesignSystem.swift` (tokens, header actions, secondary windows), `SessionViews.swift` (the makers' marks, session facts), `AgentsView.swift`, `AgentTraceView.swift`, `StepRail.swift`, `AgentTimelineView.swift`, `AgentTimelineOverview.swift`, `AgentGraphView.swift`, `AgentGraphInspector.swift`, `AgentsState.swift`, `AgentReviewView.swift` (Events ▸ Agents, and Ask AI about a session), `Tables.swift` (row models),
 `EventsTable.swift` + `EventsTableCells.swift` (the Events list as an AppKit outline view with reused cells, ADR 0010), `EventMenus.swift` (its
 right-click menus), `LaunchChainView.swift` (the Show Launch Chain window), `Demo.swift` (demo build only).
 

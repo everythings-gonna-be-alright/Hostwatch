@@ -413,11 +413,13 @@ shows a warning sign and a count while a session did something worth a look.
 - **None running:** the agents Hostwatch knows, and the sessions that ended in the last half hour, each with *Show in
   Events*. Right after Hostwatch starts it says *Looking for coding agents…* instead, until it has read the programs
   running now, and agents already running show within a second or two.
-- **The trace** (the default, *Trace · Timeline · Graph · Tree* switches): Claude Code's session as a story, read
-  from its transcript. Each prompt is a card, the newest on top.
-  - **A tree:** under your prompt, each of the model's replies (what it said, its tokens, *Reasoning* on a click),
-    and under each reply the tool calls it made. A subagent's calls hang under the call that started it.
-  - **A tool call is one line:** what it did, on what, small figures for what the Mac saw (processes, files,
+- **The trace** (the default, *Trace · Timeline · Graph* switches): Claude Code's session as a story, read from its
+  transcript. Each prompt is a card, the newest on top, your prompt its headline. One quiet line beside *You asked*
+  holds the time, tool calls, how long it took and its tokens (hover for the cache). Only *Working* and *Worth a look*
+  stand out.
+  - **Replies and their calls:** under your prompt, each of the model's replies (what it said, *Reasoning* on a
+    click), and under each reply the tool calls it made. A subagent's calls hang under the call that started it.
+  - **A tool call is one line:** what it did, on what, small grey figures for what the Mac saw (processes, files,
     connections), how long it took or whether it failed. A click opens why it ran, the full command, what the Mac
     saw it cause and its result.
   - **Key Steps** (the default) keeps the replies whose calls changed files, reached out, failed or are worth a
@@ -426,15 +428,17 @@ shows a warning sign and a count while a session did something worth a look.
   - **While the agent runs,** the newest prompt ends on where it is now: *Thinking*, *Running* with the command, or
     *Done, waiting for your next prompt*, with the time since. Its header says *Working* or *Waiting for you*, even
     folded. What works now has a slow light around it: the live step, a running call, a working session's chip.
-  - **Tokens:** each reply shows what the model read for it (the conversation so far) and wrote, as *in 148k · out
-    3.0k*. A prompt and the whole session show their total. Hover for the cache: most of what is read again comes
-    from it.
-  - **Older prompts fold to their gist:** files changed, commands run, connections, failures and the last reply.
+  - **Tokens:** a prompt and the whole session show their total. In *Everything* each reply shows what the model
+    read for it (the conversation so far) and wrote, as *in 148k · out 3.0k*, and its name and time. Hover for the
+    cache: most of what is read again comes from it.
+  - **Older prompts fold to how they ended:** the last reply, then one line of files changed, commands run,
+    connections and failures.
     Click a card's header to open or fold it. The newest and those worth a look stay open.
-  - **In Everything,** *Reasoning* and *Replies* show or hide the model's thinking and text. Long text opens on
+  - **In Everything,** the *Show* menu shows or hides the model's *Reasoning* and *Replies*. Long text opens on
     *More*.
   - **Not from a tool call** closes a card: what the Mac saw in that turn that no call explains (the agent's own
-    reads, hooks, servers it runs). Anything worth a look there shows without a click. Look here first. *Key Steps*
+    reads, hooks, servers it runs). Click it, or its count, to list them. Anything worth a look there shows without a
+    click. Look here first. *Key Steps*
     shows it only when something there is worth a look.
   - *Worth a Look* keeps only the prompts where something was. Double-click a call to ask AI about it.
   - Codex, Cursor agent and Gemini CLI keep no transcript Hostwatch reads. Their trace offers the timeline.
@@ -448,7 +452,7 @@ shows a warning sign and a count while a session did something worth a look.
   - **Marks** on a bar are its calls: a dot for a read, a square for a write, a green dot for a connection, an orange
     triangle for something worth a look.
   - **Folded lanes** draw everything below them. Click a lane's arrow to open what it started, the folders it read
-    and wrote, and where it connected, a lane each. *Expand All* opens them all.
+    and wrote, and where it connected, a lane each. *Open All* opens them all.
   - **Click a command's name** to find it in the trace: the call that ran it opens, outlined, what you clicked
     marked in what the Mac saw. A script run three times lands on its last run. What no call ran lands in *Not from
     a tool call*. Without a transcript the name opens the lane.
@@ -460,7 +464,7 @@ shows a warning sign and a count while a session did something worth a look.
   - **The conversation** (Claude Code): two rows above the lanes. Your prompts with their first words, the agent's
     reasoning and replies as dots. Its tool calls as bars from call to result, labelled with what each was for, calls
     at the same time on a track each. Click one to read it in the trace.
-  - **The key** to the marks sits in the strip under the lanes.
+  - **The key** to the marks sits in the strip under the lanes. No stripes: the row under the pointer is lit.
   - **Point at the lanes:** a line follows the pointer with its time, and a card beside it reads the call under it.
     Click a mark to keep it in the strip below, with *Show in Trace*, *Ask AI…* and *Launch Chain…*. Right-click a
     lane for *Show in Trace*, *Ask AI…*, *Launch Chain…*, *Watch Closely* and *Copy*.
@@ -477,26 +481,17 @@ shows a warning sign and a count while a session did something worth a look.
     full line, what it started, the folders it read or wrote and where it connected. For a folder or destination: its
     files or ports, and who reached them. *Ask AI…* and *Launch Chain…* are there too.
   - **Busy sessions:** each column shows its newest 12. *and 8 more commands* lists them all.
-  - **Plain Words** (the graph and the tree): what each command does, in a short sentence. Claude Code's own
+  - **Plain Words** (the graph and the timeline): what each command does, in a short sentence. Claude Code's own
     description comes first (marked with a speech bubble). The rest are written by the local AI model in *Settings ▸
     AI* (marked with sparkles), a dozen at a time, secrets masked, and kept so a command is asked once. On by default
     with Apple's on-device model or a server on this Mac. With a server elsewhere, turn it on yourself.
-- **The tree:** lines join each call to what started it.
-  - **By Command:** each command, with the commands it started, the files it read and wrote (by folder) and where it
-    connected. Claude Code's shell wrapper is left out, so a row reads `git status`, as typed.
-  - **By Kind:** commands, files and network apart.
-  - **Folding:** click a row to open or fold it, or use *Expand All* and *Collapse All*. Repeated calls show once with
-    a count (`ls -la ×3`). Four or more different commands of one program fold under it (`git`).
-  - **Signs:** a dot pulses on what moved in the last seconds. An orange triangle marks a branch worth a look, and
-    its tooltip says why.
-  - **Actions:** double-click a row to ask AI about it, or right-click for *Show Launch Chain*, *Watch Closely…* and
-    *Copy*. *Show in Events* lists only the session's events.
 - **Worth a look:** a high-risk pattern, a threat-list match, a beacon, a protection stop, or a write outside the
   session's project folder. Temporary folders, caches and the agent's own settings (`~/.claude` and the like) don't
   count. An agent started in your home folder has no project, so nothing counts as outside.
 - **Ask AI…** in the header asks whether the session did anything risky. The AI reads the whole session: its
   commands, files written, files read by folder, connections and what was worth a look, secrets masked. For Claude
   Code it also reads the latest prompts and tool calls, to compare what the agent said with what the Mac saw.
+- **Show in Events** in the header lists only the session's events.
 - **Search:** the window's search field keeps the steps, lanes and rows that match, with those that lead to them.
 - **Time Travel:** Agents shows the sessions in the window, rebuilt from what was recorded.
 

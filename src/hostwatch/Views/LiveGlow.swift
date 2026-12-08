@@ -48,3 +48,17 @@ extension View {
         modifier(LiveGlow(active: active, shape: RoundedRectangle(cornerRadius: radius, style: .continuous)))
     }
 }
+
+/// What moved in the last seconds: a dot that breathes, in the kind's colour.
+struct PulseDot: View {
+    let color: EventKind
+
+    var body: some View {
+        Image(systemName: "circle.fill")
+            .font(.system(size: 7))
+            .foregroundStyle(color.color)
+            .symbolEffect(.pulse, options: .repeating)
+            .help("Active in the last seconds")
+            .accessibilityLabel("Active now")
+    }
+}

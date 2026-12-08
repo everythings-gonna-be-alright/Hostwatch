@@ -12,16 +12,18 @@
 - **Fewer patterns from builds and agents** – a build's output is one pattern per folder the project's `.gitignore` names, an agent's calm Python one-liners one per import list, the iOS Simulator's services one.
 - **AI check notices read like macOS notifications** – *Checking node* as the title, the AI and the time in grey, the outcome as the icon's badge.
 - **Ask AI who tried to reach this Mac** – from the network map: who it likely is, why it tried, what to do.
-- **Agents in Events** – each coding agent's commands, files and connections as a live timeline, a graph or a tree you can fold (⌥⌘G).
+- **Agents in Events** – each coding agent's commands, files and connections as a story, a live timeline or a graph (⌥⌘G).
+- **Tool calls under their reply** – each tool call under the reply that made it, a subagent's calls under its call, each call one line that opens.
+- **A calm agent trace** – your prompt leads each card, figures sit in one quiet line, a folded card says how it ended.
+- **A clean agent timeline** – no stripes, flat bars, the spans in plain words.
+- **Commands in plain words** – the agent graph and timeline say what each command does, in the agent's words or the local AI's.
 - **Agent trace** – each Claude Code prompt with its reasoning, replies and tool calls, every call joined to what the Mac saw it do. *Key Steps* folds the reading and searching, older prompts fold to their gist.
 - **Live agent trace with tokens** – a running session shows where it is now (thinking, running a command, waiting for you), and every reply, prompt and session its tokens.
-- **The trace as a tree** – each tool call under the reply that made it, a subagent's calls under its call, each call one line that opens.
 - **Working or idle** – each running agent says whether it works or waits for you, and the empty Agents view lists what ended lately.
 - **From the timeline to the trace** – click a command and the trace opens on the call that ran it, outlined.
 - **Your prompts in the agent graph** – each with its reasoning, joined to the commands it led to.
 - **The agent timeline's names column resizes** – drag its edge, double-click for the standard width.
 - **What works now is lit** – a slow light circles the live step, a running call, a working session, a busy lane and its graph box.
-- **Commands in plain words** – the agent graph and tree say what each command does, in the agent's words or the local AI's.
 - **An agent writing outside its project is worth a look** – counted on the Agents switch, and Ask AI reviews a whole session.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
 
@@ -31,7 +33,7 @@
 - **Agents already running show at once** – at launch the Agents view says it is looking, not that none run, and finds them in a second or two instead of up to a minute.
 - **A huge agent transcript opens fast** – the trace reads its last 16 MB, not all of it (758 MB seen).
 - **The agent graph's lines stay on their boxes** – no line over a box or beside it while the boxes move, the graph scrolls sideways, its panel hides.
-- **Fold All and Expand All follow the session on screen** – folding one session no longer flips the button on another.
+- **Fold All and Open All follow the session on screen** – folding one session no longer flips the button on another.
 - **Agent sessions named clearly** – the latest title, the repository and branch under it, and your last prompt.
 - **Apple's own code counts as Apple** – Xcode's tools and the iOS Simulator's system no longer ask as an untrusted developer.
 - **A shell line in pieces is read whole** – a quote inside a `-c` command no longer lets a calm start hide the rest.

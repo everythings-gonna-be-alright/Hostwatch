@@ -156,7 +156,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `InsetPanel` | Rows or a note inside a card |
 | `ListCard`, `SidePanel` | A list on a page and the detail beside it |
 | `PlaceChoices`, `ExceptionChips` | A card's second line of choices and the chips for what you added |
-| `IconSegments` | A segmented switch that needs icons |
+| `IconSegments` | A segmented switch that needs icons. An item without a symbol shows its title alone, for a picker of spans |
 | `StatusFactView`, `OverviewFigure`, `CardFooter`, `OffHint` | Facts, figures, a card's way onward, an off state that says what to do |
 | `KindTile`, `CountCapsule`, `GroupHeader`, `GroupBand` | The Events and Patterns lists |
 | `SearchActiveBar` | What the list is filtered by, and Clear |
