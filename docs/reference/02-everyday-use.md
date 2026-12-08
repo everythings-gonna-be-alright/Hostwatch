@@ -315,7 +315,7 @@ shows a warning sign and a count while a session did something worth a look.
   - **Replies and their calls:** under your prompt, each of the model's replies (what it said, *Reasoning* on a
     click), and under each reply the tool calls it made. A subagent's calls hang under the call that started it.
   - **Time runs down the left:** the prompt's clock time (*7:15*), then each step's time since it (*+0:12*,
-    *+1:40*), down to *now*. An arrowhead points into the latest step.
+    *+1:40*), down to *now*.
   - **A tool call reads in words first:** Claude Code's own description of a command (*Find the support card*) or
     the file it touched (*Edited TipJar.swift*). Under it, smaller, the command or the folder. On the right, small
     grey figures for what the Mac saw (processes, files, connections), how long it took or whether it failed. A click

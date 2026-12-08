@@ -6,7 +6,7 @@ import SwiftUI
 
 /// One step on the rail. The line runs through the whole height, except above the first node and below the last, and
 /// breaks at each mark so it never shows through one. With `time`, a column on the left says when the step happened:
-/// read down, the time runs on, and the last step's arrow says where the story is heading.
+/// read down, the time runs on to now.
 struct RailStep<Content: View>: View {
     let symbol: String
     var tint: Color = .secondary
@@ -46,14 +46,6 @@ struct RailStep<Content: View>: View {
                         Rectangle().fill(isFirst ? Color.clear : line).frame(width: 1.5, height: (Self.node - mark) / 2)
                         Color.clear.frame(height: mark)
                         Rectangle().fill(isLast ? Color.clear : line).frame(width: 1.5)
-                    }
-                }
-                .overlay(alignment: .top) {
-                    // Where the story is heading: an arrowhead into the last step.
-                    if isLast && !isFirst {
-                        Image(systemName: "arrowtriangle.down.fill").font(.system(size: 6)).foregroundStyle(line)
-                            .offset(y: (Self.node - mark) / 2 - 7)
-                            .accessibilityHidden(true)
                     }
                 }
                 .padding(.trailing, DS.Space.m - DS.Space.s)
