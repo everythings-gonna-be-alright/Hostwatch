@@ -164,7 +164,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `QuestionInboxPanel` | Several questions as a deck: edges behind, a footer to step and answer a program's together |
 | `AIWorkingGlow` | A comet of light round a card or capsule while an AI looks at something (the AI check notices) |
 | `SidebarRail`, `RailButton` | A sidebar that collapses to icons |
-| `RailStep`, `ExpandableText` | Things that happened one after another, as nodes on a line (the agent trace, `pulsing` for what is happening now), and long text that opens on More |
+| `RailStep`, `ExpandableText` | Things that happened one after another, as nodes on a line (the agent trace, `pulsing` for what is happening now, `time` for a column that says when, `quiet` for a step in passing as a dot), and long text that opens on More |
 | `BranchRow` | A child under its parent as in a tree, an elbow from the line on the left: tool calls under the reply that made them |
 | `ColumnResizer` | A column's edge you drag to resize it: a hairline on hover, the column-resize pointer, double-click for the standard width, VoiceOver adjustable. The agent timeline's names |
 | `liveGlow(_:)` | Something working now: a light running round its edge, a soft halo, a faint tint (Reduce Motion: a still edge). Running calls, live steps, working sessions and lanes |

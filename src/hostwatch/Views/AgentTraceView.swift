@@ -222,7 +222,8 @@ private struct TraceTurnCard: View {
         .id(turn.id)
     }
 
-    static var inset: CGFloat { RailStep<EmptyView>.node + DS.Space.m }
+    /// Where the rail's steps begin: past the time column and the node, so the prompt reads in line with them.
+    static var inset: CGFloat { RailStep<EmptyView>.gutter + DS.Space.s + RailStep<EmptyView>.node + DS.Space.m }
 
     // MARK: Header
 
@@ -230,7 +231,15 @@ private struct TraceTurnCard: View {
     private var header: some View {
         Button { withAnimation(.snappy(duration: 0.25)) { state.toggleTurn(turn, newest: newest) } } label: {
             HStack(alignment: .center, spacing: DS.Space.m) {
-                SymbolTile(symbol: turn.prompt == nil ? "clock.arrow.circlepath" : "person.fill", color: .secondary, size: RailStep<EmptyView>.node)
+                // The rail's time column starts here, at the clock: the steps below count on from it.
+                HStack(spacing: DS.Space.s) {
+                    Text(Date(timeIntervalSince1970: turn.start).formatted(date: .omitted, time: .shortened))
+                        .font(.caption2.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(width: RailStep<EmptyView>.gutter, alignment: .trailing)
+                    SymbolTile(symbol: turn.prompt == nil ? "clock.arrow.circlepath" : "person.fill", color: .secondary,
+                               size: RailStep<EmptyView>.node)
+                }
                 Text(turn.prompt != nil ? "You asked" : state.transcript.skipped ? "From an earlier prompt" : "Before the first prompt")
                     .font(.callout.weight(.semibold)).foregroundStyle(.secondary)
                 Text(figures).font(.caption).monospacedDigit().foregroundStyle(.tertiary)
@@ -255,9 +264,9 @@ private struct TraceTurnCard: View {
         .accessibilityHint(open ? "Folds the prompt" : "Opens the prompt")
     }
 
-    /// "14:02 · 12 tool calls · 3 min 10 s · 148k tokens"
+    /// "12 tool calls · 3 min 10 s · 148k tokens" (the time is in the rail's column)
     private var figures: String {
-        var parts = [Date(timeIntervalSince1970: turn.start).formatted(date: .omitted, time: .shortened)]
+        var parts: [String] = []
         if turn.tools > 0 { parts.append("\(turn.tools) tool call\(turn.tools == 1 ? "" : "s")") }
         if turn.end - turn.start >= 1 { parts.append(AgentTraceTitles.duration(turn.end - turn.start)) }
         let spent = AgentTrace.tokens(turn)
@@ -296,25 +305,27 @@ private struct TraceTurnCard: View {
     /// agent is now.
     @ViewBuilder private var keySteps: some View {
         let replies = AgentTrace.replies(turn)
-        let items = AgentTrace.keyItems(replies, keep: state.traceFocus)
+        let live = self.live
+        // The call running now stays, as the one you came from does: the live step at the end points at it.
+        let running: String? = if case .running(let e) = live { e.id } else { nil }
+        let items = AgentTrace.keyItems(replies, keep: state.traceFocus ?? running)
         let closing = AgentTrace.closing(replies)
         let showElse = !turn.unexplainedReasons.isEmpty
-        let live = self.live
         let count = items.count + (closing == nil ? 0 : 1) + (showElse ? 1 : 0) + (live == nil ? 0 : 1)
         if count > 0 {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
                     switch item {
                     case .reply(let r):
-                        ReplyRow(reply: r, session: session, oldest: oldest, first: i == 0, last: i == count - 1,
+                        ReplyRow(reply: r, session: session, oldest: oldest, start: turn.start, first: i == 0, last: i == count - 1,
                                  full: false, actions: actions, state: state)
                     case .folded(let run):
-                        FoldedReplies(replies: run, session: session, oldest: oldest, first: i == 0, last: i == count - 1,
+                        FoldedReplies(replies: run, session: session, oldest: oldest, start: turn.start, first: i == 0, last: i == count - 1,
                                       actions: actions, state: state)
                     }
                 }
                 if let closing {
-                    ReplyRow(reply: closing, session: session, oldest: oldest, first: items.isEmpty,
+                    ReplyRow(reply: closing, session: session, oldest: oldest, start: turn.start, first: items.isEmpty,
                              last: !showElse && live == nil, full: false, actions: actions, state: state,
                              closing: live.map(LiveChip.waiting) ?? true)
                 }
@@ -335,7 +346,7 @@ private struct TraceTurnCard: View {
         if !replies.isEmpty || hasElse || live != nil {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(replies.enumerated()), id: \.element.id) { i, r in
-                    ReplyRow(reply: r, session: session, oldest: oldest, first: i == 0,
+                    ReplyRow(reply: r, session: session, oldest: oldest, start: turn.start, first: i == 0,
                              last: i == replies.count - 1 && !hasElse && live == nil, full: true,
                              actions: actions, state: state, closing: r.id == closing && (live.map(LiveChip.waiting) ?? true))
                 }
@@ -366,7 +377,7 @@ private struct UnexplainedStep: View {
     var body: some View {
         let open = state.traceOpen.contains("else|" + turn.id)
         let focused = state.traceFocus == "else|" + turn.id
-        RailStep(symbol: "questionmark", isFirst: first, isLast: last, attention: !turn.unexplainedReasons.isEmpty) {
+        RailStep(symbol: "questionmark", isFirst: first, isLast: last, attention: !turn.unexplainedReasons.isEmpty, time: "") {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
                     Button { withAnimation(.snappy(duration: 0.2)) { state.toggleTrace("else|" + turn.id) } } label: {
@@ -475,6 +486,21 @@ enum AgentTraceTitles {
         guard tool.hasPrefix("mcp__") else { return tool }
         let parts = tool.dropFirst(5).components(separatedBy: "__")
         return parts.count >= 2 ? "\(parts[0]): \(parts[1...].joined(separator: " "))" : tool
+    }
+
+    /// A call in words, then what it ran or touched: Claude Code's own description of a command over the command,
+    /// a file's name over its folder. Read top down, a person gets the gist before the detail.
+    static func heading(_ e: TranscriptEntry) -> (title: String, detail: String) {
+        let kind = AgentTranscript.kind(e.tool)
+        if kind == .shell, !e.text.isEmpty {
+            return (e.text.prefix(1).uppercased() + e.text.dropFirst(), e.target)
+        }
+        if kind == .read || kind == .write, !e.target.isEmpty {
+            let verb = title(e.tool).split(separator: " ").first.map(String.init) ?? title(e.tool)
+            let path = e.target as NSString
+            return ("\(verb) \(path.lastPathComponent)", AgentActivity.shortPath(path.deletingLastPathComponent))
+        }
+        return (title(e.tool), e.target.isEmpty ? e.text : e.target)
     }
 
     static func symbol(_ tool: String) -> String {

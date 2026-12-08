@@ -4,11 +4,13 @@ import SwiftUI
 // Events ▸ Agents ▸ Trace uses it for a turn's reasoning, replies and tool calls. Any list of things that happened
 // one after another can (DESIGN.md §11).
 
-/// One step on the rail. The line runs through the whole height, except above the first node and below the last.
+/// One step on the rail. The line runs through the whole height, except above the first node and below the last, and
+/// breaks at each mark so it never shows through one. With `time`, a column on the left says when the step happened:
+/// read down, the time runs on, and the last step's arrow says where the story is heading.
 struct RailStep<Content: View>: View {
     let symbol: String
     var tint: Color = .secondary
-    /// Drawn as a ring, not a filled tile: a quieter step (reasoning).
+    /// A small dot, not a tile: a step in passing (routine reading folded, reasoning alone).
     var quiet = false
     var isFirst = false
     var isLast = false
@@ -16,22 +18,45 @@ struct RailStep<Content: View>: View {
     var attention = false
     /// Happening now: the node pulses (a running agent's last step).
     var pulsing = false
+    /// When, in the time column ("+1:40", "now"). Nil: no column. Empty: the column, blank.
+    var time: String? = nil
     @ViewBuilder var content: Content
 
     static var node: CGFloat { 22 }
+    /// The time column's width: "+12:05" in small digits.
+    static var gutter: CGFloat { 44 }
+    private static var dot: CGFloat { 8 }
+    private var mark: CGFloat { quiet && !attention ? Self.dot : Self.node }
+    private var line: Color { Color.primary.opacity(0.2) }
 
     var body: some View {
-        HStack(alignment: .top, spacing: DS.Space.m) {
+        HStack(alignment: .top, spacing: DS.Space.s) {
+            if let time {
+                Text(time)
+                    .font(.caption2.weight(time == "now" ? .semibold : .regular)).monospacedDigit()
+                    .foregroundStyle(time == "now" ? .secondary : .tertiary)
+                    .lineLimit(1)
+                    .frame(width: Self.gutter, height: Self.node, alignment: .trailing)
+            }
             nodeView
-                .frame(width: Self.node)
+                .frame(width: Self.node, height: Self.node)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .background(alignment: .top) {
                     VStack(spacing: 0) {
-                        Rectangle().fill(isFirst ? Color.clear : Color.primary.opacity(0.14)).frame(width: 1.5, height: Self.node / 2)
-                        Color.clear.frame(height: 0)
-                        Rectangle().fill(isLast ? Color.clear : Color.primary.opacity(0.14)).frame(width: 1.5)
+                        Rectangle().fill(isFirst ? Color.clear : line).frame(width: 1.5, height: (Self.node - mark) / 2)
+                        Color.clear.frame(height: mark)
+                        Rectangle().fill(isLast ? Color.clear : line).frame(width: 1.5)
                     }
                 }
+                .overlay(alignment: .top) {
+                    // Where the story is heading: an arrowhead into the last step.
+                    if isLast && !isFirst {
+                        Image(systemName: "arrowtriangle.down.fill").font(.system(size: 6)).foregroundStyle(line)
+                            .offset(y: (Self.node - mark) / 2 - 7)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .padding(.trailing, DS.Space.m - DS.Space.s)
             content
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, isLast ? 0 : DS.Space.m)
@@ -39,22 +64,28 @@ struct RailStep<Content: View>: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var nodeView: some View {
+    @ViewBuilder private var nodeView: some View {
         let color = attention ? DS.attention : tint
-        return Image(systemName: attention ? "exclamationmark.triangle.fill" : symbol)
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundStyle(quiet && !attention ? Color.secondary : color)
-            .symbolEffect(.pulse, options: .repeating, isActive: pulsing)
-            .frame(width: Self.node, height: Self.node)
-            .background {
-                if quiet && !attention {
-                    Circle().strokeBorder(Color.primary.opacity(0.2), lineWidth: 1).background(Circle().fill(.background))
-                } else {
-                    Circle().fill(.background).overlay(Circle().fill(color.opacity(0.18)))
-                }
-            }
-            .accessibilityHidden(true)
+        if quiet && !attention {
+            Circle().fill(Color.secondary.opacity(0.55)).frame(width: Self.dot, height: Self.dot)
+                .accessibilityHidden(true)
+        } else {
+            Image(systemName: attention ? "exclamationmark.triangle.fill" : symbol)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(color)
+                .symbolEffect(.pulse, options: .repeating, isActive: pulsing)
+                .frame(width: Self.node, height: Self.node)
+                .background(Circle().fill(color.opacity(0.16)))
+                .overlay(Circle().strokeBorder(color.opacity(0.22), lineWidth: 0.5))
+                .accessibilityHidden(true)
+        }
     }
+}
+
+/// When a step happened after its start, as the rail's time column shows it: "+0:12", "+1:40", "+62:05".
+func railTime(_ seconds: Double) -> String {
+    let t = Int(max(0, seconds))
+    return "+\(t / 60):" + String(format: "%02d", t % 60)
 }
 
 /// Text that shows its first lines and opens to the whole on a click: long prompts, reasoning, replies.

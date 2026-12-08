@@ -419,14 +419,18 @@ shows a warning sign and a count while a session did something worth a look.
   stand out.
   - **Replies and their calls:** under your prompt, each of the model's replies (what it said, *Reasoning* on a
     click), and under each reply the tool calls it made. A subagent's calls hang under the call that started it.
-  - **A tool call is one line:** what it did, on what, small grey figures for what the Mac saw (processes, files,
-    connections), how long it took or whether it failed. A click opens why it ran, the full command, what the Mac
-    saw it cause and its result.
+  - **Time runs down the left:** the prompt's clock time (*7:15*), then each step's time since it (*+0:12*,
+    *+1:40*), down to *now*. An arrowhead points into the latest step.
+  - **A tool call reads in words first:** Claude Code's own description of a command (*Find the support card*) or
+    the file it touched (*Edited TipJar.swift*). Under it, smaller, the command or the folder. On the right, small
+    grey figures for what the Mac saw (processes, files, connections), how long it took or whether it failed. A click
+    opens the full command, what the Mac saw it cause and its result.
   - **Key Steps** (the default) keeps the replies whose calls changed files, reached out, failed or are worth a
     look. Routine replies between them fold into one line (*8 reads, 3 searches*), and a reply's routine calls wait
     behind *3 routine calls*. The last reply closes the card as *Where it ended up*. *Everything* shows all.
-  - **While the agent runs,** the newest prompt ends on where it is now: *Thinking*, *Running* with the command, or
-    *Done, waiting for your next prompt*, with the time since. Its header says *Working* or *Waiting for you*, even
+  - **While the agent runs,** the newest prompt ends on where it is now: *Thinking*, *Running for 17 s* or
+    *Done, waiting for your next prompt*. The running call above it is lit, and stays in *Key Steps* even when
+    routine. Its header says *Working* or *Waiting for you*, even
     folded. What works now has a slow light around it: the live step, a running call, a working session's chip.
   - **Tokens:** a prompt and the whole session show their total. In *Everything* each reply shows what the model
     read for it (the conversation so far) and wrote, as *in 148k · out 3.0k*, and its name and time. Hover for the

@@ -3,33 +3,36 @@ import SwiftUI
 // Events ▸ Agents ▸ Trace, while the agent runs: where it is now, at the end of the newest prompt's rail and in its
 // header. Read from the transcript's last step (AgentTrace.live).
 
-/// The end of a running session's rail: where it is now. Working on a call, thinking, or done and waiting for your
-/// next prompt. The time since ticks once a second, in this row only.
+/// The end of a running session's rail: where it is now. Thinking, running a call (lit above it, so not named again),
+/// or done and waiting for your next prompt. The time since ticks once a second, in this row only.
 struct LiveStep: View {
     let live: AgentTrace.Live
     let first: Bool
 
     var body: some View {
         RailStep(symbol: LiveChip.symbol(live), tint: .primary, quiet: LiveChip.waiting(live), isFirst: first, isLast: true,
-                 pulsing: !LiveChip.waiting(live)) {
+                 pulsing: !LiveChip.waiting(live), time: "now") {
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
-                    Text(LiveChip.title(live)).font(.callout.weight(.semibold))
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(Self.title(live)).font(.callout.weight(.semibold))
                         .foregroundStyle(LiveChip.waiting(live) ? .secondary : .primary)
-                    if case .running(let e) = live, !e.target.isEmpty {
-                        Text(e.target).font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
-                            .lineLimit(1).truncationMode(.middle)
-                    }
-                    Spacer(minLength: DS.Space.s)
                     Text(LiveChip.elapsed(live, now: ctx.date.timeIntervalSince1970))
-                        .font(.caption).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+                        .font(.callout).monospacedDigit().foregroundStyle(.secondary)
                 }
+                .frame(minHeight: RailStep<EmptyView>.node)
             }
-            .padding(.horizontal, 8).padding(.vertical, 5)
-            .liveGlow(!LiveChip.waiting(live))
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Now: " + LiveChip.title(live))
+    }
+
+    /// "Running", "Thinking", "Done, waiting for your next prompt": what the call is, its own row says.
+    static func title(_ live: AgentTrace.Live) -> String {
+        switch live {
+        case .thinking: "Thinking"
+        case .running: "Running"
+        case .waiting: "Done, waiting for your next prompt"
+        }
     }
 }
 

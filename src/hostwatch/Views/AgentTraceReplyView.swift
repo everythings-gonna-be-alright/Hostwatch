@@ -9,6 +9,8 @@ struct ReplyRow: View {
     let reply: TraceReply
     let session: AgentSession
     let oldest: Double
+    /// When the prompt began: the rail's time column counts from it.
+    let start: Double
     let first: Bool
     let last: Bool
     /// Every call. Off (Key Steps): the calls that matter, the routine ones behind one line.
@@ -25,8 +27,9 @@ struct ReplyRow: View {
     private var showSaid: Bool { !state.traceEverything || state.showReplies || closing }
 
     var body: some View {
-        RailStep(symbol: closing ? "flag.checkered" : "sparkle", tint: .primary, quiet: reply.calls.isEmpty && !closing,
-                 isFirst: first, isLast: last, attention: reply.flagged) {
+        RailStep(symbol: closing ? "flag.checkered" : "sparkle", tint: .primary,
+                 quiet: reply.calls.isEmpty && reply.said.isEmpty && !closing,
+                 isFirst: first, isLast: last, attention: reply.flagged, time: railTime(reply.ts - start)) {
             VStack(alignment: .leading, spacing: 6) {
                 // Key Steps leave out who and when: the rail says it is the agent, the prompt's line says when.
                 if full || closing { header } else if !reply.thinking.isEmpty { reasoningButton }
@@ -54,6 +57,7 @@ struct ReplyRow: View {
 
     private func matters(_ c: TraceCall) -> Bool {
         c.holds(state.traceFocus) || c.flagged || AgentTrace.weight(c.step) != .routine
+            || c.step.entry.end == nil && session.isLive          // running: the live step below points at it
     }
 
     private var header: some View {
@@ -82,6 +86,7 @@ struct FoldedReplies: View {
     let replies: [TraceReply]
     let session: AgentSession
     let oldest: Double
+    let start: Double
     let first: Bool
     let last: Bool
     let actions: HUDActions
@@ -93,7 +98,8 @@ struct FoldedReplies: View {
         let open = state.traceOpen.contains(key)
         let words = AgentTrace.describe(replies)
         VStack(alignment: .leading, spacing: 0) {
-            RailStep(symbol: "ellipsis", quiet: true, isFirst: first, isLast: last && !open) {
+            RailStep(symbol: "ellipsis", quiet: true, isFirst: first, isLast: last && !open,
+                     time: railTime((replies.first?.ts ?? start) - start)) {
                 Button { withAnimation(.snappy(duration: 0.2)) { state.toggleTrace(key) } } label: {
                     HStack(spacing: 6) {
                         Text(words).font(.callout).foregroundStyle(.secondary)
@@ -110,7 +116,7 @@ struct FoldedReplies: View {
             }
             if open {
                 ForEach(Array(replies.enumerated()), id: \.element.id) { i, r in
-                    ReplyRow(reply: r, session: session, oldest: oldest, first: false, last: last && i == replies.count - 1,
+                    ReplyRow(reply: r, session: session, oldest: oldest, start: start, first: false, last: last && i == replies.count - 1,
                              full: true, actions: actions, state: state)
                 }
             }
@@ -237,14 +243,22 @@ struct CallRow: View {
     }
 
     private func line(_ open: Bool) -> some View {
-        HStack(spacing: DS.Space.s) {
+        HStack(alignment: .top, spacing: DS.Space.s) {
             SymbolTile(symbol: step.flagged ? "exclamationmark.triangle.fill" : AgentTraceTitles.symbol(e.tool),
                        color: step.flagged ? DS.attention : AgentTraceTitles.tint(e.tool), size: 18)
-            Text(AgentTraceTitles.title(e.tool)).font(.callout.weight(.semibold)).fixedSize()
-            Text(e.target.isEmpty ? e.text : e.target)
-                .font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
-                .lineLimit(1).truncationMode(.middle)
-            if e.sidechain { Chip(text: "Subagent", symbol: "person.2", color: .secondary).fixedSize() }
+            let heading = AgentTraceTitles.heading(e)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: DS.Space.s) {
+                    Text(heading.title).font(.callout.weight(.medium)).foregroundStyle(.primary)
+                        .lineLimit(1).truncationMode(.tail)
+                    if e.sidechain { Chip(text: "Subagent", symbol: "person.2", color: .secondary).fixedSize() }
+                }
+                if !heading.detail.isEmpty {
+                    Text(heading.detail)
+                        .font(.system(size: 11.5, design: .monospaced)).foregroundStyle(.secondary)
+                        .lineLimit(1).truncationMode(.middle)
+                }
+            }
             Spacer(minLength: DS.Space.s)
             if !call.childCalls.isEmpty {
                 Text("\(call.childCalls.count) call\(call.childCalls.count == 1 ? "" : "s")").font(.caption).foregroundStyle(.secondary).fixedSize()
@@ -302,7 +316,7 @@ struct CallRow: View {
 
     private var details: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if !e.text.isEmpty, !e.target.isEmpty {
+            if !e.text.isEmpty, !e.target.isEmpty, AgentTraceTitles.heading(e).title != e.text {
                 Text(e.text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if !e.target.isEmpty {

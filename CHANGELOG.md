@@ -4,6 +4,7 @@
 
 ### New
 
+- **The agent trace reads top down** – a time column from the prompt's clock to *now*, each call in words before its command, the running call named once.
 - **New stories notify you** – a macOS notification with the chain and its signs. Click it to open the story.
 - **Attempts to reach this Mac notify you** – a port scan, a new device, or any try on a network you don't trust.
 - **New open ports notify you** – once per program and port, only when other devices can reach it.

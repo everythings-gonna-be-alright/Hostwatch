@@ -199,6 +199,16 @@ import Testing
         #expect(gist.commands == 1)
     }
 
+    @Test func aCallReadsInWordsFirst() {
+        let bash = step("a", .tool, tool: "Bash", target: "grep -n tip App/TipJar.swift", text: "find the support card").entry
+        #expect(AgentTraceTitles.heading(bash) == ("Find the support card", "grep -n tip App/TipJar.swift"))
+        let edit = step("b", .tool, tool: "Edit", target: home + "/src/app/TipJar.swift").entry
+        #expect(AgentTraceTitles.heading(edit) == ("Edited TipJar.swift", "~/src/app"))
+        let bare = step("c", .tool, tool: "Bash", target: "ls").entry
+        #expect(AgentTraceTitles.heading(bare) == ("Ran a command", "ls"))
+        #expect(railTime(12) == "+0:12" && railTime(100) == "+1:40" && railTime(3725) == "+62:05")
+    }
+
     @Test func aFoldedCardSaysItInOneLine() {
         let g = AgentTrace.Gist(changed: ["/r/a.swift", "/r/b.swift", "/r/c.swift", "/r/d.swift"], commands: 1, connections: 2, failed: 1)
         #expect(g.line(tools: 9) == "Changed a.swift, b.swift, c.swift and 1 more · ran 1 command · 2 connections · 1 failed")
