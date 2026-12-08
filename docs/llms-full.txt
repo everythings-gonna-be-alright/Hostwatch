@@ -465,11 +465,14 @@ shows a warning sign and a count while a session did something worth a look.
   - **Running now:** a pulsing dot on a lane's icon and a light around its name while it moved in the last seconds.
   - **Zoom:** *5 min · 15 min · 1 hour · Session*, or pinch the lanes. Lanes that ended earlier are left out, and
     *Show Session* brings them back.
+  - **One prompt at a time:** click a prompt's mark or words above the lanes. The lanes show only its stretch, from
+    it to the next prompt, or to now for the latest. The arrows step to the prompt before or after, *Show in Trace*
+    opens it there, and *Back* or a pinch out returns to the span you had.
   - **Look back:** the strip above the ruler is the whole session, its calls stacked by kind, orange on top where
     something was worth a look. Drag its frame to move the window. *Back to Now* follows the latest calls again.
   - **The conversation** (Claude Code): two rows above the lanes. Your prompts with their first words, the agent's
     reasoning and replies as dots. Its tool calls as bars from call to result, labelled with what each was for, calls
-    at the same time on a track each. Click one to read it in the trace.
+    at the same time on a track each. Click a dot or a bar to read it in the trace, a prompt to see its stretch.
   - **The key** to the marks sits in the strip under the lanes. No stripes: the row under the pointer is lit.
   - **Point at the lanes:** a line follows the pointer with its time, and a card beside it reads the call under it.
     Click a mark to keep it in the strip below, with *Show in Trace*, *Ask AI…* and *Launch Chain…*. Right-click a

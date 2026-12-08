@@ -15,6 +15,23 @@ import Testing
         return ev
     }
 
+    @Test func aPromptRunsToTheNext() {
+        let entries = [
+            TranscriptEntry(id: "b", kind: .prompt, ts: clock + 100, text: "Then this"),
+            TranscriptEntry(id: "t", kind: .thinking, ts: clock + 5),
+            TranscriptEntry(id: "a", kind: .prompt, ts: clock, text: "First"),
+        ]
+        let spans = AgentTimeline.promptSpans(entries)
+        #expect(spans.map(\.id) == ["a", "b"])
+        #expect(spans[0].end == clock + 100 && spans[1].end == nil)
+        // Its stretch with a little room, the latest to now, a quick one never under 20 s.
+        let w = AgentTimeline.window(spans[0], now: clock + 500)
+        #expect(w.lowerBound == clock - 3 && w.upperBound == clock + 103)
+        #expect(AgentTimeline.window(spans[1], now: clock + 300).upperBound == clock + 306)
+        #expect(AgentTimeline.window(AgentTimeline.PromptSpan(id: "q", text: "", start: clock, end: clock + 2), now: clock)
+            .upperBound > clock + 20)
+    }
+
     private var sample: [ActivityEvent] {
         let t = clock
         return [

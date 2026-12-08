@@ -310,7 +310,8 @@ struct TimelineConversation: View {
                 }
             }
         }
-        .modifier(NoteHover(list: list, width: width, origin: origin, x: x, now: now, tools: false, hover: hover, state: state))
+        .modifier(NoteHover(list: list, width: width, origin: origin, x: x, now: now, tools: false, hover: hover, state: state,
+                            prompts: AgentTimeline.promptSpans(entries)))
     }
 
     // MARK: Tool calls
@@ -355,6 +356,8 @@ private struct NoteHover: ViewModifier {
     let hover: TimelineHover
     let state: AgentsState
     var tracks: [Int] = []
+    /// The talk row's prompts: a click on one's mark or words narrows the lanes to it.
+    var prompts: [AgentTimeline.PromptSpan] = []
 
     func body(content: Content) -> some View {
         content
@@ -375,12 +378,24 @@ private struct NoteHover: ViewModifier {
                 }
             }
             .onTapGesture(coordinateSpace: .local) { p in
+                if let span = prompt(at: p) {
+                    withAnimation(.snappy(duration: 0.25)) { state.promptSpan = span }
+                    return
+                }
                 guard let e = nearest(p) else { return }
                 state.traceFocus = e.id
                 state.traceOpen.insert("call|" + e.id)          // opened where it lands
                 state.view = .trace
             }
-            .help("Click to read it in the trace")
+            .help(tools ? "Click to read it in the trace" : "Click a prompt to see only its time, a dot to read it in the trace")
+    }
+
+    /// The prompt whose mark or words are under a click on the upper half of the talk row: its words run to the next.
+    private func prompt(at p: CGPoint) -> AgentTimeline.PromptSpan? {
+        guard !tools, p.y < AgentTimelineView.rowHeight * 0.55 else { return nil }
+        let shown = list.filter { $0.kind == .prompt && x($0.ts, width) - 6 <= p.x }
+        guard let hit = shown.max(by: { $0.ts < $1.ts }) else { return nil }
+        return prompts.first { $0.id == hit.id }
     }
 
     /// The bar under the pointer (on its track), else the nearest mark within a few points.

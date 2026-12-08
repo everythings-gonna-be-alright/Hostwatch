@@ -196,6 +196,7 @@ struct AgentsView: View {
         state.pinned = nil
         state.lanesOpen = []
         state.windowEdge = nil
+        state.promptSpan = nil
     }
 
     /// Live first, then by when each started, the newest first: an order that holds still while agents work. By last

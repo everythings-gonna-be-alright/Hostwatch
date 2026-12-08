@@ -319,6 +319,30 @@ enum AgentTimeline {
         return (sessionStart - span * 0.02)...(end + span * 0.01)
     }
 
+    /// One prompt's stretch of the session: from it to the next prompt, the latest to now (`end` nil).
+    struct PromptSpan: Equatable {
+        var id: String
+        var text: String
+        var start: Double
+        var end: Double?
+    }
+
+    /// Every prompt in the transcript, oldest first, each up to the next.
+    static func promptSpans(_ entries: [TranscriptEntry]) -> [PromptSpan] {
+        let prompts = entries.filter { $0.kind == .prompt }.sorted { $0.ts < $1.ts }
+        return prompts.indices.map { i in
+            PromptSpan(id: prompts[i].id, text: prompts[i].text, start: prompts[i].ts,
+                       end: i + 1 < prompts.count ? prompts[i + 1].ts : nil)
+        }
+    }
+
+    /// The lanes' window for one prompt: its stretch with a little room either side, never under 20 s.
+    static func window(_ prompt: PromptSpan, now: Double) -> ClosedRange<Double> {
+        let end = max(prompt.end ?? now, prompt.start + 20)
+        let pad = (end - prompt.start) * 0.03
+        return (prompt.start - pad)...(end + pad)
+    }
+
     /// Ticks for the ruler: a round step that gives about six of them.
     static func ticks(_ window: ClosedRange<Double>) -> [Double] {
         let span = window.upperBound - window.lowerBound

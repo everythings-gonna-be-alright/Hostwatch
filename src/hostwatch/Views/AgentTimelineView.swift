@@ -56,7 +56,54 @@ struct AgentTimelineView: View {
 
     // MARK: Toolbar
 
-    private var toolbar: some View {
+    /// The prompt the lanes are narrowed to, as the transcript has it now: the latest one's end arrives with the next.
+    private var prompt: AgentTimeline.PromptSpan? {
+        state.promptSpan.map { p in AgentTimeline.promptSpans(entries).first { $0.id == p.id } ?? p }
+    }
+
+    @ViewBuilder private var toolbar: some View {
+        if let prompt { promptBar(prompt) } else { rangeBar }
+    }
+
+    /// Narrowed to one prompt: back, the prompts either side, its words, and the trace for it.
+    private func promptBar(_ p: AgentTimeline.PromptSpan) -> some View {
+        let all = AgentTimeline.promptSpans(entries)
+        let i = all.firstIndex { $0.id == p.id }
+        return HStack(spacing: DS.Space.s) {
+            Button { withAnimation(.snappy(duration: 0.25)) { state.promptSpan = nil } } label: {
+                Label("Back", systemImage: "chevron.left")
+            }
+            .buttonStyle(.glass).controlSize(.small)
+            .help("Back to \(state.range == .session ? "the whole session" : "the last " + state.range.title)")
+            HStack(spacing: 2) {
+                stepButton("arrow.left", "The prompt before", to: i.flatMap { $0 > 0 ? all[$0 - 1] : nil })
+                stepButton("arrow.right", "The prompt after", to: i.flatMap { $0 + 1 < all.count ? all[$0 + 1] : nil })
+            }
+            SymbolTile(symbol: "person.fill", color: .secondary, size: 16)
+            Text(Date(timeIntervalSince1970: p.start).formatted(date: .omitted, time: .shortened))
+                .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            Text(AgentGraph.flat(p.text)).font(.callout.weight(.medium)).lineLimit(1).truncationMode(.tail)
+                .help(p.text.prefix(400))
+                .layoutPriority(-1)
+            Text(p.end.map { AgentTraceTitles.duration($0 - p.start) } ?? "running").font(.caption).foregroundStyle(.secondary)
+                .fixedSize()
+            Spacer(minLength: DS.Space.s)
+            Button("Show in Trace") { state.show(turn: p.id) }
+                .buttonStyle(.glass).controlSize(.small)
+                .help("This prompt in the trace, its reasoning, replies and calls")
+            openAllButton
+        }
+    }
+
+    private func stepButton(_ symbol: String, _ help: String, to p: AgentTimeline.PromptSpan?) -> some View {
+        Button { withAnimation(.snappy(duration: 0.25)) { state.promptSpan = p } } label: { Image(systemName: symbol) }
+            .buttonStyle(.glass).controlSize(.small)
+            .disabled(p == nil)
+            .help(help)
+            .accessibilityLabel(help)
+    }
+
+    private var rangeBar: some View {
         HStack(spacing: DS.Space.m) {
             IconSegments(selection: $state.range, items: AgentTimeline.Range.allCases.map {
                 .init(value: $0, title: $0.title, symbol: nil,
@@ -73,15 +120,19 @@ struct AgentTimelineView: View {
             Spacer(minLength: DS.Space.s)
             Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                 .layoutPriority(-1)
-            let all = AgentTimeline.openable(lanes)
-            Button(state.lanesOpen.isEmpty ? "Open All" : "Fold All") {
-                withAnimation(.snappy(duration: 0.25)) { state.lanesOpen = state.lanesOpen.isEmpty ? all : [] }
-            }
-            .buttonStyle(.glass).controlSize(.small)
-            .disabled(all.isEmpty)
-            .help(state.lanesOpen.isEmpty ? "Open every lane: what each command started, and where it read and connected"
-                  : "Fold every lane into one row")
+            openAllButton
         }
+    }
+
+    private var openAllButton: some View {
+        let all = AgentTimeline.openable(lanes)
+        return Button(state.lanesOpen.isEmpty ? "Open All" : "Fold All") {
+            withAnimation(.snappy(duration: 0.25)) { state.lanesOpen = state.lanesOpen.isEmpty ? all : [] }
+        }
+        .buttonStyle(.glass).controlSize(.small)
+        .disabled(all.isEmpty)
+        .help(state.lanesOpen.isEmpty ? "Open every lane: what each command started, and where it read and connected"
+              : "Fold every lane into one row")
     }
 
     /// "14 commands · 3 worth a look": what the lanes hold.
@@ -115,14 +166,18 @@ struct AgentTimelineView: View {
 
     @ViewBuilder private func content(end: Double, live: Bool) -> some View {
         let start = session.started.timeIntervalSince1970
-        let edge = state.range == .session ? nil : state.windowEdge
-        let window = AgentTimeline.window(state.range, sessionStart: start, end: end, edge: edge)
-        let following = live && edge == nil
+        let prompt = prompt
+        let edge = state.range == .session || prompt != nil ? nil : state.windowEdge
+        let window = prompt.map { AgentTimeline.window($0, now: end) }
+            ?? AgentTimeline.window(state.range, sessionStart: start, end: end, edge: edge)
+        let following = live && edge == nil && prompt?.end == nil
         let rows = AgentTimeline.rows(lanes, open: state.lanesOpen, allOpen: filtered, in: window)
-        let hidden = lanes.filter { $0.last < window.lowerBound }.count
+        // Narrowed to a prompt, what ran before it is meant to be out of view.
+        let hidden = prompt == nil ? lanes.filter { $0.last < window.lowerBound }.count : 0
         let whole = min(start, window.lowerBound)...max(end, start + 60)
+        let overview = state.range != .session && prompt == nil
         VStack(spacing: 0) {
-            if state.range != .session {
+            if overview {
                 HStack(spacing: DS.Space.s) {
                     Text("Session").font(.caption).foregroundStyle(.secondary)
                         .frame(width: labelWidth - DS.Space.m - DS.Space.s, alignment: .trailing)
@@ -161,6 +216,11 @@ struct AgentTimelineView: View {
             .frame(maxHeight: .infinity)
             .gesture(MagnifyGesture().onEnded { g in
                 withAnimation(.snappy(duration: 0.25)) {
+                    // Out of a prompt first: pinching out goes back to the span it came from.
+                    if state.promptSpan != nil {
+                        if g.magnification < 0.87 { state.promptSpan = nil }
+                        return
+                    }
                     if g.magnification > 1.15 { state.range = state.range.closer }
                     if g.magnification < 0.87 { state.range = state.range.wider }
                 }
@@ -168,7 +228,7 @@ struct AgentTimelineView: View {
         }
         .overlay {
             TimelineCursor(hover: hover, window: window, project: session.cwd, trackX: labelWidth,
-                           trailing: Self.trailing, rulerY: state.range == .session ? 24 : 24 + 26 + DS.Space.s)
+                           trailing: Self.trailing, rulerY: overview ? 24 + 26 + DS.Space.s : 24)
         }
         .overlay(alignment: .topLeading) {
             // The names column's edge, from the ruler down: drag it to read long commands, or to give the tracks room.
@@ -179,7 +239,7 @@ struct AgentTimelineView: View {
                               standard: Self.labelWidth, space: Self.space)
                     .offset(x: labelWidth - ColumnResizer.grab / 2)
             }
-            .padding(.top, state.range == .session ? 0 : 26 + DS.Space.s)
+            .padding(.top, overview ? 26 + DS.Space.s : 0)
         }
         .coordinateSpace(name: Self.space)
     }

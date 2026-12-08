@@ -86,6 +86,8 @@ final class AgentsState: ObservableObject {
     static let labelWidthKey = "agentTimelineLabelWidth"
     /// The timeline's span, its open lanes, and the call clicked (kept in the strip below the lanes).
     @Published var range: AgentTimeline.Range = .fifteen
+    /// The timeline narrowed to one prompt's stretch (a click on it), else nil for the span picked.
+    @Published var promptSpan: AgentTimeline.PromptSpan?
     @Published var lanesOpen: Set<String> = []
     @Published var pinned: ActivityEvent?
     @Published var pinnedLane = ""
