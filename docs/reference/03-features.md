@@ -133,6 +133,10 @@ rules that don't name who still match the program from anyone. Apps keep their p
 - **Projects:** what a tool reads inside a git project (the folder with its `.git`) is one pattern per project
   and program: `rg → r ~/Documents/git/devops/**`. Writes stay per folder, as do reads by shells and interpreters
   (`cat`, `python3`), and a project so near the root that its pattern would cover a whole area (never `r ~/**`).
+- **Build output:** reads inside a folder the project's own `.gitignore` leaves out (`build/`, `.build/`, `dist/`,
+  `DerivedData/`, `node_modules/`) are one pattern per folder, tools and interpreters included:
+  `codesign → r ~/src/app/build/**`. The project names it, so any build system and layout counts. Writes stay per
+  folder, and a folder the `.gitignore` takes something back from isn't one (ADR 0030).
 - **Scratch trees:** a tree in `/tmp` or `$TMPDIR` is one pattern per tree: `r /tmp/site-shot/**`.
 - **Homebrew:** reads inside a formula's tree are one pattern per formula, interpreters included:
   `Python → r /opt/homebrew/Cellar/awscli/**`.
@@ -143,8 +147,15 @@ rules that don't name who still match the program from anyone. Apps keep their p
 - **Calm command lines:** a shell's command line made only of read-only programs and verbs is one pattern per shape.
   `zsh -c ‹kubectl get …›` covers every `kubectl get crd …`, and `sh -c ‹printf ; gcc …›` a build's compile lines.
   Anything that could hide something keeps its full text: a substitution, a redirection to a file, a background
-  `&`, a download, a pipe into a shell, `kubectl exec`, `git push`, `find -exec`. So does python's inline code, and
-  a launch that is already high risk (ADR 0026).
+  `&`, a download, a pipe into a shell, `kubectl exec`, `git push`, `find -exec`. So does a high-risk launch, or a
+  line the collector cut (ADR 0026).
+- **Calm inline Python:** `python3 -c` code that only imports modules that compute, parse and read (`json`, `sys`,
+  `re`, `csv`, `collections`, `yaml` with `safe_load`…) is one pattern per import list:
+  `python3 -c ‹import json,sys …›`. Anything that could run other code, write a file or reach out keeps its full
+  text: `os`, `subprocess`, `urllib`, `base64`, `exec`, `eval`, `getattr`, `__import__`, `open(…, "w")`,
+  `yaml.load`. Node's inline code isn't read this way.
+- **The iOS Simulator's services:** its launchers starting an Apple-signed program of the same runtime are one
+  pattern, `iOS Simulator system service`. The runtime's random mount name is one name in patterns.
 - **Local ports:** a connection on this Mac or your network to an ordinary port (1024 to 49151) is one pattern per
   program: `Python → TCP lan:registered`. Databases, remote desktop and screen sharing, Docker and Kubernetes
   control and proxies keep their number. A program sweeping ports is a story instead (see Stories).

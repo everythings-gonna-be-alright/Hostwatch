@@ -4,10 +4,13 @@
 
 ### New
 
+- **Fewer patterns from builds and agents** – a build's output is one pattern per folder the project's `.gitignore` names, an agent's calm Python one-liners one per import list, the iOS Simulator's services one.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
 
 ### Fixes
 
+- **Apple's own code counts as Apple** – Xcode's tools and the iOS Simulator's system no longer ask as an untrusted developer.
+- **A shell line in pieces is read whole** – a quote inside a `-c` command no longer lets a calm start hide the rest.
 - **Times read in hours and days** – a threat list updated last week no longer says "10080 min ago".
 
 ## 0.28.1 – Questions in a deck

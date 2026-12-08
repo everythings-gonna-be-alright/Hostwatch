@@ -17,8 +17,10 @@ page and every AI check, and buried the few that matter.
    - a program or verb not on the list (`curl`, `base64`, `sh`, `kubectl exec`, `kubectl config`, `git push`)
    - arguments that run or delete something (`find -exec`, `-delete`, a compiler's `-fplugin`, `-B`, `-specs`,
      `@file`, `sort --compress-program`)
-   Python's and node's inline code is never shaped, and a high-risk launch (an app starting a shell) keeps its words
-   as evidence. Shaping only groups: a shell's launches stay unlisted and no AI may mark them Safe (0013).
+   A high-risk launch (an app starting a shell) keeps its words as evidence. The command line is all that follows
+   `-c`: the collector doesn't escape quotes inside an argument, so `-c 'ls; echo 'a b'; curl …'` comes back in
+   pieces, and reading only the first piece let `ls ; echo` hide the curl. A line the collector cut at 400
+   characters is never shaped. Shaping only groups: a shell's launches stay unlisted and no AI may mark them Safe (0013).
 2. **A local connection to an ordinary port is one bucket per program.** On this Mac or your network, ports 1024 to
    49151 become `lan:registered`. The ports intruders go for keep their number: databases, remote desktop and screen
    sharing, Docker and Kubernetes control, proxies, `4444`, and everything below 1024.
@@ -35,6 +37,16 @@ page and every AI check, and buried the few that matter.
    raises a Port scan story, once an hour per program. macOS's own programs and Hostwatch aren't judged. On the
    developer's history the most any program reached was 58 ports (a Python script probing a console), then 29 (pfctl,
    part of macOS) and 21 devices (AirPlay, part of macOS).
+
+6. **Python's calm inline code is its imports** (added later, see 0030). `PythonShape.of` reads `python -c` code. When it
+   imports only modules that compute, parse and read (`json`, `sys`, `re`, `csv`, `collections`, `yaml`…) and holds
+   nothing that runs other code or reaches past its imports, the pattern is `python3 -c ‹import json,sys …›`. Never
+   calm: any other module, `exec`, `eval`, `compile`, `getattr`, `vars`, a dunder, a private attribute, a frame's
+   builtins, a module a calm one carries as an attribute (`glob.os`), `open` with a mode, `yaml.load`, any
+   non-ASCII character (Python folds `ｅｘｅｃ` into `exec`). `operator`, `string`, `typing` and `dataclasses` are left
+   off the list: they look up attributes or evaluate text by a name built at run time. Node's inline code stays
+   unshaped. On the developer's Mac a third of the undecided launches were Python one-liners an agent ran to read
+   JSON, each its own pattern.
 
 **Consequences.** On the developer's Mac the regroup at launch moves 967 patterns (15,709 to 14,742), and new shapes
 and buckets keep them from coming back. A variant inside a shape or a bucket is no longer its own line in Patterns,
