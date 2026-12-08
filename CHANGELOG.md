@@ -22,7 +22,7 @@
 - **A calm agent trace** – your prompt leads each card, figures sit in one quiet line, a folded card says how it ended.
 - **A clean agent timeline** – no stripes, flat bars, the spans in plain words.
 - **Commands in plain words** – the agent graph and timeline say what each command does, in the agent's words or the local AI's.
-- **Agent trace** – each Claude Code prompt with its reasoning, replies and tool calls, every call joined to what the Mac saw it do. *Key Steps* folds the reading and searching, older prompts fold to their gist.
+- **Agent trace** – each Claude Code prompt with its reasoning, replies and tool calls, every call joined to what the Mac saw it do. Every step on one screen, older prompts fold to their gist.
 - **Live agent trace with tokens** – a running session shows where it is now (thinking, running a command, waiting for you), and every reply, prompt and session its tokens.
 - **Working or idle** – each running agent says whether it works or waits for you, and the empty Agents view lists what ended lately.
 - **From the timeline to the trace** – click a command and the trace opens on the call that ran it, outlined.

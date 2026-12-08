@@ -146,10 +146,6 @@ import Testing
         #expect(replies[0].calls.map(\.id) == ["b", "c"] && replies[0].thinking.map(\.id) == ["a"])
         #expect(replies[2].calls[0].childCalls.map(\.id) == ["g"])          // the subagent's read, under its call
         #expect(AgentTrace.closing(replies)?.id == "m5")
-        let items = AgentTrace.keyItems(replies)
-        #expect(items.map(\.id) == ["run|m1", "m2", "m3", "m4"])
-        if case .folded(let run) = items[0] { #expect(AgentTrace.describe(run) == "1 read, 1 search, 1 thought") }
-        #expect(AgentTrace.keyItems(replies, keep: "c").map(\.id).first == "m1")   // the call you came from stays
         // Without reply ids: reasoning and text start a reply, calls join it.
         let old = TraceTurn(prompt: nil, steps: [part("a", .thinking, ""), part("b", .tool, "", tool: "Read"),
                                                  part("c", .said, ""), part("d", .tool, "", tool: "Edit")], start: clock, end: clock)
@@ -182,9 +178,6 @@ import Testing
         #expect(AgentTrace.spot(of: [loose], in: turns) == TraceSpot(turn: one.id))
         // Not in the trace at all: the prompt running then.
         #expect(AgentTrace.spot(of: [e(.exec, pid: 30, ppid: 10, name: "ls", at: clock + 25)], in: turns) == TraceSpot(turn: two.id))
-        // Kept in Key Steps though routine, inside its subagent.
-        let replies = AgentTrace.replies(two)
-        #expect(AgentTrace.matters(replies[1], keep: "g"))
     }
 
     @Test func theGistSaysWhatChanged() {

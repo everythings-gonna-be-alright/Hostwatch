@@ -36,8 +36,6 @@ final class AgentsState: ObservableObject {
         traceJump += 1
         view = .trace
     }
-    /// Key steps (what changed, reached or needs a look, the routine folded) or every step.
-    @Published var traceEverything = false
     /// Prompt cards opened or folded by hand. Untouched, the newest and those worth a look are open.
     @Published var turnsOpen: Set<String> = []
     @Published var turnsClosed: Set<String> = []

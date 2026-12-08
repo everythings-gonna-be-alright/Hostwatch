@@ -3,9 +3,8 @@ import SwiftUI
 
 // Events ▸ Agents ▸ Trace: the session as a story. Each prompt is a card, the newest on top. Inside it, on a rail,
 // what the agent thought, said and did, in order, and under each tool call what the Mac saw it cause. What no tool
-// call explains closes the card. Key Steps (the default) keeps what changed, reached out or needs a look and folds
-// the reading and searching between them, older cards fold to how they ended. Everything shows every step. Your
-// prompt is the headline, figures stay quiet: the eye lands on what you asked and what came of it.
+// call explains closes the card. Every step on one screen, older cards folded to how they ended. Your prompt is the
+// headline, figures stay quiet: the eye lands on what you asked and what came of it.
 
 struct AgentTraceView: View {
     let turns: [TraceTurn]
@@ -115,26 +114,18 @@ struct AgentTraceView: View {
 
     private var toolbar: some View {
         HStack(spacing: DS.Space.m) {
-            IconSegments(selection: $state.traceEverything, items: [
-                .init(value: false, title: "Key Steps", symbol: "scope",
-                      help: "What changed files, reached out or needs a look. Reading, searching and thinking fold into one line"),
-                .init(value: true, title: "Everything", symbol: "list.bullet",
-                      help: "Every step: reasoning, replies and each tool call"),
-            ])
             Toggle(isOn: $state.onlyWorthALook) { Label("Worth a Look", systemImage: "exclamationmark.triangle") }
                 .help("Only the prompts where something was worth a look")
-            if state.traceEverything {
-                Menu {
-                    Toggle("Reasoning", isOn: $state.showReasoning)
-                    Toggle("Replies", isOn: $state.showReplies)
-                } label: {
-                    Label("Show", systemImage: "line.3.horizontal.decrease")
-                }
-                .toggleStyle(.automatic)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .help("Show or hide what the agent thought and what it wrote back")
+            Menu {
+                Toggle("Reasoning", isOn: $state.showReasoning)
+                Toggle("Replies", isOn: $state.showReplies)
+            } label: {
+                Label("Show", systemImage: "line.3.horizontal.decrease")
             }
+            .toggleStyle(.automatic)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("Show or hide what the agent thought and what it wrote back")
             Spacer(minLength: DS.Space.s)
             Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(1).layoutPriority(-1)
             let spent = AgentTranscript.usage(state.transcript.entries)
@@ -207,7 +198,7 @@ private struct TraceTurnCard: View {
                     .padding(.leading, Self.inset)
             }
             if open {
-                if state.traceEverything { everything } else { keySteps }
+                steps
             } else {
                 gist.padding(.leading, Self.inset)
             }
@@ -300,41 +291,8 @@ private struct TraceTurnCard: View {
 
     // MARK: Steps
 
-    /// Key Steps: the replies whose calls matter, the routine ones between folded into one line, the closing reply
-    /// as where it ended up. Everything: every reply and call. Then what no call explains, and where a running
-    /// agent is now.
-    @ViewBuilder private var keySteps: some View {
-        let replies = AgentTrace.replies(turn)
-        let live = self.live
-        // The call running now stays, as the one you came from does: the live step at the end points at it.
-        let running: String? = if case .running(let e) = live { e.id } else { nil }
-        let items = AgentTrace.keyItems(replies, keep: state.traceFocus ?? running)
-        let closing = AgentTrace.closing(replies)
-        let showElse = !turn.unexplainedReasons.isEmpty
-        let count = items.count + (closing == nil ? 0 : 1) + (showElse ? 1 : 0) + (live == nil ? 0 : 1)
-        if count > 0 {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
-                    switch item {
-                    case .reply(let r):
-                        ReplyRow(reply: r, session: session, oldest: oldest, start: turn.start, first: i == 0, last: i == count - 1,
-                                 full: false, actions: actions, state: state)
-                    case .folded(let run):
-                        FoldedReplies(replies: run, session: session, oldest: oldest, start: turn.start, first: i == 0, last: i == count - 1,
-                                      actions: actions, state: state)
-                    }
-                }
-                if let closing {
-                    ReplyRow(reply: closing, session: session, oldest: oldest, start: turn.start, first: items.isEmpty,
-                             last: !showElse && live == nil, full: false, actions: actions, state: state,
-                             closing: live.map(LiveChip.waiting) ?? true)
-                }
-                tail(showElse: showElse, live: live, first: count == 1)
-            }
-        }
-    }
-
-    @ViewBuilder private var everything: some View {
+    /// Every reply and call, in order, then what no call explains, and where a running agent is now.
+    @ViewBuilder private var steps: some View {
         let all = AgentTrace.replies(turn)
         let closing = AgentTrace.closing(all)?.id
         // A reply with nothing to show (its reasoning switched off, no call) leaves no empty row.
@@ -347,7 +305,7 @@ private struct TraceTurnCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(replies.enumerated()), id: \.element.id) { i, r in
                     ReplyRow(reply: r, session: session, oldest: oldest, start: turn.start, first: i == 0,
-                             last: i == replies.count - 1 && !hasElse && live == nil, full: true,
+                             last: i == replies.count - 1 && !hasElse && live == nil,
                              actions: actions, state: state, closing: r.id == closing && (live.map(LiveChip.waiting) ?? true))
                 }
                 tail(showElse: hasElse, live: live, first: replies.isEmpty)

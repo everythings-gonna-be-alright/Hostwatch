@@ -29,8 +29,6 @@ struct TraceCall: Identifiable {
     var flagged: Bool { step.flagged || children.contains(where: \.flagged) }
     /// The subagent's own calls (its reasoning and replies stay folded inside it).
     var childCalls: [TraceStep] { children.filter { $0.entry.kind == .tool } }
-    /// It is this call or one its subagent made.
-    func holds(_ id: String?) -> Bool { id != nil && (step.id == id || children.contains { $0.id == id }) }
 }
 
 /// Where a click on the timeline lands in the trace: the prompt, the call that caused it (nil: no call did, it is
@@ -100,47 +98,6 @@ extension AgentTrace {
     static func closing(_ replies: [TraceReply]) -> TraceReply? {
         guard let last = replies.last, last.calls.isEmpty, !last.said.isEmpty, last.endsTurn || replies.count > 1 else { return nil }
         return last
-    }
-
-    /// A reply matters when one of its calls does (changed something, reached out, failed, worth a look) or holds
-    /// `keep` (the call you came from on the timeline).
-    static func matters(_ reply: TraceReply, keep: String? = nil) -> Bool {
-        reply.calls.contains { $0.holds(keep) || weight($0.step) != .routine || $0.flagged }
-    }
-
-    /// Key Steps: the replies that matter, the routine ones between them folded together, the closing one left out
-    /// (it is shown on its own).
-    enum KeyItem: Identifiable {
-        case reply(TraceReply)
-        case folded([TraceReply])
-
-        var id: String {
-            switch self {
-            case .reply(let r): r.id
-            case .folded(let list): "run|" + (list.first?.id ?? "")
-            }
-        }
-    }
-
-    static func keyItems(_ replies: [TraceReply], keep: String? = nil) -> [KeyItem] {
-        let closing = self.closing(replies)?.id
-        var out: [KeyItem] = []
-        var run: [TraceReply] = []
-        for r in replies where r.id != closing {
-            if matters(r, keep: keep) {
-                if !run.isEmpty { out.append(.folded(run)); run = [] }
-                out.append(.reply(r))
-            } else {
-                run.append(r)
-            }
-        }
-        if !run.isEmpty { out.append(.folded(run)) }
-        return out
-    }
-
-    /// Routine replies in words: "8 reads, 3 searches, 2 thoughts".
-    static func describe(_ replies: [TraceReply]) -> String {
-        describe(replies.flatMap { $0.thinking + $0.said + $0.calls.map(\.step) })
     }
 
     /// The call that caused most of these events, the latest on a tie: a script run three times lands on its last

@@ -13,26 +13,21 @@ struct ReplyRow: View {
     let start: Double
     let first: Bool
     let last: Bool
-    /// Every call. Off (Key Steps): the calls that matter, the routine ones behind one line.
-    let full: Bool
     let actions: HUDActions
     @ObservedObject var state: AgentsState
     /// The turn's closing reply: where the agent ended up.
     var closing = false
 
     private var thinkKey: String { "think|" + reply.id }
-    private var showThinking: Bool {
-        (state.traceEverything && state.showReasoning) || state.traceOpen.contains(thinkKey)
-    }
-    private var showSaid: Bool { !state.traceEverything || state.showReplies || closing }
+    private var showThinking: Bool { state.showReasoning || state.traceOpen.contains(thinkKey) }
+    private var showSaid: Bool { state.showReplies || closing }
 
     var body: some View {
         RailStep(symbol: closing ? "flag.checkered" : "sparkle", tint: .primary,
                  quiet: reply.calls.isEmpty && reply.said.isEmpty && !closing,
                  isFirst: first, isLast: last, attention: reply.flagged, time: railTime(reply.ts - start)) {
             VStack(alignment: .leading, spacing: 6) {
-                // Key Steps leave out who and when: the rail says it is the agent, the prompt's line says when.
-                if full || closing { header } else if !reply.thinking.isEmpty { reasoningButton }
+                header
                 if showThinking {
                     ForEach(reply.thinking) { t in
                         ExpandableText(text: t.entry.text, lines: 3, font: .callout, italic: true,
@@ -47,17 +42,11 @@ struct ReplyRow: View {
                     }
                 }
                 if !reply.calls.isEmpty {
-                    CallTree(calls: reply.calls, routine: full ? [] : Set(reply.calls.filter { !matters($0) }.map(\.id)),
-                             key: "calls|" + reply.id, session: session, oldest: oldest, actions: actions, state: state)
+                    CallTree(calls: reply.calls, session: session, oldest: oldest, actions: actions, state: state)
                 }
             }
         }
         .id(reply.id)
-    }
-
-    private func matters(_ c: TraceCall) -> Bool {
-        c.holds(state.traceFocus) || c.flagged || AgentTrace.weight(c.step) != .routine
-            || c.step.entry.end == nil && session.isLive          // running: the live step below points at it
     }
 
     private var header: some View {
@@ -65,9 +54,9 @@ struct ReplyRow: View {
             Text(closing ? "Where it ended up" : session.agent.short).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             Text(Date(timeIntervalSince1970: reply.ts).formatted(date: .omitted, time: .standard))
                 .font(.caption2).monospacedDigit().foregroundStyle(.tertiary)
-            if !reply.thinking.isEmpty && !(state.traceEverything && state.showReasoning) { reasoningButton }
+            if !reply.thinking.isEmpty && !state.showReasoning { reasoningButton }
             Spacer(minLength: DS.Space.s)
-            if full, let t = reply.tokens { TokenTag(usage: t) }
+            if let t = reply.tokens { TokenTag(usage: t) }
         }
     }
 
@@ -81,88 +70,21 @@ struct ReplyRow: View {
     }
 }
 
-/// Routine replies between two that matter (reading, searching, thinking), as one quiet line that opens in place.
-struct FoldedReplies: View {
-    let replies: [TraceReply]
-    let session: AgentSession
-    let oldest: Double
-    let start: Double
-    let first: Bool
-    let last: Bool
-    let actions: HUDActions
-    @ObservedObject var state: AgentsState
-
-    private var key: String { "run|" + (replies.first?.id ?? "") }
-
-    var body: some View {
-        let open = state.traceOpen.contains(key)
-        let words = AgentTrace.describe(replies)
-        VStack(alignment: .leading, spacing: 0) {
-            RailStep(symbol: "ellipsis", quiet: true, isFirst: first, isLast: last && !open,
-                     time: railTime((replies.first?.ts ?? start) - start)) {
-                Button { withAnimation(.snappy(duration: 0.2)) { state.toggleTrace(key) } } label: {
-                    HStack(spacing: 6) {
-                        Text(words).font(.callout).foregroundStyle(.secondary)
-                        Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(.tertiary)
-                        Spacer(minLength: DS.Space.s)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(open ? "Fold these replies" : "Show these replies: routine reading, searching and thinking")
-                .accessibilityLabel(words)
-                .accessibilityHint(open ? "Folds them" : "Shows them")
-            }
-            if open {
-                ForEach(Array(replies.enumerated()), id: \.element.id) { i, r in
-                    ReplyRow(reply: r, session: session, oldest: oldest, start: start, first: false, last: last && i == replies.count - 1,
-                             full: true, actions: actions, state: state)
-                }
-            }
-        }
-    }
-}
-
 // MARK: - Calls
 
-/// A reply's calls as its children. Routine ones (Key Steps) wait behind one line: "3 routine calls: 2 reads, 1 search".
+/// A reply's calls as its children, each on its branch.
 struct CallTree: View {
     let calls: [TraceCall]
-    let routine: Set<String>
-    /// Holds whether the routine calls are open.
-    let key: String
     let session: AgentSession
     let oldest: Double
     let actions: HUDActions
     @ObservedObject var state: AgentsState
 
     var body: some View {
-        let open = state.traceOpen.contains(key)
-        let list = open ? calls : calls.filter { !routine.contains($0.id) }
-        let hidden = calls.filter { routine.contains($0.id) }
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(list.enumerated()), id: \.element.id) { i, c in
-                BranchRow(isLast: i == list.count - 1 && hidden.isEmpty) {
+            ForEach(Array(calls.enumerated()), id: \.element.id) { i, c in
+                BranchRow(isLast: i == calls.count - 1) {
                     CallRow(call: c, session: session, oldest: oldest, actions: actions, state: state)
-                }
-            }
-            if !hidden.isEmpty {
-                BranchRow(isLast: true) {
-                    Button { withAnimation(.snappy(duration: 0.2)) { state.toggleTrace(key) } } label: {
-                        HStack(spacing: 6) {
-                            Text(open ? "Fold the routine calls"
-                                      : "\(hidden.count) routine call\(hidden.count == 1 ? "" : "s"): "
-                                        + AgentTrace.describe(hidden.map(\.step)))
-                                .font(.caption).foregroundStyle(.secondary)
-                            Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 8, weight: .semibold))
-                                .foregroundStyle(.tertiary)
-                        }
-                        .frame(minHeight: 22)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(open ? "Fold the reading and searching" : "Show the reading and searching this reply did")
                 }
             }
         }
@@ -218,7 +140,7 @@ struct CallRow: View {
             if open { details.padding(.leading, 26) }
             // A subagent's own calls: open with it, and while it runs.
             if !children.isEmpty && (open || e.end == nil) {
-                CallTree(calls: children.map { TraceCall(step: $0) }, routine: [], key: "sub|" + e.id,
+                CallTree(calls: children.map { TraceCall(step: $0) },
                          session: session, oldest: oldest, actions: actions, state: state)
                     .padding(.leading, 8)
             }

@@ -245,28 +245,6 @@ enum AgentTrace {
         return g
     }
 
-    /// "8 reads, 3 searches, 2 thoughts": what a folded run holds.
-    static func describe(_ run: [TraceStep]) -> String {
-        var counts: [(String, String, Int)] = [("read", "reads", 0), ("search", "searches", 0), ("look", "looks", 0),
-                                               ("plan update", "plan updates", 0), ("thought", "thoughts", 0), ("reply", "replies", 0)]
-        for s in run {
-            let i: Int
-            switch s.entry.kind {
-            case .thinking: i = 4
-            case .said: i = 5
-            default:
-                switch AgentTranscript.kind(s.entry.tool) {
-                case .read: i = 0
-                case .search: i = 1
-                case .shell: i = 2
-                default: i = 3
-                }
-            }
-            counts[i].2 += 1
-        }
-        return counts.filter { $0.2 > 0 }.map { "\($0.2) \($0.2 == 1 ? $0.0 : $0.1)" }.joined(separator: ", ")
-    }
-
     // MARK: Tokens
 
     /// The turn's tokens, each reply once.
