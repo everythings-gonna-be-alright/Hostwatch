@@ -336,6 +336,8 @@ shows a warning sign and a count while a session did something worth a look.
   - A transcript over 16 MB is read from its end: the latest prompts show, earlier ones are left out.
 - **The timeline:** a lane per command, the newest on top, time running left to right, now at the right edge. A lane
   shows the command and, under it, what it does in plain words or what it did (*started 3 · 12 reads*).
+  - **Wider names:** drag the edge between the names and the tracks to read long commands. Double-click it for the
+    standard width. The width is kept.
   - **Bars** are when a command ran, from its start to the last thing it did. A command run again is one lane with
     a bar per run (`ls -la ×3`). Four or more different commands of one program share a lane (`git`).
   - **Marks** on a bar are its calls: a dot for a read, a square for a write, a green dot for a connection, an orange

@@ -80,6 +80,15 @@ final class AgentsState: ObservableObject {
     func toggleTrace(_ id: String) {
         if traceOpen.contains(id) { traceOpen.remove(id) } else { traceOpen.insert(id) }
     }
+    /// The timeline's names column, as you dragged it: kept for the next launch (a viewer's convenience, so plain
+    /// defaults, a missing value is the standard width).
+    @Published var timelineLabelWidth: CGFloat = {
+        let w = UserDefaults.standard.double(forKey: AgentsState.labelWidthKey)
+        return w > 0 ? CGFloat(w) : AgentTimelineView.labelWidth
+    }() {
+        didSet { UserDefaults.standard.set(Double(timelineLabelWidth), forKey: Self.labelWidthKey) }
+    }
+    static let labelWidthKey = "agentTimelineLabelWidth"
     /// The timeline's span, its open lanes, and the call clicked (kept in the strip below the lanes).
     @Published var range: AgentTimeline.Range = .fifteen
     @Published var lanesOpen: Set<String> = []

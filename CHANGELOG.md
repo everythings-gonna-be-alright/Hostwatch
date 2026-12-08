@@ -19,6 +19,7 @@
 - **Working or idle** – each running agent says whether it works or waits for you, and the empty Agents view lists what ended lately.
 - **From the timeline to the trace** – click a command and the trace opens on the call that ran it, outlined.
 - **Your prompts in the agent graph** – each with its reasoning, joined to the commands it led to.
+- **The agent timeline's names column resizes** – drag its edge, double-click for the standard width.
 - **What works now is lit** – a slow light circles the live step, a running call, a working session, a busy lane and its graph box.
 - **Commands in plain words** – the agent graph and tree say what each command does, in the agent's words or the local AI's.
 - **An agent writing outside its project is worth a look** – counted on the Agents switch, and Ask AI reviews a whole session.

@@ -20,7 +20,10 @@ struct AgentTimelineView: View {
     @ObservedObject var state: AgentsState
     @StateObject private var hover = TimelineHover()
 
+    /// The names column's standard width, and how far it may be dragged (`ColumnResizer`): the tracks keep room.
     static let labelWidth: CGFloat = 300
+    static let labelRange: ClosedRange<CGFloat> = 180...640
+    private var labelWidth: CGFloat { state.timelineLabelWidth }
     /// Two lines: the command, and what it does or what it did.
     static let rowHeight: CGFloat = 36
     static let trailing: CGFloat = DS.Space.l
@@ -122,7 +125,7 @@ struct AgentTimelineView: View {
             if state.range != .session {
                 HStack(spacing: DS.Space.s) {
                     Text("Session").font(.caption).foregroundStyle(.secondary)
-                        .frame(width: Self.labelWidth - DS.Space.m - DS.Space.s, alignment: .trailing)
+                        .frame(width: labelWidth - DS.Space.m - DS.Space.s, alignment: .trailing)
                     TimelineOverview(slices: AgentTimeline.density(lanes, over: whole, count: 120), session: whole,
                                      window: window, following: edge == nil) { new in state.windowEdge = new }
                         .frame(height: 26)
@@ -131,7 +134,7 @@ struct AgentTimelineView: View {
             }
             TimelineRuler(window: window, live: following)
                 .frame(height: 24)
-                .padding(.leading, Self.labelWidth).padding(.trailing, Self.trailing)
+                .padding(.leading, labelWidth).padding(.trailing, Self.trailing)
             Divider()
             if !entries.isEmpty {
                 TimelineConversation(entries: entries, window: window, now: end, hover: hover, state: state)
@@ -164,8 +167,19 @@ struct AgentTimelineView: View {
             })
         }
         .overlay {
-            TimelineCursor(hover: hover, window: window, project: session.cwd, trackX: Self.labelWidth,
+            TimelineCursor(hover: hover, window: window, project: session.cwd, trackX: labelWidth,
                            trailing: Self.trailing, rulerY: state.range == .session ? 24 : 24 + 26 + DS.Space.s)
+        }
+        .overlay(alignment: .topLeading) {
+            // The names column's edge, from the ruler down: drag it to read long commands, or to give the tracks room.
+            GeometryReader { geo in
+                ColumnResizer(width: $state.timelineLabelWidth,
+                              range: Self.labelRange.lowerBound...max(Self.labelRange.lowerBound,
+                                                                     min(Self.labelRange.upperBound, geo.size.width - 240)),
+                              standard: Self.labelWidth, space: Self.space)
+                    .offset(x: labelWidth - ColumnResizer.grab / 2)
+            }
+            .padding(.top, state.range == .session ? 0 : 26 + DS.Space.s)
         }
         .coordinateSpace(name: Self.space)
     }
@@ -207,7 +221,7 @@ private struct TimelineLaneRow: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            label.frame(width: AgentTimelineView.labelWidth, alignment: .leading)
+            label.frame(width: state.timelineLabelWidth, alignment: .leading)
             GeometryReader { geo in
                 track(width: geo.size.width)
             }
@@ -404,7 +418,7 @@ private struct TimelineLaneRow: View {
         .onContinuousHover(coordinateSpace: .named(AgentTimelineView.space)) { phase in
             switch phase {
             case .active(let p):
-                let e = nearest(p.x - AgentTimelineView.labelWidth, width: width)
+                let e = nearest(p.x - state.timelineLabelWidth, width: width)
                 hover.lane = lane.title
                 hover.laneID = lane.id
                 if hover.note != nil { hover.note = nil }

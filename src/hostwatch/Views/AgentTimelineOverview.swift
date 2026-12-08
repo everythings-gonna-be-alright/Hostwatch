@@ -261,7 +261,7 @@ struct TimelineConversation: View {
                 Text(count.formatted()).font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }
             .padding(.leading, DS.Space.m + 18).padding(.trailing, DS.Space.s)
-            .frame(width: AgentTimelineView.labelWidth, alignment: .leading)
+            .frame(width: state.timelineLabelWidth, alignment: .leading)
             GeometryReader { geo in track(geo.size.width, geo.frame(in: .named(AgentTimelineView.space)).origin) }
                 .padding(.trailing, AgentTimelineView.trailing)
         }
