@@ -47,6 +47,8 @@ struct AgentGraph {
     }
 
     static let agentID = "agent"
+    /// The box for what no prompt asked for: the agent's hooks, its status line, its own checks of the project.
+    static let ownID = "own"
     static let promptLimit = 8
     static let limit = 12
 
@@ -60,6 +62,13 @@ struct AgentGraph {
     var edges: [Edge] = []
     /// Your prompts, newest first: those that ran a command on screen, and the latest.
     var prompts: [Prompt] = []
+    /// Once prompts lead: what no prompt asked for, its boxes on screen, else nil.
+    var own: Own?
+    struct Own {
+        var boxes: Int
+        var calls: Int
+        var flagged: Bool
+    }
 
     var moreCommands: Int { allCommands.count - commands.count }
     var moreFolders: Int { allFolders.count - folders.count }
@@ -156,8 +165,9 @@ struct AgentGraph {
         return g
     }
 
-    /// Puts your prompts before the commands they led to: a prompt's lines go to the commands its tool calls ran,
-    /// in place of the agent's. A command run for two prompts is joined to both.
+    /// Puts your prompts before the commands they led to, one level each: the agent → its prompts → the commands
+    /// their tool calls ran. What no prompt asked for hangs from one more box beside them (`ownID`), so no line
+    /// skips a level. A command run for two prompts is joined to both.
     mutating func lead(from turns: [TraceTurn], limit: Int = AgentGraph.promptLimit) {
         var byPid: [Int: String] = [:]
         for c in commands { for pid in c.pids { byPid[pid] = c.id } }
@@ -184,8 +194,22 @@ struct AgentGraph {
                 claimed.insert(c)
             }
         }
-        edges.removeAll { $0.from == Self.agentID && claimed.contains($0.to) }
-        edges.sort { ($0.from, $0.to) < ($1.from, $1.to) }
         prompts = out
+        let branches = out.map { Edge(from: Self.agentID, to: $0.id, weight: $0.commands.values.reduce(0, +), flagged: $0.flagged) }
+        // No prompt claimed a command on screen: the agent's lines stay as they were, the prompt still its.
+        guard !claimed.isEmpty else {
+            edges = (edges + branches).sorted { ($0.from, $0.to) < ($1.from, $1.to) }
+            return
+        }
+        let rest = edges.filter { $0.from == Self.agentID && !claimed.contains($0.to) }
+        edges.removeAll { $0.from == Self.agentID }
+        edges += branches
+        if !rest.isEmpty {
+            let calls = rest.reduce(0) { $0 + $1.weight }, flagged = rest.contains(where: \.flagged)
+            own = Own(boxes: rest.count, calls: calls, flagged: flagged)
+            edges.append(Edge(from: Self.agentID, to: Self.ownID, weight: calls, flagged: flagged))
+            edges += rest.map { Edge(from: Self.ownID, to: $0.to, weight: $0.weight, flagged: $0.flagged) }
+        }
+        edges.sort { ($0.from, $0.to) < ($1.from, $1.to) }
     }
 }

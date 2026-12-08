@@ -78,13 +78,36 @@ import Testing
         // Newest first, a prompt that ran nothing on screen left out.
         #expect(g.prompts.map(\.id) == ["q|q2", "q|q1"])
         #expect(g.prompts[1].commands == [build: 1, list: 1] && g.prompts[1].thinking == "Build first")
-        // The merged build is joined to both prompts, and the agent's own lines to them are gone.
-        #expect(Set(g.edges.map { "\($0.from)>\($0.to)" }) == ["q|q1>\(build)", "q|q1>\(list)", "q|q2>\(build)"])
-        #expect(g.related(to: "q|q2") == ["q|q2", build])
+        // One level each: the agent → its prompts → the merged build, joined to both.
+        #expect(Set(g.edges.map { "\($0.from)>\($0.to)" })
+                == ["agent>q|q1", "agent>q|q2", "q|q1>\(build)", "q|q1>\(list)", "q|q2>\(build)"])
+        #expect(g.own == nil)
+        #expect(g.related(to: "q|q2") == ["q|q2", build, AgentGraph.agentID])
         #expect(AgentGraph.flat("Fix the\n  build") == "Fix the build")
         // Only the latest prompt, when none ran a command: no lines change.
         var alone = graph([ls])
         alone.lead(from: [quiet])
-        #expect(alone.prompts.map(\.id) == ["q|q0"] && alone.edges.map(\.from) == [AgentGraph.agentID])
+        #expect(alone.prompts.map(\.id) == ["q|q0"] && Set(alone.edges.map(\.from)) == [AgentGraph.agentID])
+        #expect(alone.edges.contains { $0.to == "q|q0" } && alone.edges.count == 2)
+        #expect(alone.own == nil)
+    }
+
+    @Test func whatNoPromptAskedForHangsFromItsOwnBox() throws {
+        let build = e(.exec, pid: 200, ppid: agent, name: "swift", args: "/usr/bin/swift build", at: t0 + 2)
+        let hook = e(.exec, pid: 300, ppid: agent, name: "bash", args: "/bin/bash /Users/me/.claude/hooks/check.sh", at: t0 + 3)
+        let read = e(.file, pid: agent, ppid: 1, name: "claude", target: "/Users/me/src/app/README.md", at: t0 + 4)
+        var g = graph([build, hook, read])
+        var call = TraceStep(entry: TranscriptEntry(id: "c", kind: .tool, ts: t0 + 1, tool: "Bash"))
+        call.seen = [build]
+        g.lead(from: [TraceTurn(prompt: TranscriptEntry(id: "q", kind: .prompt, ts: t0, text: "Build it"), steps: [call],
+                                start: t0, end: t0 + 9)])
+        let built = try #require(g.commands.first { $0.title == "swift build" }).id
+        let ran = try #require(g.commands.first { $0.id != built }).id
+        let folder = try #require(g.folders.first).id
+        // The agent leads only to boxes in the next column: the prompt and what no prompt asked for.
+        #expect(Set(g.edges.filter { $0.from == AgentGraph.agentID }.map(\.to)) == ["q|q", AgentGraph.ownID])
+        #expect(Set(g.edges.filter { $0.from == AgentGraph.ownID }.map(\.to)) == [ran, folder])
+        #expect(g.edges.contains { $0.from == "q|q" && $0.to == built })
+        #expect(g.own?.boxes == 2)
     }
 }

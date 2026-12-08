@@ -4,6 +4,7 @@
 
 ### New
 
+- **The agent graph is a tree** – the agent leads to your prompts, each prompt to its commands, and what no prompt asked for sits in its own box.
 - **A panel's hide button is on the panel** – the agent graph's details and the Patterns inspector fold to a slim rail from their own corner.
 - **Agent sessions in a sidebar** – on the left as on Protection, folding to a rail of agent marks (⌃⌘S).
 - **The agent trace reads top down** – a time column from the prompt's clock to *now*, each call in words before its command, the running call named once.

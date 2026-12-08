@@ -373,9 +373,11 @@ shows a warning sign and a count while a session did something worth a look.
   says what it does in plain words, then the command, the commands it started small beneath it, its calls and how long
   ago. Folders and destinations are one box each, however many commands reached them. Lines are thicker for more calls
   and orange where something is worth a look.
-  - **Your prompts** (Claude Code) sit under the agent, newest first, each with the reasoning that opened it. Its
+  - **Your prompts** (Claude Code) hang from the agent, newest first, each with the reasoning that opened it. Its
     lines go to the commands it led to. Click one for the whole prompt, its reasoning, what it ran and *Show in
     Trace*.
+  - **Without a prompt** holds what the agent ran or opened on its own: its hooks, its status line, its own checks
+    of the project. So every line goes one level: the agent, a prompt, a command, what it touched.
   - **Wider than the window,** the graph scrolls sideways. The button in the panel's corner folds it to a slim rail
     for room.
   - **Point at a box:** its lines light up. **Click it** to keep them lit while the rest dims. The panel on the right shows what it did. For a command: its

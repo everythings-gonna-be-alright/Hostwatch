@@ -17,6 +17,8 @@ struct AgentGraphInspector: View {
             VStack(alignment: .leading, spacing: 14) {
                 if let id = state.graphSelection, let p = graph.prompt(id) {
                     prompt(p)
+                } else if state.graphSelection == AgentGraph.ownID, let own = graph.own {
+                    withoutPrompt(own)
                 } else if let id = state.graphSelection, id != AgentGraph.agentID, let node = graph.node(id) {
                     details(node)
                 } else {
@@ -49,6 +51,19 @@ struct AgentGraphInspector: View {
                  + "A prompt's lines go to the commands it led to.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    // MARK: Without a prompt
+
+    @ViewBuilder private func withoutPrompt(_ own: AgentGraph.Own) -> some View {
+        HStack(spacing: DS.Space.m) {
+            SymbolTile(symbol: "gearshape.fill", color: .secondary, size: 22)
+            Text("Without a prompt").font(.headline)
+        }
+        Text("What \(session.agent.short) ran or opened with no prompt behind it: its hooks, its status line, its own "
+             + "checks of the project.")
+            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        fact("Joined to", "\(own.boxes) box\(own.boxes == 1 ? "" : "es") · \(own.calls) call\(own.calls == 1 ? "" : "s")")
     }
 
     // MARK: A prompt

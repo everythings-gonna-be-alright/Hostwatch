@@ -66,13 +66,11 @@ struct AgentGraphView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 36) {
                 header(graph.prompts.isEmpty ? "Agent" : "Agent and prompts").frame(width: firstWidth, alignment: .leading)
-                HStack {
-                    header("Commands")
-                    Spacer(minLength: DS.Space.s)
-                    plainWordsSwitch
-                }
-                .frame(minWidth: 340, maxWidth: .infinity, alignment: .leading)
-                .layoutPriority(1)
+                // The switch floats over the row: taller than the titles, it pushed this one below the others.
+                header("Commands")
+                    .frame(minWidth: 340, maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .trailing) { plainWordsSwitch }
+                    .layoutPriority(1)
                 header("What they touched").frame(minWidth: 220, maxWidth: 380, alignment: .leading)
             }
             HStack(alignment: .top, spacing: 36) {
@@ -96,15 +94,25 @@ struct AgentGraphView: View {
                     for edge in graph.edges {
                         guard let a = anchors[edge.from], let b = anchors[edge.to] else { continue }
                         let from = proxy[a], to = proxy[b]
-                        let start = CGPoint(x: from.maxX, y: from.midY), end = CGPoint(x: to.minX, y: to.midY)
+                        // The agent to its prompts, beneath it: a tree's branch down its left side.
+                        let branch = edge.from == AgentGraph.agentID && to.minY > from.maxY
                         var path = Path()
-                        path.move(to: start)
-                        let mid = (start.x + end.x) / 2
-                        path.addCurve(to: end, control1: CGPoint(x: mid, y: start.y), control2: CGPoint(x: mid, y: end.y))
+                        if branch {
+                            let x = from.minX + Self.indent / 2, r: CGFloat = 6
+                            path.move(to: CGPoint(x: x, y: from.maxY))
+                            path.addLine(to: CGPoint(x: x, y: to.midY - r))
+                            path.addQuadCurve(to: CGPoint(x: x + r, y: to.midY), control: CGPoint(x: x, y: to.midY))
+                            path.addLine(to: CGPoint(x: to.minX, y: to.midY))
+                        } else {
+                            let start = CGPoint(x: from.maxX, y: from.midY), end = CGPoint(x: to.minX, y: to.midY)
+                            path.move(to: start)
+                            let mid = (start.x + end.x) / 2
+                            path.addCurve(to: end, control1: CGPoint(x: mid, y: start.y), control2: CGPoint(x: mid, y: end.y))
+                        }
                         let focus = state.graphSelection ?? hover.id
                         let lit = focus.map { edge.from == $0 || edge.to == $0 } ?? false
                         let dim = focus != nil && !lit
-                        let width = min(3.5, 1 + log2(max(1, Double(edge.weight))) / 2.5) + (lit ? 0.75 : 0)
+                        let width = (branch ? 1.25 : min(3.5, 1 + log2(max(1, Double(edge.weight))) / 2.5)) + (lit ? 0.75 : 0)
                         let color = edge.flagged ? DS.attention : lit ? Color.primary : Color.secondary
                         let strength = lit ? 0.95 : edge.flagged ? 0.85 : busy ? 0.35 : 0.55
                         context.stroke(path, with: .color(color.opacity(dim ? 0.10 : strength)),
@@ -125,18 +133,34 @@ struct AgentGraphView: View {
         .transaction { $0.animation = nil }
     }
 
-    /// Your prompts under the agent, newest first, each with the reasoning that opened it.
+    /// How far the prompts sit in from the agent: room for the branch that joins them to it.
+    static let indent: CGFloat = 20
+
+    /// Your prompts under the agent, newest first, each with the reasoning that opened it, then what no prompt asked
+    /// for: every command hangs from one of them, and they from the agent.
     @ViewBuilder private var prompts: some View {
         if !graph.prompts.isEmpty {
-            Text("Prompts").font(.caption).foregroundStyle(.secondary).padding(.top, 6)
-            ForEach(graph.prompts) { p in
-                PromptBox(prompt: p, selected: state.graphSelection == p.id,
-                          dimmed: related.map { !$0.contains(p.id) } ?? false) { select(p.id) }
-                    .anchorPreference(key: AgentBoxFrames.self, value: .bounds) { [p.id: $0] }
-                    .onHover { inside in
-                        if inside { hover.id = p.id } else if hover.id == p.id { hover.id = nil }
-                    }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Prompts").font(.caption).foregroundStyle(.secondary).padding(.top, 6)
+                ForEach(graph.prompts) { p in
+                    PromptBox(prompt: p, selected: state.graphSelection == p.id,
+                              dimmed: related.map { !$0.contains(p.id) } ?? false) { select(p.id) }
+                        .anchorPreference(key: AgentBoxFrames.self, value: .bounds) { [p.id: $0] }
+                        .onHover { inside in
+                            if inside { hover.id = p.id } else if hover.id == p.id { hover.id = nil }
+                        }
+                }
+                if let own = graph.own {
+                    OwnBox(own: own, selected: state.graphSelection == AgentGraph.ownID,
+                           dimmed: related.map { !$0.contains(AgentGraph.ownID) } ?? false) { select(AgentGraph.ownID) }
+                        .anchorPreference(key: AgentBoxFrames.self, value: .bounds) { [AgentGraph.ownID: $0] }
+                        .onHover { inside in
+                            if inside { hover.id = AgentGraph.ownID } else if hover.id == AgentGraph.ownID { hover.id = nil }
+                        }
+                        .padding(.top, 4)
+                }
             }
+            .padding(.leading, Self.indent)
         }
     }
 
@@ -282,6 +306,44 @@ struct PromptBox: View {
         .opacity(dimmed ? 0.35 : 1)
         .animation(.snappy(duration: 0.2), value: dimmed)
         .help("You asked: " + prompt.text.prefix(400) + (prompt.thinking.isEmpty ? "" : "\n\nIts reasoning: " + prompt.thinking.prefix(400)))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// What no prompt asked for, beside the prompts: the agent's hooks, its status line, its own checks of the project.
+struct OwnBox: View {
+    let own: AgentGraph.Own
+    let selected: Bool
+    let dimmed: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    SymbolTile(symbol: "gearshape.fill", color: .secondary, size: 16)
+                    Text("Without a prompt").font(.system(size: 12, weight: selected ? .semibold : .medium))
+                    Spacer(minLength: 4)
+                    if own.flagged {
+                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(DS.attention)
+                            .accessibilityLabel("Worth a look")
+                    }
+                }
+                Text("Hooks, the status line, its own checks").font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).fill(BoxFill.fill(selected: selected)))
+            .overlay(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous)
+                .strokeBorder(selected ? Color.primary.opacity(0.8) : own.flagged ? DS.attention.opacity(0.6) : Color.primary.opacity(0.2),
+                              lineWidth: selected || own.flagged ? 1.5 : 0.5))
+            .contentShape(RoundedRectangle(cornerRadius: DS.Radius.inset))
+        }
+        .buttonStyle(.plain)
+        .opacity(dimmed ? 0.35 : 1)
+        .animation(.snappy(duration: 0.2), value: dimmed)
+        .help("What the agent ran or opened with no prompt behind it: its hooks, its status line, its own checks of the project")
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
