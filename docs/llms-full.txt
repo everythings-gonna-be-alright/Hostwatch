@@ -465,7 +465,8 @@ shows a warning sign and a count while a session did something worth a look.
   - **Running now:** a pulsing dot on a lane's icon and a light around its name while it moved in the last seconds.
   - **Zoom:** *5 min · 15 min · 1 hour · Session*, or pinch the lanes. Lanes that ended earlier are left out, and
     *Show Session* brings them back.
-  - **One prompt at a time:** click a prompt's mark or words above the lanes. The lanes show only its stretch, from
+  - **One prompt at a time:** each prompt's first words are a button above the lanes, lit with a zoom sign under the
+    pointer. Click it. The lanes show only its stretch, from
     it to the next prompt, or to now for the latest. The arrows step to the prompt before or after, *Show in Trace*
     opens it there, and *Back* or a pinch out returns to the span you had.
   - **Look back:** the strip above the ruler is the whole session, its calls stacked by kind, orange on top where

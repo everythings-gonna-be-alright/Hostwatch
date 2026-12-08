@@ -277,22 +277,34 @@ struct TimelineConversation: View {
 
     // MARK: Prompts
 
-    /// Each prompt as a mark with its first words, up to the next prompt. Reasoning and replies as small dots below.
+    /// Each prompt as a mark with its first words on a button, up to the next prompt: a click shows only its stretch.
+    /// Reasoning and replies as small dots below.
     private func talkTrack(_ list: [TranscriptEntry], width: CGFloat, origin: CGPoint) -> some View {
         let focus = state.traceFocus
         let prompts = list.filter { $0.kind == .prompt }
-        return Canvas { ctx, size in
-            for (i, p) in prompts.enumerated() {
+        let spans = AgentTimeline.promptSpans(entries)
+        return ZStack(alignment: .topLeading) {
+            talkMarks(list, prompts: prompts, focus: focus, width: width, origin: origin, spans: spans)
+            ForEach(Array(prompts.enumerated()), id: \.element.id) { i, p in
                 let x0 = x(p.ts, width)
-                let next = i + 1 < prompts.count ? x(prompts[i + 1].ts, width) : size.width
+                let room = (i + 1 < prompts.count ? x(prompts[i + 1].ts, width) : width) - x0 - 10
+                if room > 40, let span = spans.first(where: { $0.id == p.id }) {
+                    PromptPill(text: AgentGraph.flat(p.text), shown: state.promptSpan?.id == p.id, room: room) {
+                        withAnimation(.snappy(duration: 0.25)) { state.promptSpan = span }
+                    }
+                    .offset(x: x0 + 5, y: 3)
+                }
+            }
+        }
+    }
+
+    private func talkMarks(_ list: [TranscriptEntry], prompts: [TranscriptEntry], focus: String?, width: CGFloat,
+                           origin: CGPoint, spans: [AgentTimeline.PromptSpan]) -> some View {
+        Canvas { ctx, size in
+            for p in prompts {
+                let x0 = x(p.ts, width)
                 ctx.fill(Path(roundedRect: CGRect(x: x0 - 1.5, y: 4, width: 3, height: size.height - 8), cornerRadius: 1.5),
                          with: .color(.primary.opacity(0.75)))
-                if next - x0 > 40 {
-                    var inner = ctx
-                    inner.clip(to: Path(CGRect(x: x0 + 5, y: 0, width: next - x0 - 10, height: size.height)))
-                    inner.draw(Text(p.text.replacingOccurrences(of: "\n", with: " ")).font(.system(size: 11)).foregroundStyle(.primary),
-                               at: CGPoint(x: x0 + 6, y: size.height * 0.36), anchor: .leading)
-                }
                 if p.id == focus {
                     ctx.stroke(Path(roundedRect: CGRect(x: x0 - 5, y: 1, width: 10, height: size.height - 2), cornerRadius: 4),
                                with: .color(.primary), lineWidth: 1.5)
@@ -311,7 +323,7 @@ struct TimelineConversation: View {
             }
         }
         .modifier(NoteHover(list: list, width: width, origin: origin, x: x, now: now, tools: false, hover: hover, state: state,
-                            prompts: AgentTimeline.promptSpans(entries)))
+                            prompts: spans))
     }
 
     // MARK: Tool calls
@@ -341,6 +353,51 @@ struct TimelineConversation: View {
         }
         .modifier(NoteHover(list: list, width: width, origin: origin, x: x, now: now, tools: true, hover: hover, state: state,
                             tracks: tracks))
+    }
+}
+
+/// A prompt's first words over the timeline, as a button: a click narrows the lanes to its stretch. A quiet pill at
+/// rest, lit with a zoom sign under the pointer, so it reads as something to click and not as a label.
+private struct PromptPill: View {
+    let text: String
+    /// The lanes show this prompt now.
+    let shown: Bool
+    let room: CGFloat
+    let action: () -> Void
+    @StateObject private var hover = ExpandState()
+
+    var body: some View {
+        // As wide as its words, never past the next prompt: the spacer passes clicks through to the marks below.
+        HStack(spacing: 0) {
+            pill
+            Spacer(minLength: 0)
+        }
+        .frame(width: room, alignment: .leading)
+    }
+
+    private var pill: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Text(text).font(.system(size: 11, weight: shown ? .semibold : .regular)).lineLimit(1).truncationMode(.tail)
+                if hover.open || shown {
+                    Image(systemName: shown ? "scope" : "plus.magnifyingglass").font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 6)
+            .frame(height: 18)
+            .background(Capsule().fill(shown ? DS.selectionFill : Color.primary.opacity(hover.open ? 0.14 : 0.06)))
+            .overlay(Capsule().strokeBorder(Color.primary.opacity(shown ? 0.5 : hover.open ? 0.3 : 0.12), lineWidth: 0.5))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .pointerStyle(.link)
+        .onHover { hover.open = $0 }
+        .animation(.snappy(duration: 0.15), value: hover.open)
+        .help(shown ? "The lanes show this prompt" : "Show only this prompt: from it to the next one")
+        .accessibilityLabel("Prompt: \(text)")
+        .accessibilityHint("Shows only this prompt's time")
+        .accessibilityAddTraits(shown ? [.isButton, .isSelected] : .isButton)
     }
 }
 
