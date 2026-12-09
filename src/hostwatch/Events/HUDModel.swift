@@ -98,6 +98,8 @@ final class HUDModel: ObservableObject {
     /// Optional "hold suspicious processes" (set by the app; off unless you turn it on).
     var hold: ProcessHold?
     weak var protection: ProtectionMonitor?
+    /// Holds coding agents to their project's limits (ADR 0032).
+    weak var agentLimits: AgentLimitGuard?
     /// Events ▸ details panel under the list (double-click opens it, it follows the selection).
     @Published var eventInfo = false
     /// Endpoint Security: the collector's questions, its state and what it stopped on its own.
@@ -663,12 +665,19 @@ final class HUDModel: ObservableObject {
             } else if event.kind == .exec {
                 intel?.checkLaunch(event)       // untrusted programs: SHA-256 against the file lists
             }
-            let stages = stories.ingest(event, decidedSafe: signatures.markedSafeByYou(event),
+            let safeByYou = signatures.markedSafeByYou(event)
+            let stages = stories.ingest(event, decidedSafe: safeByYou,
                                         session: event.session > 0 ? sessions.session(event.session)?.name : nil,
                                         routine: signatures.isRoutine(event))
             let status = signatures.status(for: event)
             hold?.consider(event, stages: stages, status: status)
-            protection?.consider(&event, status: status)
+            // A limit on the project's agents comes before every other rule: it is the narrowest thing you said.
+            if event.session == 0 || agentLimits?.enforce(&event) != true { protection?.consider(&event, status: status) }
+            if event.session > 0 {
+                // After protection and the threat lists: what they said is part of what needs a look.
+                if safeByYou { event.quiet = .safe }
+                sessions.look(event)
+            }
             onEvent?(event)
             fresh.append(event)
             countBuffer[event.kind, default: 0] += 1

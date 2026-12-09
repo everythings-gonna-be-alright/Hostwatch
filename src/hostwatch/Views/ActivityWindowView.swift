@@ -113,6 +113,8 @@ struct ActivityWindowView: View {
     var packages: PackageGuard? = nil
     /// Protection ▸ Decision Log.
     var decisions: DecisionLog? = nil
+    /// Events ▸ Agents: pause, stop and limits.
+    let agentDesk: AgentDesk
 
     var traveling: Bool { travel.active && model.windowTab == 0 }
     /// Time Travel on the Network tab: the map follows the playhead.
@@ -256,7 +258,7 @@ struct ActivityWindowView: View {
     @ViewBuilder private var eventsBody: some View {
                 if agentsNow {
                     AgentsPane(feed: model.live, store: model.sessions, travel: travel, traveling: traveling,
-                               replayed: { shownSessions }, search: model.searchText, actions: actions, state: agentsState,
+                               replayed: { shownSessions }, search: model.searchText, actions: actions, state: agentsState, desk: agentDesk,
                                showEvents: { s in
                                    running.agentsShowing = false
                                    model.onlySession = s.id
@@ -707,7 +709,7 @@ struct ActivityWindowView: View {
 
     /// The sessions the list's events belong to: live ones, or the ones replayed from the Time Travel window.
     var shownSessions: [AgentSession] {
-        traveling ? travelSessions.sessions(for: travel, named: model.sessions.sessions) : model.sessions.sessions
+        traveling ? travelSessions.sessions(for: travel, named: model.sessions.sessions, fine: model.sessions.fine) : model.sessions.sessions
     }
 
     /// `reuse`: rows from the last build whose status and session can't have changed (a new batch rebuilds

@@ -309,10 +309,16 @@ shows a warning sign and a count while a session did something worth a look.
 - **The header:** *Working* or *Idle 12 min*, your last prompt (*Last asked*), what the agent did last ("Now: Ran git
   diff --stat, 3 s ago"), where it works and its processes. For Claude Code the transcript decides: thinking is
   working.
+- **All Sessions**, on top of the sidebar: every session on one page, working or idle, with its time, tokens,
+  commands, files, sites and what needs a look. Click one to open it, or pause it there. Tokens are counted for
+  Claude Code, whose transcripts Hostwatch reads.
+- **Needs a Look:** above the trace, [what to check in this session](#what-needs-a-look). *Nothing unusual* when it
+  is clean.
+- **Pause and Stop** in the header [freeze or end the agent](#pause-or-stop-an-agent) with everything it started.
 - **None running:** the agents Hostwatch knows, and the sessions that ended in the last half hour, each with *Show in
   Events*. Right after Hostwatch starts it says *Looking for coding agents…* instead, until it has read the programs
   running now, and agents already running show within a second or two.
-- **The trace** (the default, *Trace · Timeline · Graph* switches): Claude Code's session as a story, read from its
+- **The trace** (the default, *Trace · Timeline · Graph · Changes* switches): Claude Code's session as a story, read from its
   transcript. Each prompt is a card, the newest on top, your prompt its headline. One quiet line beside *You asked*
   holds the time, tool calls, how long it took and its tokens (hover for the cache). Only *Working* and *Worth a look*
   stand out.
@@ -391,17 +397,73 @@ shows a warning sign and a count while a session did something worth a look.
     description comes first (marked with a speech bubble). The rest are written by the local AI model in *Settings ▸
     AI* (marked with sparkles), a dozen at a time, secrets masked, and kept so a command is asked once. On by default
     with Apple's on-device model or a server on this Mac. With a server elsewhere, turn it on yourself.
-- **Worth a look:** a high-risk pattern, a threat-list match, a beacon, a protection stop, or a write outside the
-  session's project folder. Temporary folders, caches and the agent's own settings (`~/.claude` and the like) don't
-  count. An agent started in your home folder has no project, so nothing counts as outside.
 - **Ask AI…** in the header asks whether the session did anything risky. The AI reads the whole session: its
   commands, files written, files read by folder, connections and what was worth a look, secrets masked. For Claude
   Code it also reads the latest prompts and tool calls, to compare what the agent said with what the Mac saw.
-- **Show in Events** in the header lists only the session's events.
+- **Show in Events** in the header's ••• menu lists only the session's events.
 - **Search:** the window's search field keeps the steps, lanes and rows that match, with those that lead to them.
 - **Time Travel:** Agents shows the sessions in the window, rebuilt from what was recorded.
 
-It reads the events the list holds (the latest 5,000). For an older session, use Time Travel.
+The trace, timeline and graph read the events the list holds (the latest 5,000). For an older session, use Time
+Travel.
+
+#### What needs a look
+
+Each thing is listed once, the most serious first, with how often it happened and when last.
+
+| Listed | What it means |
+|---|---|
+| A story | Steps that add up, with this session in them |
+| On a threat list | It reached or ran something known to be bad |
+| Protection or a limit stopped it | It tried something you don't allow |
+| Read a sensitive place | SSH keys, credentials, cookies, or a place that starts programs by itself |
+| High-risk pattern | A command that is risky for what it does |
+| Beacon | It connects again and again at a steady pace |
+| Wrote outside its project | Files elsewhere, by folder. Caches, logs, package stores and git's own files don't count |
+
+- **Show in Trace** opens the prompt and the call it came from. An older one opens in Time Travel.
+- **Block** keeps this project's agents out of that place or site from now on ([Project Limits](#project-limits)). For
+  a command it marks the pattern Dangerous.
+- **Fine** takes it off the list, now and in later sessions of the project. It changes nothing else: protection,
+  patterns and stories stay as they are.
+- **No tool call explains it** marks what Claude Code's transcript has no call for. A hook or a server it started can
+  be the reason, or something hidden in a script.
+
+An agent started in your home folder has no project, so nothing counts as outside.
+
+#### Pause or stop an agent
+
+- **Pause** freezes the agent and everything it started, builds and servers too. Nothing is lost. **Resume** goes on
+  from the same point. In tmux or screen, type `fg` in its terminal after.
+- **Stop…** ends them. It names what ends and asks first. The conversation is kept, so `claude --resume` can go on
+  with it.
+- **If Hostwatch quits,** everything paused goes on by itself.
+
+#### What an agent changed
+
+*Changes* lists the files the session created, edited or deleted, those outside the project first. Pick one to see the
+difference from the last commit before the session, so work it committed shows too.
+
+- **Folded below:** files git ignores, and files that are back as they were.
+- **Outside a git repository** there is no earlier version, so only new files show their text.
+- **Secrets are masked,** and nothing in the repository is run to make the comparison.
+
+#### Project Limits
+
+Say what the agents of one project may not do: ••• ▸ *Project Limits…* in the header.
+
+1. **May Not Open:** SSH keys, developer credentials, browser passwords, or any folder or file.
+2. **May Not Reach:** domains with their subdomains, or addresses.
+3. **Only these sites:** everything else on the internet is blocked. Add what the project needs, such as `github.com`.
+
+They hold for every agent in that folder and its worktrees, and for everything it starts. Your own commands are not
+affected. A command that breaks a limit is stopped and you get a notification. An agent that does it by itself is
+paused and waits for you.
+
+> [!NOTE]
+> Without help, a stop comes a few milliseconds late, and the command may have read the file. Turn on the [Claude Code
+> guard](03-features.md#claude-code-guard) and set the Network Firewall to Ask or Strict: both refuse before anything
+> happens.
 
 ### Heavy processes
 

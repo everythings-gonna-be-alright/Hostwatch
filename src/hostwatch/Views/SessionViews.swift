@@ -175,10 +175,10 @@ final class ReplayedSessions: ObservableObject {
     private var key: (Int, Int)?
     private var cached: [AgentSession] = []
 
-    func sessions(for travel: TimeTravel, named: [AgentSession]) -> [AgentSession] {
+    func sessions(for travel: TimeTravel, named: [AgentSession], fine: AgentFineList) -> [AgentSession] {
         let key = (travel.revision, travel.listed.count)
         if key.0 != self.key?.0 || key.1 != self.key?.1 {
-            cached = AgentSessions.replay(travel.listed, named: named)
+            cached = AgentSessions.replay(travel.listed, named: named, fine: fine)
             self.key = key
         }
         return cached

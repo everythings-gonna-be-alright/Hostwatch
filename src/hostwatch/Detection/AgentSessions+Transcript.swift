@@ -121,7 +121,7 @@ extension AgentSessions {
 
     // MARK: The git checkout
 
-    struct Checkout: Equatable { var repo: String?; var branch: String? }
+    struct Checkout: Equatable { var repo: String?; var branch: String?; var root: String? }
 
     /// The repository a folder is in and its branch, from `.git` (a folder, or a file pointing into the main
     /// repository for a worktree). A worktree named "brant" of ProcessHUD reads as ProcessHUD.
@@ -143,7 +143,7 @@ extension AgentSessions {
                 let head = (try? String(contentsOfFile: (gitDir as NSString).appendingPathComponent("HEAD"), encoding: .utf8)) ?? ""
                 let ref = head.trimmingCharacters(in: .whitespacesAndNewlines)
                 let branch = ref.hasPrefix("ref: refs/heads/") ? String(ref.dropFirst("ref: refs/heads/".count)) : nil
-                return Checkout(repo: (root as NSString).lastPathComponent, branch: branch)
+                return Checkout(repo: (root as NSString).lastPathComponent, branch: branch, root: root)
             }
             let up = (dir as NSString).deletingLastPathComponent
             if up == dir || up == AppPaths.userHome || up.isEmpty { return nil }

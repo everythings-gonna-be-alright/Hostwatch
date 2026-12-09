@@ -64,6 +64,10 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
   joins each tool call to the events it caused, `AgentTraceReplies.swift` makes it a tree (replies, their calls, a
   subagent's under its call): pure, the reader follows the file in the background.
   `AgentGraph.swift` makes the graph of it (agent, commands, what they touched): pure. `AgentEvidence.swift`: a session as Ask AI evidence.
+- `AgentDesk.swift` — what you can do with a session (ADR 0032), wired in `App/AppDelegate+Agents.swift`.
+  `AgentFindings.swift`: what needs a look, each thing once: pure, kept on the session by `AgentSessions+Findings.swift`.
+  `AgentPause.swift`: pause and stop for its whole tree. `AgentChanges.swift`: what it changed, with git as a reader
+  that runs nothing. `AgentTokens.swift`: every session's tokens.
 - `NetSignals.swift`, `Domains.swift`, `DomainDetails.swift` — beaconing, raw IPs, first-seen domains, risk score.
 - `ThreatIntel.swift` — threat lists, matched locally. `Hold.swift` — holding a process while you decide.
 - `PackageGuard.swift` — malicious packages in your projects (ADR 0024): `MaliciousPackages.swift` (OSV's MAL-
@@ -88,6 +92,8 @@ and edges: pure, ADR 0017), `IncomingDetails.swift` (one address's tries as Ask 
 `ProtectionMonitor.swift` (the Watch rehearsal on the live feed, findings, the collector's settings and questions,
 ADR 0011), `AppFileRules.swift` (one card per app with its own places, and the collector's lists from them: pure,
 ADR 0021), `ReactiveEnforcer.swift` (Ask and Strict until Endpoint Security: stop or pause right after the event),
+`AgentLimits.swift` (what a project's agents may not open or reach: pure, and its store) and `AgentLimitGuard.swift`
+(holds sessions to it at the earliest place that can), both ADR 0032,
 `HoldPrograms.swift` (programs the collector settles itself) and `AwayReport.swift` (what it decided while the app was
 away), both ADR 0029.
 The page is `Views/ProtectionView.swift` (Rules ▸ Protection) with `Views/AppFileRulesView.swift`, the question panel

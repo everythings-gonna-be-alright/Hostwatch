@@ -52,7 +52,8 @@ events agree or a malware list is sure.
 
 ## 6. Act and record
 
-Holds act on the live process, the firewall and protection on the connection or file. Everything is shown, and kept in
+Holds act on the live process, the firewall and protection on the connection or file. A project's limits on its coding
+agents come before both. Everything is shown, and kept in
 history.
 
 ![Act and record](06-act.svg)

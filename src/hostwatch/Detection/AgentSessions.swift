@@ -82,8 +82,12 @@ struct AgentSession: Identifiable, Codable, Equatable {
     var keys: Set<String> = []
     /// Domains (or hosts) its tree connected to (the Network tab's tag).
     var destinations: Set<String> = []
-    /// Calls worth a look (`AgentActivity.flagReason`): the Agents switch's badge. Optional: older saved lists lack it.
-    var warnings: Int?
+    /// What needs a look, each thing once (`AgentFindings`), and the open stories its processes are in. Optional: older
+    /// saved lists lack them.
+    var findings: [AgentFinding]?
+    var storyIDs: [UUID]?
+    /// The count on the switch, the sidebar and the overview: what the session's list shows.
+    var warnings: Int { (findings?.count ?? 0) + (storyIDs?.count ?? 0) }
     /// Earlier processes of the same conversation (a front end restarts `claude --resume <id>`): their events are this
     /// session's. Optional, as are the fields below: older saved lists lack them.
     var formerIDs: [Int]?
@@ -91,6 +95,9 @@ struct AgentSession: Identifiable, Codable, Equatable {
     var oneShot: Bool?
     /// The repository the folder is in, when its name differs from the folder's (a worktree, a subfolder).
     var repo: String?
+    /// That repository's main folder, shared by its worktrees, as first seen: the agent could rewrite `.git` to name
+    /// another, so it never changes while the session runs.
+    var root: String?
     /// What you asked last: what the session is about now.
     var lastPrompt: String?
     /// When it last did work: started a process or touched a file. Connections don't count: an idle agent keeps its
@@ -98,6 +105,8 @@ struct AgentSession: Identifiable, Codable, Equatable {
     var lastWork: Date?
 
     var isLive: Bool { ended == nil }
+    /// The project folder, for what is kept per project (what is fine, the limits): worktrees share it.
+    var projectRoot: String { root ?? cwd }
     /// Where it works: "ProcessHUD › brant" for a worktree, else the folder ("ProcessHUD").
     var place: String {
         guard let repo, !repo.isEmpty, repo != project else { return project }
@@ -142,7 +151,7 @@ final class AgentSessions: ObservableObject {
     /// means "still looking", not "none running" (agents already running when Hostwatch starts come with that list).
     @Published private(set) var looked = false
     private var sawProcessList = false
-    private var store: [AgentSession] = []
+    private(set) var store: [AgentSession] = []
     private var publishScheduled = false
     /// Ended sessions stay listed this long.
     static let keepEnded: TimeInterval = 30 * 60
@@ -150,6 +159,10 @@ final class AgentSessions: ObservableObject {
     private var parentOf: [Int: Int] = [:]          // pid -> ppid, from process starts and process lists
     private var sessionOf: [Int: Int] = [:]         // pid -> session id (the agent's pid)
     private var index: [Int: Int] = [:]             // session id -> position in `sessions`
+    /// When each process of a running session started: with the pid, which process it is (Pause and Stop).
+    private var startOf: [Int: Double] = [:]
+    /// Each session's written files since Hostwatch saw it: longer than the events list remembers.
+    private(set) var writes: [Int: [String: AgentWrite]] = [:]
     private let fileURL: URL?
     private var saveScheduled = false
     /// Whether a process is alive (tests pretend).
@@ -161,7 +174,12 @@ final class AgentSessions: ObservableObject {
     /// `fileURL`: where the list is saved for the MCP server (nil: not saved, e.g. tests).
     nonisolated init(fileURL: URL? = AppPaths.support.appendingPathComponent("agent-sessions.json")) {
         self.fileURL = fileURL
+        fineURL = fileURL?.deletingLastPathComponent().appendingPathComponent(AgentSessions.fineFile)
+        fine = Self.readFine(fineURL)
     }
+    /// What you called fine, per project (`AgentSessions+Findings`).
+    var fine: AgentFineList
+    let fineURL: URL?
     private var timer: Timer?
     private var lookingUp = false
     /// Session id -> the transcript it reads its topic from. A file belongs to one session: two Claude sessions in
@@ -184,6 +202,31 @@ final class AgentSessions: ObservableObject {
 
     func session(_ id: Int) -> AgentSession? { index[successor[id] ?? id].map { store[$0] } }
     func session(forPid pid: Int) -> AgentSession? { sessionOf[pid].flatMap { session($0) } }
+    /// The session a call belongs to before its event was recorded: by its process, else its parent's.
+    func session(of e: ActivityEvent) -> AgentSession? { (root(of: e.pid) ?? root(of: e.ppid)).flatMap { session($0) } }
+
+    /// The processes a session started, with their start times: those that left its tree are found by them.
+    func started(by id: Int) -> [Int32: Double] {
+        guard let s = session(id) else { return [:] }
+        return Dictionary(uniqueKeysWithValues: s.pids.compactMap { pid in startOf[pid].map { (Int32(clamping: pid), $0) } })
+    }
+
+    /// Changes one session; views hear of it with the next batch.
+    func edit(_ id: Int, _ change: (inout AgentSession) -> Void) {
+        guard let i = index[successor[id] ?? id] else { return }
+        var s = store[i]
+        change(&s)
+        guard s != store[i] else { return }
+        store[i] = s
+        publishSoon()
+        scheduleSave()
+    }
+
+    /// The project folder became known: what was called fine there goes from the list.
+    private func dropFine(_ i: Int) {
+        let project = store[i].projectRoot
+        store[i].findings?.removeAll { fine.has($0.id, project: project) }
+    }
     var live: [AgentSession] { store.filter(\.isLive) }
     /// What the Agents strip shows: running sessions that are a conversation or did something.
     var shown: [AgentSession] { store.filter(isShown) }
@@ -218,7 +261,10 @@ final class AgentSessions: ObservableObject {
                 id = e.pid
             } else {
                 id = root(of: e.ppid)
-                if let id { sessionOf[e.pid] = id }
+                if let id {
+                    sessionOf[e.pid] = id
+                    startOf[e.pid] = e.pstart > 0 ? e.pstart : e.ts
+                }
             }
         } else {
             id = root(of: e.pid)
@@ -229,7 +275,9 @@ final class AgentSessions: ObservableObject {
         s.events += 1
         switch e.kind {
         case .exec: s.launches += 1; s.pids.insert(e.pid); s.lastWork = max(s.lastWork ?? at, at)
-        case .file: s.files += 1; s.lastWork = max(s.lastWork ?? at, at)
+        case .file:
+            s.files += 1; s.lastWork = max(s.lastWork ?? at, at)
+            AgentWrite.add(e, to: &writes[id, default: [:]])
         case .net:
             s.connections += 1
             let host = e.host.isEmpty ? String(e.target.split(separator: ":").first ?? "") : e.host
@@ -237,7 +285,6 @@ final class AgentSessions: ObservableObject {
         }
         if !e.signatureKey.isEmpty { s.keys.insert(e.signatureKey) }
         if e.isFirst { s.newPatterns += 1 }
-        if AgentActivity.isFlagged(e, project: s.cwd) { s.warnings = (s.warnings ?? 0) + 1 }
         store[i] = s
         publishSoon()
         scheduleSave()
@@ -294,7 +341,7 @@ final class AgentSessions: ObservableObject {
         var changed = false
         for i in store.indices where store[i].ended == nil && !isAlive(store[i].id) {
             store[i].ended = now(); changed = true
-            for pid in store[i].pids { sessionOf[pid] = nil }
+            for pid in store[i].pids { sessionOf[pid] = nil; startOf[pid] = nil }
         }
         // A one-off that started nothing (a front end naming a chat) leaves nothing behind: kept, it was a chip that
         // came and went and a session in the MCP list.
@@ -313,6 +360,7 @@ final class AgentSessions: ObservableObject {
             transcriptOf = transcriptOf.filter { kept.contains($0.key) }
             readStamp = readStamp.filter { kept.contains($0.key) }
             successor = successor.filter { kept.contains($0.value) }
+            writes = writes.filter { kept.contains($0.key) }
             changed = true
         }
         if changed { reindex(); publish(); scheduleSave() }
@@ -365,6 +413,7 @@ final class AgentSessions: ObservableObject {
                 }
                 if let c = f.checkout {
                     store[i].repo = c.repo == store[i].project ? nil : c.repo
+                    if store[i].root == nil { store[i].root = c.root; dropFine(i) }
                     if let b = c.branch { store[i].branch = b }
                 }
                 if store[i] != before { changed = true }
@@ -422,7 +471,9 @@ final class AgentSessions: ObservableObject {
             if let w = o.lastWork { s.lastWork = max(s.lastWork ?? w, w) }
             s.events += o.events; s.launches += o.launches; s.files += o.files; s.connections += o.connections
             s.newPatterns += o.newPatterns
-            if let w = o.warnings { s.warnings = (s.warnings ?? 0) + w }
+            for f in o.findings ?? [] { AgentFindings.add(f, to: &s.findings.orEmpty) }
+            if let ids = o.storyIDs { s.storyIDs = Array(Set((s.storyIDs ?? []) + ids)) }
+            if s.root == nil { s.root = o.root }
             s.pids.formUnion(o.pids); s.keys.formUnion(o.keys); s.destinations.formUnion(o.destinations)
             s.formerIDs = Array(Set((s.formerIDs ?? []) + [o.id] + (o.formerIDs ?? []))).sorted()
             if s.cwd.isEmpty { s.cwd = o.cwd; s.project = o.project }
@@ -437,6 +488,7 @@ final class AgentSessions: ObservableObject {
             for (pid, v) in sessionOf where v == o.id { sessionOf[pid] = id }
             if transcriptOf[id] == nil { transcriptOf[id] = transcriptOf[o.id] }
             transcriptOf[o.id] = nil; readStamp[o.id] = nil
+            if let old = writes.removeValue(forKey: o.id) { writes[id, default: [:]].merge(old) { new, _ in new } }
         }
         let gone = Set(earlier.map(\.id))
         store.removeAll { gone.contains($0.id) }
@@ -471,12 +523,20 @@ final class AgentSessions: ObservableObject {
 
     /// Sessions in recorded events (Time Travel): replayed in time order, so lineage works as it did live. Ended at
     /// their last event; named from the saved list when the pid and start match, else by pid.
-    nonisolated static func replay(_ events: [ActivityEvent], named: [AgentSession] = []) -> [AgentSession] {
+    nonisolated static func replay(_ events: [ActivityEvent], named: [AgentSession] = [], fine: AgentFineList = .init()) -> [AgentSession] {
         let engine = AgentSessions(fileURL: nil)
         return MainActor.assumeIsolated {
             engine.isAlive = { _ in true }
             engine.workingDirectory = { _ in nil }
-            for e in events.sorted(by: { $0.ts < $1.ts }) { engine.observe(e) }
+            engine.fine = fine
+            let sorted = events.sorted { $0.ts < $1.ts }
+            for e in sorted {
+                guard let id = engine.observe(e), let i = engine.index[id], engine.store[i].cwd.isEmpty,
+                      let known = named.first(where: { $0.id == id && abs($0.started.timeIntervalSince(engine.store[i].started)) < 120 })
+                else { engine.look(e); continue }
+                engine.store[i].cwd = known.cwd; engine.store[i].root = known.root    // what is outside it needs the folder
+                engine.look(e)
+            }
             return engine.store.map { s in
                 var c = s
                 c.ended = s.lastSeen
@@ -510,6 +570,7 @@ final class AgentSessions: ObservableObject {
         if let old = index[s.id] {
             if store[old].isLive && store[old].agent == s.agent { sessionOf[s.id] = s.id; return }
             store.remove(at: old)
+            writes[s.id] = nil
             transcriptOf[s.id] = nil
         }
         store.insert(s, at: 0)

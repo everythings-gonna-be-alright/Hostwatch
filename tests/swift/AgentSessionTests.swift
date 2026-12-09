@@ -449,7 +449,8 @@ import Testing
         try Data("ref: refs/heads/feat/agents-now\n".utf8).write(to: gitDir.appendingPathComponent("HEAD"))
         try Data("gitdir: \(gitDir.path)\n".utf8).write(to: root.appendingPathComponent("workspaces/brant/.git"))
         let c = AgentSessions.checkout(of: tree.path)
-        #expect(c == AgentSessions.Checkout(repo: "ProcessHUD", branch: "feat/agents-now"))
+        #expect(c?.repo == "ProcessHUD" && c?.branch == "feat/agents-now")
+        #expect(c?.root.map { AccessRules.covers($0, root.path + "/ProcessHUD") } == true)     // worktrees share its limits
 
         var s = AgentSession(id: 1, agent: .claude, started: Date(), lastSeen: Date(), pids: [1])
         s.project = "brant"; s.repo = "ProcessHUD"

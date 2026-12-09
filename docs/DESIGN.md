@@ -170,6 +170,8 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `ColumnResizer` | A column's edge you drag to resize it: a hairline on hover, the column-resize pointer, double-click for the standard width, VoiceOver adjustable. The agent timeline's names |
 | `liveGlow(_:)` | Something working now: a light running round its edge, a soft halo, a faint tint (Reduce Motion: a still edge). Running calls, live steps, working sessions and lanes |
 | `TokenTag` | A model's token use as a quiet figure: a step's read and written, or a total, the cache spelled out on hover |
+| `AgentLookPanel` | What needs a look above a page: three rows, *Show All*, each with what to do about it. One quiet line when clean |
+| `AgentChangesView` | Files beside their difference: a tile for created, edited or deleted, green and red lines, unchanged stretches as one row |
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
 | `QuickAskView` | A double-click's quick answer: a small window by the pointer, the verdict card, *Open Full Answer…* |

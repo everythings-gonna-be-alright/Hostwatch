@@ -11,7 +11,14 @@ final class AgentsState: ObservableObject {
     /// Trace, timeline or graph: the trace tells what the agent meant and what followed, the timeline when, the graph
     /// what joins what.
     @Published var view: Shown = .trace
-    enum Shown: Hashable { case trace, timeline, graph }
+    enum Shown: Hashable { case trace, timeline, graph, changes }
+    /// Every session on one page instead of one.
+    @Published var overview = false
+    /// Needs a Look: the whole list.
+    @Published var lookAll = false
+    let changes = AgentChangesState()
+    let eventsMemo = ViewMemo<[ActivityEvent]>()
+    let lookMemo = ViewMemo<AgentLookIndex>()
     /// The trace: what is open (texts and a call's activity), what it shows, and the call to bring into view.
     @Published var traceOpen: Set<String> = []
     @Published var showReasoning = true

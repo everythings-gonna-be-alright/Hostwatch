@@ -11,7 +11,7 @@ struct EventsPaneSwitch: View {
     let compact: Bool
 
     var body: some View {
-        let warned = sessions.shown.filter { ($0.warnings ?? 0) > 0 }.count
+        let warned = sessions.shown.filter { $0.warnings > 0 }.count
         IconSegments(selection: Binding(get: { running.agentsShowing ? 2 : running.showing ? 1 : 0 },
                                         set: { running.showing = $0 == 1; running.agentsShowing = $0 == 2 }), items: [
             .init(value: 0, title: "Events", symbol: "list.bullet"),
@@ -37,6 +37,7 @@ struct AgentsPane: View {
     let search: String
     let actions: HUDActions
     @ObservedObject var state: AgentsState
+    @ObservedObject var desk: AgentDesk
     let showEvents: (AgentSession) -> Void
 
     var body: some View {
@@ -49,7 +50,14 @@ struct AgentsPane: View {
                    belongs: traveling ? { e, s in s.pids.contains(e.pid) } : { e, s in s.owns(e.session) },
                    revision: traveling ? travel.revision : max(history.first?.seq ?? 0, history.last?.seq ?? 0),
                    traveling: traveling, search: search, actions: actions, showEvents: showEvents,
-                   transcriptPath: { store.transcriptPath(of: $0) }, state: state)
+                   transcriptPath: { store.transcriptPath(of: $0) }, state: state, desk: desk, pausing: desk.pause)
+            // A notification about an agent was clicked.
+            .onChange(of: desk.wanted, initial: true) { _, id in
+                guard let id else { return }
+                state.overview = false
+                state.selected = id
+                desk.wanted = nil
+            }
     }
 }
 
@@ -75,6 +83,8 @@ struct AgentsView: View {
     /// Claude Code's transcript for a session, for the trace (nil for the agents that keep none Hostwatch reads).
     let transcriptPath: (AgentSession) -> String?
     @ObservedObject var state: AgentsState
+    let desk: AgentDesk
+    @ObservedObject var pausing: AgentPause
     /// The sessions' sidebar, or its rail: remembered between launches, and the menu's ⌃⌘S changes it too.
     @AppStorage(AgentsView.sidebarKey) private var sidebarShown = true
     /// The sidebar's order, kept between launches.
@@ -101,10 +111,15 @@ struct AgentsView: View {
 
     /// The session's events, its earlier processes' given its id: a restarted session reads as one agent.
     private func events(of s: AgentSession) -> [ActivityEvent] {
-        let mine = events.filter { belongs($0, s) }
-        guard let former = s.formerIDs, !former.isEmpty else { return mine }
-        let old = Set(former)
-        return mine.map { $0.renumbered(old, as: s.id) }
+        let fine = desk.sessions.fine
+        let key: [AnyHashable] = [s.id, revision, events.count, s.pids.count, s.formerIDs ?? [], fine.count(s.projectRoot), traveling]
+        return state.eventsMemo.value(key, live: true) {
+            // What you called fine is marked, so the trace, the timeline and the graph agree with the list.
+            let mine = fine.quieted(events.filter { belongs($0, s) }, project: s.projectRoot, cwd: s.cwd)
+            guard let former = s.formerIDs, !former.isEmpty else { return mine }
+            let old = Set(former)
+            return mine.map { $0.renumbered(old, as: s.id) }
+        }
     }
 
     var body: some View {
@@ -112,10 +127,16 @@ struct AgentsView: View {
             if !sessions.isEmpty {
                 if sidebarShown { sessionSidebar } else { sessionRail }
             }
-            if let current {
+            if state.overview, !sessions.isEmpty {
+                AgentsOverview(sessions: ordered, traveling: traveling, transcriptPath: transcriptPath, desk: desk, pausing: pausing,
+                               tokens: desk.tokens) { s in
+                    pick(s)
+                    state.overview = false
+                }
+            } else if let current {
                 SessionDetail(session: current, events: events(of: current), revision: revision,
                               traveling: traveling, search: search, actions: actions, showEvents: { showEvents(current) },
-                              state: state, transcript: state.transcript)
+                              state: state, transcript: state.transcript, desk: desk)
             } else {
                 empty.frame(maxWidth: .infinity, maxHeight: .infinity).listCard()
             }
@@ -156,9 +177,11 @@ struct AgentsView: View {
             .padding(.leading, 18)
             .padding(.trailing, 8)
             .padding(.top, 10)
-            List(selection: Binding<Int?>(get: { current?.id }, set: { id in ordered.first { $0.id == id }.map(pick) })) {
+            List(selection: Binding<Int?>(get: { state.overview ? Self.all : current?.id }, set: choose)) {
+                Label("All Sessions", systemImage: "square.grid.2x2").font(.callout).padding(.vertical, 4).tag(Self.all)
+                    .help("Every session on one page: working or waiting, time, tokens and what needs a look")
                 ForEach(ordered) { s in
-                    SessionRow(session: s, said: s.id == current?.id ? said : nil).tag(s.id)
+                    SessionRow(session: s, said: s.id == current?.id ? said : nil, paused: pausing.isPaused(s.id)).tag(s.id)
                 }
             }
             .listStyle(.sidebar)
@@ -175,10 +198,10 @@ struct AgentsView: View {
         SidebarRail(expand: toggleSidebar, inset: 0) {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 6) {
+                    RailButton(symbol: "square.grid.2x2", title: "All Sessions", selected: state.overview) { choose(Self.all) }
                     ForEach(ordered) { s in
-                        SessionRailButton(session: s, selected: s.id == current?.id, said: s.id == current?.id ? said : nil) {
-                            pick(s)
-                        }
+                        SessionRailButton(session: s, selected: !state.overview && s.id == current?.id, said: s.id == current?.id ? said : nil,
+                                          paused: pausing.isPaused(s.id)) { choose(s.id) }
                     }
                 }
                 .padding(.vertical, 4)
@@ -188,6 +211,15 @@ struct AgentsView: View {
 
     private func toggleSidebar() {
         withAnimation(.snappy(duration: 0.22)) { sidebarShown.toggle() }
+    }
+
+    /// The sidebar's All Sessions row: no process has this id.
+    private static let all = -1
+
+    private func choose(_ id: Int?) {
+        guard let id else { return }
+        state.overview = id == Self.all
+        if let s = ordered.first(where: { $0.id == id }) { pick(s) }
     }
 
     /// Shows a session, each view starting fresh for it.
@@ -200,6 +232,7 @@ struct AgentsView: View {
         state.lanesOpen = []
         state.windowEdge = nil
         state.promptSpan = nil
+        state.lookAll = false
     }
 
     /// Live first, then by when each started, the newest first: an order that holds still while agents work. By last
@@ -314,6 +347,7 @@ private struct SessionRow: View {
     let session: AgentSession
     /// Its state from its transcript, for the one on screen.
     var said: AgentSession.Activity?
+    var paused = false
 
     var body: some View {
         HStack(spacing: DS.Space.s) {
@@ -324,7 +358,8 @@ private struct SessionRow: View {
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: 0)
-            if let n = session.warnings, n > 0 {
+            let n = session.warnings
+            if n > 0 {
                 HStack(spacing: 2) {
                     Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 9))
                     Text(n.formatted()).font(.caption).monospacedDigit()
@@ -333,7 +368,7 @@ private struct SessionRow: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("\(n) worth a look")
             }
-            ActivityDot(session: session, said: said)
+            ActivityDot(session: session, said: said, paused: paused)
         }
         .padding(.vertical, 2)
         .help(session.tooltip)
@@ -353,14 +388,15 @@ private struct SessionRailButton: View {
     let session: AgentSession
     let selected: Bool
     var said: AgentSession.Activity?
+    var paused = false
     let select: () -> Void
 
     var body: some View {
         Button(action: select) {
             AgentBadge(agent: session.agent, size: 20)
                 .opacity(selected ? 1 : 0.75)
-                .modifier(RailTile(selected: selected, badge: session.warnings ?? 0, badgeColor: DS.attention))
-                .overlay(alignment: .bottomTrailing) { ActivityDot(session: session, said: said).offset(x: -3, y: -3) }
+                .modifier(RailTile(selected: selected, badge: session.warnings, badgeColor: DS.attention))
+                .overlay(alignment: .bottomTrailing) { ActivityDot(session: session, said: said, paused: paused).offset(x: -3, y: -3) }
         }
         .buttonStyle(.plain)
         .help(session.tooltip)
@@ -375,251 +411,3 @@ extension AgentSession {
         [topic == place ? "" : place, branch].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
-
-// MARK: - One session
-
-struct SessionDetail: View {
-    let session: AgentSession
-    let events: [ActivityEvent]
-    let revision: Int
-    let traveling: Bool
-    let search: String
-    let actions: HUDActions
-    let showEvents: () -> Void
-    @ObservedObject var state: AgentsState
-    @ObservedObject var transcript: TranscriptReader
-
-    /// The header's state from the transcript when it is this session's.
-    private var transcriptActivity: AgentSession.Activity? {
-        guard session.isLive, !traveling, transcript.path != nil, let live = AgentTrace.live(entries: transcript.entries) else { return nil }
-        if case .waiting(let since) = live { return .idle(since: Date(timeIntervalSince1970: since)) }
-        return .working
-    }
-
-    private var newest: Double { events.map(\.ts).max() ?? 0 }
-
-    /// A live session's lists are made again at most this often: events come in batches several times a second,
-    /// and remaking the trace, lanes and graph at each one made the window lag.
-    static let pause: TimeInterval = 1
-    /// What the agent said each command was for, made again only when the transcript grows.
-    private var said: [String: String] {
-        state.saidMemo.value(transcript.revision, live: true) { CommandWords.said(transcript.entries) }
-    }
-
-    /// The trace's prompts, shared by the trace and the graph.
-    private func turns(_ query: String) -> [TraceTurn] {
-        let now = traveling ? newest : Date().timeIntervalSince1970
-        return state.traceMemo.value([AnyHashable(session.id), revision, events.count, transcript.revision, query], live: true,
-                                     every: Self.pause, steady: steady) {
-            let all = AgentTrace.build(transcript.entries, events: events, agentPid: session.id, project: session.cwd, now: now)
-            return query.isEmpty ? all : AgentTrace.filter(all, query)
-        }
-    }
-
-    /// What makes a list new at once rather than after the pause: another session or another search.
-    private var steady: AnyHashable { [AnyHashable(session.id), search, traveling] }
-
-    var body: some View {
-        let query = search.trimmingCharacters(in: .whitespaces)
-        VStack(alignment: .leading, spacing: DS.Space.s) {
-            header
-            switch state.view {
-            case .trace:
-                AgentTraceView(turns: turns(query), session: session, hasTranscript: transcript.path != nil,
-                               oldest: events.map(\.ts).min() ?? 0, filtered: !query.isEmpty, actions: actions, state: state)
-            case .timeline:
-                let lanes = state.timelineMemo.value([AnyHashable(session.id), revision, events.count, query], live: true,
-                                                     every: Self.pause, steady: steady) {
-                    let all = AgentTimeline.build(events, agentPid: session.id, project: session.cwd)
-                    return query.isEmpty ? all : AgentTimeline.filter(all, query)
-                }
-                AgentTimelineView(lanes: lanes, entries: transcript.entries, said: said, session: session, frozenEnd: traveling || !session.isLive ? newest : nil,
-                                  filtered: !query.isEmpty, actions: actions, state: state)
-            case .graph:
-                // The graph is made from the by-command tree, searched by its words.
-                // Your prompts lead to the commands they ran, from the same trace the Trace tab shows.
-                let turns = transcript.path == nil ? [] : turns(query)
-                let graph = state.graphMemo.value([AnyHashable(session.id), revision, events.count, transcript.revision, query], live: true,
-                                                  every: Self.pause, steady: steady) {
-                    let byCommand = AgentActivity.tree(events, agentPid: session.id, mode: .process, project: session.cwd)
-                    var g = AgentGraph.build(query.isEmpty ? byCommand : AgentActivity.filter(byCommand, query))
-                    g.lead(from: turns)
-                    return g
-                }
-                AgentGraphView(graph: graph, session: session, now: traveling ? newest : Date().timeIntervalSince1970,
-                               actions: actions, said: said, words: state.words, state: state, hover: state.graphHover)
-            }
-        }
-        // The lists wait out the pause while events pour in: once they stop, one more redraw shows the latest.
-        .task(id: revision) {
-            guard session.isLive, !traveling else { return }
-            try? await Task.sleep(for: .seconds(Self.pause + 0.2))
-            if !Task.isCancelled { state.settle &+= 1 }
-        }
-    }
-
-    // MARK: Header
-
-    /// One slim band: who, what about, what it is doing now, and the switches. The lanes get the rest.
-    private var header: some View {
-        HStack(alignment: .center, spacing: DS.Space.m) {
-            AgentBadge(agent: session.agent, size: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: DS.Space.s) {
-                    Text(session.topic).font(.headline).lineLimit(1)
-                    ActivityBadge(session: session, said: transcriptActivity)
-                    Text(facts).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-                if let asked = session.lastPrompt, asked != session.topic {
-                    HStack(spacing: 6) {
-                        Text("Last asked").font(.caption).foregroundStyle(.secondary)
-                        Text(asked).font(.caption).lineLimit(1).truncationMode(.tail)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-                nowLine
-            }
-            .layoutPriority(-1)
-            Spacer(minLength: DS.Space.s)
-            controls
-        }
-        .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.m)
-        .cardSurface(DS.Radius.card)
-        .accessibilityElement(children: .contain)
-    }
-
-    private var facts: String {
-        var parts: [String] = []
-        if !session.place.isEmpty, session.place != session.topic { parts.append(session.place) }
-        if !session.branch.isEmpty { parts.append(session.branch) }
-        parts.append("started \(session.started.formatted(date: .omitted, time: .shortened))")
-        parts.append("\(session.pids.count) processes")
-        if session.newPatterns > 0 { parts.append("\(session.newPatterns) new patterns") }
-        return parts.joined(separator: " · ")
-    }
-
-    /// The latest call, in words: what the agent is doing now.
-    @ViewBuilder private var nowLine: some View {
-        if let e = events.max(by: { ($0.ts, $0.seq) < ($1.ts, $1.seq) }) {
-            HStack(spacing: 6) {
-                Text("Now").font(.caption).foregroundStyle(.secondary)
-                KindTile(kind: e.kind, size: 14)
-                Text(Self.verb(e)).font(.caption.weight(.medium))
-                Text(Self.object(e)).font(.system(size: 11, design: .monospaced)).lineLimit(1).truncationMode(.middle)
-                Text(Date(timeIntervalSince1970: e.ts), style: .relative).font(.caption).foregroundStyle(.tertiary)
-                    .monospacedDigit().fixedSize()
-            }
-            .accessibilityElement(children: .combine)
-        }
-    }
-
-    static func verb(_ e: ActivityEvent) -> String {
-        switch e.kind {
-        case .exec: "Ran"
-        case .file: e.extra.contains("w") ? "Wrote" : "Read"
-        case .net: "Connected to"
-        }
-    }
-
-    static func object(_ e: ActivityEvent) -> String {
-        switch e.kind {
-        case .exec: AgentActivity.commandTitle(e)
-        case .file: AgentActivity.shortPath(e.target)
-        case .net: e.host.isEmpty ? e.target : "\(e.host) (\(e.target))"
-        }
-    }
-
-    private var controls: some View {
-        HStack(spacing: DS.Space.s) {
-            IconSegments(selection: $state.view, items: [
-                .init(value: .trace, title: "Trace", symbol: "list.bullet.rectangle",
-                      help: "Each prompt with what the agent thought, said and did, and what the Mac saw for each tool call"),
-                .init(value: .timeline, title: "Timeline", symbol: "chart.bar.xaxis",
-                      help: "A lane per command over time, with what each read, wrote and reached"),
-                .init(value: .graph, title: "Graph", symbol: "point.3.filled.connected.trianglepath.dotted",
-                      help: "The agent, its commands and what they touched, joined by lines"),
-            ])
-            .help("Show the session as a story, over time or as a graph")
-            Button { actions.askAgent(session, events, transcript.entries) } label: { Label("Ask AI…", systemImage: "sparkles") }
-                .help("Did this agent do anything risky? The AI reads every command, file and connection of the session")
-            Button("Show in Events", action: showEvents)
-                .help("The Events list, only this session's events")
-        }
-        .buttonStyle(.glass)
-        .controlSize(.small)
-        .fixedSize()
-    }
-}
-
-// MARK: - Working or idle
-
-/// A running session's state in a dot: filled and pulsing while it works, a quiet ring while it waits. Checked every
-/// few seconds, as an idle agent sends nothing that would redraw it.
-struct ActivityDot: View {
-    let session: AgentSession
-    /// What its transcript says, when known: it wins over its last command.
-    var said: AgentSession.Activity?
-
-    var body: some View {
-        if session.isLive {
-            TimelineView(.periodic(from: .now, by: 5)) { ctx in
-                let a = said ?? session.activity(now: ctx.date)
-                Group {
-                    if a == .working {
-                        Image(systemName: "circle.fill").foregroundStyle(.primary).symbolEffect(.pulse, options: .repeating)
-                    } else {
-                        Image(systemName: "circle").foregroundStyle(.secondary)
-                    }
-                }
-                .font(.system(size: 6, weight: .bold))
-                .help(ActivityBadge.words(a, now: ctx.date))
-                .accessibilityLabel(ActivityBadge.words(a, now: ctx.date))
-            }
-        }
-    }
-}
-
-/// The session header's state: Working, Idle 12 min, Ended.
-struct ActivityBadge: View {
-    let session: AgentSession
-    var said: AgentSession.Activity?
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 5)) { ctx in
-            let a = said ?? session.activity(now: ctx.date)
-            HStack(spacing: 4) {
-                if a == .working { PulseDot(color: .exec) }
-                Text(Self.short(a, now: ctx.date))
-            }
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(a == .working ? .primary : .secondary)
-            .padding(.horizontal, 7).padding(.vertical, 1)
-            .background(Capsule().fill(a == .working ? DS.selectionFill : DS.insetFill))
-            .liveGlow(a == .working, in: Capsule())
-            .help(Self.words(a, now: ctx.date))
-        }
-        .fixedSize()
-    }
-
-    static func short(_ a: AgentSession.Activity, now: Date) -> String {
-        switch a {
-        case .working: "Working"
-        case .idle(let since): "Idle " + idle(now.timeIntervalSince(since))
-        case .ended: "Ended"
-        }
-    }
-
-    static func words(_ a: AgentSession.Activity, now: Date) -> String {
-        switch a {
-        case .working: "Working: running a call, thinking, or it touched a file in the last seconds"
-        case .idle(let since): "Running, idle for \(idle(now.timeIntervalSince(since))): waiting for you or thinking"
-        case .ended: "Ended"
-        }
-    }
-
-    static func idle(_ s: TimeInterval) -> String {
-        let m = Int(s / 60)
-        return m < 1 ? "\(Int(s)) s" : m < 60 ? "\(m) min" : "\(m / 60) h \(m % 60) min"
-    }
-}
-

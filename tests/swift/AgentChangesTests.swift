@@ -1,0 +1,140 @@
+import Foundation
+import Testing
+@testable import Hostwatch
+
+/// What a session changed: told from the disk and git, and a hostile repository runs nothing.
+@Suite struct WhatASessionChanged {
+    /// A repository with one commit made in 2001, under a folder that isn't a temporary one by its name.
+    final class Repo {
+        let root = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent("hostwatch-repo-\(UUID().uuidString)").path
+        init(_ files: [String: String]) throws {
+            try FileManager.default.createDirectory(atPath: root, withIntermediateDirectories: true)
+            git("init", "-q")
+            for (name, text) in files { write(name, text) }
+            git("add", "-A")
+            git("commit", "-q", "-m", "first")
+        }
+        deinit { try? FileManager.default.removeItem(atPath: root) }
+
+        func write(_ name: String, _ text: String) {
+            let url = URL(fileURLWithPath: root + "/" + name)
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? Data(text.utf8).write(to: url)
+        }
+
+        func git(_ args: String...) {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: GitReader.places.first { FileManager.default.isExecutableFile(atPath: $0) } ?? "/usr/bin/git")
+            p.arguments = ["-C", root, "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"] + args
+            p.environment = ["PATH": "/usr/bin:/bin", "HOME": root, "GIT_CONFIG_GLOBAL": "/dev/null",
+                             "GIT_AUTHOR_DATE": "2001-01-01T00:00:00Z", "GIT_COMMITTER_DATE": "2001-01-01T00:00:00Z"]
+            p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
+            try? p.run(); p.waitUntilExit()
+        }
+
+        func changes(_ names: [String], project: String? = nil) -> [String: AgentChange.State] {
+            let list = AgentChanges.resolve(names.map { AgentWrite(path: root + "/" + $0, last: 1, program: "x") },
+                                            project: project ?? root, since: Date().addingTimeInterval(-60))
+            return Dictionary(uniqueKeysWithValues: list.map { (String($0.path.dropFirst(root.count + 1)), $0.state) })
+        }
+    }
+
+    @Test func createdEditedDeletedSameAndIgnored() throws {
+        let r = try Repo(["a.txt": "one\n", "b.txt": "two\n", "same.txt": "x\n", ".gitignore": "build/\n"])
+        r.write("a.txt", "one\nmore\n")
+        r.write("new dir/ü.txt", "new\n")
+        r.write("build/out.o", "o\n")
+        try FileManager.default.removeItem(atPath: r.root + "/b.txt")
+        let c = r.changes(["a.txt", "b.txt", "same.txt", "new dir/ü.txt", "build/out.o", "came-and-went"])
+        #expect(c == ["a.txt": .edited, "b.txt": .deleted, "same.txt": .same, "new dir/ü.txt": .created, "build/out.o": .ignored,
+                      "came-and-went": .same])
+    }
+
+    @Test func aCommitMadeInTheSessionStillCountsAsItsChange() throws {
+        let r = try Repo(["a.txt": "one\n"])
+        r.write("a.txt", "two\n")
+        // Committed "now": the base is the commit before the session.
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: try #require(GitReader()).path)
+        p.arguments = ["-C", r.root, "-c", "user.name=T", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "commit", "-qam", "second"]
+        p.environment = ["PATH": "/usr/bin:/bin", "HOME": r.root]
+        try p.run(); p.waitUntilExit()
+        #expect(r.changes(["a.txt"]) == ["a.txt": .edited])
+    }
+
+    /// An agent can write the repository's settings: nothing they name may run when you look at its changes.
+    @Test func aHostileRepositoryRunsNothing() throws {
+        let r = try Repo(["a.txt": "one\n", ".gitattributes": "* filter=evil diff=evil\n"])
+        let trap = r.root + "-trap"
+        defer { try? FileManager.default.removeItem(atPath: trap) }
+        for key in ["core.fsmonitor", "core.pager", "core.sshCommand", "filter.evil.clean", "filter.evil.smudge", "filter.evil.process",
+                    "diff.evil.textconv", "diff.evil.command", "diff.external", "core.alternateRefsCommand", "gpg.program"] {
+            r.git("config", key, "/usr/bin/touch '\(trap)' #")
+        }
+        r.git("config", "log.showSignature", "true")
+        try? FileManager.default.removeItem(atPath: trap)          // setting them may have run one
+        r.write("a.txt", "two\n")
+        #expect(r.changes(["a.txt", "b.txt"])["a.txt"] == .edited)
+        let git = try #require(GitReader()), base = try #require(git.commit(before: Date(), in: r.root))
+        #expect(git.contents("a.txt", at: base, in: r.root) == Data("one\n".utf8))
+        #expect(!FileManager.default.fileExists(atPath: trap))
+    }
+
+    @Test func outsideTheProjectComesFirst() {
+        func c(_ path: String, _ last: Double, outside: Bool) -> AgentChange {
+            AgentChange(write: AgentWrite(path: path, last: last, program: ""), state: .edited, outside: outside)
+        }
+        #expect(AgentChanges.ordered([c("/p/a", 9, outside: false), c("/x/b", 1, outside: true), c("/p/c", 10, outside: false)]).map(\.path)
+                == ["/x/b", "/p/c", "/p/a"])
+    }
+
+    @Test func cachesAndReadsAreNotChanges() {
+        var list: [String: AgentWrite] = [:]
+        for e in [file("/x/n", pid: 1, "r", "/p/a"), file("/x/n", pid: 1, "w", "/tmp/a"), file("/x/n", pid: 1, "rw", "\(home)/.npm/_cacache/x"),
+                  file("/x/n", pid: 1, "w", "/p/.git/index"), file("/x/n", pid: 1, "w", "/p/a"), file("/x/n", pid: 1, "rw", "/p/a")] {
+            AgentWrite.add(e, to: &list)
+        }
+        #expect(list.keys.sorted() == ["/p/a"] && list["/p/a"]?.count == 2)
+    }
+
+    @Test func aDifferenceShowsTheChangeWithAFewLinesAround() throws {
+        let old = (1...40).map { "line \($0)" }, new = old.map { $0 == "line 20" ? "line twenty" : $0 } + ["end"]
+        let d = try #require(LineDiff.make(old: Data((old.joined(separator: "\n") + "\n").utf8), new: Data((new.joined(separator: "\n") + "\n").utf8)))
+        #expect(d.added == 2 && d.removed == 1)
+        #expect(d.lines.first?.kind == .gap && d.lines.first?.text == "16 unchanged lines")
+        #expect(d.lines.filter { $0.kind == .removed }.map(\.text) == ["line 20"])
+        #expect(d.lines.filter { $0.kind == .added }.map(\.number) == [20, 41])
+        #expect(Set(d.lines.map(\.id)).count == d.lines.count)
+        #expect(LineDiff.make(old: Data(), new: Data([0, 1, 2])) == nil)                     // not text
+        #expect(try #require(LineDiff.make(old: Data("a\n".utf8), new: Data("a\n".utf8))).lines.isEmpty)
+    }
+
+    @Test func aSecretInAFileStaysMasked() throws {
+        let key = "ghp_" + String(repeating: "a1B2", count: 9)
+        let d = try #require(LineDiff.make(old: Data(), new: Data("token = \(key)\n".utf8)))
+        #expect(!d.lines.contains { $0.text.contains(key) })
+    }
+}
+
+/// Every session's tokens, read in pieces.
+@Suite struct SessionTokenCounts {
+    func reply(_ id: String, out: Int) -> String {
+        #"{"type":"assistant","message":{"id":"\#(id)","usage":{"input_tokens":10,"output_tokens":\#(out)}}}"# + "\n"
+    }
+
+    @Test func eachReplyCountsOnceAndReadingGoesOn() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("hostwatch-tokens-\(UUID().uuidString).jsonl")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let half = reply("c", out: 4)
+        try Data((reply("a", out: 5) + reply("a", out: 5) + #"{"type":"user"}"# + "\n" + reply("b", out: 7) + half.prefix(20)).utf8).write(to: url)
+        let one = AgentTokenCount().updated(from: url.path)
+        #expect(one.usage.output == 12 && one.usage.input == 20 && !one.partial)
+        let h = try FileHandle(forWritingTo: url)
+        try h.seekToEnd(); try h.write(contentsOf: Data(half.dropFirst(20).utf8)); try h.close()
+        let two = one.updated(from: url.path)
+        #expect(two.usage.output == 16)
+        #expect(two.updated(from: url.path) == two)
+        try Data(reply("z", out: 1).utf8).write(to: url)                                   // another conversation in its place
+        #expect(two.updated(from: url.path).usage.output == 1)
+    }
+}

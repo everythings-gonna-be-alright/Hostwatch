@@ -13,9 +13,9 @@ and how to stop the commands you'd never allow. It works for the Cursor agent, C
 
 ### See what a session did
 
-1. In Hostwatch's *Events*, set *Group* to *By AI Session*. Each session is one row, with everything it started
-   under it.
-2. Click *Only this session* to keep just that one.
+1. Press ⌥⌘G for *Agents* and pick a session. *Needs a Look* lists what to check first: sensitive reads, risky
+   commands, writes outside the project.
+2. *Changes* shows the files it changed. *Trace* shows each prompt with what the Mac saw.
 3. Open the *Network* tab: a server the session reached carries a *via Claude* tag.
 4. For yesterday's sessions, use *Time Travel*. The grouping works there too.
 
@@ -27,6 +27,15 @@ Turn on *Settings ▸ AI ▸ Claude Code guard*. Hostwatch then checks each comm
   reaching a known malware server.
 - **You're asked:** `curl … | sh`, `sudo`, reading SSH keys or cloud credentials, adding a launch agent.
 - **Everything else:** Claude Code's own permissions apply. The guard can only make it stricter.
+
+### Hold it to its project
+
+- **Limits:** ••• ▸ *Project Limits…* says which places and sites the agents of one project may not touch, or the only
+  sites they may. It covers everything they start.
+- **Pause:** one click freezes a session with everything it started. *Resume* goes on from the same point, *Stop…* ends
+  it.
+
+More in [Project Limits](02-everyday-use.md#project-limits).
 
 ### Ask Claude Code about itself
 

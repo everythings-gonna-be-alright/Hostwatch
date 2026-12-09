@@ -31,10 +31,16 @@
 - **The agent timeline's names column resizes** – drag its edge, double-click for the standard width.
 - **What works now is lit** – a slow light circles the live step, a running call, a working session, a busy lane and its graph box.
 - **An agent writing outside its project is worth a look** – counted on the Agents switch, and Ask AI reviews a whole session.
+- **Needs a Look** – each agent session lists what to check: stories, sensitive reads, risky commands, writes outside the project. *Show in Trace*, *Block* or *Fine*.
+- **Pause or stop an agent** – with everything it started. Resume goes on from the same point.
+- **What an agent changed** – files created, edited and deleted, outside the project first, with the difference.
+- **All agent sessions on one page** – working or idle, time, tokens and what needs a look.
+- **Project Limits** – places the agents of a project may not open, and sites they may not reach, or the only ones they may.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
 
 ### Fixes
 
+- **Fewer false "outside its project"** – caches, package stores, logs and git's own files no longer count, git hooks still do.
 - **Agent sessions hold still** – a chat that Orca or an IDE restarts stays one session, one-off `claude -p` calls and Claude Code's helpers stay out, the chips keep their order.
 - **Agents already running show at once** – at launch the Agents view says it is looking, not that none run, and finds them in a second or two instead of up to a minute.
 - **A huge agent transcript opens fast** – the trace reads its last 16 MB, not all of it (758 MB seen).

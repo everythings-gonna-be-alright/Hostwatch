@@ -684,6 +684,17 @@ what one session did, not just what `zsh` or `git` did in general.
   Secrets are masked, nothing is saved, and it leaves the Mac only inside an *Ask AI…* about the session.
 - **Plain words:** commands without the agent's own description go to the local AI model, secrets masked. Its words
   are kept sealed in `command-words.json`.
+- **Tokens in All Sessions:** read from each running session's transcript while that page is on screen. Of one longer
+  than 64 MB only the end is counted, marked *≥*.
+- **Pause:** a stop signal (SIGSTOP) to the agent and everything it started, its shell first so the terminal doesn't
+  notice. Processes are known by pid and start time, so one that reused a pid is never touched.
+- **Changes:** git gives stored file contents only. No filter, hook, pager or other program that a repository's
+  settings name is started, and nothing is fetched.
+- **Limits come before every other rule,** in the collector, in the firewall and in the app. They pause when you pause
+  protection, and don't hold while Hostwatch isn't running. The agent's own AI service always passes *Only these
+  sites*, its commands' connections there don't.
+- **Kept sealed:** what you called fine in `agent-fine.json`, limits in `agent-limits.json`. Every pause, stop, *Fine*
+  and change to a limit is in the Decision Log.
 - **How events are matched:** by process lineage at the moment each event arrives. A child that detaches and is
   adopted by `launchd` keeps its session. An agent started by an agent (a sub-agent) is part of the outer session.
   Claude Code's own helper processes aren't sessions.

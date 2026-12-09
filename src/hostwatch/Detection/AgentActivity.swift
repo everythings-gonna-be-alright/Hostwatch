@@ -229,18 +229,27 @@ enum AgentActivity {
 
     /// Why a call is worth a look, in words, or nil.
     static func flagReason(_ e: ActivityEvent, project: String = "") -> String? {
-        if !e.knownBad.isEmpty { return "on a threat list: \(e.knownBad)" }
-        if e.protection != .none { return "protection: " + (e.protectionReason.isEmpty ? "would be stopped" : e.protectionReason) }
-        if e.signatureRisk == .high { return "high-risk pattern" + (e.signatureReason.isEmpty ? "" : ": \(e.signatureReason)") }
-        if !e.beacon.isEmpty { return "connects \(e.beacon) (beacon)" }
-        if writesOutside(e, project: project) { return "wrote outside its project folder" }
-        return nil
+        AgentFindings.of(e, project: project)?.reason
     }
 
-    /// Where agents write by design: temporary folders, caches, and their own settings and transcripts.
+    /// Where agents and the tools they run write by design: temporary folders, caches, logs, package stores, and the
+    /// agents' own settings and transcripts. What starts programs (`~/.cargo/bin`, shell files) is not here.
     static let ownPlaces = ["/tmp/", "/private/tmp/", "/var/folders/", "/private/var/folders/", "/dev/"]
     static let ownHomePlaces = ["/.claude", "/.codex", "/.cursor", "/.gemini", "/Library/Caches/", "/.cache/", "/.npm/",
-                                "/Library/Application Support/Claude/", "/Library/Application Support/Cursor/"]
+                                "/Library/Application Support/Claude/", "/Library/Application Support/Cursor/",
+                                "/Library/Logs/", "/Library/HTTPStorages/", "/Library/Developer/", "/Library/org.swift.swiftpm/",
+                                "/.local/share/claude/", "/.local/state/", "/.local/share/uv/", "/.swiftpm/", "/.cargo/registry/",
+                                "/.cargo/git/", "/.cargo/.", "/.rustup/", "/go/pkg/", "/.gradle/", "/.m2/", "/.yarn/", "/.pnpm-store/",
+                                "/Library/pnpm/", "/.bun/install/", "/.zsh_history", "/.zsh_sessions/", "/.zcompdump",
+                                "/.bash_history", "/.bash_sessions/", "/.python_history", "/.node_repl_history", "/.lesshst"]
+
+    /// Git's own bookkeeping (objects, refs, logs, the index): a worktree keeps it in the main repository, so every
+    /// commit there wrote "outside". Its hooks and settings run programs: those count.
+    static func isGitBookkeeping(_ path: String) -> Bool {
+        guard let r = path.range(of: "/.git/") else { return false }
+        let inside = path[r.upperBound...]
+        return !inside.contains("hooks/") && (inside as Substring).split(separator: "/").last?.hasPrefix("config") != true
+    }
 
     /// A write outside the session's project folder (its working directory), except where agents write by design.
     /// Unknown when the agent started in your home folder or nowhere known.
@@ -249,9 +258,11 @@ enum AgentActivity {
         guard e.kind == .file, e.extra.contains("w"), !project.isEmpty, project != home, project != "/" else { return false }
         let path = e.target
         if path == project || path.hasPrefix(project.hasSuffix("/") ? project : project + "/") { return false }
-        if ownPlaces.contains(where: { path.hasPrefix($0) }) { return false }
-        if ownHomePlaces.contains(where: { path.hasPrefix(home + $0) }) { return false }
-        return true
+        return !isOwnPlace(path) && !isGitBookkeeping(path)
+    }
+
+    static func isOwnPlace(_ path: String) -> Bool {
+        ownPlaces.contains { path.hasPrefix($0) } || ownHomePlaces.contains { path.hasPrefix(AppPaths.userHome + $0) }
     }
 
     /// The command as you'd type it. Claude Code runs each one as `zsh -c "source <snapshot> && eval '<command>' …"`:

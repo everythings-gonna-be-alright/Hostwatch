@@ -56,6 +56,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var collectorHelloAt: Date?
     let sheets = WindowSheetState()
     let sessions = AgentSessions()
+    /// What you can do with a session from Events ▸ Agents: pause, stop, what is fine, its project's limits.
+    lazy var agentDesk = AgentDesk(sessions: sessions, stories: stories)
+    /// Project Limits windows, by project folder, and when a limit was last notified.
+    var limitWindows: [String: NSWindow] = [:]
+    var limitNotified: [String: Date] = [:]
     lazy var model = HUDModel(signatures: signatures, stories: stories, domains: domains, sessions: sessions)
     lazy var classifier = PatternClassifier(store: signatures)
     lazy var ruleBook = RuleBook(store: signatures)
@@ -292,6 +297,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         setUpFirewall()
         setUpProtection()
+        setUpAgents()
         setUpDecisionLog()                                   // after the answers and rules it watches are wired
         setUpCollectorCopyCheck()
         classifier.context = { [weak self] entry in self?.triageContext(for: entry) }

@@ -196,6 +196,11 @@ Prompt injection against coding agents isn't an ATT&CK technique yet (it is in
 [MITRE ATLAS](https://atlas.mitre.org/)). For Claude Code, the guard checks every shell command, file write and read
 of a secret before it happens, and blocks or asks. AI sessions show what each agent session did, grouped.
 
+[Project Limits](02-everyday-use.md#project-limits) keep every agent of a project out of the places and sites you
+name. What the guard, the collector or the firewall can't refuse first is stopped a few milliseconds late. An agent
+could also leave its session, by having another program start its command. Protection's own rules still apply to that
+program.
+
 ### Checking these claims yourself
 
 ```bash
