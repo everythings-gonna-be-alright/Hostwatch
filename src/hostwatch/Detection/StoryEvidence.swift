@@ -120,6 +120,12 @@ enum StoryEvidence {
         "doctl": ["Library/Application Support/doctl/"], "flyctl": [".fly/"], "heroku": [".netrc", ".local/share/heroku/"],
     ]
 
+    /// A program that does what a script tells it: who signed it doesn't vouch for what it does.
+    static func runsScripts(_ program: String) -> Bool {
+        let name = (program as NSString).lastPathComponent.lowercased()
+        return name.hasPrefix("python") || SignatureBuilder.interpreters.contains(name)
+    }
+
     /// The script an interpreter runs (`Python /opt/homebrew/bin/aws sso login` → /opt/homebrew/bin/aws).
     static func script(_ args: String) -> String? {
         let tokens = SignatureBuilder.shellTokens(args)

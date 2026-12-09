@@ -643,11 +643,12 @@ final class StoryEngine: ObservableObject {
             if writes, e.signaturePattern.hasSuffix("[persistence]") {
                 out.append((.persistence, "wrote \(e.target)"))
             } else if e.signatureRisk == .high, e.signaturePattern.hasSuffix("]"), !sealedActor,
-                      !(signing.identity(e.proc).map { signing.trusts(e.proc, $0) } ?? false),
+                      !(signing.identity(e.proc).map { signing.trusts(e.proc, $0) } ?? false) || StoryEvidence.runsScripts(e.proc),
                       !StoryEvidence.ownsCredential(program: e.proc, args: procs[e.pid]?.args ?? "", file: e.target,
                                                     home: NSHomeDirectory()) {
                 // A trusted, validly signed program reading credential files (its own config, an
-                // SDK's cache) is not theft; a swapped or modified binary is not trusted.
+                // SDK's cache) is not theft; a swapped or modified binary is not trusted. An interpreter's signature
+                // says nothing about its script: Apple's Python runs a stealer from Downloads too.
                 out.append((.credential, "accessed \(e.target)"))
             } else if writes, !sealedActor, Self.inZone(e.target, Self.userDropZones) {
                 out.append((.drop, "wrote \(Self.base(e.target))"))

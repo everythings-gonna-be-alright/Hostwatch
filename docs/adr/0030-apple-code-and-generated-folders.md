@@ -39,7 +39,9 @@ signal.
    you, a rule or an AI decided.
 
 **Consequences.** Apple's Simulator and Xcode programs are trusted like macOS's own: their everyday activity is
-routine, and a swap or a broken signature still raises risk. A malicious repository could list `src/` in its
+routine, and a swap or a broken signature still raises risk. An interpreter is the exception in stories: Apple's
+Python reading `~/.aws` is still a credential read, since its signature says nothing about the script it runs
+(`StoryEvidence.runsScripts`). A malicious repository could list `src/` in its
 `.gitignore` and so group a tool's reads of it, but never beyond that one folder of that one project, and only
 reads. The census of the developer's Mac sizes the change at about 700 fewer Needs You patterns, 390 fewer launch
 patterns and 500 fewer file patterns, before Python's one-liners (0026).
