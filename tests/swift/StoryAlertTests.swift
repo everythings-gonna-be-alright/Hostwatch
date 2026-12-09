@@ -16,12 +16,12 @@ import Testing
         let alerts = alerts { posted.append(($0, $1, $2)) }
         let engine = StoryEngine(persistent: false)
         engine.onFired = { alerts.storyAlert($0) }
-        engine.raise(.portScan, origin: "Printer (192.168.1.9)", note: "tried 40 ports", target: "192.168.1.2:22")
+        engine.raise(.packageSign, origin: "left-pad", note: "published today", target: "npm install left-pad")
         let story = try #require(engine.stories.first)
         #expect(posted.count == 1)
         #expect(posted.first?.id == CriticalAlerts.storyPrefix + story.id.uuidString)
         #expect(posted.first?.title == "Suspicious story")
-        #expect(posted.first?.body == "Printer (192.168.1.9)\nPort scan")
+        #expect(posted.first?.body == "left-pad\n\(StoryStage.packageSign.title)")
         #expect(alerts.active.isEmpty)                                   // no red dot: protection is fine
     }
 
@@ -33,12 +33,12 @@ import Testing
         // Each of these posts its own notification elsewhere.
         for stage in StoryAlert.ownNotification { engine.raise(stage, origin: "left-pad", note: "n", target: "t") }
         #expect(posted == 0)
-        alerts.storiesEnabled = false
-        engine.raise(.largeUpload, origin: "curl", note: "n", target: "t")
+        alerts.choices.on.remove(.stories)
+        engine.raise(.packageSign, origin: "a", note: "n", target: "t")
         #expect(posted == 0)
-        alerts.enabled = false                                           // the other switch isn't this one
-        alerts.storiesEnabled = true
-        engine.raise(.largeUpload, origin: "rsync", note: "n", target: "t")
+        alerts.choices.on.remove(.protection)                            // the other switch isn't this one
+        alerts.choices.on.insert(.stories)
+        engine.raise(.packageSign, origin: "b", note: "n", target: "t")
         #expect(posted == 1)
     }
 }

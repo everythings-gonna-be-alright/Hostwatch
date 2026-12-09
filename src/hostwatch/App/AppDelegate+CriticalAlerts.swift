@@ -11,6 +11,8 @@ extension AppDelegate {
             self.model.windowTab = 4
             self.openActivityWindow(fullScreen: false)
         }
+        criticalAlerts.onOpenNetwork = { [weak self] in self?.openDomains() }
+        networkMap.onOpened = { [weak self] listeners in self?.criticalAlerts.portsOpened(listeners) }
         criticalAlerts.onOpenStory = { [weak self] id in
             guard let self else { return }
             // Deleted or joined into another since: the list still says what is there.

@@ -4,7 +4,10 @@
 
 ### New
 
-- **New stories notify you** – a macOS notification with the chain and its signs. Click it to open the story. The switch is in Settings ▸ Detection.
+- **New stories notify you** – a macOS notification with the chain and its signs. Click it to open the story.
+- **Attempts to reach this Mac notify you** – a port scan, a new device, or any try on a network you don't trust.
+- **New open ports notify you** – once per program and port, only when other devices can reach it.
+- **Settings ▸ Notifications** – a switch for each kind, one for all, and one for Hostwatch's sounds.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
 
 ### Fixes

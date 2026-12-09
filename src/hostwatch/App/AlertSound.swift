@@ -7,9 +7,12 @@ import AppKit
 enum AlertSound {
     nonisolated static let gap: TimeInterval = 5
     private static var lastPlayed: [String: Date] = [:]
+    /// Settings ▸ Notifications ▸ Play Hostwatch's own sounds.
+    nonisolated static let key = "alertSounds"
+    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
 
     static func play(_ name: String, now: Date = Date()) {
-        guard shouldPlay(last: lastPlayed[name], now: now) else { return }
+        guard isOn, shouldPlay(last: lastPlayed[name], now: now) else { return }
         lastPlayed[name] = now
         NSSound(named: name)?.play()
     }

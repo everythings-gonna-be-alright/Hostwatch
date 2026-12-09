@@ -61,11 +61,12 @@ final class SettingsState: ObservableObject {
 }
 
 enum SettingsPane: Int, CaseIterable {
-    case general, hud, detection, ai, history
+    case general, notifications, hud, detection, ai, history
 
     var title: String {
         switch self {
         case .general: return "General"
+        case .notifications: return "Notifications"
         case .hud: return "HUD"
         case .detection: return "Detection"
         case .ai: return "AI"
@@ -76,6 +77,7 @@ enum SettingsPane: Int, CaseIterable {
     var symbol: String {
         switch self {
         case .general: return "gearshape"
+        case .notifications: return "bell.badge"
         case .hud: return "rectangle.inset.topright.filled"
         case .detection: return "shield.lefthalf.filled"
         case .ai: return "sparkles"
@@ -95,10 +97,11 @@ final class SettingsWindowController: NSWindowController {
         for pane in SettingsPane.allCases {
             let view: AnyView
             switch pane {
-            case .general: view = AnyView(GeneralPane(collector: c.collector, updates: c.updates, notices: c.notices, alerts: c.criticalAlerts, ui: state,
+            case .general: view = AnyView(GeneralPane(collector: c.collector, updates: c.updates, notices: c.notices, ui: state,
                                                       toggleCollector: c.toggleCollector, reset: c.reset))
+            case .notifications: view = AnyView(NotificationsPane(alerts: c.criticalAlerts))
             case .hud: view = AnyView(HUDPane(model: c.model, reset: c.resetOverlayFrame))
-            case .detection: view = AnyView(DetectionPane(hold: c.hold, domains: c.domains, stories: c.stories, alerts: c.criticalAlerts,
+            case .detection: view = AnyView(DetectionPane(hold: c.hold, domains: c.domains, stories: c.stories,
                                                           signatures: c.signatures, baseline: c.baseline, intel: c.intel,
                                                           openBaseline: c.openBaseline, ui: state))
             case .ai: view = AnyView(AIPane(classifier: c.classifier, signatures: c.signatures, claudeGuard: c.claudeGuard, ui: state))
@@ -153,7 +156,7 @@ final class SettingsTabs: NSTabViewController {
 
 /// Shared look: a grouped form, sized to its content; a long one (`height`) scrolls at a fixed height instead
 /// of growing past the screen.
-private struct Pane<Content: View>: View {
+struct Pane<Content: View>: View {
     var height: CGFloat? = nil
     @ViewBuilder var content: Content
     var body: some View {
@@ -177,7 +180,6 @@ private struct GeneralPane: View {
     @ObservedObject var collector: Collector
     @ObservedObject var updates: UpdateChecker
     @ObservedObject var notices: NoticeChecker
-    @ObservedObject var alerts: CriticalAlerts
     @ObservedObject var ui: SettingsState
     let toggleCollector: () -> Void
     let reset: (ResetPlan) -> Void
@@ -217,8 +219,6 @@ private struct GeneralPane: View {
                 Toggle(collector.usesDaemon ? "Register the collector when Hostwatch opens" : "Start collector when Hostwatch opens",
                        isOn: $collector.startAtLaunch)
                 LabeledContent("Log") { Button("Show Collector Log") { collector.openLog() } }
-                Toggle("Notify me when protection stops", isOn: $alerts.enabled)
-                    .help("A notification when the collector stops, when the network filter stops by itself in Ask or Strict, or when a threat list can't be updated")
             } header: {
                 Text("Collector")
             } footer: {
@@ -401,7 +401,6 @@ private struct DetectionPane: View {
     @ObservedObject var hold: ProcessHold
     @ObservedObject var domains: DomainRegistry
     @ObservedObject var stories: StoryEngine
-    @ObservedObject var alerts: CriticalAlerts
     let signatures: SignatureStore
     @ObservedObject var baseline: BaselineLearner
     @ObservedObject var intel: ThreatIntel
@@ -424,13 +423,6 @@ private struct DetectionPane: View {
                          + "passwords, installs a login item or removes the download quarantine, and asks you. "
                          + "Best effort: very quick commands can finish first. If Hostwatch quits, held "
                          + "processes continue.")
-            }
-            Section {
-                Toggle("Notify me about new stories", isOn: $alerts.storiesEnabled)
-            } header: {
-                Text("Stories")
-            } footer: {
-                Footnote("A macOS notification when a story first appears. Click it to open the story.")
             }
             Section {
                 Toggle("Trust new apps from developers you trust", isOn: $ui.baselineAutoRules)
