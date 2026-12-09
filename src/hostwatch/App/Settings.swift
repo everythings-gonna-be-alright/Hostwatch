@@ -98,7 +98,7 @@ final class SettingsWindowController: NSWindowController {
             case .general: view = AnyView(GeneralPane(collector: c.collector, updates: c.updates, notices: c.notices, alerts: c.criticalAlerts, ui: state,
                                                       toggleCollector: c.toggleCollector, reset: c.reset))
             case .hud: view = AnyView(HUDPane(model: c.model, reset: c.resetOverlayFrame))
-            case .detection: view = AnyView(DetectionPane(hold: c.hold, domains: c.domains, stories: c.stories,
+            case .detection: view = AnyView(DetectionPane(hold: c.hold, domains: c.domains, stories: c.stories, alerts: c.criticalAlerts,
                                                           signatures: c.signatures, baseline: c.baseline, intel: c.intel,
                                                           openBaseline: c.openBaseline, ui: state))
             case .ai: view = AnyView(AIPane(classifier: c.classifier, signatures: c.signatures, claudeGuard: c.claudeGuard, ui: state))
@@ -401,6 +401,7 @@ private struct DetectionPane: View {
     @ObservedObject var hold: ProcessHold
     @ObservedObject var domains: DomainRegistry
     @ObservedObject var stories: StoryEngine
+    @ObservedObject var alerts: CriticalAlerts
     let signatures: SignatureStore
     @ObservedObject var baseline: BaselineLearner
     @ObservedObject var intel: ThreatIntel
@@ -423,6 +424,13 @@ private struct DetectionPane: View {
                          + "passwords, installs a login item or removes the download quarantine, and asks you. "
                          + "Best effort: very quick commands can finish first. If Hostwatch quits, held "
                          + "processes continue.")
+            }
+            Section {
+                Toggle("Notify me about new stories", isOn: $alerts.storiesEnabled)
+            } header: {
+                Text("Stories")
+            } footer: {
+                Footnote("A macOS notification when a story first appears. Click it to open the story.")
             }
             Section {
                 Toggle("Trust new apps from developers you trust", isOn: $ui.baselineAutoRules)

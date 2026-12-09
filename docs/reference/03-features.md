@@ -673,7 +673,7 @@ Hostwatch links small steps of one program and its children, such as a download,
 
 ![A Dangerous story: a quarantine flag removed, cookies read, a launch agent written and connections to new servers, joined into one chain.](../images/site/story.webp)
 
-- **Where:** a pinned banner on the HUD, the *Stories* tab (⌘4) and a sound.
+- **Where:** a macOS notification with a sound, a pinned banner on the HUD and the *Stories* tab (⌘4).
 - **You do:** *Ask AI* about the whole chain, or *Not a Threat* so its signs never count again.
 - **Default:** on. A story needs two steps and a score of 5 within 15 minutes. It turns Dangerous at 8.
 
@@ -683,7 +683,9 @@ Hostwatch links small steps of one program and its children, such as a download,
 
 - **Banner:** a pinned banner at the top of the HUD. Double-click it to open it.
 - **Stories tab:** the full timeline. **Ask AI** sends the whole chain.
-- **Sound:** a sound plays when a story first fires.
+- **Notification:** one when a story first appears, with its chain and signs. Click it to open the story. Switch it
+  off in Settings ▸ Detection ▸ *Notify me about new stories*.
+- **Sound:** a sound plays when a story first fires, with or without the notification.
 - **Menu:** **Stories** in the menu.
 
 ##### What you can do in a story
@@ -1859,7 +1861,7 @@ Hostwatch checks every project on your Mac against the list of known malicious p
   a macOS notification. They always show, since each is news you act on. Clicking one opens Protection ▸ Packages.
 - **One per install script:** its attempts are one notification, updated with how many there were in the last 10
   minutes.
-- **Signs make only a story:** a lookalike name or a brand-new package shows no notification.
+- **Signs make a story:** a lookalike name or a brand-new package notifies as any new story does.
 - **A list that can't be updated** makes a story and a notification, as for the threat lists (*When a list stops updating*, above).
 
 ##### Stopping installs

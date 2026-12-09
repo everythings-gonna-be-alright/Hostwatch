@@ -11,6 +11,11 @@ extension AppDelegate {
             self.model.windowTab = 4
             self.openActivityWindow(fullScreen: false)
         }
+        criticalAlerts.onOpenStory = { [weak self] id in
+            guard let self else { return }
+            // Deleted or joined into another since: the list still says what is there.
+            if let story = self.stories.stories.first(where: { $0.id == id }) { self.openStoryDetails(story) } else { self.openStories() }
+        }
         criticalAlerts.onOpen = { [weak self] problem in
             guard let self else { return }
             switch problem {

@@ -82,6 +82,16 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     /// A click on a list's failed update: Stories, where its story is.
     var onOpenStories: () -> Void = {}
     nonisolated static let listPrefix = "hostwatch.list."
+    /// A click on a new story's notification: that story.
+    var onOpenStory: (UUID) -> Void = { _ in }
+    nonisolated static let storyPrefix = "hostwatch.story."
+    /// New stories notify too, with their own switch (Settings ▸ Detection).
+    @Published var storiesEnabled: Bool {
+        didSet {
+            defaults.set(storiesEnabled, forKey: "storyNotifications")
+            if storiesEnabled { requestPermission() }
+        }
+    }
     /// Delivery, replaceable in tests.
     var post: (CriticalProblem, String, String) -> Void
     var remove: (CriticalProblem) -> Void
@@ -99,6 +109,7 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         enabled = defaults.object(forKey: "criticalNotifications") as? Bool ?? true
+        storiesEnabled = defaults.object(forKey: "storyNotifications") as? Bool ?? true
         post = { problem, title, body in
             let content = UNMutableNotificationContent()
             content.title = title
@@ -119,7 +130,7 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     /// The 5 s timer covers launch; `connectionChanged()` reacts to a drop at once.
     func start(expected: @escaping @MainActor () -> Bool, connected: @escaping @MainActor () -> Bool) {
         Self.center?.delegate = self
-        if enabled { requestPermission() }
+        if enabled || storiesEnabled { requestPermission() }
         isDown = { expected() && !connected() }
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
@@ -162,6 +173,21 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
         content.title = title
         content.body = body
         content.sound = .default
+        CriticalAlerts.center?.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+    }
+
+    /// A new story: one notification each, no red dot. Silent, since the story already plays its own sound.
+    func storyAlert(_ story: Story) {
+        guard storiesEnabled, let text = StoryAlert.text(story) else { return }
+        requestPermission()
+        postSilent(Self.storyPrefix + story.id.uuidString, text.title, text.body)
+    }
+
+    /// Delivery without a sound, replaceable in tests.
+    var postSilent: (String, String, String) -> Void = { id, title, body in
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
         CriticalAlerts.center?.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
     }
 
@@ -243,6 +269,11 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
         let id = response.notification.request.identifier
         if id.hasPrefix(Self.packagePrefix) { await MainActor.run { onOpenPackages() }; return }
         if id.hasPrefix(Self.listPrefix) { await MainActor.run { onOpenStories() }; return }
+        if id.hasPrefix(Self.storyPrefix) {
+            guard let story = UUID(uuidString: String(id.dropFirst(Self.storyPrefix.count))) else { return }
+            await MainActor.run { onOpenStory(story) }
+            return
+        }
         guard let problem = CriticalProblem(rawValue: id) else { return }
         await MainActor.run { onOpen(problem) }
     }

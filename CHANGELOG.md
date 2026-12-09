@@ -4,6 +4,7 @@
 
 ### New
 
+- **New stories notify you** – a macOS notification with the chain and its signs. Click it to open the story. The switch is in Settings ▸ Detection.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
 
 ### Fixes

@@ -59,6 +59,7 @@ The HUD is Hostwatch's on-screen overlay. This pane sets what it shows and how i
 
 This pane decides how Hostwatch reacts to suspicious and unusual activity.
 
+- **Stories:** *Notify me about new stories* is on by default. A macOS notification when a story first appears.
 - **Hold:** *Hold suspicious processes* is off by default. When you don't answer within 60 s, the process is either
   resumed (the default) or killed. You pick which.
 - **Baseline:** *Trust new apps from developers you trust*.

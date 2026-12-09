@@ -53,7 +53,7 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
 - `Signing.swift` — who signed a binary, cached (`SigningCache`).
 
 **`Detection/`**
-- `Stories.swift` — `StoryEngine`: stages, scoring per process tree, what counts as a step. `StoryReplay.swift`.
+- `Stories.swift` — `StoryEngine`: stages, scoring per process tree, what counts as a step. `StoryReplay.swift`. `StoryAlert.swift`: what a new story's notification says.
 - `AgentSessions.swift` — coding-agent sessions (Claude Code, Cursor agent, Codex, Gemini CLI): one per agent process
   and its tree, by lineage at event time; named from Claude's transcript; replayed from history for Time Travel.
 - `NetSignals.swift`, `Domains.swift`, `DomainDetails.swift` — beaconing, raw IPs, first-seen domains, risk score.
