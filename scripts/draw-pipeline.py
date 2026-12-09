@@ -746,7 +746,8 @@ def stories() -> Diagram:
     verdict = d.card(850, 166, 422, "story", "Does it fire?", [
         "• Two signs from two events, or a malware tracker alone",
         "• From an app: score 5+ with a strong sign",
-        "• From your terminal: score 6+ with a strong sign",
+        "• From your terminal or agent: score 6+ with a strong sign",
+        "• A credential read, then a new domain: score 5+",
     ], "StoryEngine.verdict", icon="flame", n=2)
     d.arrow([(link[0] + link[2] + 3, link[1] + 38), (verdict[0] - 3, verdict[1] + 38)], "score")
     sev = d.card(850, verdict[1] + verdict[3] + 26, 422, "story", "How bad", [

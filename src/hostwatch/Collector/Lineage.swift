@@ -46,6 +46,12 @@ enum VerifiedAgent {
         guard f.validSignature else { return nil }
         return all.first { $0.team == f.team && $0.signing == f.signing }?.name
     }
+
+    /// Signed by an agent's maker, by a binary's facts on disk. Ad-hoc code carries no maker.
+    static func signed(_ id: CodeIdentity?) -> Bool {
+        guard let id, id.signed, !id.adhoc, !id.missing, id.valid != false else { return false }
+        return all.contains { $0.team == id.teamID }
+    }
 }
 
 /// Every execution the collector has seen, and who is behind each. Thread-safe.

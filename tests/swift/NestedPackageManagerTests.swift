@@ -83,6 +83,7 @@ import Testing
         let engine = StoryEngine(persistent: false)
         engine.raise(.installScript, origin: "re2", note: "n", target: "/Users/me/.npmrc", severity: .dangerous, kind: .exec)
         let before = try #require(engine.stories.first?.steps.first)
+        engine.delete(try #require(engine.stories.first?.id))            // else the second joins it, as one package's story
         engine.raise(.installScript, origin: "re2", note: "n", target: "/Users/me/.npmrc", severity: .dangerous, kind: .exec,
                      by: .init(pid: 703, ppid: 702, program: Self.node, args: "node \(Self.npm) run verify-build"))
         let story = try #require(engine.stories.first)

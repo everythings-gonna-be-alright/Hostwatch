@@ -8,6 +8,10 @@
 
 ### Fixes
 
+- **Far fewer false stories** – the word `eval`, a `|` inside quotes or a file named in a command is no longer a sign.
+- **The Claude app's agent is judged as an agent**, not as an app that starts shells.
+- **An agent running `curl … | sh` is now a story** – the steps of one command belong together.
+- **One package's stopped attempts are one story**, not one each.
 - **Times read in hours and days** – a threat list updated last week no longer says "10080 min ago".
 
 ## 0.28.1 – Questions in a deck
