@@ -52,6 +52,9 @@ final class NetworkMapStore: ObservableObject {
     /// Tries before this were seen (Mark as Seen, or cleared).
     private(set) var seenUntil = Date.distantPast
     var onAlert: ((NetworkAlert) -> Void)?
+    /// Programs that started listening to your network on ports never seen before.
+    var onOpened: (([NetListener]) -> Void)?
+    private var ports = PortWatch()
     /// The full block list changed: the collector gets it (addresses both ways, ports incoming).
     var onBlocks: (([String], [Int]) -> Void)?
     /// A hardware address's maker (the shipped IEEE table; tests give their own).
@@ -71,6 +74,7 @@ final class NetworkMapStore: ObservableObject {
         var seenUntil: Date?
         var started: Date?
         var profiles: [NetworkProfile]?
+        var ports: [String: Date]?
     }
 
     private let fileURL: URL?
@@ -116,6 +120,8 @@ final class NetworkMapStore: ObservableObject {
 
     func apply(_ m: NetMapMessage, now: Date = Date()) {
         listeners = m.listeners
+        let opened = ports.report(m.listeners, now: now)
+        if !opened.isEmpty { onOpened?(opened) }
         let previous = routes
         routes = m.routes
         let net = Self.networkID(m.neighbors, routes: m.routes)
@@ -510,11 +516,8 @@ final class NetworkMapStore: ObservableObject {
 
     // MARK: Incoming tries
 
-    /// Addresses that tried since you last looked: on this network, or from anywhere else.
-    var unseenSources: Int {
-        Set(inbound.values.filter { $0.lastSeen > seenUntil && ($0.network == nil || network.isEmpty || $0.network == network) }
-            .map(\.remote)).count
-    }
+    /// Devices and addresses that tried since you last looked: as many as the list marks New.
+    var unseenSources: Int { callers.count(where: \.isNew) }
 
     /// Keeps the tries, clears the badge.
     func markTriesSeen(now: Date = Date()) {
@@ -656,6 +659,7 @@ final class NetworkMapStore: ObservableObject {
         seenUntil = s.seenUntil ?? .distantPast
         started = s.started ?? Date()
         profiles = Dictionary((s.profiles ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        ports = PortWatch(known: s.ports)
         updateBadge()
     }
 
@@ -665,7 +669,7 @@ final class NetworkMapStore: ObservableObject {
         let s = Saved(devices: Array(devices.values), inbound: Array(inbound.values), outgoing: Array(outgoing.values),
                       routers: routers, learned: learned, networks: Array(learnedNetworks),
                       blockedAddresses: Array(blockedAddresses), blockedPorts: Array(blockedPorts), seenUntil: seenUntil,
-                      started: started, profiles: Array(profiles.values))
+                      started: started, profiles: Array(profiles.values), ports: ports.known)
         DiskWriter.write(sync: sync) {
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .secondsSince1970

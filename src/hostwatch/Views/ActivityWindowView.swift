@@ -113,6 +113,8 @@ struct ActivityWindowView: View {
     var packages: PackageGuard? = nil
     /// Protection ▸ Decision Log.
     var decisions: DecisionLog? = nil
+    /// Events ▸ Agents: pause, stop and limits.
+    let agentDesk: AgentDesk
 
     var traveling: Bool { travel.active && model.windowTab == 0 }
     /// Time Travel on the Network tab: the map follows the playhead.
@@ -141,6 +143,9 @@ struct ActivityWindowView: View {
     /// Events ▸ Running Now instead of the event list.
     /// In Time Travel it shows what was running at the playhead.
     private var runningNow: Bool { running.showing && model.windowTab == 0 }
+    /// Events ▸ Agents: each coding-agent session and what it does.
+    private var agentsNow: Bool { running.agentsShowing && model.windowTab == 0 }
+    @StateObject private var agentsState = AgentsState()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -251,7 +256,15 @@ struct ActivityWindowView: View {
     }
 
     @ViewBuilder private var eventsBody: some View {
-                if runningNow {
+                if agentsNow {
+                    AgentsPane(feed: model.live, store: model.sessions, travel: travel, traveling: traveling,
+                               replayed: { shownSessions }, search: model.searchText, actions: actions, state: agentsState, desk: agentDesk,
+                               showEvents: { s in
+                                   running.agentsShowing = false
+                                   model.onlySession = s.id
+                                   model.onlySessionPids = s.pids
+                               })
+                } else if runningNow {
                     RunningProcessesView(running: running, signatures: signatures, search: model.searchText,
                                          history: model.history, showSpawn: { row in
                                              if let start = row.started { actions.showSpawn(row.pid, start) }
@@ -296,7 +309,7 @@ struct ActivityWindowView: View {
                 Divider()
             }
             filterBar
-            if !runningNow {
+            if !runningNow && !agentsNow {
                 heavySection
                 Color.clear.frame(height: 0)
                     .onReceive(model.sessions.objectWillChange) { _ in
@@ -570,14 +583,13 @@ struct ActivityWindowView: View {
         HStack(spacing: 12) {
             let heavyCount = heavy.entries.count
             // Where the heavy card folds to: a flame and the count while something runs heavy.
-            IconSegments(selection: $running.showing, items: [
-                .init(value: false, title: "Events", symbol: "list.bullet"),
-                .init(value: true, title: heavyCount > 0 ? "Running Now  \(heavyCount)" : "Running Now",
-                      symbol: heavyCount > 0 ? "flame.fill" : "cpu"),
-            ], compact: compact)
-            .help(traveling ? "Events: what happened in the window · Running Now: what was running at the playhead (⌥⌘R)"
-                  : "Events: what happened · Running Now: every process running at this moment (⌥⌘R)")
-            if runningNow {
+            EventsPaneSwitch(running: running, sessions: model.sessions, heavyCount: heavyCount, traveling: traveling,
+                             compact: compact)
+            if agentsNow {
+                Text("What each coding agent asked, and the commands, files and connections that followed.")
+                    .font(.callout).foregroundStyle(.secondary).lineLimit(1)
+                Spacer(minLength: 0)
+            } else if runningNow {
                 groupingPicker(compact: compact)
                 if running.isRecorded {
                     Text(running.recordedAt.map { "Recorded \($0.formatted(date: .omitted, time: .standard)) · once a minute" }
@@ -697,7 +709,7 @@ struct ActivityWindowView: View {
 
     /// The sessions the list's events belong to: live ones, or the ones replayed from the Time Travel window.
     var shownSessions: [AgentSession] {
-        traveling ? travelSessions.sessions(for: travel, named: model.sessions.sessions) : model.sessions.sessions
+        traveling ? travelSessions.sessions(for: travel, named: model.sessions.sessions, fine: model.sessions.fine) : model.sessions.sessions
     }
 
     /// `reuse`: rows from the last build whose status and session can't have changed (a new batch rebuilds

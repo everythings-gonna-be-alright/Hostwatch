@@ -33,6 +33,8 @@ the ones a machine can check.
   Never the accent colour for something that must be noticed: it can be graphite. Always with an icon or a word, never colour alone.
   A fill in the attention colour (a count badge) uses `DS.attention`, a deeper orange: the system orange reads as yellow
   in Dark Mode, more so under Liquid Glass.
+- **Code colours** (`DS.Code`) are purple, blue, indigo and grey. Never red or green: in a difference those say removed
+  and added.
 - **Area colours say which page you're on, never a status:** Files indigo, Network Firewall teal, Events blue, Patterns pink (`AreaAccent`). They
   colour the page header's tile, its wash and hairline, and the backdrop's top pool. The area's state is a pill in its
   status colour beside the name. The Overview keeps the state's colour: it is about protection as a whole.
@@ -43,6 +45,8 @@ the ones a machine can check.
   Numbers that change use `.monospacedDigit()`.
 - **Hierarchy:** `.headline` for a section title, the body size for a row's name, `.caption` in secondary for its
   explanation. A page explains itself in one or two caption lines under its title.
+- **Text styles first, then `DS.Face`.** The five sizes set by hand have names: `data`, `dataLarge`, `mark`, `dot` and
+  `empty` (§10). The agent views had thirteen of their own, and the eye reads that as noise. `DesignRules` checks them.
 
 ## 4. Layout
 
@@ -90,12 +94,22 @@ the ones a machine can check.
 
 ## 7. Feedback
 
-- **Show waiting.** A check that takes seconds shows it is working and how long it may take (the AI notice's bar
-  draining along its bottom edge, with the seconds left). Time is shown by one animation, not by redrawing every frame.
+- **Show waiting.** A check that takes seconds shows it is working and how long it may take (the AI notice's comet
+  round its edge, with the seconds left where a notification shows its time). Time is shown by one animation, not by
+  redrawing every frame.
+- **Notices read like macOS notifications.** An icon with a badge for the kind or the outcome, a title that says what
+  happened, a grey line under it, the body, the time top right. Neutral glass: the badge carries the colour.
 - **Three notices at most.** Floating notices show three cards, newest on top, and stack the rest behind the third
   with a line that counts them, as macOS groups notifications.
 - **One question at a time.** One action never opens two panels. A second question waits for the first answer and
   says how they relate ("You just allowed curl to run.").
+- **Answer first.** A page about one thing opens with a sentence that answers its question ("Working for 12 min. 2
+  things need a look."). Facts wait behind ⓘ.
+- **Motion explains, or it isn't there.** A row that opens grows into what it opens (`matchedGeometryEffect`, the way
+  All Sessions does it). Nothing moves for show, and Reduce Motion gets the end state at once.
+- **A pick holds across views of the same thing.** Switching views opens the next one on it.
+- **Undo, not "are you sure".** A quick act on a row happens at once and offers *Undo* beside the list for ten seconds,
+  with ⌘Z after that (`AgentUndo`). Ask first only for what can't be taken back, such as ending a program.
 - **Numbers agree with what they summarise.** A card's figures are the totals of its chart, a badge counts what the
   page lists.
 
@@ -108,7 +122,10 @@ the ones a machine can check.
 ## 9. Accessibility
 
 - Every control has an accessibility label, a selected state uses `.isSelected`, related text is combined into one
-  element, and nothing depends on colour or hover alone.
+  element, and nothing depends on colour or hover alone. Buttons that show on hover also show on the selected row,
+  in its right-click menu and as VoiceOver actions.
+- **A list you act on works from the keyboard:** arrows move, ↩ opens, Space previews, one letter per act. The keys
+  are in a menu or beside the list, so they can be found.
 
 ## 10. Tokens
 
@@ -127,6 +144,8 @@ them.
 | `DS.Radius.hero` | 22 | `AreaHero` |
 | `DS.Radius.notice` | 26 | A notice floating over other apps (the AI check) |
 | `DS.floatingRoom` | 14 | Clear room around glass in a borderless window (questions, AI notices), with no window shadow |
+| `DS.Face.data` / `dataLarge` | 11 / 12 monospaced | A path, command or address in a row / the one a panel is about |
+| `DS.Face.mark` / `dot` / `empty` | 9 / 7 / 22 | A chevron or warning beside text / a state dot / an empty page's symbol |
 | `DS.insetFill` | 6% black in light, 4.5% white in dark | A quiet panel inside a card |
 | `DS.selectionFill` | primary at 16% | A selected row or segment |
 
@@ -153,16 +172,25 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `InsetPanel` | Rows or a note inside a card |
 | `ListCard`, `SidePanel` | A list on a page and the detail beside it |
 | `PlaceChoices`, `ExceptionChips` | A card's second line of choices and the chips for what you added |
-| `IconSegments` | A segmented switch that needs icons |
+| `IconSegments` | A segmented switch that needs icons. An item without a symbol shows its title alone, for a picker of spans |
 | `StatusFactView`, `OverviewFigure`, `CardFooter`, `OffHint` | Facts, figures, a card's way onward, an off state that says what to do |
 | `KindTile`, `CountCapsule`, `GroupHeader`, `GroupBand` | The Events and Patterns lists |
 | `SearchActiveBar` | What the list is filtered by, and Clear |
 | `QuestionSplit`, `QuestionAnswers`, `QuestionKindChip`, `QuestionIcon`, `QuestionFact` | A question that waits for your answer: facts left, judgement right, tinted by `QuestionTint` |
 | `QuestionInboxPanel` | Several questions as a deck: edges behind, a footer to step and answer a program's together |
 | `AIWorkingGlow` | A comet of light round a card or capsule while an AI looks at something (the AI check notices) |
-| `SidebarRail`, `RailButton` | A sidebar that collapses to icons |
+| `FoldingPanel` | A panel on the right with its hide button in its own corner, folding to a slim rail |
+| `SidebarRail`, `RailButton`, `RailTile` | A sidebar that collapses to icons, `RailTile` for an icon that isn't a symbol (an agent's mark) |
+| `RailStep`, `ExpandableText` | Things that happened one after another, as nodes on a line (the agent trace, `pulsing` for what is happening now, `time` for a column that says when, `quiet` for a step in passing as a dot), and long text that opens on More |
+| `BranchRow` | A child under its parent as in a tree, an elbow from the line on the left: tool calls under the reply that made them |
+| `ColumnResizer` | A column's edge you drag to resize it: a hairline on hover, the column-resize pointer, double-click for the standard width, VoiceOver adjustable. The agent timeline's names |
+| `liveGlow(_:)` | Something working now: a light running round its edge, a soft halo, a faint tint (Reduce Motion: a still edge). Running calls, live steps, working sessions and lanes |
+| `TokenTag` | A model's token use as a quiet figure: a step's read and written, or a total, the cache spelled out on hover |
+| `AgentLookPanel` | An inbox above a page: the first thing in full, the rest one line each, acts on the row you point at or select, keys, *Undo*. Nothing when clean |
+| `AgentChangesView` | Files beside their difference: a tile for created, edited or deleted, green and red lines with the changed words darker (`WordDiff`) and code in colour (`CodeInk`), unchanged stretches as one row |
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
+| `QuickAskView` | A double-click's quick answer: a small window by the pointer, the verdict card, *Open Full Answer…* |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
 | `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |
 

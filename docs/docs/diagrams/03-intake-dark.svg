@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1144" viewBox="0 0 1320 1144" role="img" aria-labelledby="t d" shape-rendering="geometricPrecision" text-rendering="optimizeLegibility">
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1182" viewBox="0 0 1320 1182" role="img" aria-labelledby="t d" shape-rendering="geometricPrecision" text-rendering="optimizeLegibility">
 <title id="t">Intake: from a line to a signature</title>
 <desc id="d">Questions and reports go straight to their owners, even while the list is paused. An event is parsed, filtered and given its signature: who did what.</desc>
 <style>
@@ -21,7 +21,7 @@
 <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
 <path d="M2,2 L10.5,6 L2,10" fill="none" class="line" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
 </defs>
-<rect width="1320" height="1144" rx="18" class="page"/>
+<rect width="1320" height="1182" rx="18" class="page"/>
 <path d="M40,150.5 H1280" class="rule" stroke-width="1"/>
 <path d="M946.0,46.0 H974.0" class="strongline" stroke-width="1"/>
 <path d="M1010.0,46.0 H1038.0" class="strongline" stroke-width="1"/>
@@ -167,12 +167,12 @@
 <text x="370.5" y="803.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.0" font-weight="400" text-anchor="start">rg → r ~/Documents/work/src/*</text>
 <text x="852.0" y="372.0" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="500" text-anchor="start">What shapes it</text>
 <path d="M970.5,367.5 h32" class="strongline" stroke-width="1"/>
-<rect x="852.5" y="388.5" width="420" height="217" rx="14" class="card"/>
+<rect x="852.5" y="388.5" width="420" height="259" rx="14" class="card"/>
 <path d="M852.5,456.5 V402.5 A14,14 0 0 1 866.5,388.5 H1258.5 A14,14 0 0 1 1272.5,402.5 V456.5 Z" class="band"/>
 <path d="M852.5,456.5 H1272.5" class="rule" stroke-width="1"/>
-<path d="M852.5,575.5 H1272.5 V591.5 A14,14 0 0 1 1258.5,605.5 H866.5 A14,14 0 0 1 852.5,591.5 Z" class="foot"/>
-<path d="M852.5,575.5 H1272.5" class="rule" stroke-width="1"/>
-<rect x="852.5" y="388.5" width="420" height="217" rx="14" class="frame"/>
+<path d="M852.5,617.5 H1272.5 V633.5 A14,14 0 0 1 1258.5,647.5 H866.5 A14,14 0 0 1 852.5,633.5 Z" class="foot"/>
+<path d="M852.5,617.5 H1272.5" class="rule" stroke-width="1"/>
+<rect x="852.5" y="388.5" width="420" height="259" rx="14" class="frame"/>
 <g transform="translate(870.6 409.6) scale(1.075)" class="glyph pattern-glyph" stroke-width="1.40"><rect x="2.6" y="8.6" width="18.8" height="6.8" rx="1.5" transform="rotate(-45 12 12)" class="soft"/><path d="M8.5 13.1l1.6 1.6M11.3 10.3l1.6 1.6M14.1 7.5l1.6 1.6"/></g>
 <text x="910.5" y="428.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">What a pattern names</text>
 <circle cx="874.0" cy="477.5" r="2.2" class="dimfill"/>
@@ -181,46 +181,49 @@
 <circle cx="874.0" cy="519.5" r="2.2" class="dimfill"/>
 <text x="885.5" y="524.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">A tool: who is behind it, node via Cursor</text>
 <circle cx="874.0" cy="540.5" r="2.2" class="dimfill"/>
-<text x="885.5" y="545.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Never a whole area such as ~/* or /tmp/*</text>
-<circle cx="874.0" cy="561.5" r="2.2" class="dimfill"/>
-<text x="885.5" y="566.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">A label ending in ] is a sensitive place</text>
-<path d="M873.5,587.0 l-3,3.5 3,3.5 M880.5,587.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="888.5" y="594.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">isLolbin, withWho, isTooWide</text>
-<rect x="852.5" y="622.5" width="420" height="196" rx="14" class="card"/>
-<path d="M852.5,690.5 V636.5 A14,14 0 0 1 866.5,622.5 H1258.5 A14,14 0 0 1 1272.5,636.5 V690.5 Z" class="band"/>
-<path d="M852.5,690.5 H1272.5" class="rule" stroke-width="1"/>
-<path d="M852.5,788.5 H1272.5 V804.5 A14,14 0 0 1 1258.5,818.5 H866.5 A14,14 0 0 1 852.5,804.5 Z" class="foot"/>
-<path d="M852.5,788.5 H1272.5" class="rule" stroke-width="1"/>
-<rect x="852.5" y="622.5" width="420" height="196" rx="14" class="frame"/>
-<g transform="translate(870.6 643.6) scale(1.075)" class="glyph pattern-glyph" stroke-width="1.40"><path d="M3.5 17a8.5 8.5 0 1 1 17 0" class="soft"/><path d="M12 17l4.2-5.2"/><circle cx="12" cy="17" r="1.5"/></g>
-<text x="910.5" y="662.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">First risk opinion</text>
-<circle cx="874.0" cy="711.5" r="2.2" class="dimfill"/>
-<text x="885.5" y="716.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">routine: macOS starting its own programs</text>
-<circle cx="874.0" cy="732.5" r="2.2" class="dimfill"/>
-<text x="885.5" y="737.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">high: run from Downloads or temp, an app starting a</text>
-<text x="885.5" y="758.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">shell</text>
+<text x="885.5" y="545.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">An AI agent&#x27;s shell: one pattern, unless it hides its</text>
+<text x="885.5" y="566.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">code</text>
+<circle cx="874.0" cy="582.5" r="2.2" class="dimfill"/>
+<text x="885.5" y="587.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Never a whole area such as ~/* or /tmp/*</text>
+<circle cx="874.0" cy="603.5" r="2.2" class="dimfill"/>
+<text x="885.5" y="608.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">A label ending in ] is a sensitive place</text>
+<path d="M873.5,629.0 l-3,3.5 3,3.5 M880.5,629.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="888.5" y="636.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">isLolbin, withWho, AgentCommand, isTooWide</text>
+<rect x="852.5" y="664.5" width="420" height="196" rx="14" class="card"/>
+<path d="M852.5,732.5 V678.5 A14,14 0 0 1 866.5,664.5 H1258.5 A14,14 0 0 1 1272.5,678.5 V732.5 Z" class="band"/>
+<path d="M852.5,732.5 H1272.5" class="rule" stroke-width="1"/>
+<path d="M852.5,830.5 H1272.5 V846.5 A14,14 0 0 1 1258.5,860.5 H866.5 A14,14 0 0 1 852.5,846.5 Z" class="foot"/>
+<path d="M852.5,830.5 H1272.5" class="rule" stroke-width="1"/>
+<rect x="852.5" y="664.5" width="420" height="196" rx="14" class="frame"/>
+<g transform="translate(870.6 685.6) scale(1.075)" class="glyph pattern-glyph" stroke-width="1.40"><path d="M3.5 17a8.5 8.5 0 1 1 17 0" class="soft"/><path d="M12 17l4.2-5.2"/><circle cx="12" cy="17" r="1.5"/></g>
+<text x="910.5" y="704.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">First risk opinion</text>
+<circle cx="874.0" cy="753.5" r="2.2" class="dimfill"/>
+<text x="885.5" y="758.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">routine: macOS starting its own programs</text>
 <circle cx="874.0" cy="774.5" r="2.2" class="dimfill"/>
-<text x="885.5" y="779.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">A swapped binary raises it</text>
-<path d="M873.5,800.0 l-3,3.5 3,3.5 M880.5,800.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="888.5" y="807.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">PatternRisk, withSigning</text>
-<rect x="48.5" y="850.5" width="1224" height="208" rx="14" class="example"/>
-<g transform="translate(67.9 867.9) scale(0.717)" class="glyph intake-glyph" stroke-width="2.09"><circle cx="5" cy="6" r="2.2" class="soft"/><circle cx="19" cy="18" r="2.2" class="soft"/><path d="M7.2 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7.8"/></g>
-<text x="94.5" y="881.5" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="500" text-anchor="start">Follow one event</text>
-<text x="230.5" y="881.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">A setup script downloads a program to /tmp, runs it, and the program calls home.</text>
-<rect x="66.5" y="900.5" width="262" height="26" rx="6" class="codebg"/>
-<text x="78.5" y="918.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">exec | bash | /tmp/*/payload</text>
-<path d="M340.6,913.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
-<text x="370.6" y="918.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">a launch pattern: bash started a program in /tmp</text>
-<rect x="66.5" y="934.5" width="262" height="26" rx="6" class="codebg"/>
-<text x="78.5" y="952.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">risk: high</text>
-<path d="M340.6,947.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
-<text x="370.6" y="952.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">it runs from a temp folder</text>
-<rect x="66.5" y="968.5" width="262" height="26" rx="6" class="codebg"/>
-<text x="78.5" y="986.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">net | payload | TCP internet:443</text>
-<path d="M340.6,981.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
-<text x="370.6" y="986.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">a connection pattern for the same program</text>
-<rect x="66.5" y="1006.5" width="336" height="32" rx="10" class="inkfill"/>
-<path d="M80.5,1023.0 l3.2,3.2 6.2,-6.4" class="onink-stroke" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="98.5" y="1027.5" class="onink" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" text-anchor="start">Two events, each with its signature and risk</text>
+<text x="885.5" y="779.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">high: run from Downloads or temp, an app starting a</text>
+<text x="885.5" y="800.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">shell</text>
+<circle cx="874.0" cy="816.5" r="2.2" class="dimfill"/>
+<text x="885.5" y="821.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">A swapped binary raises it</text>
+<path d="M873.5,842.0 l-3,3.5 3,3.5 M880.5,842.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="888.5" y="849.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">PatternRisk, withSigning</text>
+<rect x="48.5" y="888.5" width="1224" height="208" rx="14" class="example"/>
+<g transform="translate(67.9 905.9) scale(0.717)" class="glyph intake-glyph" stroke-width="2.09"><circle cx="5" cy="6" r="2.2" class="soft"/><circle cx="19" cy="18" r="2.2" class="soft"/><path d="M7.2 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7.8"/></g>
+<text x="94.5" y="919.5" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="500" text-anchor="start">Follow one event</text>
+<text x="230.5" y="919.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">A setup script downloads a program to /tmp, runs it, and the program calls home.</text>
+<rect x="66.5" y="938.5" width="262" height="26" rx="6" class="codebg"/>
+<text x="78.5" y="956.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">exec | bash | /tmp/*/payload</text>
+<path d="M340.6,951.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="370.6" y="956.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">a launch pattern: bash started a program in /tmp</text>
+<rect x="66.5" y="972.5" width="262" height="26" rx="6" class="codebg"/>
+<text x="78.5" y="990.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">risk: high</text>
+<path d="M340.6,985.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="370.6" y="990.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">it runs from a temp folder</text>
+<rect x="66.5" y="1006.5" width="262" height="26" rx="6" class="codebg"/>
+<text x="78.5" y="1024.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">net | payload | TCP internet:443</text>
+<path d="M340.6,1019.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="370.6" y="1024.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">a connection pattern for the same program</text>
+<rect x="66.5" y="1044.5" width="336" height="32" rx="10" class="inkfill"/>
+<path d="M80.5,1061.0 l3.2,3.2 6.2,-6.4" class="onink-stroke" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="98.5" y="1065.5" class="onink" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" text-anchor="start">Two events, each with its signature and risk</text>
 </g>
 </svg>

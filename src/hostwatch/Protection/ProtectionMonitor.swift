@@ -248,6 +248,8 @@ final class ProtectionMonitor: ObservableObject {
     /// A launch question was answered (by you, the AI or the time limit): allowed or stopped. Set by the app, so the
     /// firewall's question about the same program comes after, or goes.
     var onLaunchAnswered: ((ActivityEvent, Bool) -> Void)?
+    /// Why a coding agent's limits refuse this, nil when they don't. Set by the app.
+    var agentLimit: ((ActivityEvent) -> String?)?
     /// A program the AI let go on, for the notice. Set by the app.
     var onAIAllowed: ((ProtectionAsk, String) -> Void)?
     /// Patterns the AI let go on this session: they pass again without another check, until you decide them.
@@ -328,7 +330,7 @@ final class ProtectionMonitor: ObservableObject {
         return (path as NSString).lastPathComponent == "claude" && (path.hasPrefix("/opt/homebrew/") || path.hasPrefix("/usr/local/"))
     }
 
-    private func record(area: ProtectionArea, event e: ActivityEvent, decision: ProtectionDecision,
+    func record(area: ProtectionArea, event e: ActivityEvent, decision: ProtectionDecision,
                         verdict: ProtectionVerdict, enforced: Bool) {
         let now = Date()
         let day = now.formatted(.iso8601.year().month().day())
@@ -538,6 +540,8 @@ final class ProtectionMonitor: ObservableObject {
 
     /// A launch or file access the collector holds: answered at once by the policy, or asked about in a panel.
     func handleAsk(_ ask: ProtectionAsk, status: SignatureStatus) {
+        // An agent's limit (ADR 0032): this time only, as anything else may open the same file.
+        if agentLimit?(ask.event) != nil { answer?(ask.id, false, 0); return }
         guard let (area, decision) = decide(ask.event, status: status, escapes: ask.escapes),
               let verdict = ProtectionPolicy.effective(decision.verdict, mode: mode(area)), !paused
         else { answer?(ask.id, true, 60); return }

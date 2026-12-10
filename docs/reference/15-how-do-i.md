@@ -41,13 +41,36 @@ More in [Right-click a row](02-everyday-use.md#right-click-a-row).
 
 #### See what an AI coding agent did
 
-Group the events by session.
+Open Agents, or group the events by session.
 
-1. In *Events*, set *Group* to *By AI Session*. Each session is one row, with everything it started under it.
-2. Click *Only this session* to keep just that one.
-3. Open the *Network* tab. A server the session reached carries a *via Claude* tag.
+1. Press ⌥⌘G, or use the Events tab's switch, *Agents*. Pick a session on the left. *Needs a Look* lists what to check
+   first. *Changes* shows the files it changed. *Trace* shows each prompt with what the
+   agent thought, said and ran, and what the Mac saw for each call. *Timeline* shows it all over time.
+2. Or in *Events*, set *Group* to *By AI Session*. Each session is one row, with everything it started under it.
+3. Click *Only this session* to keep just that one.
+4. Open the *Network* tab. A server the session reached carries a *via Claude* tag.
 
 More in [How to monitor Claude Code on a Mac](14-how-to-monitor-claude-code-on-a-mac.md).
+
+#### Stop an agent that went wrong
+
+Pause it, look, then decide.
+
+1. Press ⌥⌘G and pick the session.
+2. Click *Pause*. The agent and everything it started stand still.
+3. Read *Needs a Look* and *Changes*. Then click *Resume*, or *Stop…* to end it all.
+
+More in [Pause or stop an agent](02-everyday-use.md#pause-or-stop-an-agent).
+
+#### Keep an agent out of my keys
+
+Set a limit for the project.
+
+1. Press ⌥⌘G, pick a session of the project, then ••• ▸ *Project Limits…*.
+2. Under *May Not Open*, click *Add Place* and pick *Developer credentials*, or any folder.
+3. Under *May Not Reach*, add a site, or turn on *Only these sites* and list the ones it needs.
+
+More in [Project Limits](02-everyday-use.md#project-limits).
 
 #### See what is busy right now
 
@@ -119,8 +142,9 @@ Pause it from the menu bar.
 
 1. Click the Hostwatch icon in the menu bar.
 2. Choose *Pause Protection*, then *15 Minutes*, *1 Hour* or *Until Tomorrow*.
+3. Click *Pause* to confirm.
 
-A pause always ends by itself. *Resume Protection* ends it sooner.
+A pause always ends by itself. *Resume Protection* ends it sooner. Turning an area Off asks first too.
 
 ### Protect and block
 

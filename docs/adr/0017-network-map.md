@@ -66,6 +66,12 @@ when the Mac leaves or the network is trusted (a mode set in between, Strict, is
 trusted, later ones start untrusted and undecided, and the map asks. On an untrusted network any try from a device
 there is a story.
 
+**Update: notifications.** A try worth a story notifies in its own words (`NetworkNotice`). A program that starts
+listening on a port others can reach notifies without a story (`PortWatch`): development servers do it daily, and
+scored evidence would make them noise. It is judged by program and port, not by process, so a restart is silent.
+Dynamic ports (49152 and up) count as one per program, and macOS's own are left out, since its services take a new one
+each time. The price: a script run by an interpreter that already had the port is silent.
+
 **Consequences.** A device that never answers ARP or neighbour discovery, and traffic on the network that doesn't
 involve this Mac, stay invisible. "Refused" means nothing listened on that port, so a try the system firewall dropped
 at a listening port counts as reached.

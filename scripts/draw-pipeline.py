@@ -616,9 +616,10 @@ def intake() -> Diagram:
     names = d.card(852, 388, 420, "pattern", "What a pattern names", [
         "• A shell or interpreter: the script, folder or destination",
         "• A tool: who is behind it, node via Cursor",
+        "• An AI agent's shell: one pattern, unless it hides its code",
         "• Never a whole area such as ~/* or /tmp/*",
         "• A label ending in ] is a sensitive place",
-    ], "isLolbin, withWho, isTooWide", icon="ruler", h=200)
+    ], "isLolbin, withWho, AgentCommand, isTooWide", icon="ruler", h=226)
     d.card(852, names[1] + names[3] + 16, 420, "pattern", "First risk opinion", [
         "• routine: macOS starting its own programs",
         "• high: run from Downloads or temp, an app starting a shell",
@@ -725,7 +726,7 @@ def stories() -> Diagram:
     weights = [
         ("1", "Download, System tool, Outbound connection"),
         ("2", "Ran a downloaded file, New domain, Raw IP"),
-        ("3", "Quarantine removed, App spawned shell, Credential access, Unsigned download ran, Beaconing, On a blocklist"),
+        ("3", "Quarantine removed, App started a shell, Credential access, Unsigned download ran, Beaconing, On a blocklist"),
         ("4", "Autostart write, Port scan, Large upload"),
         ("5–6", "Binary replaced, Install script contained"),
         ("8", "Known malware, Malicious package"),
@@ -746,7 +747,8 @@ def stories() -> Diagram:
     verdict = d.card(850, 166, 422, "story", "Does it fire?", [
         "• Two signs from two events, or a malware tracker alone",
         "• From an app: score 5+ with a strong sign",
-        "• From your terminal: score 6+ with a strong sign",
+        "• From your terminal or agent: score 6+ with a strong sign",
+        "• A credential read, then a new domain: score 5+",
     ], "StoryEngine.verdict", icon="flame", n=2)
     d.arrow([(link[0] + link[2] + 3, link[1] + 38), (verdict[0] - 3, verdict[1] + 38)], "score")
     sev = d.card(850, verdict[1] + verdict[3] + 26, 422, "story", "How bad", [
@@ -777,16 +779,17 @@ def act() -> Diagram:
     d.heading(380, 140, "Acted on", "act")
     acts = [
         ("Hold", "pause", ["Freezes your process on a strong sign until you allow or kill it. Safe is never held."], "Hold.consider"),
+        ("Agent limits", "funnel", ["A project's limits on its coding agents, before every other rule."], "AgentLimitGuard"),
         ("Protection", "lock", ["Launches and protected files. Ask and Strict stop them in macOS."], "ProtectionMonitor"),
         ("Firewall", "wall", ["Connections. Ask and Strict stop them in the relay."], "FirewallMonitor"),
-        ("Story fired", "flame", ["Its patterns reopen, a sound plays, it shows in Stories."], "stories.onFired"),
+        ("Story fired", "flame", ["Its patterns reopen, it notifies with a sound and shows in Stories."], "stories.onFired"),
     ]
     y = 156
     ab = []
     for t, ic, lines, code in acts:
-        b = d.card(380, y, 420, "act", t, lines, code, icon=ic, h=132)
+        b = d.card(380, y, 420, "act", t, lines, code, icon=ic, h=116)
         ab.append(b)
-        y += b[3] + 16
+        y += b[3] + 14
     trunk = 344
     d.line([(src[0] + src[2] + 3, src[1] + 38), (trunk, src[1] + 38)])
     d.line([(trunk, src[1] + 38), (trunk, ab[-1][1] + 38)])

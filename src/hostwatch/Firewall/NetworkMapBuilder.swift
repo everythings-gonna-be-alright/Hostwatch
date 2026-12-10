@@ -53,12 +53,15 @@ enum NetworkMapBuilder {
         func deviceMatches(_ d: MapDevice) -> Bool {
             has(d.title) || has(d.name) || has(d.model ?? "") || has(d.maker ?? "") || has(d.mac) || d.ips.contains(where: has)
         }
-        let devices = input.devices.filter(deviceMatches)
+        // Whoever tried, chosen from the list, stays in view: the list covers more than the search.
+        let sel = input.selected ?? ""
+        let devices = input.devices.filter { deviceMatches($0) || "dev:" + $0.mac == sel }
         let deviceIPs = Set(devices.flatMap(\.ips))
         out.devices = devices
         out.listeners = input.listeners.filter { has($0.name) || has(":\($0.port)") || has($0.proc) }
         let ports = Set(out.listeners.map(\.port))
-        out.inbound = input.inbound.filter { deviceIPs.contains($0.remote) || has($0.remote) || has($0.listener) || ports.contains($0.port) }
+        out.inbound = input.inbound.filter { deviceIPs.contains($0.remote) || has($0.remote) || sel == "net:" + $0.remote || sel == "dev:ip:" + $0.remote
+            || has($0.listener) || ports.contains($0.port) }
         out.outgoing = input.outgoing.filter { has($0.program) || has($0.group) || has($0.ip) || deviceIPs.contains($0.ip) }
         return out
     }
@@ -142,7 +145,10 @@ enum NetworkMapBuilder {
             }
             let ranked = devices.sorted { rank($0) != rank($1) ? rank($0) > rank($1)
                 : $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-            let deviceNodes = ranked.prefix(limit("devices", maxDevices)).map { d in
+            var listed = Array(ranked.prefix(limit("devices", maxDevices)))
+            // The selected device stays in view, wherever it ranks.
+            if let me = ranked.first(where: { "dev:" + $0.mac == input.selected }), !listed.contains(me) { listed.append(me) }
+            let deviceNodes = listed.map { d in
                 let isNew = NetworkMapPolicy.isNew(d, now: input.now)
                 return MapNode(id: "dev:" + d.mac, kind: .device, title: d.mac == gatewayMAC && d.yourName.isEmpty ? "Router" : d.title,
                                subtitle: d.ip, dataSubtitle: true,
@@ -156,7 +162,9 @@ enum NetworkMapBuilder {
                     .map { (ip: $0.key, n: $0.value.reduce(0) { $0 + $1.1 }, refused: $0.value.allSatisfy { $0.0.refused >= $0.0.count }) }
                     .sorted { $0.n != $1.n ? $0.n > $1.n : $0.ip < $1.ip }
                 refusedFromElsewhere = elsewhere.filter(\.refused).reduce(0) { $0 + $1.n }
-                let nodes = elsewhere.prefix(limit("internet", maxInternet)).map {
+                var listed = Array(elsewhere.prefix(limit("internet", maxInternet)))
+                if let me = elsewhere.first(where: { "net:" + $0.ip == input.selected }), !listed.contains(where: { $0.ip == me.ip }) { listed.append(me) }
+                let nodes = listed.map {
                     MapNode(id: "net:" + $0.ip, kind: .internet, title: $0.ip,
                             subtitle: "\($0.refused ? "Refused" : "Reached"), \($0.n) \($0.n == 1 ? "try" : "tries")", count: $0.n,
                             badge: input.blockedAddresses.contains($0.ip) ? .blocked : $0.refused ? .refused : nil, ref: $0.ip)

@@ -100,7 +100,9 @@ struct RunningRow: Identifiable, Equatable {
 /// Every running process, refreshed every 3 s from the collector while the list is open.
 @MainActor
 final class RunningProcesses: ObservableObject {
-    @Published var showing = false { didSet { showing ? start() : stop() } }
+    @Published var showing = false { didSet { showing ? start() : stop(); if showing { agentsShowing = false } } }
+    /// Events ▸ Agents instead of the list. One of the two at most.
+    @Published var agentsShowing = false { didSet { if agentsShowing { showing = false } } }
     @Published private(set) var rows: [RunningRow] = []
     @Published private(set) var updated: Date?
     @Published private(set) var unavailable = false        // the collector isn't connected

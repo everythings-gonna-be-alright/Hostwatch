@@ -60,6 +60,25 @@ import Testing
         #expect(s.live.filter { $0.id == 200 }.count == 1)
     }
 
+    /// Until the first process list and its transcript look-up, an empty strip means "still looking": the agents
+    /// already running when Hostwatch started come with that list.
+    @Test func theFirstLookEndsWithTheProcessList() async {
+        let s = engine()
+        #expect(!s.looked)
+        s.observe(exec(git, pid: 300, ppid: 1, parent: zsh, args: "git status"))       // events alone don't end it
+        #expect(!s.looked)
+        s.learn([RunningProcessInfo(pid: 200, ppid: 1, start: 0, uid: 501, user: "me", name: "claude", path: claude,
+                                    args: "claude", cpu: nil, cpuTime: 0, mem: 0, threads: 1)])
+        for _ in 0..<100 where !s.looked { try? await Task.sleep(for: .milliseconds(20)) }  // the look-up runs off the main thread
+        #expect(s.looked)
+        let none = engine()
+        none.learn([])                                                                   // nothing to look up: done at once
+        #expect(none.looked)
+        let never = engine()
+        never.doneLooking()                                                              // no list came: given up
+        #expect(never.looked)
+    }
+
     /// A child reparented to launchd (it daemonized) keeps its session: lineage is decided when it is born.
     @Test func reparentedChildrenStay() {
         let s = engine()
@@ -225,6 +244,7 @@ import Testing
 /// Naming without the hook (the transcript found by working directory and start time), and Running Now groups.
 @MainActor @Suite(.serialized) struct AgentSessionNaming {
     @Test func transcriptFoundByFolderAndStart() throws {
+        _ = TestEnv.ready                                   // first: `exec` below would point projectsRoot back at its own folder
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("hw-projects-\(UUID().uuidString)")
         let folder = root.appendingPathComponent("-Users-alex-Documents-my-app")        // "/" and "." become "-"
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -345,5 +365,124 @@ import Testing
         let byParent = RunningRow.grouped(rows, by: .process, sessions: [])
         #expect(byParent.map(\.name) == ["pid 1", "claude", "zsh"] && byParent[0].children?.count == 2)
         #expect(RunningRow.grouped(rows, by: .none, sessions: [header]).count == 4)
+    }
+}
+
+/// One conversation is one session however many processes it takes, one-offs stay out of the strip, and a session
+/// is named by what it is about now and where it works.
+@MainActor @Suite(.serialized) struct AgentSessionContinuity {
+    let claude = "/Users/alex/.local/share/claude/versions/2.1.0"
+    let chat = "fe04d672-901a-4547-9c5d-5f6ea16b23d8"
+
+    private func engine(alive: @escaping (Int) -> Bool = { _ in true }) -> AgentSessions {
+        _ = TestEnv.ready
+        let s = AgentSessions(fileURL: nil)
+        s.isAlive = alive
+        s.workingDirectory = { _ in "/nowhere/brant" }
+        return s
+    }
+
+    @Test func theSessionIdComesFromTheCommandLine() {
+        #expect(AgentSessions.sessionID(inArgs: "claude --output-format stream-json --resume=\(chat) --verbose") == chat)
+        #expect(AgentSessions.sessionID(inArgs: "claude -r \(chat.uppercased())") == chat)
+        #expect(AgentSessions.sessionID(inArgs: "claude --session-id \(chat)") == chat)
+        #expect(AgentSessions.sessionID(inArgs: "claude --resume \(chat) --fork-session") == nil)
+        #expect(AgentSessions.sessionID(inArgs: "claude --resume") == nil)
+        #expect(AgentSessions.isOneShot(args: "claude -p Name this chat") && !AgentSessions.isOneShot(args: "claude --resume=\(chat)"))
+    }
+
+    @Test func aRestartedConversationIsOneSession() {
+        var gone: Set<Int> = []
+        let s = engine { !gone.contains($0) }
+        s.observe(exec(claude, pid: 500, ppid: 1, parent: "/Applications/Orca.app/x", args: "claude --resume=\(chat)"))
+        let early = exec("/usr/bin/git", pid: 501, ppid: 500, parent: claude, args: "git status")
+        #expect(s.observe(early) == 500)
+        // The front end starts the next process before the first has quite gone: one session, not two.
+        s.observe(exec(claude, pid: 600, ppid: 1, parent: "/Applications/Orca.app/x", args: "claude --resume=\(chat)"))
+        #expect(s.shown.map(\.id) == [600])
+        let one = s.session(600)
+        #expect(one?.formerIDs == [500] && one?.launches == 3 && one?.pids.isSuperset(of: [500, 501, 600]) == true)
+        #expect(one?.owns(500) == true && s.session(500)?.id == 600)
+        // The old process's last children still count, and it ending ends nothing.
+        #expect(s.observe(exec("/bin/ls", pid: 502, ppid: 500, parent: claude)) == 600)
+        gone = [500]
+        s.checkEnded()
+        #expect(s.shown.map(\.id) == [600])
+        // Its events read as the agent's own.
+        #expect(early.renumbered([500], as: 600).ppid == 600 && early.renumbered([500], as: 600).id == early.id)
+    }
+
+    @Test func aOneOffStaysOutUntilItRunsSomethingAndLeavesNothing() {
+        var gone: Set<Int> = []
+        let s = engine { !gone.contains($0) }
+        s.observe(exec(claude, pid: 700, ppid: 1, parent: "/Applications/Orca.app/x", args: "claude -p Name this chat"))
+        #expect(s.live.count == 1 && s.shown.isEmpty)
+        gone = [700]
+        s.checkEnded()
+        #expect(s.session(700) == nil)                                      // a blip: no ended session kept
+        s.observe(exec(claude, pid: 710, ppid: 1, parent: "/bin/zsh", args: "claude -p fix the tests"))
+        s.observe(exec("/usr/bin/swift", pid: 711, ppid: 710, parent: claude, args: "swift test"))
+        #expect(s.shown.map(\.id) == [710])
+    }
+
+    @Test func theTitleAndLastPromptComeFromTheEndOfALongTranscript() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("hw-long-\(UUID().uuidString).jsonl")
+        defer { try? FileManager.default.removeItem(at: url) }
+        var text = "{\"type\":\"ai-title\",\"aiTitle\":\"First task\"}\n"
+        text += "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Add a warning\"},\"gitBranch\":\"main\"}\n"
+        let filler = "{\"type\":\"assistant\",\"message\":{\"content\":\"" + String(repeating: "x", count: 1_000) + "\"}}\n"
+        text += String(repeating: filler, count: 120)                       // past the first 64 KB
+        text += "{\"type\":\"custom-title\",\"customTitle\":\"Agents trace\"}\n"
+        text += "{\"type\":\"last-prompt\",\"lastPrompt\":\"Fix the flapping sessions\\nand more\"}\n"
+        try Data(text.utf8).write(to: url)
+        let f = try #require(AgentSessions.facts(inTranscript: url.path))
+        #expect(f.title == "Agents trace" && f.firstPrompt == "Add a warning" && f.lastPrompt == "Fix the flapping sessions")
+    }
+
+    @Test func aWorktreeIsNamedAfterItsRepository() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("hw-git-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let gitDir = root.appendingPathComponent("ProcessHUD/.git/worktrees/brant")
+        let tree = root.appendingPathComponent("workspaces/brant/src")
+        try FileManager.default.createDirectory(at: gitDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: tree, withIntermediateDirectories: true)
+        try Data("ref: refs/heads/feat/agents-now\n".utf8).write(to: gitDir.appendingPathComponent("HEAD"))
+        try Data("gitdir: \(gitDir.path)\n".utf8).write(to: root.appendingPathComponent("workspaces/brant/.git"))
+        let c = AgentSessions.checkout(of: tree.path)
+        #expect(c?.repo == "ProcessHUD" && c?.branch == "feat/agents-now")
+        #expect(c?.root.map { AccessRules.covers($0, root.path + "/ProcessHUD") } == true)     // worktrees share its limits
+
+        var s = AgentSession(id: 1, agent: .claude, started: Date(), lastSeen: Date(), pids: [1])
+        s.project = "brant"; s.repo = "ProcessHUD"
+        #expect(s.place == "ProcessHUD › brant" && s.topic == "ProcessHUD › brant")
+        s.title = "Agents trace"
+        #expect(s.name == "Claude · ProcessHUD › brant · Agents trace")
+    }
+}
+
+/// A Claude Code process with no conversation of its own that ran nothing is a helper, not a session to show.
+@MainActor @Suite(.serialized) struct AgentSessionHelpers {
+    @Test func aClaudeProcessWithNoTranscriptThatRanNothingStaysOut() throws {
+        _ = TestEnv.ready
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("hw-projects-\(UUID().uuidString)")
+        let folder = root.appendingPathComponent("-Users-alex-src-Hovir")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let saved = AgentSessions.projectsRoot
+        AgentSessions.projectsRoot = root
+        defer { AgentSessions.projectsRoot = saved }
+        try Data("{\"type\":\"ai-title\",\"aiTitle\":\"Natural voice preview delay\"}\n".utf8)
+            .write(to: folder.appendingPathComponent("aaa.jsonl"))
+
+        let s = AgentSessions(fileURL: nil)
+        s.isAlive = { _ in true }
+        s.workingDirectory = { _ in "/Users/alex/src/Hovir" }
+        let claude = "/Users/alex/.local/share/claude/versions/2.1.337"
+        s.observe(exec(claude, pid: 500, ppid: 1, parent: "/opt/homebrew/bin/fish", args: "claude"))
+        s.observe(exec(claude, pid: 900, ppid: 1, parent: "/sbin/launchd", args: "rg --files"))   // no file left for it
+        #expect(s.live.count == 2)
+        #expect(s.shown.map(\.topic) == ["Natural voice preview delay"])
+        s.observe(exec("/usr/bin/git", pid: 901, ppid: 900, parent: claude, args: "git status"))  // it ran something
+        #expect(s.shown.count == 2)
     }
 }
