@@ -47,7 +47,8 @@ extension AppDelegate {
         firewall.agentLimit = { [weak guarding] e in guarding?.refuses(e) }
         claudeGuard.agentLimit = { [weak guarding] r in guarding?.refuses(r) }
         sessions.onTurn = { [weak self] s, was, now in
-            guard let done = AgentFinish.finished(from: was, to: now, now: Date()) else { return }
+            // A one-off (`claude -p`) is a script's, not a conversation you wait for.
+            guard s.oneShot != true, let done = AgentFinish.finished(from: was, to: now, now: Date()) else { return }
             Task { [weak self] in await self?.notifyFinished(s, start: done.start, end: done.end) }
         }
         desk.limits.onChange = { [weak self, weak desk] old, new in

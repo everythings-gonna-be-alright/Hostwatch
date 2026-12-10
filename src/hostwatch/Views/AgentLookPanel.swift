@@ -27,7 +27,8 @@ struct AgentLookPanel: View {
         Group {
             if rows.isEmpty, offered == nil {
                 EmptyView()
-            } else if state.compact, state.view == .trace, state.lookSelected == nil, offered == nil {
+            } else if state.compact, state.view == .trace, !state.lookWanted, offered == nil,
+                      !rows.contains(where: { $0.id == state.lookSelected }) {
                 EmptyView()                                     // scrolled into the trace: the header's line still counts them
             } else {
                 VStack(alignment: .leading, spacing: 0) {
@@ -51,18 +52,26 @@ struct AgentLookPanel: View {
                 .onKeyPress(keys: [.upArrow, .downArrow, .return, .space, .escape, KeyEquivalent("f"), KeyEquivalent("b")]) { key in
                     press(key, rows: rows, shown: shown)
                 }
+                .onAppear { takeKeys(rows) }
+                .onChange(of: state.lookWanted) { _, _ in takeKeys(rows) }
+                // A row that left by itself (its story closed, another session called it fine) takes its selection along.
+                .onChange(of: rows.map(\.id)) { _, ids in
+                    if let id = state.lookSelected, !ids.contains(id) { state.lookSelected = nil }
+                    if let id = state.lookPreview, !ids.contains(id) { state.lookPreview = nil }
+                }
             }
         }
-        .onChange(of: state.lookFocus) { _, _ in
+    }
+
+    /// ⌥⌘N, or ↩ in the sidebar: the keys work here now. The panel may only have appeared for it.
+    private func takeKeys(_ rows: [AgentLookRow]) {
+        guard state.lookWanted else { return }
+        DispatchQueue.main.async {
+            state.lookWanted = false
             guard !rows.isEmpty else { return }
             open = true
-            if state.lookSelected == nil { state.lookSelected = rows.first?.id }
-            DispatchQueue.main.async { focused = true }         // the panel may only appear with this change
-        }
-        // A row that left by itself (its story closed, another session called it fine) takes its selection along.
-        .onChange(of: rows.map(\.id)) { _, ids in
-            if let id = state.lookSelected, !ids.contains(id) { state.lookSelected = nil }
-            if let id = state.lookPreview, !ids.contains(id) { state.lookPreview = nil }
+            if !rows.contains(where: { $0.id == state.lookSelected }) { state.lookSelected = rows.first?.id }
+            focused = true
         }
     }
 

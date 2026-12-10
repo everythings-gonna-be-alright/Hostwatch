@@ -72,7 +72,7 @@ struct AgentsPane: View {
             .onChange(of: desk.wantedLook, initial: true) { _, wanted in
                 guard wanted else { return }
                 state.overview = false
-                state.lookFocus += 1
+                state.lookWanted = true
                 desk.wantedLook = false
             }
     }
@@ -222,7 +222,7 @@ struct AgentsView: View {
             // ↑↓ pick a session, ↩ goes on to what needs a look in it.
             .onKeyPress(.return) {
                 guard let c = current, !state.overview, c.warnings > 0 else { return .ignored }
-                state.lookFocus += 1
+                state.lookWanted = true
                 return .handled
             }
         }
@@ -276,6 +276,7 @@ struct AgentsView: View {
         state.lookAll = false
         state.lookSelected = nil
         state.lookPreview = nil
+        state.lookWanted = false
         state.compact = false
     }
 

@@ -583,7 +583,7 @@ A notification says what came of it: *Done in 14 min: 6 files changed, nothing u
 
 - **When:** after two minutes of work or more, and not while you have that session open. A turn you stop with Esc says
   nothing.
-- **Which:** Claude Code, whose transcript says when a turn ends. It may come up to ten seconds late.
+- **Which:** Claude Code, whose transcript says when a turn ends. Not one-off runs (`claude -p`). It may come up to ten seconds late.
 - **Turn it off** in *Settings ▸ General ▸ Agents*.
 
 > [!NOTE]

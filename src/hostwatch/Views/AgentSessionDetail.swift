@@ -147,6 +147,8 @@ struct SessionDetail: View {
         }
         // The lists wait out the pause while events pour in: once they stop, one more redraw shows the latest.
         .animation(still ? nil : .snappy(duration: 0.25), value: state.compact)
+        // Nothing to look at: the wish doesn't wait for a later finding to take the keys away from you.
+        .onChange(of: state.lookWanted, initial: true) { _, wanted in if wanted, session.warnings == 0 { state.lookWanted = false } }
         .onChange(of: state.view) { old, new in carry(from: old, to: new, query) }
         .task(id: revision) {
             guard session.isLive, !traveling else { return }

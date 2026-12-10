@@ -12,12 +12,12 @@ final class AgentsState: ObservableObject {
     @Published var view: AgentPage = .trace { didSet { if view != oldValue { compact = false } } }
     /// Every session on one page instead of one.
     @Published var overview = false
-    /// Needs a Look: the whole list, the row the keys act on, the one under the pointer, the one previewed, and a
-    /// count that moves the keys there.
+    /// Needs a Look: the whole list, the row the keys act on, the one previewed, the one under the pointer, and a wish
+    /// to move the keys there, kept until the panel is on screen to take them.
     @Published var lookAll = false
     @Published var lookSelected: String?
     @Published var lookPreview: String?
-    @Published var lookFocus = 0
+    @Published var lookWanted = false
     let lookHover = GraphHover()
     /// The header's facts, in a popover.
     @Published var details = false
