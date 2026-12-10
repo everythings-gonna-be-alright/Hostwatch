@@ -4,13 +4,75 @@
 
 ### New
 
+- **Quick AI answers** – a double-click asks at once in a small window by the pointer: the verdict in a few lines, *Open Full Answer…* for the rest.
+- **Dive into one prompt** – click a prompt's button on the agent timeline and the lanes show only its stretch, the arrows step to the next.
+- **The agent graph is a tree** – the agent leads to your prompts, each prompt to its commands, and what no prompt asked for sits in its own box.
+- **A panel's hide button is on the panel** – the agent graph's details and the Patterns inspector fold to a slim rail from their own corner.
+- **Agent sessions in a sidebar** – on the left as on Protection, folding to a rail of agent marks (⌃⌘S), newest started first or sorted as you pick.
+- **The agent trace shows the newest step first** – *now* on top under your prompt, a time column beside it, each call in words before its command.
+- **New stories notify you** – a macOS notification with the chain and its signs. Click it to open the story.
+- **Attempts to reach this Mac notify you** – a port scan, a new device, or any try on a network you don't trust.
+- **New open ports notify you** – once per program and port, only when other devices can reach it.
+- **Settings ▸ Notifications** – a switch for each kind, one for all, and one for Hostwatch's sounds.
+- **Turning protection off asks first** – a pause, or Launches, Files, Network or Packages set to Off, needs a confirm.
+- **Fewer patterns from builds and agents** – a build's output is one pattern per folder the project's `.gitignore` names, an agent's calm Python one-liners one per import list, the iOS Simulator's services one.
+- **AI check notices read like macOS notifications** – *Checking node* as the title, the AI and the time in grey, the outcome as the icon's badge.
+- **Ask AI who tried to reach this Mac** – from the network map: who it likely is, why it tried, what to do.
+- **Agents in Events** – each coding agent's commands, files and connections as a story, a live timeline or a graph (⌥⌘G).
+- **Tool calls under their reply** – each tool call under the reply that made it, a subagent's calls under its call, each call one line that opens.
+- **A calm agent trace** – your prompt leads each card, figures sit in one quiet line, a folded card says how it ended.
+- **A clean agent timeline** – no stripes, flat bars, the spans in plain words.
+- **Commands in plain words** – the agent graph and timeline say what each command does, in the agent's words or the local AI's.
+- **Agent trace** – each Claude Code prompt with its reasoning, replies and tool calls, every call joined to what the Mac saw it do. Every step on one screen, older prompts fold to their gist.
+- **Live agent trace with tokens** – a running session shows where it is now (thinking, running a command, waiting for you), and every reply, prompt and session its tokens.
+- **Working or idle** – each running agent says whether it works or waits for you, and the empty Agents view lists what ended lately.
+- **From the timeline to the trace** – click a command and the trace opens on the call that ran it, outlined.
+- **Your prompts in the agent graph** – each with its reasoning, joined to the commands it led to.
+- **The agent timeline's names column resizes** – drag its edge, double-click for the standard width.
+- **What works now is lit** – a slow light circles the live step, a running call, a working session, a busy lane and its graph box.
+- **An agent writing outside its project is worth a look** – counted on the Agents switch, and Ask AI reviews a whole session.
+- **Needs a Look** – each agent session lists what to check: stories, sensitive reads, risky commands, writes outside the project. *Show in Trace*, *Block* or *Fine*.
+- **An agent's command is judged by what came before it** – *downloaded install.sh with curl, then ran it*, *read SSH keys, then connected to x.com*.
+- **Agents answer in one sentence** – *Working for 12 min. 2 things need a look.* The facts wait behind ⓘ, and the header folds to one line as you read.
+- **Agents from the keyboard** – ⌥1 to ⌥4 switch views, ⌥⌘N goes to Needs a Look: ↑↓, ↩ open, Space preview, F fine, B block.
+- **Agents in the menu bar** – who works, who waits for you and what needs a look, with Pause and Stop right there. Off by default: Settings ▸ General ▸ *Show agents in the menu bar menu*.
+- **What you pick stays picked** – across an agent's trace, timeline, graph and changes. A session opens out of its row in All Sessions.
+- **Clearer differences** – the exact words that changed stand out, and code has its colours.
+- **Undo for Fine and Block** – beside the list, or ⌘Z.
+- **Pause or stop an agent** – with everything it started. Resume goes on from the same point.
+- **What an agent changed** – files created, edited and deleted, outside the project first, with the difference.
+- **All agent sessions on one page** – working or idle, time, tokens and what needs a look.
+- **Project Limits** – places the agents of a project may not open, and sites they may not reach, or the only ones they may.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
 - **Stories name their attack steps** – each step carries its MITRE ATT&CK technique, in order.
 - **What could come next** – an open story shows the steps that most often followed in published Mac attacks, and what would hold them.
 - **Ask AI knows published Mac attacks** – it gets the ones most like your story, from a built-in list.
+- **Events per second** – in the Events footer, the HUD and Time Travel, recorded every 5 seconds.
+- **Tried to Connect says who** – name, address, ports and when. Click one to see it on the map.
 
 ### Fixes
 
+- **A long agent session shows at once** – its latest steps first, the rest in under a second instead of four or more. Going back to one is instant.
+- **Agents sort by who works** – *Working First* replaces *Running First*, which looked the same as *Newest First*.
+- **A prompt with hundreds of tool calls opens at once** – only the steps on screen are drawn. Opening its session froze the window for 2 to 4 seconds.
+- **An agent you stop with Esc is waiting** – it read as *Working* until your next prompt, and the stop showed as a prompt of yours.
+- **An agent that thinks isn't idle** – the sidebar, All Sessions and the menu bar now go by the transcript too, not only the session on screen.
+- **Fewer false "outside its project"** – caches, package stores, logs and git's own files no longer count, git hooks still do.
+- **Agent sessions hold still** – a chat that Orca or an IDE restarts stays one session, one-off `claude -p` calls and Claude Code's helpers stay out, the chips keep their order.
+- **Agents already running show at once** – at launch the Agents view says it is looking, not that none run, and finds them in a second or two instead of up to a minute.
+- **A huge agent transcript opens fast** – the trace reads its last 16 MB, not all of it (758 MB seen).
+- **The agent graph's lines stay on their boxes** – no line over a box or beside it while the boxes move, the graph scrolls sideways, its panel hides.
+- **Fold All and Open All follow the session on screen** – folding one session no longer flips the button on another.
+- **Agent sessions named clearly** – the latest title, the repository and branch under it, and your last prompt.
+- **Apple's own code counts as Apple** – Xcode's tools and the iOS Simulator's system no longer ask as an untrusted developer.
+- **A shell line in pieces is read whole** – a quote inside a `-c` command no longer lets a calm start hide the rest.
+- **Far fewer false stories** – the word `eval`, a `|` inside quotes or a file named in a command is no longer a sign.
+- **Claude Code is known by Anthropic's signature**, wherever it is installed. Its commands are one pattern, not a warning each.
+- **Old warnings about its shells are cleared** – what you decided stays.
+- **Claude Code's long commands are recorded** – its own wrapper used up the space, so `curl … | sh` could go unseen.
+- **Plain words** – "an app started a shell", not "LOLBin".
+- **An agent running `curl … | sh` is now a story** – the steps of one command belong together.
+- **One package's stopped attempts are one story**, not one each.
 - **Times read in hours and days** – a threat list updated last week no longer says "10080 min ago".
 
 ## 0.28.1 – Questions in a deck

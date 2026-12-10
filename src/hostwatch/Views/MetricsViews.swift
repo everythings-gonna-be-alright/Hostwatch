@@ -72,12 +72,19 @@ enum Rate {
     }
 }
 
+/// "0/s", "3.4/s", "1,240/s": events per second.
+enum EventRate {
+    static func text(_ perSecond: Double) -> String {
+        perSecond < 0.05 ? "0/s" : perSecond < 9.95 ? String(format: "%.1f/s", perSecond) : "\(Int(perSecond.rounded()).formatted())/s"
+    }
+}
+
 extension MetricSample {
     var pressureColor: Color { pressure >= 4 ? .red : pressure >= 2 ? .orange : .green }
     var pressureText: String { pressure >= 4 ? "critical" : pressure >= 2 ? "warning" : "normal" }
 }
 
-/// Footer strip: CPU, memory, network and disk with sparklines; live, or around the playhead while
+/// Footer strip: CPU, memory, events per second, network and disk with sparklines; live, or around the playhead while
 /// traveling. The list button shows the busiest processes at that moment.
 struct MetricsStrip: View {
     @ObservedObject var metrics: MetricsStore
@@ -96,6 +103,11 @@ struct MetricsStrip: View {
                 metric("Memory", "\(Int((s.mem * 100).rounded()))%", samples.map(\.mem), s.pressure >= 2 ? s.pressureColor : .secondary,
                        help: "Memory used (app, wired and compressed): \(Self.memoryText(s.mem)). Memory pressure \(s.pressureText). "
                            + "A process's own footprint counts memory it shares with others, so processes don't add up to this.")
+                if let events = s.events {
+                    let peak = samples.compactMap(\.events).max() ?? 0
+                    metric("Events", EventRate.text(events), samples.map { $0.events.map { $0 / max(peak, 1) } }, .secondary,
+                           help: "Events per second Hostwatch received: launches, connections and files. Most in this time: \(EventRate.text(peak))")
+                }
                 Label("\(Rate.text(s.netIn)) ↓ \(Rate.text(s.netOut)) ↑", systemImage: "network")
                     .help("Network: download ↓ and upload ↑ on Wi-Fi, Ethernet and cellular")
                 if let r = s.diskRead, let w = s.diskWrite {
@@ -125,7 +137,7 @@ struct MetricsStrip: View {
         .lineLimit(1)
     }
 
-    private func metric(_ name: String, _ value: String, _ series: [Double], _ color: Color, help: String) -> some View {
+    private func metric(_ name: String, _ value: String, _ series: [Double?], _ color: Color, help: String) -> some View {
         HStack(spacing: 5) {
             Text(name).foregroundStyle(.secondary)
             Sparkline(values: series, color: color, width: 40, height: 11, lineWidth: 1, fillOpacity: 0.08)

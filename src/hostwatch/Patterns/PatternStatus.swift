@@ -3,6 +3,10 @@ import Foundation
 /// Patterns by status: counts, and a pattern's status worked out away from the main actor for scans of every pattern
 /// (Needs You), where the store's dictionaries are copied for free and give the same answers as `status(forKey:)`.
 extension SignatureStore {
+    /// "Everything this program does is Safe" is the widest pattern there is: never for any program
+    /// (Suspicious or Dangerous for a whole program is fine: that only flags more).
+    static func canTrustWholeProcess(_ process: String) -> Bool { false }
+
     var processRulesByKey: [String: SignatureEntry] { processRules }
 
     nonisolated static func processRule(_ kind: EventKind, _ process: String, in rules: [String: SignatureEntry]) -> SignatureEntry? {

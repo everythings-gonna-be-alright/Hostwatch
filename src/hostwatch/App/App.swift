@@ -56,6 +56,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var collectorHelloAt: Date?
     let sheets = WindowSheetState()
     let sessions = AgentSessions()
+    /// What you can do with a session from Events ▸ Agents: pause, stop, what is fine, its project's limits.
+    lazy var agentDesk = AgentDesk(sessions: sessions, stories: stories)
+    /// Project Limits windows, by project folder, and when a limit was last notified.
+    var limitWindows: [String: NSWindow] = [:]
+    var limitNotified: [String: Date] = [:]
     lazy var model = HUDModel(signatures: signatures, stories: stories, domains: domains, sessions: sessions)
     lazy var classifier = PatternClassifier(store: signatures)
     lazy var ruleBook = RuleBook(store: signatures)
@@ -104,7 +109,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         toggleCollector: { [weak self] in self?.toggleCollector() },
         quit: { NSApp.terminate(nil) },
         askAI: { [weak self] event in self?.openAskAI(for: event) },
+        quickAsk: { [weak self] event in self?.openQuickAsk(for: event) },
         askStory: { [weak self] story in self?.openAskAI(for: story) },
+        askAgent: { [weak self] session, events, said in self?.openAskAI(forAgent: session, events: events, said: said) },
         openStories: { [weak self] in self?.openStories() },
         openSettings: { [weak self] in self?.openSettings(nil) },
         exclude: { [weak self] pattern in self?.model.addExclusion(pattern) },
@@ -120,6 +127,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         launchChain: { [weak self] event in self?.launchChainReport(for: event) }
     )
     var askWindows: [NSWindow] = []
+    /// The double-click's quick answer: one at a time, the next double-click takes its place.
+    var quickAsk: (window: NSWindow, analysis: AIAnalysis)?
     /// Watch Closely windows, by session id.
     var watches: [String: (session: WatchSession, window: NSWindow)] = [:]
     /// Learns this Mac's normal behaviour in waves after the first launch (a fresh pattern store).
@@ -189,6 +198,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             self?.processRecorder.receive(list)             // about once a minute, for Running Now in Time Travel
             self?.sessions.learn(list)
         }
+        // The process list at once on connecting: agents already running show in Agents within a second, not at the
+        // next list (a minute, or never while history and Running Now are off). A minute without one ends the wait.
+        model.onConnected = { [weak self] in _ = self?.model.requestProcesses() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in self?.sessions.doneLooking() }
         claudeGuard.onRequest = { [weak self] request in
             self?.sessions.learn(hookAgentPid: request.agentPid, sessionID: request.session, cwd: request.cwd,
                                  transcript: request.transcript)
@@ -202,6 +215,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                   self.activityWindow?.occlusionState.contains(.visible) == true else { return true }
             return self.model.requestProcesses()
         }
+        metrics.eventsSeen = { [weak self] in self?.model.eventsSeen }              // events per second
         metrics.heavyProvider = { [weak self] in self?.vitals.snapshot ?? [] }      // recorded for Time Travel
         model.onEvent = { [weak self] event in
             guard let self else { return }
@@ -220,6 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         stories.onFired = { [weak self] story in
             self?.signatures.reopen(keys: story.steps.map(\.event.signatureKey), reason: "part of a story: \(story.title)")
+            if !AppPaths.isDemo { self?.criticalAlerts.storyAlert(story) }              // the demo's stories are made up
         }
         // A pattern reopened by a match today's lists no longer make (an older version flagged a local address) is
         // freed of that reason: it read as "contacted ThreatFox" to the AI on every new question.
@@ -283,6 +298,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         setUpFirewall()
         setUpProtection()
+        setUpAgents()
         setUpDecisionLog()                                   // after the answers and rules it watches are wired
         setUpCollectorCopyCheck()
         classifier.context = { [weak self] entry in self?.triageContext(for: entry) }

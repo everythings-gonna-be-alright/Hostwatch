@@ -125,7 +125,7 @@ struct RulesView: View {
             .padding(.top, 10)
             list
         }
-        .frame(width: 236)          // "Protected Files and Folders" whole, with its icon
+        .frame(width: SidebarMetrics.width)
         .modifier(SidebarGlass())
     }
 

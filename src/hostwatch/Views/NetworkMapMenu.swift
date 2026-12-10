@@ -23,7 +23,8 @@ struct NetworkMapMenu: View {
         case .device:
             if let d = store.devices[node.ref] ?? (node.ref.hasPrefix("ip:") ? MapDevice(mac: node.ref, ips: [String(node.ref.dropFirst(3))],
                                                                                            iface: "", firstSeen: Date(), lastSeen: Date()) : nil),
-               store.inbound.values.contains(where: { d.ips.contains($0.remote) }) {
+               let remote = store.inbound.values.first(where: { d.ips.contains($0.remote) })?.remote {
+                Button("Ask AI: Who Is This?…") { actions.askAboutTries(remote) }
                 Button("Clear Tries") { d.ips.forEach(store.forgetTries) }
             }
             if let why = store.blockRefusal(device: node.ref) {
@@ -36,6 +37,7 @@ struct NetworkMapMenu: View {
                 Text("Nothing from it reaches this Mac, and nothing goes to it")
             }
         case .internet:
+            Button("Ask AI: Who Is This?…") { actions.askAboutTries(node.ref) }
             Button("Clear Tries") { store.forgetTries(from: node.ref) }
             if store.blockedAddresses.contains(node.ref) {
                 Button("Unblock \(node.ref)") { store.setBlocked(address: node.ref, false) }

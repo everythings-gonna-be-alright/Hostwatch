@@ -27,6 +27,60 @@ extension AppDelegate {
 
     func openAskAI(for event: ActivityEvent, related: [ActivityEvent]? = nil, preface: String = "",
                            title: String? = nil, classifyPattern: Bool = true, story: Story? = nil) {
+        let analysis = askAnalysis(for: event, related: related, preface: preface, classifyPattern: classifyPattern)
+        presentAskAI(analysis, title: title ?? "Ask AI: \(event.name)", story: story)
+    }
+
+    /// A double-click's question: a short answer in a small window by the pointer, asked at once. The full window is
+    /// one click away and carries the same evidence on.
+    func openQuickAsk(for event: ActivityEvent) {
+        if let old = quickAsk { quickAsk = nil; old.analysis.cancel(); old.window.close() }
+        let analysis = askAnalysis(for: event)
+        analysis.brief = true
+        analysis.askWhenReady = true
+        let window = SecondaryWindow.make(title: "Ask AI: \(event.name)", size: NSSize(width: 460, height: 400),
+                                          minSize: NSSize(width: 380, height: 260), miniaturizable: false) { [weak self] close in
+            QuickAskView(analysis: analysis, openFull: { self?.openFullAnswer() }, close: close)
+        }
+        let closing = ObjectIdentifier(window)
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                // Closed by hand: stop asking. Handed to the full window: it goes on there.
+                guard let self, let q = self.quickAsk, ObjectIdentifier(q.window) == closing else { return }
+                q.analysis.cancel()
+                self.quickAsk = nil
+            }
+        }
+        quickAsk = (window, analysis)
+        Self.placeNearPointer(window)
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// The quick answer's question in the full window: the same evidence, asked again for the whole report.
+    func openFullAnswer() {
+        guard let q = quickAsk else { return }
+        quickAsk = nil
+        q.window.close()
+        let analysis = q.analysis
+        if analysis.state == .asking { analysis.cancel() }
+        analysis.brief = false
+        presentAskAI(analysis, title: "Ask AI: \(analysis.event.name)", story: nil)
+        if analysis.state == .gathering { analysis.askWhenReady = true } else { analysis.ask() }
+    }
+
+    /// Beside the pointer, below and to the right of it, kept on its screen.
+    private static func placeNearPointer(_ window: NSWindow) {
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? NSScreen.main else { return }
+        let f = screen.visibleFrame, size = window.frame.size
+        let x = min(max(f.minX + 8, mouse.x + 16), f.maxX - size.width - 8)
+        let y = min(max(f.minY + 8, mouse.y - size.height - 8), f.maxY - size.height - 8)
+        window.setFrameOrigin(NSPoint(x: x, y: y))
+    }
+
+    private func askAnalysis(for event: ActivityEvent, related: [ActivityEvent]? = nil, preface: String = "",
+                             classifyPattern: Bool = true) -> AIAnalysis {
         let related = related ?? model.history.filter { $0.pid == event.pid && $0.id != event.id }
         // The threat-list match (a connection's, or a program file's hash) goes into the window and the evidence.
         var event = event
@@ -45,12 +99,33 @@ extension AppDelegate {
                                         source: onDevice ? "on-device" : "claude", note: summary)
             }
         }
-        let window = SecondaryWindow.make(title: title ?? "Ask AI: \(event.name)", size: NSSize(width: 780, height: 820),
+        return analysis
+    }
+
+    private func presentAskAI(_ analysis: AIAnalysis, title: String, story: Story?) {
+        let window = SecondaryWindow.make(title: title, size: NSSize(width: 780, height: 820),
                                           root: AskAIView(analysis: analysis, story: story))
         let closing = ObjectIdentifier(window)            // which window: the notification itself stays on its side
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 analysis.cancel()
+                self?.askWindows.removeAll { ObjectIdentifier($0) == closing }
+            }
+        }
+        askWindows.append(window)
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    /// Ask AI about a coding-agent session: everything it ran, read, wrote and reached, and what was worth a look.
+    func openAskAI(forAgent session: AgentSession, events: [ActivityEvent], said: [TranscriptEntry] = []) {
+        let review = AgentReview(session: session, events: events, said: said)
+        let window = SecondaryWindow.make(title: "Ask AI: \(session.agent.short) · \(session.topic)", size: NSSize(width: 780, height: 820),
+                                          root: AgentReviewView(review: review, analysis: review.analysis))
+        let closing = ObjectIdentifier(window)            // which window: the notification itself stays on its side
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                review.analysis.cancel()
                 self?.askWindows.removeAll { ObjectIdentifier($0) == closing }
             }
         }
@@ -108,7 +183,7 @@ extension AppDelegate {
         // unified Liquid Glass toolbar.
         let host = NSHostingController(rootView: ActivityWindowView(model: model, stories: stories, domains: domains, networkState: networkState, incoming: networkMap.badge, firewall: firewall, rulesTab: rulesTab, vitals: vitals, heavyStrip: heavyStrip, intel: intel, sheets: sheets, rules: ruleBook, baseline: baseline, collector: collector, alerts: criticalAlerts, history: history,
                                                                    signatures: signatures, classifier: classifier, travel: travel, metrics: metrics, running: running, actions: actions, packages: packages,
-                                                                   decisions: decisions).hostwatchStyle())
+                                                                   decisions: decisions, agentDesk: agentDesk).hostwatchStyle())
         host.sceneBridgingOptions = [.toolbars, .title]
         // The window sizes itself, never from SwiftUI: `.minSize` measured the whole tree, all five attached tabs,
         // after every update (a tenth of each tab switch), and the default resized the window to each tab's preferred
@@ -181,6 +256,7 @@ extension AppDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         hold.releaseAll()                 // never leave a process frozen behind
         protection.releaseAll()
+        agentDesk.pause.releaseAll()
         history.stop()
         signatures.save(sync: true)
         stories.save()

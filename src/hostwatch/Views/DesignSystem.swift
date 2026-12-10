@@ -32,6 +32,33 @@ enum DS {
         static let notice: CGFloat = 26
     }
 
+    /// Type for what the system's text styles have no word for. Everything else is `.headline`, `.callout`, `.caption`
+    /// and their kin: five sizes by hand, not one per view.
+    enum Face {
+        /// Data in a row: a path, a command, an address.
+        static let data = Font.system(size: 11, design: .monospaced)
+        /// The one thing a panel or a box is about.
+        static let dataLarge = Font.system(size: 12, design: .monospaced)
+        /// A small sign beside text: a chevron, a warning triangle.
+        static let mark = Font.system(size: 9, weight: .semibold)
+        /// A state dot.
+        static let dot = Font.system(size: 7, weight: .bold)
+        /// The symbol of an empty page.
+        static let empty = Font.system(size: 22, weight: .medium)
+    }
+
+    /// Code in a difference. Away from red and green, which say removed and added there.
+    enum Code {
+        static func color(_ kind: CodeInk.Kind) -> Color {
+            switch kind {
+            case .keyword: .purple
+            case .string: .blue
+            case .number: .indigo
+            case .comment: .secondary
+            }
+        }
+    }
+
     /// Clear room around glass in a borderless window (questions, AI notices). Liquid Glass draws its edge past its
     /// shape: a window as tight as the card cut that edge into a hard rectangle, and macOS's window shadow traced it.
     static let floatingRoom: CGFloat = 14

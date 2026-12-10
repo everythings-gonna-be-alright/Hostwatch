@@ -69,16 +69,17 @@ struct HUDResourceLine: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            line(upload: true)
-            line(upload: false)
+            line(upload: true, events: true)
+            line(upload: false, events: true)
+            line(upload: false, events: false)
         }
         .font(.system(size: 10 * s).monospacedDigit())
         .foregroundStyle(HUDInk.tertiary)
         .lineLimit(1)
-        .help("CPU · memory (coloured under pressure) · network download and upload")
+        .help("CPU · memory (coloured under pressure) · network download and upload · events per second")
     }
 
-    private func line(upload: Bool) -> some View {
+    private func line(upload: Bool, events: Bool) -> some View {
         HStack(spacing: 5 * s) {
             Text("CPU \(Int(sample.cpu.rounded()))%").foregroundStyle(sample.cpu >= 85 ? Color.orange : HUDInk.tertiary)
             Text("·")
@@ -86,6 +87,10 @@ struct HUDResourceLine: View {
                 .foregroundStyle(sample.pressure >= 2 ? sample.pressureColor : HUDInk.tertiary)
             Text("·")
             Text("Net \(Self.rate(sample.netIn)) ↓" + (upload ? "  \(Self.rate(sample.netOut)) ↑" : ""))
+            if events, let rate = sample.events {
+                Text("·")
+                Text("Events \(EventRate.text(rate))")
+            }
         }
         .fixedSize()
     }

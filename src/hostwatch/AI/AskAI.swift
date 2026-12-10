@@ -190,6 +190,12 @@ final class AIAnalysis: ObservableObject {
     /// Who answers: Claude, or Apple's on-device model (private, smaller, evidence shortened).
     @Published var engine: AIEngine = AIEngine.load().askEngine
     private var localTask: Task<Void, Never>?
+    /// A quick answer (a double-click): the verdict and a few lines, not the full report.
+    var brief = false
+    /// Ask as soon as the evidence is in: the double-click was the question.
+    var askWhenReady = false
+    nonisolated static let briefNote = "Answer briefly: the VERDICT, CONFIDENCE and RISK lines, then **What it is:** "
+        + "in one sentence and **Why:** in at most three short bullets. Leave out **What to do:**."
     /// Called with the verdict and a one-line summary when Claude finishes.
     var onVerdict: ((Verdict, String?) -> Void)?
 
@@ -275,7 +281,7 @@ final class AIAnalysis: ObservableObject {
         if let source = evidenceSource {
             DispatchQueue.global(qos: .userInitiated).async {
                 let text = EvidenceGatherer.redactSecrets(source())
-                DispatchQueue.main.async { self.context = text; self.state = .ready }
+                DispatchQueue.main.async { self.context = text; self.state = .ready; self.readyToAsk() }
             }
             return
         }
@@ -288,9 +294,19 @@ final class AIAnalysis: ObservableObject {
                 self.facts = facts
                 self.context = text
                 self.state = .ready
+                self.readyToAsk()
             }
         }
     }
+
+    private func readyToAsk() {
+        guard askWhenReady else { return }
+        askWhenReady = false
+        ask()
+    }
+
+    /// What goes before the evidence: the short shape for a quick answer.
+    private var lead: String { brief ? Self.briefNote + "\n\n" : "" }
 
     func ask() {
         guard state == .ready || state == .done || isFailed else { return }
@@ -346,7 +362,7 @@ final class AIAnalysis: ObservableObject {
             return
         }
         self.process = process
-        let prompt = "Is this activity dangerous? Evidence collected on the Mac:\n\n" + context
+        let prompt = lead + "Is this activity dangerous? Evidence collected on the Mac:\n\n" + context
         DispatchQueue.global().async {
             stdin.fileHandleForWriting.write(Data(Secrets.mask(prompt).utf8))   // never send a secret
             try? stdin.fileHandleForWriting.close()
@@ -362,10 +378,10 @@ final class AIAnalysis: ObservableObject {
         verdict = nil
         footer = ""
         state = .asking
-        let prompt = AppleOnDeviceModel.askPrompt(evidence: context)
+        let prompt = lead + AppleOnDeviceModel.askPrompt(evidence: context)
         let instructions = self.instructions
         let start = Date()
-        let core = AppleOnDeviceModel.askPrompt(evidence: AppleOnDeviceModel.coreEvidence(context))
+        let core = lead + AppleOnDeviceModel.askPrompt(evidence: AppleOnDeviceModel.coreEvidence(context))
         localTask = Task { [weak self] in
             do {
                 var shortened = false

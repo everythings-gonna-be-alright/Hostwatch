@@ -46,6 +46,9 @@ final class SettingsState: ObservableObject {
     @Published var heavyHighlight = UserDefaults.standard.object(forKey: "heavyHighlight") as? Bool ?? true {
         didSet { UserDefaults.standard.set(heavyHighlight, forKey: "heavyHighlight") }
     }
+    @Published var agentsInMenuBar = AgentsInMenuBar.isOn() {
+        didSet { UserDefaults.standard.set(agentsInMenuBar, forKey: AgentsInMenuBar.key) }
+    }
     @Published var heavyCPU: Double = { let v = UserDefaults.standard.double(forKey: "heavyCPUPercent"); return v > 0 ? v : 50 }() {
         didSet { UserDefaults.standard.set(heavyCPU, forKey: "heavyCPUPercent") }
     }
@@ -61,11 +64,12 @@ final class SettingsState: ObservableObject {
 }
 
 enum SettingsPane: Int, CaseIterable {
-    case general, hud, detection, ai, history
+    case general, notifications, hud, detection, ai, history
 
     var title: String {
         switch self {
         case .general: return "General"
+        case .notifications: return "Notifications"
         case .hud: return "HUD"
         case .detection: return "Detection"
         case .ai: return "AI"
@@ -76,6 +80,7 @@ enum SettingsPane: Int, CaseIterable {
     var symbol: String {
         switch self {
         case .general: return "gearshape"
+        case .notifications: return "bell.badge"
         case .hud: return "rectangle.inset.topright.filled"
         case .detection: return "shield.lefthalf.filled"
         case .ai: return "sparkles"
@@ -95,8 +100,9 @@ final class SettingsWindowController: NSWindowController {
         for pane in SettingsPane.allCases {
             let view: AnyView
             switch pane {
-            case .general: view = AnyView(GeneralPane(collector: c.collector, updates: c.updates, notices: c.notices, alerts: c.criticalAlerts, ui: state,
+            case .general: view = AnyView(GeneralPane(collector: c.collector, updates: c.updates, notices: c.notices, ui: state,
                                                       toggleCollector: c.toggleCollector, reset: c.reset))
+            case .notifications: view = AnyView(NotificationsPane(alerts: c.criticalAlerts))
             case .hud: view = AnyView(HUDPane(model: c.model, reset: c.resetOverlayFrame))
             case .detection: view = AnyView(DetectionPane(hold: c.hold, domains: c.domains, stories: c.stories,
                                                           signatures: c.signatures, baseline: c.baseline, intel: c.intel,
@@ -153,7 +159,7 @@ final class SettingsTabs: NSTabViewController {
 
 /// Shared look: a grouped form, sized to its content; a long one (`height`) scrolls at a fixed height instead
 /// of growing past the screen.
-private struct Pane<Content: View>: View {
+struct Pane<Content: View>: View {
     var height: CGFloat? = nil
     @ViewBuilder var content: Content
     var body: some View {
@@ -177,7 +183,6 @@ private struct GeneralPane: View {
     @ObservedObject var collector: Collector
     @ObservedObject var updates: UpdateChecker
     @ObservedObject var notices: NoticeChecker
-    @ObservedObject var alerts: CriticalAlerts
     @ObservedObject var ui: SettingsState
     let toggleCollector: () -> Void
     let reset: (ResetPlan) -> Void
@@ -203,6 +208,13 @@ private struct GeneralPane: View {
                          + "where you can also remove it.")
             }
             Section {
+                Toggle("Show agents in the menu bar menu", isOn: $ui.agentsInMenuBar)
+            } header: {
+                Text("Agents")
+            } footer: {
+                Footnote("Off by default. When on, the menu lists each running agent with its state, Pause and Stop.")
+            }
+            Section {
                 LabeledContent("Status") {
                     HStack {
                         Text(collector.statusText).foregroundStyle(.secondary)
@@ -217,8 +229,6 @@ private struct GeneralPane: View {
                 Toggle(collector.usesDaemon ? "Register the collector when Hostwatch opens" : "Start collector when Hostwatch opens",
                        isOn: $collector.startAtLaunch)
                 LabeledContent("Log") { Button("Show Collector Log") { collector.openLog() } }
-                Toggle("Notify me when protection stops", isOn: $alerts.enabled)
-                    .help("A notification when the collector stops, when the network filter stops by itself in Ask or Strict, or when a threat list can't be updated")
             } header: {
                 Text("Collector")
             } footer: {
@@ -349,7 +359,7 @@ private struct HUDPane: View {
             Section {
                 Toggle("Show HUD", isOn: $model.overlayEnabled)
                 Toggle("Click-through", isOn: $model.overlayClickThrough)
-                Toggle("Show CPU, memory, network and disk", isOn: $model.overlayShowResources)
+                Toggle("Show CPU, memory, network and events per second", isOn: $model.overlayShowResources)
             } footer: {
                 Footnote("Toggle from anywhere with ⌃⌥⌘H. Turn off click-through to move it by its header, "
                          + "resize it from the left edge (width), the bottom edge (height) or the ◣ corner (both), "

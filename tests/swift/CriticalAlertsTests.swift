@@ -60,7 +60,7 @@ import Testing
         alerts.filterStopped(why: "")
         alerts.filterRunning()
         #expect(alerts.active.isEmpty)
-        alerts.enabled = false                                               // off: nothing posts
+        alerts.choices.on.remove(.protection)                                               // off: nothing posts
         alerts.filterStopped(why: "")
         #expect(posted == [.filterStopped, .filterStopped])
         #expect(alerts.active == [.filterStopped])                           // the menu bar's dot still shows it

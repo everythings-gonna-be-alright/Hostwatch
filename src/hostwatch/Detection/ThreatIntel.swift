@@ -803,6 +803,7 @@ enum FeedCheck {
         "drive.google.com", "docs.google.com", "sites.google.com", "drive.usercontent.google.com",
         "onedrive.live.com", "1drv.ms", "archive.org", "sourceforge.net",
         "bit.ly", "tinyurl.com", "is.gd",
+        "httpbin.org",                                  // a test service that answers with whatever the link says
     ]
 
     /// A host whose listed URLs belong to this many malware families in one download is shared, whoever runs it.

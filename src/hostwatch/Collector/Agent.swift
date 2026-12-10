@@ -690,7 +690,7 @@ final class Agent: @unchecked Sendable {   // each field under its named lock or
 
     /// argv -> one shell-like line with obvious secrets masked (it is stored in history).
     static func formatArgs(_ args: [String], limit: Int = 400) -> String {
-        var line = args.prefix(64).map { a in
+        var line = args.prefix(64).map(AgentCommand.trimmed).map { a in
             a.isEmpty || a.contains(where: { " \t\"'".contains($0) }) ? "'\(a)'" : a
         }.joined(separator: " ")
         line = Secrets.mask(line, marker: Secrets.historyMarker)

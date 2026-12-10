@@ -455,9 +455,18 @@ final class ClaudeGuard: ObservableObject {
     /// Every call the hook reports, before it's judged (the app ties it to an agent session).
     var onRequest: ((GuardRequest) -> Void)?
 
+    /// Why the project's limits for agents refuse this call (ADR 0032), nil when they don't. Set by the app.
+    var agentLimit: ((GuardRequest) -> String?)?
+
     /// Judges a call and answers through `reply` (at once, or after you answer the panel).
     func handle(_ request: GuardRequest, reply: @escaping (GuardReply) -> Void) {
         onRequest?(request)
+        if let why = agentLimit?(request) {
+            checked += 1
+            record(request, GuardVerdict(level: .deny, reasons: [why]), .blocked)
+            reply(GuardReply(decision: .deny, reason: "Hostwatch blocked this: \(why). The user set this limit for the project. Don't look for a way around it, ask the user."))
+            return
+        }
         let verdict = commandGuard.assess(tool: request.tool, input: request.input, cwd: request.cwd)
         checked += 1
         // A package installed by name may be days old (a name an AI made up, registered by someone): asked first.

@@ -30,4 +30,8 @@ Add one when a change settles a question that the next person (or AI) would othe
 | [0027](0027-urgent-notices.md) | Urgent notices are signed plain text from the public repository |
 | [0028](0028-not-watched-in-protection.md) | What isn't watched lives in Protection, on the apps' cards |
 | [0029](0029-holds-without-the-app.md) | The holds stay when the app is ended, and Strict fails closed |
+| [0030](0030-apple-code-and-generated-folders.md) | Apple's code is known by its certificate chain, and a build's output by the project's .gitignore |
+| [0031](0031-command-lines-read-as-a-shell.md) | Command lines are read as a shell reads them, agents are known by their signature |
+| [0032](0032-agents-look-pause-limits.md) | Agents: what needs a look, pause and stop, what changed, and limits per project |
+| [0033](0033-agent-commands-judged-by-their-chain.md) | An agent's command is judged by what came before it in its session |
 | [0034](0034-attack-steps.md) | Attack steps: ATT&CK names, known attacks for Ask AI, and what could come next, counted |

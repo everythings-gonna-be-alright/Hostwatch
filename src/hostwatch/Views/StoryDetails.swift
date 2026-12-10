@@ -351,7 +351,7 @@ private struct TimelineRow: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .contentShape(Rectangle())
-        .onTapGesture(count: 2) { actions.askAI(event) }
+        .onTapGesture(count: 2) { actions.askQuickly(event) }
         .contextMenu {
             Button("Ask AI About This Event…") { actions.askAI(event) }
             if case .step(let s) = item { Button("Show in Timeline") { actions.showInTimeline(s.date) } }

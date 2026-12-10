@@ -3,7 +3,7 @@ import Foundation
 /// One decision you made, with its time: an answer to a question, a pattern you marked, a rule or a mode you changed.
 struct LoggedDecision: Codable, Identifiable, Equatable, Sendable {
     enum Area: String, Codable, CaseIterable, Sendable {
-        case connection, launch, file, claudeCode, pattern, rule, mode
+        case connection, launch, file, claudeCode, pattern, rule, mode, agent
 
         var title: String {
             switch self {
@@ -14,6 +14,7 @@ struct LoggedDecision: Codable, Identifiable, Equatable, Sendable {
             case .pattern: "Pattern"
             case .rule: "Rule"
             case .mode: "Mode"
+            case .agent: "Agent"
             }
         }
     }

@@ -9,7 +9,7 @@ import Security
 struct CodeIdentity: Codable, Equatable, Sendable {
     var signed = false
     var adhoc = false
-    var apple = false              // platform binary or signed by Apple ("Software Signing")
+    var apple = false              // Apple's own code: a platform binary, or a chain to Apple's root (`isApple`)
     var teamID: String?
     var organization: String?      // "Google LLC" from the leaf certificate
     var cdhash: String?            // identifies the exact build
@@ -212,7 +212,7 @@ final class SigningCache: @unchecked Sendable {   // maps under `lock`; `live`, 
         let certs = info[kSecCodeInfoCertificates as String] as? [SecCertificate] ?? []
         let leaf = certs.first.flatMap { SecCertificateCopySubjectSummary($0) as String? }
         id.apple = info[kSecCodeInfoPlatformIdentifier as String] != nil
-            || (id.teamID == nil && leaf == "Software Signing")
+            || isApple(code, identifier: info[kSecCodeInfoIdentifier as String] as? String)
         if let leaf, !id.apple {
             // "Developer ID Application: Google LLC (EQHXZ8M8AV)" -> "Google LLC"
             var name = leaf
@@ -222,6 +222,28 @@ final class SigningCache: @unchecked Sendable {   // maps under `lock`; `live`, 
         }
         return id
     }
+
+    /// Apple's own code outside the sealed volume: Xcode's tools, the iOS Simulator's system, Apple's apps from the Mac
+    /// App Store. Checked against the certificate chain, not its names (a leaf named "Software Signing" missed Xcode's
+    /// tools, which carry Apple's team ID, and the Simulator's "macOS Software Signing"). source: docs/adr/0030-apple-code-and-generated-folders.md
+    static func isApple(_ code: SecStaticCode, identifier: String?) -> Bool {
+        // The signature over the code directory and the chain, not every page: the full check runs later (`validateLater`).
+        let flags = SecCSFlags(rawValue: kSecCSDoNotValidateExecutable | kSecCSDoNotValidateResources)
+        if let r = appleAnchor, SecStaticCodeCheckValidity(code, flags, r) == errSecSuccess { return true }
+        // Every Mac App Store app has the store's certificate: only Apple ships under "com.apple." there.
+        guard identifier?.hasPrefix("com.apple.") == true, let r = appStore else { return false }
+        return SecStaticCodeCheckValidity(code, flags, r) == errSecSuccess
+    }
+
+    private static func requirement(_ text: String) -> SecRequirement? {
+        var r: SecRequirement?
+        return SecRequirementCreateWithString(text as CFString, [], &r) == errSecSuccess ? r : nil
+    }
+
+    // Immutable once made, and Security's requirement objects are safe to read from any thread.
+    nonisolated(unsafe) private static let appleAnchor = requirement("anchor apple")
+    nonisolated(unsafe) private static let appStore =
+        requirement("anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.9] exists")
 
     private static func isQuarantined(_ path: String) -> Bool {
         // The executable, or the .app bundle that contains it.

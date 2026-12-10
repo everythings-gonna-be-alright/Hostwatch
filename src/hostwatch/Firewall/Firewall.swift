@@ -351,6 +351,8 @@ final class FirewallMonitor: ObservableObject {
     }
 
     /// Your network Allow and Block rules (set by the app from Protection): the one that decides a connection.
+    /// Why a coding agent's limits refuse this, nil when they don't. Set by the app.
+    var agentLimit: ((ActivityEvent) -> String?)?
     var networkDecision: (FirewallFacts) -> FirewallDecision? = { _ in nil }
     private func yours(_ f: FirewallFacts) -> FirewallDecision? { networkDecision(f) }
 
@@ -650,6 +652,8 @@ final class FirewallMonitor: ObservableObject {
         var e = event
         e.knownBad = knownBad(e)
         guard let f = Self.facts(e) else { answer?(key, true, 60); return }
+        // An agent's limit (ADR 0032): not remembered, as the same program passes outside the session.
+        if agentLimit?(e) != nil { answer?(key, false, 0); blockedCount += 1; return }
         let d = judge(f, status: status(e))
         switch d.verdict {
         case .allow:

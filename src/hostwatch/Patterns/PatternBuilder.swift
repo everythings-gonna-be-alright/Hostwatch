@@ -6,6 +6,7 @@ enum SignatureBuilder {
     private static let home = AppPaths.userHome
 
     private static let rewrites: [(NSRegularExpression, String)] = [
+        SimulatorSystem.mountRewrite,
         (#"^/(private/)?var/folders/[^/]+/[^/]+/[A-Za-z0-9]+"#, #"\$TMPDIR"#),
         (#"^/private/tmp(/|$)"#, "/tmp$1"),
         (#"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}"#, "<uuid>"),
@@ -138,9 +139,10 @@ enum SignatureBuilder {
         "/Ghostty.app/", "/Warp.app/", "/Alacritty.app/", "/kitty.app/", "/WezTerm.app/", "/Zed.app/",
         "/Claude.app/", "/Sublime Text.app/", "/Android Studio.app/", "JetBrains", "/IntelliJ", "/PyCharm",
         "/GoLand", "/WebStorm", "/Nova.app/",
-        // AI coding agents run your commands for you, like a terminal: Claude Code (native, npm).
-        "/.local/share/claude/versions/", "/@anthropic-ai/claude-code/",
-    ]
+    ] + agentHosts
+
+    /// AI coding agents run your commands for you, like a terminal: Claude Code (native, npm).
+    static let agentHosts = ["/.local/share/claude/versions/", "/@anthropic-ai/claude-code/"]
 
     private static func under(_ path: String, _ root: String) -> Bool {
         root == "/" ? path == "/" : path == root || path.hasPrefix(root + "/")
@@ -171,11 +173,17 @@ enum SignatureBuilder {
         let interpreter = interpreters.contains(name) || name.hasPrefix("python")
         if interpreter {
             if let i = tokens.firstIndex(where: { ["-c", "-e", "-E", "--eval", "-r"].contains($0) }), i + 1 < tokens.count {
-                // A shell's calm command line by what it runs: one pattern for every "kubectl get …" (ADR 0026).
-                if shapes, tokens[i] == "-c", let shape = CommandShape.pattern(shell: target, flag: "-c", command: tokens[i + 1]) {
+                // The code is all that follows the flag: the collector quotes an argument without escaping the quotes
+                // inside it, so `-c 'ls; echo 'a b'; curl …'` comes back as several tokens, the curl in the last.
+                let code = tokens[(i + 1)...].joined(separator: " ")
+                // A calm command line or inline code by what it runs: one pattern for every "kubectl get …" or
+                // "import json,sys" (ADR 0026). Never a line the collector cut: what was cut could be anything.
+                if shapes, tokens[i] == "-c", !args.hasSuffix("…"),
+                   let shape = CommandShape.pattern(shell: target, flag: "-c", command: code)
+                    ?? PythonShape.pattern(python: target, flag: "-c", code: code) {
                     return shape
                 }
-                return "\(target) \(tokens[i]) ‹\(String(normalize(tokens[i + 1]).prefix(80)))›"
+                return "\(target) \(tokens[i]) ‹\(String(normalize(code).prefix(80)))›"
             }
             if let script = tokens.first(where: { !$0.hasPrefix("-") }) {
                 return "\(target) \(normalizeToken(script))"
@@ -370,7 +378,7 @@ enum SignatureBuilder {
     /// A pattern one of the rules above writes for many former ones (what `SignatureStore.regroup` moves into).
     static func isRegrouped(_ pattern: String) -> Bool {
         if pattern.hasSuffix("[\(ordinaryFiles)]") || pattern.hasSuffix(plainTools) || pattern.hasSuffix("/**")
-            || pattern.hasSuffix(" …›") || pattern.hasSuffix(":registered") { return true }
+            || pattern.hasSuffix(" …›") || pattern.hasSuffix(":registered") || pattern == SimulatorSystem.servicePattern { return true }
         let path = pattern.split(separator: " ", maxSplits: 1).last.map(String.init) ?? ""
         guard path.hasPrefix("/tmp/") || path.hasPrefix("$TMPDIR/") else { return false }
         let name = path.split(separator: "/").dropFirst().first ?? ""
@@ -382,6 +390,13 @@ enum SignatureBuilder {
     /// its files git, an editor or a search tool read says nothing. Never the home folder itself, and never a
     /// repository so near the root that its pattern would cover a whole area. Remembered per folder.
     static func projectRoot(of raw: String) -> String? {
+        guard let root = projectFolder(of: raw) else { return nil }
+        let norm = normalize(root)
+        return depth(norm) >= minWildcardDepth(norm) ? norm : nil
+    }
+
+    /// The repository folder a file is in, as it is on disk (`projectRoot` writes it as a pattern).
+    static func projectFolder(of raw: String) -> String? {
         var dir = (raw as NSString).deletingLastPathComponent
         var walked: [String] = []
         var found: String?
@@ -392,9 +407,15 @@ enum SignatureBuilder {
             dir = (dir as NSString).deletingLastPathComponent
         }
         for d in walked { projects.set(d, found ?? "") }
-        guard let root = found else { return nil }
+        return found
+    }
+
+    /// "~/src/app/build" for a file in a folder the project's `.gitignore` leaves out: what a build made. Never wider
+    /// than one named folder of one project.
+    static func generatedRoot(of raw: String) -> String? {
+        guard let project = projectFolder(of: raw), let root = GeneratedFolders.root(of: raw, project: project) else { return nil }
         let norm = normalize(root)
-        return depth(norm) >= minWildcardDepth(norm) ? norm : nil
+        return isTooWide(filePattern: "r \(norm)/**") ? nil : norm
     }
     private static let projects = MemoCache<String, String>(limit: 20_000)
 
@@ -521,6 +542,9 @@ enum SignatureBuilder {
             pattern = "\(mode) \(formula)/**"
         } else if !writes, !isLolbin(actor), let project = projectRoot(of: path) {
             pattern = "\(mode) \(project)/**"
+        } else if !writes, let generated = generatedRoot(of: path) {
+            // Tools and interpreters too, which get no project-wide pattern: a build's output, by its folder (ADR 0030).
+            pattern = "\(mode) \(generated)/**"
         }
         if writes {
             if routineWriteRoots.contains(where: { under(norm, $0) }) {
@@ -663,9 +687,12 @@ enum SignatureBuilder {
                 pattern = (normTarget as NSString).deletingLastPathComponent.isEmpty ? target
                     : collapse((normTarget as NSString).deletingLastPathComponent) + "/" + (target as NSString).lastPathComponent
                 risk = .high; reason = "runs from a temp/download location"
+            } else if isLolbin(e.target), !isLolbin(e.parent), !isSealedSystem(e.parent), isAgent(e.parent, signing: signing) {
+                // An agent runs commands for you, like a terminal: the command is judged, not who started the shell.
+                pattern = AgentCommand.pattern(target: target, args: e.args) ?? pattern
             } else if isLolbin(e.target), e.parent.contains(".app/"), !isLolbin(e.parent),
                       !shellHosts.contains(where: { e.parent.contains($0) }), !isSealedSystem(e.parent) {
-                risk = .high; reason = "app spawned a shell/interpreter/LOLBin"
+                risk = .high; reason = appStarted(e.target)
                 pattern = launchPattern(target: target, args: e.args, shapes: false)   // evidence keeps its words
             } else if parentName == "launchd" || parentName == "xpcproxy", isSealedSystem(e.parent), isSealedSystem(e.target),
                       !isLolbin(e.target) {
@@ -674,6 +701,11 @@ enum SignatureBuilder {
                 pattern = "macOS system service"; risk = .routine; reason = "launchd started a sealed system binary"
             } else if isSealedSystem(e.parent), isSealedSystem(e.target), !isLolbin(e.target) {
                 risk = .routine; reason = "system binary started by system binary"
+            } else if signing.enabled, SimulatorSystem.isService(parent: e.parent, target: e.target, apple: { path in
+                signing.identity(path).map { $0.apple && $0.valid != false } == true
+            }) {
+                // Grouped only when both are Apple's, so the pattern says who signed: a rebuilt daemon keeps its own.
+                pattern = SimulatorSystem.servicePattern
             }
             if risk != .high, isLolbin(e.parent), isPlainTool(e.target) {
                 pattern = (target as NSString).deletingLastPathComponent + "/*  \(plainTools)"
@@ -705,7 +737,7 @@ enum SignatureBuilder {
             if isDropZone(normalize(rawActor)) {
                 risk = .high; reason = "network from a temp/download location"
             } else if isLolbin(rawActor), !localBuckets.contains(bucket), !webPorts.contains(port), !sshOn22 {
-                risk = .high; reason = "shell/interpreter on an unusual port"
+                risk = .high; reason = "\(actorName) connected on an unusual port"
             } else if bucket == "loopback" {
                 risk = .routine; reason = "loopback"
             } else if isSealedSystem(rawActor), !isLolbin(rawActor) {

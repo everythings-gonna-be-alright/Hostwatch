@@ -36,12 +36,25 @@ struct MetricSample: Codable, Sendable, Equatable {
     /// Network by program as [received, sent] bytes per second, on the samples a collector traffic report (about
     /// every 10 s) arrived for: the ten busiest, and the rest summed under `ResourceSeries.other`.
     var traffic: [String: [Double]]?
+    /// Events per second since the sample before. Nil without the collector, and in samples from before this was kept.
+    var events: Double?
 
     var date: Date { Date(timeIntervalSince1970: t) }
 
     enum CodingKeys: String, CodingKey {
         case t, cpu = "c", mem = "m", pressure = "p", netIn = "ni", netOut = "no", diskRead = "dr", diskWrite = "dw", top
-        case heavy = "h", free = "df", programs = "pg", traffic = "nx"
+        case heavy = "h", free = "df", programs = "pg", traffic = "nx", events = "ev"
+    }
+}
+
+/// Events per second from a running total. The rate starts over when the total was away (the collector stopped).
+struct EventMeter {
+    private var last: (total: Int, at: TimeInterval)?
+
+    mutating func rate(total: Int?, at now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Double? {
+        defer { last = total.map { ($0, now) } }
+        guard let total, let last, now > last.at, total >= last.total else { return nil }
+        return (Double(total - last.total) / (now - last.at) * 10).rounded() / 10
     }
 }
 
@@ -276,6 +289,9 @@ final class MetricsStore: ObservableObject {
     private var lastTop: (date: Date, procs: [TopProcess], read: Double, write: Double)?
     /// Heavy processes now (from `ProcessVitals`), stored with each sample.
     var heavyProvider: () -> [HeavyProcess] = { [] }
+    /// Every event the app has received, nil while the collector isn't connected.
+    var eventsSeen: () -> Int? = { nil }
+    private var eventMeter = EventMeter()
     private let writer = DispatchQueue(label: "hostwatch.metrics", qos: .utility)
     private var lastMaintenanceDay = ""
     private let cache = MetricsCache()
@@ -296,6 +312,7 @@ final class MetricsStore: ObservableObject {
     func start() {
         guard timer == nil else { return }
         _ = sampler.read()                                   // baseline for the first rates
+        _ = eventMeter.rate(total: eventsSeen())
         // The last half hour from history, so the charts start full after a relaunch rather than empty.
         let archive = archive, cache = cache, now = Date()
         Task { [weak self] in
@@ -341,6 +358,7 @@ final class MetricsStore: ObservableObject {
         var sample = MetricSample(t: now.timeIntervalSince1970.rounded(), cpu: (r.cpu * 10).rounded() / 10,
                                   mem: (r.mem * 1000).rounded() / 1000, pressure: r.pressure,
                                   netIn: r.netIn.rounded(), netOut: r.netOut.rounded())
+        sample.events = eventMeter.rate(total: eventsSeen())
         if let top = lastTop, now.timeIntervalSince(top.date) < Self.interval * 2 {
             sample.diskRead = top.read
             sample.diskWrite = top.write

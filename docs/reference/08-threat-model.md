@@ -119,9 +119,9 @@ A story's window names the techniques of its steps. What each level means:
 | Technique | Coverage | How |
 |-----------|----------|-----|
 | [T1204.002](https://attack.mitre.org/techniques/T1204/002/) User Execution: Malicious File | Alerts, can stop | *Ran downloaded/temp file* and *Unsigned download ran* stages. A file known to malware lists is *Known malware*. Launches on Ask or Strict stop unknown launches. |
-| [T1059.004](https://attack.mitre.org/techniques/T1059/004/) Unix Shell | Alerts, can stop | *App spawned shell* (a browser or Office starting `sh`), *Encoded/piped command* (`curl … \| sh`). The Claude Code guard asks before `curl \| sh`. |
+| [T1059.004](https://attack.mitre.org/techniques/T1059/004/) Unix Shell | Alerts, can stop | *App started a shell* (a browser or Office starting `sh`), *Encoded/piped command* (`curl … \| sh`). The Claude Code guard asks before `curl \| sh`. |
 | [T1059.002](https://attack.mitre.org/techniques/T1059/002/) AppleScript | Alerts | `osascript` is a watched tool. `osascript -e` is an encoded command. |
-| [T1059.006](https://attack.mitre.org/techniques/T1059/006/) Python, [T1059.007](https://attack.mitre.org/techniques/T1059/007/) JavaScript | Flags, alerts | Interpreters are judged by the script they run, never trusted broadly. `python -c` code that decodes, runs something or goes online is an encoded command. |
+| [T1059.006](https://attack.mitre.org/techniques/T1059/006/) Python, [T1059.007](https://attack.mitre.org/techniques/T1059/007/) JavaScript | Flags, alerts | Interpreters are judged by the script they run, never trusted broadly. `python -c` code that runs something, goes online or calls a decoded name is an encoded command. |
 | [T1105](https://attack.mitre.org/techniques/T1105/) Ingress Tool Transfer | Alerts | *Download* stage (writes into Downloads, `/Users/Shared`), `curl` and `wget` are watched tools. |
 | [T1553.001](https://attack.mitre.org/techniques/T1553/001/) Gatekeeper Bypass | Alerts | *Quarantine removed* (`xattr -d com.apple.quarantine`, `xattr -c`). With running the file, the story is Dangerous. |
 | [T1027](https://attack.mitre.org/techniques/T1027/) Obfuscated Files, [T1140](https://attack.mitre.org/techniques/T1140/) Deobfuscate/Decode | Alerts | *Encoded/piped command* (`base64 -d`, piped shells). |
@@ -196,6 +196,11 @@ A story's window names the techniques of its steps. What each level means:
 Prompt injection against coding agents isn't an ATT&CK technique yet (it is in
 [MITRE ATLAS](https://atlas.mitre.org/)). For Claude Code, the guard checks every shell command, file write and read
 of a secret before it happens, and blocks or asks. AI sessions show what each agent session did, grouped.
+
+[Project Limits](02-everyday-use.md#project-limits) keep every agent of a project out of the places and sites you
+name. What the guard, the collector or the firewall can't refuse first is stopped a few milliseconds late. An agent
+could also leave its session, by having another program start its command. Protection's own rules still apply to that
+program.
 
 ### Checking these claims yourself
 

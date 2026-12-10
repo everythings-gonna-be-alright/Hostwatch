@@ -49,14 +49,14 @@ Each pattern has a status: **New / Safe / Suspicious / Dangerous**. It also reco
 Claude, auto or baseline) and a short reason.
 
 **Risk.** Each new pattern gets a local risk level, computed only from what is in the pattern. Some terms used below:
-an *interpreter* or *shell* runs other code (python, bash, node…), and a *LOLBin* is a built-in system tool that
-can also be misused (`curl`, `osascript`…).
+an *interpreter* or *shell* runs other code (python, bash, node…), and a *system tool* here is one that can also be
+misused (`curl`, `osascript`…).
 
 - **routine:** auto-marked **Safe** (source `auto`). It is never sent to Claude and never highlighted as NEW.
   Routine covers:
   - reads of system, app, cache and container files
   - scratch writes (temp, caches, containers, prefs)
-  - anything done by binaries on the sealed system volume, except LOLBins like `curl` and `osascript`
+  - anything done by binaries on the sealed system volume, except system tools like `curl` and `osascript`
   - launchd/xpcproxy starting system services (one pattern)
   - loopback traffic
   - an app touching its own data.
@@ -64,9 +64,13 @@ can also be misused (`curl`, `osascript`…).
   - access to a sensitive place by a non-owner
   - persistence writes
   - executables running from temp/Downloads/`/Users/Shared`/volumes
-  - GUI apps spawning shells/interpreters/LOLBins
-  - LOLBins talking to public IPs on unusual ports.
+  - an app that starts a shell, an interpreter or a system tool. Terminals, editors and AI agents are expected to
+  - a shell, an interpreter or a system tool connecting to a public address on an unusual port.
 - **normal:** everything else.
+
+**AI agents.** Claude Code starts a shell for every command, so that alone is no risk. It is known by Anthropic's
+signature, wherever it is installed, never by its name. Its commands share one pattern, *a command Claude Code ran*, and
+each program they start has its own. A command that hides or pipes what it runs (`curl … | sh`) keeps its own pattern.
 
 Most patterns turn out routine, so only a small share ever waits for you.
 
@@ -133,6 +137,10 @@ rules that don't name who still match the program from anyone. Apps keep their p
 - **Projects:** what a tool reads inside a git project (the folder with its `.git`) is one pattern per project
   and program: `rg → r ~/Documents/git/devops/**`. Writes stay per folder, as do reads by shells and interpreters
   (`cat`, `python3`), and a project so near the root that its pattern would cover a whole area (never `r ~/**`).
+- **Build output:** reads inside a folder the project's own `.gitignore` leaves out (`build/`, `.build/`, `dist/`,
+  `DerivedData/`, `node_modules/`) are one pattern per folder, tools and interpreters included:
+  `codesign → r ~/src/app/build/**`. The project names it, so any build system and layout counts. Writes stay per
+  folder, and a folder the `.gitignore` takes something back from isn't one (ADR 0030).
 - **Scratch trees:** a tree in `/tmp` or `$TMPDIR` is one pattern per tree: `r /tmp/site-shot/**`.
 - **Homebrew:** reads inside a formula's tree are one pattern per formula, interpreters included:
   `Python → r /opt/homebrew/Cellar/awscli/**`.
@@ -143,8 +151,15 @@ rules that don't name who still match the program from anyone. Apps keep their p
 - **Calm command lines:** a shell's command line made only of read-only programs and verbs is one pattern per shape.
   `zsh -c ‹kubectl get …›` covers every `kubectl get crd …`, and `sh -c ‹printf ; gcc …›` a build's compile lines.
   Anything that could hide something keeps its full text: a substitution, a redirection to a file, a background
-  `&`, a download, a pipe into a shell, `kubectl exec`, `git push`, `find -exec`. So does python's inline code, and
-  a launch that is already high risk (ADR 0026).
+  `&`, a download, a pipe into a shell, `kubectl exec`, `git push`, `find -exec`. So does a high-risk launch, or a
+  line the collector cut (ADR 0026).
+- **Calm inline Python:** `python3 -c` code that only imports modules that compute, parse and read (`json`, `sys`,
+  `re`, `csv`, `collections`, `yaml` with `safe_load`…) is one pattern per import list:
+  `python3 -c ‹import json,sys …›`. Anything that could run other code, write a file or reach out keeps its full
+  text: `os`, `subprocess`, `urllib`, `base64`, `exec`, `eval`, `getattr`, `__import__`, `open(…, "w")`,
+  `yaml.load`. Node's inline code isn't read this way.
+- **The iOS Simulator's services:** its launchers starting an Apple-signed program of the same runtime are one
+  pattern, `iOS Simulator system service`. The runtime's random mount name is one name in patterns.
 - **Local ports:** a connection on this Mac or your network to an ordinary port (1024 to 49151) is one pattern per
   program: `Python → TCP lan:registered`. Databases, remote desktop and screen sharing, Docker and Kubernetes
   control and proxies keep their number. A program sweeping ports is a story instead (see Stories).
@@ -232,7 +247,7 @@ How the HUD, Events and the Patterns tab show patterns, and what you can do with
   - Events show Time · Kind · Status · Process · PID · PPID · Detail.
   - Patterns show Status (🔥 = high-risk) · Kind · Process · Pattern · Decided By · Signer · Reason · Count ·
     First Seen · Last Seen.
-- **Ask the AI:** double-click a row to ask the AI (the engine you picked).
+- **Ask the AI:** double-click a row for a quick answer from the engine you picked (see Ask AI below).
 - **Searching and marking:** Patterns can be searched and multi-selected. Right-click to mark one or many
   patterns, or **Mark All … From This Process** as a whole-process rule.
 - **Decided By** column: *You*, *Rule: …*, *Baseline: Slack (…)*, *AI (on-device)* / *AI (Claude)*, *AI suggests
@@ -253,8 +268,8 @@ A program with one pattern stays a plain row. Marking, deleting or asking about 
 listed patterns. Right-click it for *Show Only* that program.
 
 The Pattern column wraps (up to three lines), and hovering it says what it means in plain
-words (*reads anything under ~/Documents/work*). The **inspector** has the selected pattern in full. It is the
-sidebar button at the right of the toolbar, shown by default. It shows:
+words (*reads anything under ~/Documents/work*). The **inspector** has the selected pattern in full. The button in
+its corner folds it to a slim rail. It shows:
 
 - the plain words, and the pattern and program as selectable text
 - who decided it and why, and the AI's suggestion
@@ -337,7 +352,7 @@ flag. Its signature is fully validated in the background, and checked again when
 - **Unsigned or ad-hoc code that is quarantined or runs from a download/temp folder** → high. Unsigned code
   elsewhere (Homebrew, your builds, bundled runtimes) is left to the path rules.
 - **Apple or a trusted developer** doing non-sensitive things → routine. Sensitive places, autostart writes and
-  spawning shells/LOLBins keep their rules.
+  starting shells and system tools keep their rules.
 - **Signature no longer matches the binary** (modified) → high.
 - **Binary replaced:** a known path whose signer changes in a way an update wouldn't explain → high, plus a Stories
   stage. That means signed → unsigned/ad-hoc, Apple → non-Apple, or a different Team ID.
@@ -634,9 +649,17 @@ what one session did, not just what `zsh` or `git` did in general.
 - **The maker's mark:** a small mark of the agent's maker drawn by Hostwatch: Anthropic's logomark for Claude Code,
   OpenAI's knot for Codex, Google's four-colour G for Gemini CLI, a cube for the Cursor agent. It appears on session
   bands and next to the kind of an agent's event.
-- **The topic:** Claude Code's title for the session (or a title you set yourself, which wins), else the first
-  prompt, else the project folder. The branch comes from the same place. Claude titles a session a few turns in, so
-  Hostwatch keeps looking until it finds the title.
+- **The topic:** Claude Code's latest title for the session (or a title you set yourself, which wins), else the
+  first prompt, else where it works. Hostwatch reads the transcript again whenever it changes, so a renamed session
+  shows its new name. *Last asked* is your latest prompt.
+- **Where it works:** the folder, with its repository for a git worktree (*ProcessHUD › brant*), and the branch
+  checked out now.
+- **One conversation, one session:** a front end such as Orca or an IDE starts a new `claude --resume` for the same
+  chat. Hostwatch reads the session id on its command line and keeps one session across those restarts.
+- **One-off runs:** `claude -p` calls a front end makes (naming a chat, writing a commit message) join only once
+  they run a command. One that runs nothing leaves no session.
+- **Helpers:** Claude Code starts copies of itself for small jobs. One with no conversation of its own that runs
+  nothing is not shown as a session.
 - **Running Now ▸ Group:** the same control groups the running processes under their parent process (*By
   Process*) or under the AI session they belong to (*By AI Session*). CPU, memory, threads and writes are added up
   per group, and the PID column shows the count of processes.
@@ -657,6 +680,21 @@ what one session did, not just what `zsh` or `git` did in general.
   session. Without it, Hostwatch finds the transcript under `~/.claude/projects/` (in a folder named after the working
   directory) that started with the session. A session with no topic yet is named by where and when it started
   (*Claude in ~, 16:24*).
+- **The trace:** Events ▸ Agents ▸ Trace reads the shown session's transcript on this Mac, every 2 s while it runs.
+  Secrets are masked, nothing is saved, and it leaves the Mac only inside an *Ask AI…* about the session.
+- **Plain words:** commands without the agent's own description go to the local AI model, secrets masked. Its words
+  are kept sealed in `command-words.json`.
+- **Tokens in All Sessions:** read from each running session's transcript while that page is on screen. Of one longer
+  than 64 MB only the end is counted, marked *≥*.
+- **Pause:** a stop signal (SIGSTOP) to the agent and everything it started, its shell first so the terminal doesn't
+  notice. Processes are known by pid and start time, so one that reused a pid is never touched.
+- **Changes:** git gives stored file contents only. No filter, hook, pager or other program that a repository's
+  settings name is started, and nothing is fetched.
+- **Limits come before every other rule,** in the collector, in the firewall and in the app. They pause when you pause
+  protection, and don't hold while Hostwatch isn't running. The agent's own AI service always passes *Only these
+  sites*, its commands' connections there don't.
+- **Kept sealed:** what you called fine in `agent-fine.json`, limits in `agent-limits.json`. Every pause, stop, *Fine*
+  and change to a limit is in the Decision Log.
 - **How events are matched:** by process lineage at the moment each event arrives. A child that detaches and is
   adopted by `launchd` keeps its session. An agent started by an agent (a sub-agent) is part of the outer session.
   Claude Code's own helper processes aren't sessions.
@@ -673,7 +711,7 @@ Hostwatch links small steps of one program and its children, such as a download,
 
 ![A Dangerous story: a quarantine flag removed, cookies read, a launch agent written and connections to new servers, joined into one chain.](../images/site/story.webp)
 
-- **Where:** a pinned banner on the HUD, the *Stories* tab (⌘4) and a sound.
+- **Where:** a macOS notification with a sound, a pinned banner on the HUD and the *Stories* tab (⌘4).
 - **You do:** *Ask AI* about the whole chain, or *Not a Threat* so its signs never count again.
 - **Default:** on. A story needs two steps and a score of 5 within 15 minutes. It turns Dangerous at 8.
 
@@ -683,7 +721,10 @@ Hostwatch links small steps of one program and its children, such as a download,
 
 - **Banner:** a pinned banner at the top of the HUD. Double-click it to open it.
 - **Stories tab:** the full timeline. **Ask AI** sends the whole chain.
-- **Sound:** a sound plays when a story first fires.
+- **Notification:** one when a story first appears, with its chain and signs. Click it to open the story. Switch it
+  off in Settings ▸ Notifications.
+- **Sound:** a sound plays when a story first fires, with or without the notification. *Play Hostwatch's own sounds*
+  in Settings ▸ Notifications turns it off.
 - **Menu:** **Stories** in the menu.
 
 ##### What you can do in a story
@@ -728,11 +769,11 @@ process tree is one program and the processes it started.
 | Download | write into `~/Downloads`, `/Users/Shared` | 1 |
 | Quarantine removed | `xattr -d com.apple.quarantine …` or `xattr -c(r) …` (not `-p`/`-l`) | 3 |
 | Ran downloaded/temp file | exec from Downloads, temp, `/Users/Shared`, volumes | 2 |
-| App spawned shell | Slack/Office/a browser starting `sh`, `python`, `osascript` | 3 |
+| App started a shell | Slack/Office/a browser starting `sh`, `python`, `osascript` | 3 |
 | System tool | `curl`, `nc`, `osascript`, `base64`, `security`, `launchctl` … | 1 |
-| Encoded/piped command | `curl … \| sh`, `base64 -d`, `osascript -e`, `python -c` code that decodes, runs something or goes online (not one reading JSON) | 3 |
+| Encoded/piped command | `curl … \| sh`, `sh <(curl …)`, `base64 -d`, `osascript -e`, `python -c` code that runs something, goes online or calls a decoded name. Only where a shell would run it: a `\|` or `eval` inside quotes, a file name or a jq filter is data | 3 |
 | Autostart write | LaunchAgents/Daemons, login items, shell rc files | 4 |
-| Credential access | keychains, SSH/cloud keys, browser stores, `security find-generic-password` (unless a trusted signed parent reads its own item, or a tool reads its own sign-in: `aws` in `~/.aws`, `kubectl` in `~/.kube`, `gcloud`, `az`, `gh`, `docker`) | 3 |
+| Credential access | keychains, SSH/cloud keys, browser stores, `security find-generic-password` (unless a trusted signed parent reads its own item, or a tool reads its own sign-in: `aws` in `~/.aws`, `kubectl` in `~/.kube`, `gcloud`, `az`, `gh`, `docker`, `trivy`) | 3 |
 | Outbound connection | to a public IP/host. Shown in the chain, never counted | 0 |
 | Unsigned download ran | unsigned/ad-hoc code, quarantined or in a download/temp folder | 3 |
 | Binary replaced | a known path whose signer changed (see Code signing) | 5 |
@@ -748,8 +789,8 @@ process tree is one program and the processes it started.
   connection is not also a second sign by being a connection.
 - **Normal trees:** at least two stages, score ≥ 5, and a strong stage (quarantine removal, encoded command,
   autostart, credentials) or an app spawning a shell.
-- **Your own terminal/IDE:** trees started there need score ≥ 6 with a strong stage. So `go run` from `$TMPDIR` plus
-  `curl` stays quiet.
+- **Your own terminal, IDE or coding agent:** trees started there need score ≥ 6 with a strong stage. So `go run` from
+  `$TMPDIR` plus `curl` stays quiet. Score 5 is enough when one program reads a credential and reaches a new domain.
 - **Dangerous:** at score ≥ 8, or autostart + network, or quarantine removal + running the file.
 - **Everyday signs don't count:** a pattern seen for three days or more and at least ten times is everyday on this
   Mac, unless it is in doubt. In doubt means Suspicious, Dangerous or sent back to you. Its weaker signs are shown in
@@ -759,7 +800,7 @@ process tree is one program and the processes it started.
 
 ##### How process trees are formed
 
-Each app action, launchd job, or command typed in a terminal is its own tree. Its children
+Each app action, launchd job, command typed in a terminal, or command a coding agent runs is its own tree. Its children
 stay together. A file written by one tree and then run (or un-quarantined) by another joins the stories. Browser
 `.crdownload` files are matched too, e.g. *Google Chrome → xattr → Cleaner*: download · quarantine removed · ran it ·
 LaunchAgent · beacon.
@@ -1033,10 +1074,16 @@ The map counts what each program sends, and the addresses that tried to reach th
   today. On your network it counts only to a device that isn't yours (not marked yours, not there from the map's
   first day), and never for macOS's own programs (Time Machine, AirDrop, AirPlay). The map's first day is its
   baseline.
-- **Who tried to connect:** the Network tab (and Network in the menu bar menu) shows an orange count of the addresses
-  that tried to connect to this Mac since you last looked. The map's *Tried to Connect* menu has *Mark as Seen* (keeps
-  the tries, clears the count), *Clear Refused Tries* and *Clear All Incoming Tries*. Right-click a device, an address
-  or *Closed ports* ▸ *Clear Tries* for just those.
+- **Who tried to connect:** the Network tab (and Network in the menu bar menu) shows an orange count of the devices and
+  addresses that tried to connect to this Mac since you last looked. Press *Tried to Connect* on the map to see who:
+  - each one's name, address, the ports it tried, what it reached, how often and when, new ones first
+  - click one to select it on the map, with its details and *Block* on the right
+  - *Mark as Seen* keeps the tries and clears the count
+  - *Clear* ▸ *Clear Refused Tries* or *Clear All Incoming Tries* forgets them. Right-click a device, an address or
+    *Closed ports* ▸ *Clear Tries* for just those.
+- **Ask AI who it is:** select a device or an address that tried, then *Ask AI: Who Is This?…* in the details panel
+  (or right-click it). The window is Ask AI's, with the address, the device, the ports tried and what listens there.
+  The AI says who it likely is, why it tried and what to do. [Evidence for a try](#evidence-collected) lists what it reads.
 - **Search:** the window's search field filters the map by name. A program, a domain, a device's name, model or maker,
   an address or a port keeps what matches and what it connects to.
 
@@ -1063,6 +1110,23 @@ In detail:
   it.
 
 Tries from the internet are shown on the map but raise nothing, since scanners try every public address all day.
+
+Each is a notification too, in its own words: who tried and which ports. It comes at most once an hour for the same
+address.
+
+##### New open ports
+
+A program that starts listening on a port other devices can reach is a notification: "Port 8000 is open to your
+network". It isn't a story, since opening a port is ordinary. It is news when you didn't mean to.
+
+- **Once per program and port:** the same server tomorrow says nothing. After 90 days unseen it is new again.
+- **Not for local ports:** a server only this Mac can reach (`127.0.0.1`) never notifies.
+- **macOS's services:** a fixed port counts, so turning on Remote Login or Screen Sharing says so. The changing ports of
+  AirDrop and Handoff don't.
+- **The first look:** what already listens when Hostwatch first looks is this Mac as it was.
+- **To close it:** right-click the program on the map ▸ *Block Other Machines from Port 8000*.
+
+Both kinds have a switch in Settings ▸ Notifications.
 
 ##### The map only listens
 
@@ -1355,12 +1419,15 @@ In Ask, the AI you chose (the on-device model or your own server) looks first at
 a new connection the firewall asks about. If it is sure it's safe, it goes on, this time only. Otherwise you're asked,
 with its conclusion beside the answers. The pattern stays New for your own decision.
 
-A glass notice at the top right shows each check while it runs, whether or not a window is open. It shows:
+A glass notice at the top right shows each check while it runs, whether or not a window is open. It reads like a
+macOS notification:
 
-- **The program:** with its kind (launch, file, network).
+- **The program:** its icon, badged with its kind (launch, file, network), and *Checking node* as the title.
+- **The AI:** which one is looking, and the seconds left where a notification shows its time, while a comet of light
+  runs round the card's edge.
 - **What it wants:** the command, the file or the destination.
-- **The AI:** which one is looking, and the seconds left, while a comet of light runs round the card's edge.
-- **The outcome, for a moment:** *allowed this time* with the AI's reason, or *needs you* with what it concluded.
+- **The outcome, for a moment:** *allowed this time* or *needs you*, with the AI's reason. The badge turns into a
+  green check or an orange hand.
 
 *Settings ▸ AI ▸ Protection* turns the check off. *Settings ▸ AI* can make the notices one line or turn them off, for
 all kinds or some.
@@ -1739,8 +1806,8 @@ refused makes a *List update failed* story and a notification, with the reason a
   again can say so again the next time it fails.
 - **Offline:** a Mac without a network is expected, so it says so only once the copy is more than 3 days old. A list
   host that no longer resolves isn't offline: it says so at once.
-- **Quiet:** *Ignore* on the story silences that list's failures. The notification follows *Notify me when protection
-  stops* in Settings ▸ General. Clicking it opens Stories.
+- **Quiet:** *Ignore* on the story silences that list's failures. The notification has its own switch in
+  Settings ▸ Notifications. Clicking it opens Stories.
 
 ::: rules
 
@@ -1861,10 +1928,11 @@ Hostwatch checks every project on your Mac against the list of known malicious p
   a list is the baseline, not news.
 - **Notifications:** a match, a compromised release, and what *Stopped and contained* records (a listed package's
   install stopped, an install script reading, changing, starting or connecting to something it shouldn't) each show
-  a macOS notification. They always show, since each is news you act on. Clicking one opens Protection ▸ Packages.
+  a macOS notification. The switch is *Dangerous packages* in Settings ▸ Notifications. Clicking one opens
+  Protection ▸ Packages.
 - **One per install script:** its attempts are one notification, updated with how many there were in the last 10
   minutes.
-- **Signs make only a story:** a lookalike name or a brand-new package shows no notification.
+- **Signs make a story:** a lookalike name or a brand-new package notifies as any new story does.
 - **A list that can't be updated** makes a story and a notification, as for the threat lists (*When a list stops updating*, above).
 
 ##### Stopping installs
@@ -1914,9 +1982,9 @@ contained while it runs:
   `.npmrc` and pip's config) and to the few hosts native builds download from. Those are nodejs.org, GitHub releases,
   and Puppeteer's and Playwright's browsers. Without the firewall, connections aren't limited.
 
-Each try is a story ("The postinstall script of x 2.0.0 tried to read ~/.ssh/id_rsa. Stopped."), with the program
-that tried and who started it, and a line in
-Packages ▸ Stopped and contained. In **Watch**, nothing is stopped and the same lines say what Ask would have stopped:
+A try is a story ("The postinstall script of x 2.0.0 tried to read ~/.ssh/id_rsa. Stopped."), with the program
+that tried and who started it. More tries by the same package within 15 minutes join that story. Each try is also a
+line in Packages ▸ Stopped and contained. In **Watch**, nothing is stopped and the same lines say what Ask would have stopped:
 try Watch first if your builds download things.
 
 ##### Limits
@@ -1934,18 +2002,26 @@ AI explains and helps decide, only when you ask, on your Mac or with Claude.
 
 #### Ask AI: is this dangerous?
 
-Double-click anything and an AI looks at the evidence on your Mac, then explains in plain words whether it's dangerous.
+Double-click anything and an AI looks at the evidence on your Mac, then says in a few lines whether it's dangerous.
 
-- **Where:** any process, connection or file row, or right-click ▸ *Ask AI: Is This Dangerous?…*.
-- **You do:** review and edit the evidence, then send it (⌘↩).
+- **Where:** any pattern, HUD row, trace call or story step, or right-click ▸ *Ask AI: Is This Dangerous?…*.
+- **You do:** read the quick answer, or open the full window to review and edit the evidence, then send it (⌘↩).
 - **Default:** secrets masked, and Claude gets no tools. A question takes about 10 s and $0.02 to $0.05.
 
 ::: details
 
-##### Asking
+##### A quick answer
 
-1. In the activity window, **double-click** any process, connection or file row. Or right-click it →
-   **Ask AI: Is This Dangerous?…**.
+**Double-click** a pattern, a HUD row, a call in an agent's trace or a story's step. A small window opens by the
+pointer and asks at once: the verdict, what it is and why, in a few lines. The evidence goes without a review, secrets
+masked, and the window says which engine answered.
+
+- ***Open Full Answer…*** (⌘↩) takes the same evidence to the full window and asks there for the whole answer.
+- **Escape** closes it, and the next double-click takes its place.
+
+##### Asking in the full window
+
+1. Right-click a row → **Ask AI: Is This Dangerous?…**, or use an *Ask AI…* button.
 2. With Claude as the engine, a window opens and collects local evidence (listed below).
 3. **Review and edit the evidence before sending.** Obvious secrets are masked automatically: bearer tokens,
    `--password=`, URL credentials, `ghp_`, `sk-` and `AKIA…` keys.
@@ -1963,6 +2039,14 @@ The window also has **Re-collect** (gather the evidence again), **Copy Answer** 
 - reverse DNS and the process's current connections (network events)
 - file type and flags (file events)
 - other recent activity from the same PID
+
+For an address that tried to reach this Mac (Network map ▸ *Ask AI: Who Is This?…*):
+
+- the tries: when, how many, at which ports, refused or which program they reached
+- your network or the internet, the network's name and whether you trust it, and whether you blocked it
+- the device: its name, model, maker, hardware address, and when it was first seen
+- the programs listening on the tried ports, with their signatures
+- threat-list matches, Hostwatch's story about it, this Mac's own connections to it, and reverse DNS
 
 ##### How Claude is run
 
