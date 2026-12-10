@@ -5,6 +5,7 @@
 ### New
 
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
+- **Tried to Connect says who** – name, address, ports and when. Click one to see it on the map.
 
 ### Fixes
 

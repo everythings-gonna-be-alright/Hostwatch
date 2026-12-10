@@ -89,7 +89,7 @@ extension AppDelegate {
         // Someone tried to connect to this Mac: worth a look, as on the Network tab.
         if networkMap.badge.count > 0 {
             domainsItem.badge = NSMenuItemBadge(count: networkMap.badge.count)
-            domainsItem.toolTip = "\(networkMap.badge.count) addresses tried to connect to this Mac"
+            domainsItem.toolTip = "\(networkMap.badge.count) tried to connect to this Mac"
         }
         menu.addItem(domainsItem)
         menu.addItem(.separator())

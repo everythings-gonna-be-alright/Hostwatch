@@ -510,11 +510,8 @@ final class NetworkMapStore: ObservableObject {
 
     // MARK: Incoming tries
 
-    /// Addresses that tried since you last looked: on this network, or from anywhere else.
-    var unseenSources: Int {
-        Set(inbound.values.filter { $0.lastSeen > seenUntil && ($0.network == nil || network.isEmpty || $0.network == network) }
-            .map(\.remote)).count
-    }
+    /// Devices and addresses that tried since you last looked: as many as the list marks New.
+    var unseenSources: Int { callers.count(where: \.isNew) }
 
     /// Keeps the tries, clears the badge.
     func markTriesSeen(now: Date = Date()) {
