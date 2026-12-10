@@ -163,6 +163,8 @@ final class AgentSessions: ObservableObject {
     private var startOf: [Int: Double] = [:]
     /// Each session's written files since Hostwatch saw it: longer than the events list remembers.
     private(set) var writes: [Int: [String: AgentWrite]] = [:]
+    /// What each session's commands did so far, to judge the next one by (`AgentSessions+Findings`).
+    var chains: [Int: AgentChain] = [:]
     private let fileURL: URL?
     private var saveScheduled = false
     /// Whether a process is alive (tests pretend).
@@ -269,6 +271,8 @@ final class AgentSessions: ObservableObject {
                 }
             }
         } else {
+            // A shell opens `> file` in a fork that has started nothing yet: its parent is all that is known of it.
+            if parentOf[e.pid] == nil, e.ppid > 1 { parentOf[e.pid] = e.ppid }
             id = root(of: e.pid)
         }
         guard let id, let i = index[id] else { return nil }
@@ -364,6 +368,7 @@ final class AgentSessions: ObservableObject {
             turns = turns.filter { kept.contains($0.key) }
             successor = successor.filter { kept.contains($0.value) }
             writes = writes.filter { kept.contains($0.key) }
+            chains = chains.filter { kept.contains($0.key) }
             changed = true
         }
         if changed { reindex(); publish(); scheduleSave() }
@@ -504,6 +509,7 @@ final class AgentSessions: ObservableObject {
             if transcriptOf[id] == nil { transcriptOf[id] = transcriptOf[o.id] }
             if turns[id] == nil { turns[id] = turns[o.id] }
             transcriptOf[o.id] = nil; readStamp[o.id] = nil; turns[o.id] = nil
+            if var c = chains.removeValue(forKey: o.id) { c.join(id); chains[id] = c }
             if let old = writes.removeValue(forKey: o.id) { writes[id, default: [:]].merge(old) { new, _ in new } }
         }
         let gone = Set(earlier.map(\.id))
@@ -550,9 +556,11 @@ final class AgentSessions: ObservableObject {
             for e in sorted {
                 guard let id = engine.observe(e), let i = engine.index[id], engine.store[i].cwd.isEmpty,
                       let known = named.first(where: { $0.id == id && abs($0.started.timeIntervalSince(engine.store[i].started)) < 120 })
-                else { engine.look(e); continue }
+                else { var e = e; e.chain = engine.chain(e); engine.look(e); continue }
                 engine.store[i].cwd = known.cwd; engine.store[i].root = known.root    // what is outside it needs the folder
-                engine.look(e)
+                var marked = e
+                marked.chain = engine.chain(e)
+                engine.look(marked)
             }
             return engine.store.map { s in
                 var c = s
@@ -588,6 +596,7 @@ final class AgentSessions: ObservableObject {
             if store[old].isLive && store[old].agent == s.agent { sessionOf[s.id] = s.id; return }
             store.remove(at: old)
             writes[s.id] = nil
+            chains[s.id] = nil
             transcriptOf[s.id] = nil
         }
         store.insert(s, at: 0)

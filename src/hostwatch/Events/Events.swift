@@ -69,6 +69,7 @@ struct ActivityEvent: Identifiable, Decodable {
     var session = 0              // the coding-agent session (the agent's pid) it belongs to, 0 if none
     var protection = ProtectionMark.none   // launches and files: would be (or was) stopped
     var protectionReason = ""
+    var chain: AgentChain.Mark?  // in an agent's session: what came before it says about it
     var quiet = AgentQuiet.none  // in an agent's session: not worth a look, because you decided so
 
     /// The event with earlier process ids read as `id` (a coding agent restarted for the same conversation reads as

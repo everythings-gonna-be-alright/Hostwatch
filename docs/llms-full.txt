@@ -529,9 +529,15 @@ buttons show on the row you point at or select.
 | On a threat list | It reached or ran something known to be bad |
 | Protection or a limit stopped it | It tried something you don't allow |
 | Read a sensitive place | SSH keys, credentials, cookies, or a place that starts programs by itself |
+| Read a secret, then connected | The command that read it went online within 10 minutes, or one given the copy did |
+| Downloaded it, then ran it | A file from `curl` or `wget`, run by this command or a later one |
+| Ran a program it built itself | From a temporary folder. One line, however many programs |
 | High-risk pattern | A command that is risky for what it does |
 | Beacon | It connects again and again at a steady pace |
 | Wrote outside its project | Files elsewhere, by folder. Caches, logs, package stores and git's own files don't count |
+
+A command is judged by what came before it in the session, not by its name. Starting shells, compilers and tools is an
+agent's everyday work and isn't listed by itself.
 
 - **Show in Trace** opens the prompt and the call it came from. An older one opens in Time Travel.
 - **Block** keeps this project's agents out of that place or site from now on ([Project Limits](#project-limits)). For

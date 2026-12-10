@@ -26,6 +26,8 @@ struct AgentFinding: Codable, Identifiable, Equatable, Sendable {
     var place: String?
     var site: String?
     var patternKey: String?
+    /// What came before it made it worse (a secret read, then a connection): a later plain read doesn't unsay it.
+    var chained: Bool?
 }
 
 /// Whether an event may be worth a look at all. Set where the app knows what you decided.
@@ -61,14 +63,28 @@ enum AgentFindings {
             return make(.stopped, e.protectionReason + "|" + (e.kind == .net ? site(e) : e.kind == .file ? area(e.target) : e.signatureKey), reason, what)
         }
         guard e.quiet == .none else { return nil }
+        switch e.chain {
+        case .downloaded(let file, let tool)?:
+            let name = (file as NSString).lastPathComponent
+            return make(.risky, "downloaded|" + name, "downloaded \(name) with \(tool), then ran it", what)
+        case .sent(let s)?:
+            // The same line the read is on: it got worse, it isn't a second thing.
+            var f = make(.secret, secretKey("read", s.label, s.program), "read \(s.label), then connected to \(site(e))", AgentActivity.shortPath(s.path))
+            f.chained = true
+            f.site = nil; f.path = s.path
+            f.place = ProtectedGroup.group(forLabel: s.label).map { AppPlace.group($0.id) }
+            return f
+        case .built?: return make(.risky, "built", "ran a program it built itself in a temporary folder", what)
+        case nil: break
+        }
         if e.signatureRisk == .high {
             // A sensitive place by a program not expected there: said as what was read, not as a pattern.
             if e.kind == .file, let label = ProtectionPolicy.label(of: e.signaturePattern) {
                 let verb = e.extra.contains("w") ? "wrote to" : "read"
                 let place = label == "persistence" ? "a place that starts programs by itself" : label
-                return make(.secret, "\(verb)|\(label)|\(e.name)", "\(verb) \(place)", what)
+                return make(.secret, secretKey(verb, label, e.name), "\(verb) \(place)", what)
             }
-            return make(.risky, e.signatureKey, "high-risk pattern" + (e.signatureReason.isEmpty ? "" : ": \(e.signatureReason)"), what)
+            return make(.risky, e.signatureKey, e.signatureReason.isEmpty ? "high-risk pattern" : e.signatureReason, what)
         }
         if !e.beacon.isEmpty { return make(.beacon, site(e), "connects \(e.beacon) (beacon)", what) }
         if AgentActivity.writesOutside(e, project: project) {
@@ -77,11 +93,15 @@ enum AgentFindings {
         return nil
     }
 
+    private static func secretKey(_ verb: String, _ label: String, _ program: String) -> String { "\(verb)|\(label)|\(program)" }
+
     /// Adds one to the list, or counts it on the one already there.
     static func add(_ f: AgentFinding, to list: inout [AgentFinding]) {
         if let i = list.firstIndex(where: { $0.id == f.id }) {
             list[i].count += f.count
             list[i].first = min(list[i].first, f.first)
+            if list[i].chained == true, f.chained != true { list[i].last = max(list[i].last, f.last); return }
+            if f.chained == true { list[i].chained = true }
             if f.last >= list[i].last { list[i].last = f.last; list[i].what = f.what; list[i].reason = f.reason }
         } else {
             list.append(f)

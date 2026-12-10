@@ -11,6 +11,12 @@ extension AgentSessions {
         edit(s.id) { AgentFindings.add(f, to: &$0.findings.orEmpty) }
     }
 
+    /// What the session did before says about this event (`AgentChain`).
+    func chain(_ e: ActivityEvent) -> AgentChain.Mark? {
+        guard let id = e.session > 0 ? e.session : session(of: e)?.id, let s = session(id) else { return nil }
+        return chains[s.id, default: AgentChain(agents: Set([s.id] + (s.formerIDs ?? [])))].learn(e)
+    }
+
     /// The open stories a session's processes are in. A story goes from the count when you decide about it.
     func learn(stories: [Story]) {
         let open = stories.filter { $0.fired && !$0.dismissed }

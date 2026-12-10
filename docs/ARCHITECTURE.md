@@ -66,6 +66,7 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
   `AgentGraph.swift` makes the graph of it (agent, commands, what they touched): pure. `AgentEvidence.swift`: a session as Ask AI evidence.
 - `AgentDesk.swift` — what you can do with a session (ADR 0032), wired in `App/AppDelegate+Agents.swift`.
   `AgentFindings.swift`: what needs a look, each thing once: pure, kept on the session by `AgentSessions+Findings.swift`.
+  `AgentChain.swift`: what came before a command in its session (a download it runs, a secret read before it), ADR 0033.
   `AgentBrief.swift`: a session in one sentence. `AgentLook.swift`: the inbox's rows and keys: both pure.
   `AgentTurn.swift`: whether a turn is over, read from the transcript's end: pure.
   `AgentUndo.swift`: taking back Fine and Block, with ⌘Z. The menu bar's agents and View ▸ Agent View are in `App/AppDelegate+AgentsMenu.swift`.

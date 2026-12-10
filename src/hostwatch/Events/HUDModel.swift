@@ -676,6 +676,7 @@ final class HUDModel: ObservableObject {
             if event.session > 0 {
                 // After protection and the threat lists: what they said is part of what needs a look.
                 if safeByYou { event.quiet = .safe }
+                event.chain = sessions.chain(event)
                 sessions.look(event)
             }
             onEvent?(event)

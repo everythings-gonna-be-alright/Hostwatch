@@ -32,6 +32,7 @@
 - **What works now is lit** – a slow light circles the live step, a running call, a working session, a busy lane and its graph box.
 - **An agent writing outside its project is worth a look** – counted on the Agents switch, and Ask AI reviews a whole session.
 - **Needs a Look** – each agent session lists what to check: stories, sensitive reads, risky commands, writes outside the project. *Show in Trace*, *Block* or *Fine*.
+- **An agent's command is judged by what came before it** – *downloaded install.sh with curl, then ran it*, *read SSH keys, then connected to x.com*.
 - **Agents answer in one sentence** – *Working for 12 min. 2 things need a look.* The facts wait behind ⓘ, and the header folds to one line as you read.
 - **Agents from the keyboard** – ⌥1 to ⌥4 switch views, ⌥⌘N goes to Needs a Look: ↑↓, ↩ open, Space preview, F fine, B block.
 - **Agents in the menu bar** – who works, who waits for you and what needs a look, with Pause and Stop right there.

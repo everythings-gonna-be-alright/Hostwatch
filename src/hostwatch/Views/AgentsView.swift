@@ -142,7 +142,9 @@ struct AgentsView: View {
         let key: [AnyHashable] = [s.id, revision, events.count, s.pids.count, s.formerIDs ?? [], fine.count(s.projectRoot), traveling]
         return state.eventsMemo.value(key, live: true) {
             // What you called fine is marked, so the trace, the timeline and the graph agree with the list.
-            let mine = fine.quieted(events.filter { belongs($0, s) }, project: s.projectRoot, cwd: s.cwd)
+            let own = events.filter { belongs($0, s) }
+            let judged = traveling ? AgentChain.marked(own, agents: Set([s.id] + (s.formerIDs ?? []))) : own
+            let mine = fine.quieted(judged, project: s.projectRoot, cwd: s.cwd)
             guard let former = s.formerIDs, !former.isEmpty else { return mine }
             let old = Set(former)
             return mine.map { $0.renumbered(old, as: s.id) }
