@@ -60,7 +60,8 @@ extension SignatureStore {
     nonisolated static func rebuilt(_ e: SignatureEntry) -> (pattern: String, risk: PatternRisk, reason: String) {
         // A launch's example keeps no command line, but a shell's whole one is in its pattern (ADR 0026).
         if e.kind == .exec, let saved = CommandShape.savedCommand(e.pattern), saved.flag == "-c",
-           let shape = CommandShape.pattern(shell: saved.target, flag: saved.flag, command: saved.command) {
+           let shape = CommandShape.pattern(shell: saved.target, flag: saved.flag, command: saved.command)
+            ?? PythonShape.pattern(python: saved.target, flag: saved.flag, code: saved.command) {
             return (shape, e.risk, e.note ?? "")
         }
         if e.kind == .file { return SignatureBuilder.fileTarget(e.exampleTarget, mode: e.exampleExtra, actor: e.exampleProc) }

@@ -4,11 +4,14 @@
 
 ### New
 
+- **Fewer patterns from builds and agents** – a build's output is one pattern per folder the project's `.gitignore` names, an agent's calm Python one-liners one per import list, the iOS Simulator's services one.
 - **AI check notices read like macOS notifications** – *Checking node* as the title, the AI and the time in grey, the outcome as the icon's badge.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
 
 ### Fixes
 
+- **Apple's own code counts as Apple** – Xcode's tools and the iOS Simulator's system no longer ask as an untrusted developer.
+- **A shell line in pieces is read whole** – a quote inside a `-c` command no longer lets a calm start hide the rest.
 - **Far fewer false stories** – the word `eval`, a `|` inside quotes or a file named in a command is no longer a sign.
 - **Claude Code is known by Anthropic's signature**, wherever it is installed. Its commands are one pattern, not a warning each.
 - **Old warnings about its shells are cleared** – what you decided stays.

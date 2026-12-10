@@ -337,7 +337,9 @@ untrusted process* (3 points, strong). This is the cryptominer pattern.
 
 An app Xcode installed in the iOS Simulator is ad-hoc signed by how it's built, so for it only quarantine or a broken
 signature counts. The Simulator's own iOS system, mounted under `/Library/Developer/CoreSimulator/Volumes`, isn't a
-download folder either: only a path that starts with `/Volumes` is a mounted disk.
+download folder either: only a path that starts with `/Volumes` is a mounted disk. Its programs, and Xcode's tools,
+count as Apple's: Hostwatch checks that the signature chains to Apple's root, whatever the certificate is called
+(ADR 0030).
 
 ### Resource use (CPU, memory, network, disk)
 
