@@ -13,7 +13,7 @@ struct NotificationsPane: View {
     var body: some View {
         Pane {
             Section {
-                Toggle("Allow notifications", isOn: $alerts.choices.allowed)
+                Toggle("Allow notifications", isOn: $alerts.choices.allowed).spotlight(.notifications)
                 if alerts.refusedByMacOS {
                     LabeledContent {
                         Button("Open System Settings…") { CriticalAlerts.openSystemSettings() }

@@ -37,12 +37,21 @@ import Testing
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let data = MCPDataSource(support: dir, history: dir)
-        for tool in AssistantTools.lookups where !["get_story", "trace_process"].contains(tool) {      // need a record
+        for tool in AssistantTools.lookups where !["get_story", "trace_process", "top_processes"].contains(tool) {      // need a record
             let args = ["process_tree": #"{"pid": 1}"#, "signing_info": #"{"path": "/bin/ls"}"#][tool] ?? "{}"
             #expect(await Assistant.look(.init(tool: tool, arguments: args), data: data).result != nil, "\(tool)")
         }
         let figures = await Assistant.look(.init(tool: "signing_info", arguments: #"{"path": "/bin/ls"}"#), data: data).result?.figures ?? []
         #expect(figures.first { $0.label == "Signature" }?.value == "Valid")
+    }
+
+    @Test func aRankingOpensInRunningNow() throws {
+        let data = try JSONSerialization.data(withJSONObject: ["by": "cpu", "at": "2026-12-11T10:00:00.000Z", "processes": [
+            ["pid": 7, "name": "swift-frontend", "path": "/x", "command": "swift-frontend -c", "running": true, "cpu_percent": 143.2, "memory_bytes": 1],
+            ["pid": 8, "name": "gone", "path": "/y", "command": "", "running": false, "cpu_percent": 20, "memory_bytes": 1]]])
+        let r = try #require(AssistantResult(tool: "top_processes", data: data))
+        #expect(r.rows.map(\.figure) == ["143%", "20%"] && r.page == .highlight(.processes([7], by: "cpu")))
+        #expect(r.rows[0].target == .highlight(.processes([7], by: "cpu")) && r.rows[1].target == .process(8))
     }
 
     @Test func theLastResultOpensUnlessTheModelNamesAnother() {

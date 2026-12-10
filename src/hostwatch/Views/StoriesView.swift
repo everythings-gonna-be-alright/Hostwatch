@@ -14,6 +14,7 @@ struct StoriesView: View {
     @ObservedObject var stories: StoryEngine
     let search: String
     let actions: HUDActions
+    @ObservedObject private var light = Spotlight.shared
 
     var body: some View {
         let _ = stories.revision
@@ -45,12 +46,13 @@ struct StoriesView: View {
                 // frame of the Dock's minimize animation, which dropped frames. Spacing 0, so the cards never melt together.
                 GlassEffectContainer(spacing: 0) {
                     LazyVStack(alignment: .leading, spacing: 16) {
-                        ForEach(rows) { StoryCard(story: $0, stories: stories, actions: actions) }
+                        ForEach(rows) { StoryCard(story: $0, stories: stories, actions: actions).spotlit(light.lights(story: $0.id), radius: 22) }
                     }
                 }
                 .padding(20)
             }
             .clearsAskBar()
+            .scrollsToSpotlight(rows.first { light.lights(story: $0.id) }.map { AnyHashable($0.id) })
         }
     }
 

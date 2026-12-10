@@ -84,7 +84,7 @@ struct ClaudeGuardSection: View {
     var body: some View {
         Section {
             Toggle("Check Claude Code's actions before they run", isOn: Binding(
-                get: { claudeGuard.enabled }, set: { claudeGuard.setEnabled($0) }))
+                get: { claudeGuard.enabled }, set: { claudeGuard.setEnabled($0) })).spotlight(.claudeGuard)
             if claudeGuard.enabled || claudeGuard.status != .off {
                 LabeledContent("Status") { statusView }
             }

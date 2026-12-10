@@ -277,6 +277,8 @@ struct GroupHeader: View {
 /// behind it. Every row carries one (groups with content, the rest without) because AppKit reuses row views.
 struct RowBand: NSViewRepresentable {
     var content: AnyView?
+    /// The assistant points at this row.
+    var lit = false
 
     static let groundID = NSUserInterfaceItemIdentifier("rowbandground")
 
@@ -299,10 +301,12 @@ struct RowBand: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> BandView { BandView() }
-    func updateNSView(_ view: BandView, context: Context) { view.content = content; view.apply() }
+    func updateNSView(_ view: BandView, context: Context) { view.content = content; view.lit = lit; view.apply() }
 
     final class BandView: NSView {
         var content: AnyView?
+        var lit = false
+        private static let lightID = NSUserInterfaceItemIdentifier("rowspotlight")
         private var trailing: NSLayoutConstraint?
         private static let bandID = NSUserInterfaceItemIdentifier("rowband")
         private static let tintID = NSUserInterfaceItemIdentifier("rowbandtint")
@@ -374,6 +378,7 @@ struct RowBand: NSViewRepresentable {
                 ])
                 return view
             }()
+            light(row)
             let existing = row.subviews.first { $0.identifier == Self.bandID } as? NSHostingView<AnyView>
             tint.table = table
             tint.needsDisplay = true
@@ -414,6 +419,22 @@ struct RowBand: NSViewRepresentable {
                 trailing?.isActive = true
             }
             Self.centreDisclosure(in: row)
+        }
+
+        /// The assistant's light across the whole row. It belongs to the row view, which AppKit reuses, so every row
+        /// says on each pass whether it is lit.
+        private func light(_ row: NSTableRowView) {
+            let now = row.subviews.first { $0.identifier == Self.lightID }
+            guard lit else { now?.removeFromSuperview(); return }
+            guard now == nil else { return }
+            let host = NSHostingView(rootView: SpotlightGlow(radius: 6).hostwatchStyle())
+            host.identifier = Self.lightID
+            host.translatesAutoresizingMaskIntoConstraints = false
+            row.addSubview(host, positioned: .below, relativeTo: nil)
+            NSLayoutConstraint.activate([
+                host.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: 10), host.trailingAnchor.constraint(equalTo: row.trailingAnchor, constant: -10),
+                host.topAnchor.constraint(equalTo: row.topAnchor), host.bottomAnchor.constraint(equalTo: row.bottomAnchor),
+            ])
         }
 
         /// SwiftUI puts the disclosure triangle at the top of a row taller than its text: the band is centred.

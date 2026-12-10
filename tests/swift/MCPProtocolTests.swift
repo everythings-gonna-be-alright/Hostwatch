@@ -61,6 +61,14 @@ import Testing
         try iso8601.encode([story]).sealed(to: dir.appendingPathComponent("stories.json"))
         try iso8601.encode([DomainRecord(domain: "evil.example", firstSeen: now, lastSeen: now, count: 1, programs: ["curl"], hosts: ["evil.example"],
                                          baseline: false)]).sealed(to: dir.appendingPathComponent("domains.json"))
+        let lists = ProcessHistory(directory: history)
+        var writer = ProcessHistory.WriterState()
+        for minute in [2.0, 1, 0] {
+            let t = now.addingTimeInterval(-minute * 60), day = MetricsArchive.dayName(t)
+            let busy = RunningProcessInfo(pid: 900, ppid: 1, start: now.timeIntervalSince1970 - 600, uid: 501, user: "alex", name: "busy", path: "/usr/bin/busy",
+                                          args: Self.evil, cpu: nil, cpuTime: 100 - minute * 30, mem: 5_000_000, threads: 1, written: Int64(9_000_000 - minute * 1_000_000))
+            lists.archive.append(line: ProcessHistory.line(for: [busy], at: t.timeIntervalSince1970, day: day, state: &writer), day: day)
+        }
         self.dir = dir
         server = MCPServer(data: MCPDataSource(support: dir, history: history), version: "test", now: { now })
     }
@@ -82,7 +90,8 @@ import Testing
 
     nonisolated(unsafe) static let calls: [(String, [String: Any])] = [   // constant
         ("hostwatch_overview", [:]), ("search_events", [:]), ("search_patterns", [:]), ("list_stories", [:]), ("get_story", ["id": "1"]),
-        ("list_domains", [:]), ("process_tree", ["pid": 301]), ("find_processes", [:]), ("trace_process", ["pid": 301]), ("agent_sessions", [:]),
+        ("list_domains", [:]), ("process_tree", ["pid": 301]), ("find_processes", [:]), ("top_processes", [:]), ("top_processes", ["since": "2h", "by": "disk"]),
+        ("trace_process", ["pid": 301]), ("agent_sessions", [:]),
         ("signing_info", ["path": "/bin/ls"]), ("signing_info", ["path": "/nowhere/x"]), ("protection_findings", [:]), ("decision_log", [:]),
         ("network_devices", [:]), ("list_rules", [:]), ("threat_hits", [:]),
     ]

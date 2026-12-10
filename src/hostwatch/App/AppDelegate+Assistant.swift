@@ -49,10 +49,12 @@ extension AppDelegate {
             return "the session \(s.topic)"
         case .process(let pid):
             return openPlace(.events, search: String(pid)).map { "\($0) of process \(pid)" }
+        case .highlight(let what):
+            return highlight(what)
         }
     }
 
-    private func openPlace(_ place: AssistantPlace, search: String) -> String? {
+    func openPlace(_ place: AssistantPlace, search: String) -> String? {
         let pane: SettingsPane? = switch place {
         case .settings: .general
         case .settingsNotifications: .notifications
@@ -92,7 +94,7 @@ extension AppDelegate {
         return place.title
     }
 
-    private func assistantStory(_ id: String) -> Story? {
+    func assistantStory(_ id: String) -> Story? {
         stories.stories.first { $0.id.uuidString.lowercased().hasPrefix(id) }
     }
 
@@ -116,6 +118,8 @@ extension AppDelegate {
             let name = model.history.first { $0.pid == pid }?.name ?? (ProcessList.path(pid) as NSString).lastPathComponent
             guard !name.isEmpty else { return nil }
             return .init(target: target, title: name, detail: "Events of process \(pid)", symbol: "gearshape.2")
+        case .highlight:
+            return nil
         }
     }
 

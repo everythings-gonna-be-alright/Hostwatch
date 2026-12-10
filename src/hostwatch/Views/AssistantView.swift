@@ -328,7 +328,7 @@ struct AssistantSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("Assistant", isOn: $settings.enabled)
+            Toggle("Assistant", isOn: $settings.enabled).spotlight(.assistant)
             if settings.enabled { AssistantEnginePicker(settings: settings) }
         } header: {
             Text("Assistant")

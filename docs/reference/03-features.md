@@ -2360,12 +2360,25 @@ and opens the right page.
 ##### What you can ask
 
 - **What happened:** *What needs a look today? Which new domains were contacted, and by what? What did my agents do?*
+- **What uses the most:** *Show me the top 5 processes by CPU. What used the most memory at 15:00?*
 - **What you see:** select events and ask *Is this dangerous?* It knows the page you're on and up to three selected
   events.
 - **Where things are:** *Open the firewall* opens it at once, without a model.
 
 The field offers a question that fits the page. It stays in its place while the page scrolls under it, and the last rows
 of a list scroll clear of it.
+
+##### Have it shown
+
+Say *highlight them*, *select those patterns* or *where do I turn off history?* The right page opens, a search or filter
+that hid it goes, and what you asked for is lit for half a minute:
+
+- **Processes** in Running Now, sorted by what you asked about.
+- **Patterns** in their list, selected, so the buttons there work on them.
+- **Domains, stories, agent sessions** and a device on the network map.
+- **Controls:** the toolbar's buttons, the protection switches and the settings.
+
+It only points. You press.
 
 ##### What you can do with an answer
 
@@ -2449,6 +2462,7 @@ Access is off by default.
 | `process_tree` | ancestors, children during the process's lifetime, its recent connections and file activity |
 | `find_processes` | processes that ran in a time range (`query`: name, path, command line, user or pid, and `since`/`until`): start, end or still running, CPU time, peak memory, bytes written, user, parent, command line. Processes that lived under a minute are included |
 | `agent_sessions` | coding-agent sessions Hostwatch follows or followed in the last 30 minutes: pid, project, start and end, launches, file opens, connections, new patterns. `trace_process` with the pid shows what one did |
+| `top_processes` | the processes that use the most, `by` `cpu` (default), `memory` or `disk`, largest first, `limit` (default 5): now, at a moment (`at`), or added up over a range (`since`/`until`) |
 | `trace_process` | one process's life (`pid`, `at` to pick the run when a pid was reused, and `children`): ancestors, child tree, CPU/memory/disk use over its life, what it (and its tree) ran, opened and connected to, and a timeline. For a process running for days, children and activity cover its last 6 h. A huge tree is followed for its first 200 descendants |
 | `signing_info` | signer, Team ID, ad-hoc, quarantine, Apple, trusted, replaced-at-path, full validity check |
 | `protection_findings` | launches and protected-file opens that were stopped, would be stopped or ask: program, pattern, reason, how often (`stopped`: only what was really stopped) |

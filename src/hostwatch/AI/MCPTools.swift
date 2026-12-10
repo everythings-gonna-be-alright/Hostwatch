@@ -115,6 +115,9 @@ extension MCPShape {
     static let process = of(["pid": .whole, "name": .text, "path": .text, "command": .text, "user?": .text, "parent_pid": .whole,
                              "started?": .date, "ended?": .date, "running": .flag, "cpu_seconds?": .number, "peak_memory_bytes?": .whole,
                              "written_bytes?": .whole])
+    static let heavy = of(["pid": .whole, "name": .text, "path": .text, "command": .text, "user": .text, "parent_pid": .whole, "started?": .date,
+                           "running": .flag, "cpu_percent?": .number, "cpu_seconds": .number, "memory_bytes": .whole,
+                           "written_bytes_per_second?": .whole, "written_bytes?": .whole])
     static let relative = of(["pid": .whole, "name": .text, "command?": .text, "started?": .date, "depth?": .whole])
     static let count = of(["name": .text, "count": .whole])
     static let agent = of(["pid": .whole, "name": .text, "session_id?": .text, "folder?": .text, "started": .date, "ended?": .date, "live": .flag,
@@ -188,6 +191,14 @@ extension MCPServer {
                 properties: ["query": ["type": "string", "description": "Text in name, path, command line or user; or a pid."],
                              "since": since, "until": until, "limit": limit],
                 output: .of(["since": .date, "until": .date, "total": .whole, "processes": .list(.process), "truncated?": .flag])),
+        MCPTool(name: "top_processes", title: "Top processes",
+                description: "The processes that use the most CPU, memory or disk, largest first. Right now unless told otherwise. With `at`, at that moment. With `since`, in total over that range. Use it for \"what is using my CPU\", \"top 5 by memory\", \"what slowed the Mac down at 15:00\".",
+                properties: ["by": ["type": "string", "enum": ["cpu", "memory", "disk"], "description": "Default cpu. Disk is bytes written."],
+                             "limit": ["type": "integer", "description": "How many (default 5, max 50)."],
+                             "at": ["type": "string", "description": "A moment (same formats as since)."],
+                             "since": ["type": "string", "description": "Start of a range, to add up what each process used in it: \"1h\", \"today\" or an ISO 8601 date."],
+                             "until": until],
+                output: .of(["by": .one(["cpu", "memory", "disk"]), "at": .date, "since?": .date, "processes": .list(.heavy), "truncated?": .flag])),
         MCPTool(name: "trace_process", title: "Trace process",
                 description: "One process's life: ancestors, child tree, CPU/memory/disk use over time, what it ran, opened and connected to (summary and timeline). A reused pid is told apart by `at`.",
                 properties: ["pid": ["type": "integer", "description": "Process id."],

@@ -105,6 +105,10 @@ extension AssistantResult {
             self.init(title: "Process tree", rows: chain + f.list("children").map { Self.relative($0, "Started") } + f.list("events").map(Self.event))
         case "find_processes":
             self.init(title: "Processes", rows: f.list("processes").map(Self.process), total: f.int("total"), page: .place(.runningNow, search: ""))
+        case "top_processes":
+            let by = f.text("by", 10), found = f.list("processes"), live = found.filter { $0.flag("running") }.map { $0.int("pid") }
+            self.init(title: by == "memory" ? "Most memory" : by == "disk" ? "Most written to disk" : "Most CPU", rows: found.map { Self.heavy($0, by: by) },
+                      page: live.isEmpty ? nil : .highlight(.processes(live, by: by)), next: ["Is this normal for these programs?"])
         case "trace_process": self = Self.trace(f)
         case "agent_sessions":
             self.init(title: "Agent sessions", rows: f.list("agents").map(Self.agent), page: .place(.agents, search: ""), next: ["Did any of them do something unusual?"])
@@ -188,6 +192,16 @@ extension AssistantResult {
         return Row(symbol: "gearshape.2", title: f.text("name", 60), detail: facts.joined(separator: " · "), date: f.date("started"),
                    badge: f.flag("running") ? Badge(text: "Running") : nil, group: f.flag("running") ? "Running" : "Ended",
                    target: target("process", String(f.int("pid"))), record: f.record)
+    }
+
+    private static func heavy(_ f: Fields, by: String) -> Row {
+        let figure = switch by {
+        case "memory": bytes(f.int("memory_bytes"))
+        case "disk": f.o["written_bytes_per_second"] != nil ? bytes(f.int("written_bytes_per_second")) + "/s" : bytes(f.int("written_bytes"))
+        default: f.o["cpu_percent"] != nil ? String(format: "%.0f%%", f.double("cpu_percent")) : String(format: "%.0f s", f.double("cpu_seconds"))
+        }
+        return Row(symbol: "gearshape.2", title: f.text("name", 60), detail: f.text("command").isEmpty ? f.text("path") : f.text("command"), figure: figure,
+                   target: f.flag("running") ? .highlight(.processes([f.int("pid")], by: by)) : target("process", String(f.int("pid"))), record: f.record)
     }
 
     private static func trace(_ f: Fields) -> AssistantResult {

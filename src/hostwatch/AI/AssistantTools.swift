@@ -62,7 +62,7 @@ enum AssistantPlace: String, CaseIterable, Sendable {
         case .network: ["Which new domains were contacted, and by what?", "Who tried to connect to this Mac?", "Which devices are on my network?"]
         case .protection, .protectedFiles, .firewall, .found, .packages, .decisionLog:
             ["What did protection stop today?", "What did I allow this week?", "Would anything be blocked if I turned protection on?"]
-        default: ["What needs a look today?", "What ran in the last hour?", "Which new domains were contacted, and by what?", "What did my coding agents do today?"]
+        default: ["What needs a look today?", "What ran in the last hour?", "What uses the most CPU now?", "Which new domains were contacted, and by what?", "What did my coding agents do today?"]
         }
     }
 
@@ -77,11 +77,12 @@ enum AssistantTarget: Hashable, Sendable {
     case domain(String)
     case process(Int)
     case agent(Int)
+    case highlight(AssistantHighlight)       // made by Hostwatch from a result, or asked for with `highlight`
 
     /// What a result must have said before this can be a card. A page needs nothing.
     var evidence: String? {
         switch self {
-        case .place: nil
+        case .place, .highlight: nil
         case .story(let id): String(id.prefix(8))
         case .domain(let name): name
         case .process(let pid), .agent(let pid): String(pid)
@@ -127,9 +128,10 @@ struct AssistantCall: Equatable, Sendable {
         return AssistantTools.plain(v as? String ?? (v as? NSNumber)?.stringValue ?? "", 60)
     }
 
-    /// What `open` points at: the first of these it names.
+    /// What `open` or `highlight` points at: the first of these it names.
     var target: AssistantTarget? {
         let v = values
+        if tool == AssistantTools.highlight { return AssistantHighlight(v).map(AssistantTarget.highlight) }
         for kind in ["story", "domain", "process", "agent", "place"] {
             guard let raw = v[kind] as? String ?? (v[kind] as? NSNumber)?.stringValue, !raw.isEmpty else { continue }
             return AssistantTarget(kind: kind, value: raw, search: v["search"] as? String ?? "")
@@ -152,6 +154,7 @@ struct AssistantCall: Equatable, Sendable {
         case "list_domains": return about("Searched domains")
         case "process_tree": return "Read the process tree of \(value("pid"))"
         case "find_processes": return about("Searched processes")
+        case "top_processes": return "Ranked processes by \(["memory", "disk"].contains(value("by")) ? value("by") : "CPU")"
         case "trace_process": return "Followed process \(value("pid"))"
         case "agent_sessions": return "Listed the agent sessions"
         case "signing_info": return "Checked a signature"
@@ -161,24 +164,26 @@ struct AssistantCall: Equatable, Sendable {
         case "list_rules": return "Read your rules"
         case "threat_hits": return "Read the threat-list matches"
         case AssistantTools.open: return "Opened a page"
+        case AssistantTools.highlight: return "Pointed at it"
         default: return "Asked for something Hostwatch doesn't offer"
         }
     }
 }
 
 enum AssistantTools {
-    /// The one tool that isn't a lookup: it shows a page and changes nothing.
-    static let open = "open"
+    /// The two that show instead of looking up: a page, or a row or control lit on its page. They change nothing.
+    static let open = "open", highlight = "highlight"
+    static func shows(_ name: String) -> Bool { name == open || name == highlight }
 
     /// The lookups, by name. A list of its own on purpose: a tool added to the MCP server later, one that changes
     /// something above all, isn't the assistant's until it is written here.
     static let lookups: [String] = ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story",
-                                    "list_domains", "process_tree", "find_processes", "trace_process", "agent_sessions", "signing_info",
+                                    "list_domains", "process_tree", "find_processes", "top_processes", "trace_process", "agent_sessions", "signing_info",
                                     "protection_findings", "decision_log", "network_devices", "list_rules", "threat_hits"]
     /// What a small model with little room is told about. It may still ask for the others.
-    static let essentials: Set<String> = ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story", "list_domains"]
+    static let essentials: Set<String> = ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story", "list_domains", "top_processes"]
 
-    static func allows(_ name: String) -> Bool { name == open || lookups.contains(name) }
+    static func allows(_ name: String) -> Bool { shows(name) || lookups.contains(name) }
 
     /// One line of shown text from a model: no line breaks, no control or direction-changing characters.
     static func plain(_ text: String, _ limit: Int) -> String {
@@ -219,6 +224,10 @@ enum AssistantTools {
         \(catalogue)
         - \(open): Shows a page. Arguments: one of place (\(places)), story (8 characters of its id), domain, \
         process (pid) or agent (pid), and with a place also search. Use it when the person asks to see or open something.
+        - \(highlight): Opens the right page and lights up what you name, so the person sees it. Use it when they ask \
+        to show, highlight, point at, select or find something on screen, or where a setting is. Arguments, one of: \
+        processes (list of pids, with sort cpu, memory or disk when they were ranked), patterns (text to find in them), \
+        domains (list), stories (list of ids), agents (list of pids), device (address)\(brief ? "" : ", element (\(AssistantElement.allCases.map(\.rawValue).joined(separator: ", ")))").
         Times (since, until): "30m", "24h", "7d", "today", "yesterday" or an ISO date.
 
         Rules:

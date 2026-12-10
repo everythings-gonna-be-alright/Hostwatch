@@ -117,6 +117,7 @@ import Foundation
         func about(_ words: String...) -> Bool { words.contains { q.contains($0) } }
         let second = about("domain", "network", "connect", "website", "internet") ? AssistantCall(tool: "list_domains", arguments: #"{"limit":8,"only_new":true}"#)
             : about("agent", "claude", "cursor", "codex", "gemini") ? AssistantCall(tool: "agent_sessions")
+            : about("cpu", "memory", "ram", "slow", "fan", "disk") ? AssistantCall(tool: "top_processes", arguments: about("memory", "ram") ? #"{"by":"memory"}"# : about("disk") ? #"{"by":"disk"}"# : "{}")
             : about("pattern") ? AssistantCall(tool: "search_patterns", arguments: #"{"limit":6,"status":"new"}"#)
             : AssistantCall(tool: "list_stories")
         return [AssistantCall(tool: "hostwatch_overview"), second]
@@ -267,26 +268,28 @@ import Foundation
         round += 1
         for call in calls {
             guard !Task.isCancelled else { break }
-            if call.tool != AssistantTools.open { looked += 1 }
-            let step = Step(title: call.words, number: call.tool == AssistantTools.open ? 0 : looked, round: round)
+            let shows = AssistantTools.shows(call.tool)
+            if !shows { looked += 1 }
+            let step = Step(title: call.words, number: shows ? 0 : looked, round: round)
             update { $0.steps.append(step) }
             let found: Found
-            if call.tool == AssistantTools.open {
+            if shows {
                 opened += 1
                 if opened > Self.opensPerQuestion {
                     found = Found(text: "That is enough pages for one question.", failed: true)
                 } else if let target = call.target, let name = open(target) {
-                    found = Found(text: "Opened \(name).")
-                    retitle(step, "Opened \(AssistantTools.plain(name, 60))")
+                    let did = call.tool == AssistantTools.open ? "Opened" : "Highlighted"
+                    found = Found(text: "\(did) \(name).")
+                    retitle(step, "\(did) \(AssistantTools.plain(name, 80))")
                 } else {
-                    found = Found(text: "There is no such page, story, domain, process or agent. Look it up first.", failed: true)
+                    found = Found(text: "There is nothing like that to show now. Look it up first, or say what to look for.", failed: true)
                 }
             } else if AssistantTools.allows(call.tool) {
                 found = await lookup(call)
             } else {
                 found = Found(text: "There is no tool with that name. You can only use the ones listed.", failed: true)
             }
-            if call.tool != AssistantTools.open || found.failed { onlyOpened = false }
+            if !shows || found.failed { onlyOpened = false }
             update { m in
                 if let i = m.steps.firstIndex(where: { $0.id == step.id }) {
                     m.steps[i].state = found.failed || Task.isCancelled ? .failed : .done

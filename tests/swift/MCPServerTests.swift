@@ -117,7 +117,7 @@ import Testing
         let list = try #require(server.handle(#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#))
         let tools = try #require((try JSONSerialization.jsonObject(with: Data(list.utf8)) as? [String: Any])?["result"] as? [String: Any])
         let defs = try #require(tools["tools"] as? [[String: Any]])
-        #expect(defs.count == 16)
+        #expect(defs.count == 17)
         #expect(defs.allSatisfy { (($0["annotations"] as? [String: Any])?["readOnlyHint"] as? Bool) == true })
         // Everything a client loads into its context up front stays small: instructions and the tool list, without the
         // output schemas (a client checks answers against those, its model never sees them).
@@ -196,6 +196,19 @@ import Testing
         #expect(byPid.text.contains("100  Slack") && !byPid.text.contains("300  curl"))
         let earlier = try call("find_processes", ["since": "2h", "until": "65m"])
         #expect(earlier.text.contains("100  Slack") && !earlier.text.contains("200  sh"))
+    }
+
+    /// "Top 5 by CPU": the question no tool could answer, since none ranked processes by use.
+    @Test func topProcessesRankByUse() throws {
+        let now = try call("top_processes")
+        #expect(!now.isError && now.text.contains("1. 1.7% CPU  100  Slack"))          // a second of CPU a minute
+        #expect(!now.text.contains("sh (alex"))                                          // ended an hour ago
+        let then = try call("top_processes", ["at": "57m", "by": "memory"])
+        #expect(then.text.contains("1. ") && then.text.contains("2. ") && then.text.contains("200  sh"))
+        let range = try call("top_processes", ["since": "2h", "limit": 1])
+        #expect(range.text.contains("1. 70.0 s of CPU  100  Slack") && !range.text.contains("2. "))
+        #expect(!(try call("top_processes", ["since": "2h"])).text.contains("abc123"))  // secrets masked
+        #expect(try call("top_processes", ["at": "10d"]).isError)
     }
 
     @Test func traceAProcessAndItsTree() throws {

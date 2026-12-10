@@ -75,7 +75,7 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
     /// The list is written out here too: a tool that changes something can't slip in with the MCP server's next one.
     @Test func onlyTheseLookupsAndAllReadOnly() {
         #expect(AssistantTools.lookups == ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story", "list_domains",
-                                           "process_tree", "find_processes", "trace_process", "agent_sessions", "signing_info",
+                                           "process_tree", "find_processes", "top_processes", "trace_process", "agent_sessions", "signing_info",
                                            "protection_findings", "decision_log", "network_devices", "list_rules", "threat_hits"])
         let readOnly = Set(MCPServer.tools.filter { ($0.definition(app: false)["annotations"] as? [String: Any])?["readOnlyHint"] as? Bool == true }.map(\.name))
         #expect(Set(AssistantTools.lookups).isSubset(of: readOnly))
@@ -84,7 +84,7 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
 
     @Test func looksUpThenAnswersWithCardsHostwatchMade() async {
         let brain = ScriptedBrain([block(#"{"tool": "search_events", "arguments": {"query": "curl"}}"#),
-                                   "**curl** ran once.\n[[process:77]] [[domain:example.com]] [[domain:made-up.test]] [[place:firewall]]"])
+                                   "**curl** ran once.\n[[process:987654321]] [[domain:example.com]] [[domain:made-up.test]] [[place:firewall]]"])
         let a = assistant(brain)
         a.lookup = { call in .init(text: "found \(call.values["query"] as? String ?? "") at example.com, made-up.test") }
         a.card = { t in
@@ -97,7 +97,7 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         let m = a.messages.last!
         #expect(m.text == "**curl** ran once." && m.problem == nil)
         #expect(m.steps.map(\.title) == ["Searched events for “curl”"] && m.steps[0].state == .done)
-        #expect(m.cards.map(\.target) == [.domain("example.com"), .place(.firewall, search: "")])      // no such domain, and no result said 77
+        #expect(m.cards.map(\.target) == [.domain("example.com"), .place(.firewall, search: "")])      // no such domain, and no result said that pid
         #expect(brain.got[1].last!.text.contains("found curl"))
     }
 
@@ -143,6 +143,16 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         #expect(a.messages.last!.steps.map(\.title) == ["Opened Network Firewall"] && a.messages.last!.text == "Here it is.")
         await ask(a, "thanks")
         #expect(brain.got[1].last!.text.contains("Hostwatch opened what you asked for"))
+    }
+
+    @Test func highlightingShowsAndEndsTheAnswer() async {
+        let brain = ScriptedBrain(["Here.\n" + block(#"{"tool": "highlight", "arguments": {"processes": [7, 8], "sort": "cpu"}}"#)])
+        let a = assistant(brain)
+        var shown: [AssistantTarget] = []
+        a.open = { shown.append($0); return "2 processes in Running Now" }
+        await ask(a, "highlight them")
+        #expect(shown == [.highlight(.processes([7, 8], by: "cpu"))] && brain.got.count == 1)
+        #expect(a.messages.last!.steps.map(\.title) == ["Highlighted 2 processes in Running Now"])
     }
 
     @Test func aPagesNameNeedsNoModel() async {

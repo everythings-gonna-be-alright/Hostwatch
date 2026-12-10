@@ -79,6 +79,7 @@ struct AssistantToolbarButton: View {
         }
         .overlay { if assistant.working { AIWorkingGlow(cornerRadius: .infinity).allowsHitTesting(false) } }
         .help("Ask about this Mac and open pages (⌥⌘A)")
+        .spotlight(.ask, radius: .infinity, room: 0)
         .accessibilityLabel("Assistant")
         .accessibilityValue(assistant.working ? "Working" : panel.shown ? "Open" : "Closed")
     }

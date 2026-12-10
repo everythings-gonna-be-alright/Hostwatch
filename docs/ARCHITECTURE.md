@@ -123,11 +123,12 @@ only once the new app is whole and signed, pure).
 **`AI/`** — `AskAI.swift` / `AskAIView.swift` (the Ask AI window), `QuickAskView.swift` (a double-click's quick answer), `CommandExplainer.swift` (an agent's commands in
 plain words: its own, else the local model's), `ClaudeUsage.swift` (tokens and cost).
 Read-only MCP (ADR 0036): `MCPServer.swift` (the protocol), `MCPTools.swift` (the tools and the shape of their answers),
-`MCPServer+Answers.swift`, `+Processes`, `+Protection` and `+History` (what they answer), `MCPResources.swift` (resources
+`MCPServer+Answers.swift`, `+Processes`, `+Top`, `+Protection` and `+History` (what they answer), `MCPResources.swift` (resources
 and prompts), `MCPApp.swift` (the page other hosts draw results with), `MCPAccess.swift` (the token).
 The assistant (ADR 0035): `Assistant.swift` (the conversation and its loop), `AssistantTools.swift` (what it may do, and
 reading its replies: pure), `AssistantEngine.swift` (Claude, on-device, your server), `AssistantResult.swift` (a lookup's data as rows and
-figures: pure). `App/AppDelegate+Assistant.swift` opens its pages. `Views/AssistantBar.swift` is the field over every
+figures: pure). `App/AppDelegate+Assistant.swift` opens its pages. `Spotlight.swift`
+is what it can point at and what is lit now, `AppDelegate+Spotlight.swift` shows it. `Views/AssistantBar.swift` is the field over every
 page and the toolbar's button, `AskBarSpace.swift` the room lists keep for it, `AssistantView.swift` the panel, `AssistantResultView.swift` a result you can work with.
 
 **`App/`** — `Main.swift` (entry point and command-line modes), `App.swift` (`AppDelegate`'s state and launch

@@ -219,6 +219,7 @@ final class MCPServer {
             case "list_domains": found = listDomains(args)
             case "process_tree": found = try processTree(args)
             case "find_processes": found = try findProcesses(args)
+            case "top_processes": found = try topProcesses(args)
             case "trace_process": found = try traceProcess(args)
             case "agent_sessions": found = agentSessions()
             case "signing_info": found = try signingInfo(args)

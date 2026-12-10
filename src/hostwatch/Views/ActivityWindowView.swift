@@ -463,18 +463,18 @@ struct ActivityWindowView: View {
             })) {
                 Label("Time Travel", systemImage: "clock.arrow.circlepath")
             }
-            .help("Travel through recorded activity (⌥⌘T)")
+            .help("Travel through recorded activity (⌥⌘T)").spotlight(.timeTravel, radius: .infinity, room: 0)
             Button { model.paused.toggle() } label: {
                 Label(model.paused ? "Resume" : "Pause", systemImage: model.paused ? "play.fill" : "pause.fill")
             }
-            .help(model.paused ? "Resume the list" : "Pause the list to read it. Detection keeps running.")
+            .help(model.paused ? "Resume the list" : "Pause the list to read it. Detection keeps running.").spotlight(.pause, radius: .infinity, room: 0)
             .disabled(traveling || runningNow)
             Toggle(isOn: $model.overlayEnabled) {
                 Label("HUD", systemImage: "rectangle.inset.topright.filled")
             }
-            .help("Show or hide the HUD overlay (⌃⌥⌘H)")
+            .help("Show or hide the HUD overlay (⌃⌥⌘H)").spotlight(.hud, radius: .infinity, room: 0)
             Button(action: actions.openSettings) { Label("Settings", systemImage: "gearshape") }
-                .help("Settings (⌘,)")
+                .help("Settings (⌘,)").spotlight(.settings, radius: .infinity, room: 0)
         }
         // Search where there is something to search: Protection has none, so no field there. A fixed spacer gives it
         // its own glass capsule, as the system search field had: items side by side share one otherwise.

@@ -10,7 +10,7 @@ protection off. Instructions in a prompt ask a model not to obey. They don't sto
    doesn't. The same for all engines, so there is one place to check. Claude Code is started with no tools, no MCP
    servers and no settings, and a question never reaches it as a slash command.
 2. **The list of what it may do is code** (`AssistantTools`): the MCP server's read-only lookups by name, and
-   `open`, which shows a page. A tool added to the MCP server isn't the assistant's until someone writes it there,
+   `open`, which shows a page, and `highlight`, which lights a row or a control on its page. A tool added to the MCP server isn't the assistant's until someone writes it there,
    and a test holds the list. Nothing decides, blocks, allows, deletes, runs, or changes a setting.
 3. **What comes back is framed** by a mark made after the text was read, so a result can't pretend to end early or to
    be you speaking. Every result is masked, then masked again on the way out.

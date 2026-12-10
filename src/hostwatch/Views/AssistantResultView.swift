@@ -53,7 +53,7 @@ struct AssistantResultView: View {
             Spacer(minLength: 0)
             if let page = result.page {
                 Button { open(page) } label: { Image(systemName: "arrow.up.forward.app") }
-                    .buttonStyle(.borderless).help("Open the page that shows this").accessibilityLabel("Open the page that shows this")
+                    .buttonStyle(.borderless).help("Show this on its page").accessibilityLabel("Show this on its page")
             }
         }
     }
