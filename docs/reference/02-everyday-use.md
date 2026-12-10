@@ -11,7 +11,7 @@ icon, the HUD, the window, Running Now, Agents and Time Travel.
 - **[Running Now](#running-now).** Every process running at this moment, like Activity Monitor.
 - **[Agents](#agents).** What each coding agent was asked, thought and did, and what the Mac saw it do.
 - **[Time Travel](#time-travel).** Go back to any recorded moment and see what happened.
-- **[Assistant](03-features.md#assistant).** The field under every page. Ask about this Mac in your own words, or say
+- **[Assistant](03-features.md#assistant).** The field that floats over every page. Ask about this Mac in your own words, or say
   what to open.
 - **[Right-click a row](#right-click-a-row).** Ask AI, see who started it, mark it or hide it.
 

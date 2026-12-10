@@ -73,6 +73,7 @@ struct RulesView: View {
     var onScreen = true
     /// The detail's visible height, for pages that fill a tall window (the Protection overview).
     @StateObject private var viewport = ViewportState()
+    @Environment(\.askBarRoom) private var askBarRoom
     @StateObject private var found = ViewMemo<[(FirewallEntry, FirewallDecision)]>()
 
     private var review: [BaselineReport.Group] { baseline.report?.review ?? [] }
@@ -223,6 +224,7 @@ struct RulesView: View {
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .clearsAskBar()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
                 // The Overview's pools of colour, on the area pages built like it too.
@@ -235,7 +237,7 @@ struct RulesView: View {
                 }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewport.height = $0 - 32 }   // less the page's padding
-            .environment(\.viewportHeight, viewport.height)
+            .environment(\.viewportHeight, max(0, viewport.height - askBarRoom))
             Divider()
             HStack {
                 Text(footer).lineLimit(1)

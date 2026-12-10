@@ -123,6 +123,7 @@ struct NetworkMapView: View {
     var signatures: SignatureStore?
     /// The map is on screen (its tab, the window visible). Off, it shows what it last drew.
     var onScreen = true
+    @Environment(\.askBarRoom) private var askBarRoom
 
     private static let headers = ["Reaching this Mac", "This Mac", "Way out", "Destinations"]
 
@@ -162,14 +163,19 @@ struct NetworkMapView: View {
                                     // A click on an empty spot clears the selection.
                                     .background(Color.clear.contentShape(Rectangle()).onTapGesture { state.selection = nil })
                             }
+                            .clearsAskBar()
                             // The map as a glass card, like the details beside it (its nodes are plain tiles on it).
                             .cardSurface(22)
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.vertical, 12)
-                    .onGeometryChange(for: Int.self) { max(1, Int(($0.size.height - 70) / 42)) } action: { rows in   // 42: a tile and its gap
-                        if state.room != rows { state.room = rows }
+                    .background {
+                        // As many tiles as show clear of the ask bar.
+                        Color.clear.padding(.bottom, askBarRoom)
+                            .onGeometryChange(for: Int.self) { max(1, Int(($0.size.height - 70) / 42)) } action: { rows in   // 42: a tile and its gap
+                                if state.room != rows { state.room = rows }
+                            }
                     }
                     NetworkMapInspector(store: store, state: state, graph: graph, outgoing: outgoing, openDetails: openDetails,
                                         openStories: openStories, storyAbout: storyAbout, openStory: openStory,
@@ -184,6 +190,7 @@ struct NetworkMapView: View {
                 Divider()
                 EventDetailPanel(event: event, signatures: signatures, actions: hud) { state.process = nil }
                     .fixedSize(horizontal: false, vertical: true)       // its own height: a fixed 280 left an empty band above it
+                    .liftsAskBar()
             }
             footer(graph)
         }

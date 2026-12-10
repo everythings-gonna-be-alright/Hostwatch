@@ -218,7 +218,7 @@ struct ActivityWindowView: View {
         }
         .sheet(isPresented: $sheets.showVulns) { VulnerabilityList(intel: intel, close: { sheets.showVulns = false }) }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if traveling || mapTraveling { TimelineBar(travel: travel).transition(.move(edge: .bottom).combined(with: .opacity)) }
+            if traveling || mapTraveling { TimelineBar(travel: travel).liftsAskBar().transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .animation(.smooth(duration: 0.25), value: traveling || mapTraveling)
         .modifier(AssistantDock(assistant: assistant, panel: assistantPanel, settings: assistantSettings, page: assistantPage))

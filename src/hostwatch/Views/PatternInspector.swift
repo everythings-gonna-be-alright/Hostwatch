@@ -37,6 +37,7 @@ struct PatternInspector: View {
             .padding(.bottom, DS.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .clearsAskBar()
     }
 }
 

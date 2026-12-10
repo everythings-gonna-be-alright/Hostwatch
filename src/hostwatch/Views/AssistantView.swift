@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Puts the assistant into the window: its question field under every page, and its panel at the trailing edge, beside
+/// Puts the assistant into the window: its question field floating over every page, and its panel at the trailing edge, beside
 /// the page when both fit, over it in a smaller window. The page itself never gets smaller than the size every page
 /// is made for. Turned off in Settings, nothing of it is here.
 struct AssistantDock: ViewModifier {
@@ -13,13 +13,21 @@ struct AssistantDock: ViewModifier {
     static let width: CGFloat = 400
 
     func body(content: Content) -> some View {
-        let least = ActivityWindowView.minSize, beside = least.width + Self.width, tall = least.height + AssistantBar.room, wide = least.width + 120
-        let open = settings.enabled && panel.shown, bar = settings.enabled && !panel.shown && panel.barFits
+        let beside = ActivityWindowView.minSize.width + Self.width
+        let open = settings.enabled && panel.shown, bar = settings.enabled && !panel.shown
         content
             .padding(.trailing, open && panel.beside ? Self.width : 0)
-            .padding(.bottom, bar ? AssistantBar.room : 0)
+            .environment(\.askBarRoom, bar ? AskBarSpace.room : 0)
+            .onPreferenceChange(AskBarLift.self) { [panel] lift in
+                MainActor.assumeIsolated { if panel.lift != lift { panel.lift = lift } }
+            }
             .overlay(alignment: .bottom) {
-                if bar { AssistantBar(assistant: assistant, panel: panel, page: page).transition(.opacity) }
+                if bar {
+                    AssistantBar(assistant: assistant, panel: panel, page: page)
+                        .padding(.bottom, AskBarSpace.gap + panel.lift)
+                        .animation(still ? nil : .smooth(duration: 0.25), value: panel.lift)
+                        .transition(.opacity)
+                }
             }
             .overlay(alignment: .trailing) {
                 if open {
@@ -31,11 +39,7 @@ struct AssistantDock: ViewModifier {
                 }
             }
             .animation(.snappy(duration: 0.22), value: open)
-            .onGeometryChange(for: [Bool].self) { g in
-                [g.size.width >= beside, g.size.height >= tall, g.size.width >= wide]
-            } action: { fits in
-                panel.beside = fits[0]; panel.barFits = fits[1]; panel.wide = fits[2]
-            }
+            .onGeometryChange(for: Bool.self) { $0.size.width >= beside } action: { panel.beside = $0 }
     }
 }
 
@@ -329,7 +333,7 @@ struct AssistantSettingsSection: View {
         } header: {
             Text("Assistant")
         } footer: {
-            Footnote("Ask about this Mac under every page or with ⌥⌘A. It reads what Hostwatch recorded and opens pages. It can't change "
+            Footnote("Ask about this Mac in the field over every page or with ⌥⌘A. It reads what Hostwatch recorded and opens pages. It can't change "
                      + "settings, decide patterns or run anything, and chats aren't saved. Off removes it from the app.")
         }
     }

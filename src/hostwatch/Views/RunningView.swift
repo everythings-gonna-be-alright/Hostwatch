@@ -278,9 +278,9 @@ struct RunningProcessesView: View {
                 // placeholder's height and floats in the middle.
                 placeholder.frame(maxWidth: .infinity, maxHeight: .infinity).listCard()
             } else {
-                table(rows, launchEvent).listCard()
+                table(rows, launchEvent).clearsAskBar().listCard()
                 if running.showInfo, let row = running.selected {
-                    detail(row, launchEvent).listCard().transition(.move(edge: .bottom).combined(with: .opacity))
+                    detail(row, launchEvent).listCard().liftsAskBar().transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             if !running.rows.isEmpty, !(running.showInfo && running.selected != nil) { footer(rows) }

@@ -425,6 +425,7 @@ struct NetworkView: View {
             TableColumn("") { row in actions(row) }
                 .width(min: 110, ideal: 130, max: 160)
         }
+        .clearsAskBar()
         .font(.system(size: 12))                        // words and program names in SF Pro, hosts monospaced below
         .contextMenu(forSelectionType: String.self) { ids in
             menu(ids, rows: rows)

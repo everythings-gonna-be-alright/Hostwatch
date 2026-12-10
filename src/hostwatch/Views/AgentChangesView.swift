@@ -175,6 +175,7 @@ struct AgentChangesView: View {
         }
         .listStyle(.inset)
         .scrollContentBackground(.hidden)
+        .clearsAskBar()
     }
 
     private func heading(_ title: String, _ n: Int, attention: Bool = false) -> some View {
@@ -237,6 +238,7 @@ struct AgentChangesView: View {
                 Divider()
                 if let d = changes.diff {
                     ScrollView { LazyVStack(alignment: .leading, spacing: 0) { ForEach(d.lines) { DiffLine(line: $0) } }.padding(.vertical, DS.Space.xs) }
+                        .clearsAskBar()
                 } else {
                     Text(changes.noDiff ?? "Reading…").font(.callout).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)

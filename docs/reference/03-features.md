@@ -2350,7 +2350,7 @@ then runs.
 Ask about this Mac in your own words. It looks things up in what Hostwatch recorded, explains them, shows what it found
 and opens the right page.
 
-- **Where:** the field under every page, the glowing button in the toolbar, *View ▸ Assistant* (⌥⌘A), or *Ask
+- **Where:** the field that floats over every page, the glowing button in the toolbar, *View ▸ Assistant* (⌥⌘A), or *Ask
   Hostwatch…* in the menu bar icon's menu.
 - **You do:** ask. The first time, you also choose who answers. Claude is recommended.
 - **Default:** on. Nothing is sent until you ask.
@@ -2364,8 +2364,8 @@ and opens the right page.
   events.
 - **Where things are:** *Open the firewall* opens it at once, without a model.
 
-The field offers a question that fits the page. A window lower than about 780 points has no room for it, the toolbar's
-button is always there.
+The field offers a question that fits the page. It stays in its place while the page scrolls under it, and the last rows
+of a list scroll clear of it.
 
 ##### What you can do with an answer
 

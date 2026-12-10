@@ -11,6 +11,8 @@ struct AIGlowButton: View {
     var iconOnly = false
     /// Stays lit: what it opens is open.
     var lit = false
+    /// A circle of exactly this size, its icon as large as a toolbar's.
+    var side: CGFloat?
     let action: () -> Void
     @StateObject private var hover = AIGlowHover()
     @Environment(\.isEnabled) private var enabled
@@ -26,7 +28,7 @@ struct AIGlowButton: View {
         }
         .labelStyle(AIGlowLabel(iconOnly: iconOnly))
         .accessibilityLabel(title)
-        .buttonStyle(AIGlowButtonStyle(hovered: hover.on && enabled, lit: lit, iconOnly: iconOnly))
+        .buttonStyle(AIGlowButtonStyle(hovered: hover.on && enabled, lit: lit, iconOnly: iconOnly, side: side))
         .onHover { inside in withAnimation(.easeOut(duration: 0.25)) { hover.on = inside } }
     }
 }
@@ -45,6 +47,7 @@ private struct AIGlowButtonStyle: ButtonStyle {
     let hovered: Bool
     var lit = false
     var iconOnly = false
+    var side: CGFloat?
     @Environment(\.isEnabled) private var enabled
     @Environment(\.controlSize) private var size
 
@@ -52,8 +55,10 @@ private struct AIGlowButtonStyle: ButtonStyle {
         let strength: Double = !enabled ? 0 : configuration.isPressed ? 0.6 : hovered || lit ? 0.34 : 0.12
         configuration.label
             .font(size == .small || size == .mini ? .callout : .body)
-            .padding(.horizontal, iconOnly ? (size == .small || size == .mini ? 5 : 7) : size == .small || size == .mini ? 11 : 14)
-            .padding(.vertical, size == .small || size == .mini ? 4 : 6)
+            .imageScale(side == nil ? .medium : .large)
+            .padding(.horizontal, side != nil ? 0 : iconOnly ? (size == .small || size == .mini ? 5 : 7) : size == .small || size == .mini ? 11 : 14)
+            .padding(.vertical, side != nil ? 0 : size == .small || size == .mini ? 4 : 6)
+            .frame(width: side, height: side)
             .background {
                 AIGlow(strength: strength, moving: hovered || configuration.isPressed).clipShape(Capsule())
             }

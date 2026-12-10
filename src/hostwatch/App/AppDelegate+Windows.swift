@@ -192,7 +192,7 @@ extension AppDelegate {
         window.contentViewController = host
         window.contentMinSize = ActivityWindowView.minSize
         window.toolbarStyle = .unified
-        // Room for the ask bar under the page on a first start (macOS keeps it on a smaller screen).
+        // Roomier than the smallest on a first start (macOS keeps it on a smaller screen).
         let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
         window.setContentSize(NSSize(width: max(1240, min(1360, screen.width)), height: max(720, min(840, screen.height - 60))))
         window.setFrameAutosaveName("HostwatchActivity")

@@ -144,6 +144,8 @@ them.
 | `DS.Radius.hero` | 22 | `AreaHero` |
 | `DS.Radius.notice` | 26 | A notice floating over other apps (the AI check) |
 | `DS.floatingRoom` | 14 | Clear room around glass in a borderless window (questions, AI notices), with no window shadow |
+| `DS.toolbarButton` | 36 | A toolbar button that brings its own glass: as large as the system's beside it |
+| `AskBarSpace` | 40, 36 | The ask bar's height and its distance from the window's bottom. A page's list wears `clearsAskBar()`, what docks at the bottom `liftsAskBar()` |
 | `DS.Face.data` / `dataLarge` | 11 / 12 monospaced | A path, command or address in a row / the one a panel is about |
 | `DS.Face.mark` / `dot` / `empty` | 9 / 7 / 22 | A chevron or warning beside text / a state dot / an empty page's symbol |
 | `DS.insetFill` | 6% black in light, 4.5% white in dark | A quiet panel inside a card |
@@ -191,7 +193,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
 | `QuickAskView` | A double-click's quick answer: a small window by the pointer, the verdict card, *Open Full Answer…* |
-| `AssistantDock` | The assistant in the window: its field in a strip under the page when the window is tall enough, its panel beside the page when both fit, over it as glass when not |
+| `AssistantDock` | The assistant in the window: its field floating over the page, fixed to the window, its panel beside the page when both fit, over it as glass when not |
 | `AIGlowButton` | The one look for asking an AI: a glass capsule with a violet light inside, a circle with `iconOnly`, `lit` while what it opens is open |
 | `AssistantResultView` | What a lookup found: figures, a chart, filter chips, five rows and *Show All*, each row opens its page or asks about itself |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |

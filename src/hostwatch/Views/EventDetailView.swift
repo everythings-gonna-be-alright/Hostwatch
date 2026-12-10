@@ -59,6 +59,7 @@ struct EventDetailPanel: View {
             }
             .padding(14)
         }
+        .clearsAskBar()
     }
 
     private var columnButtons: some View {

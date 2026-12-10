@@ -109,6 +109,8 @@ struct EventsTable: NSViewRepresentable {
     }
 
     func updateNSView(_ view: NSScrollView, context: Context) {
+        let room = context.environment.askBarRoom
+        if view.additionalSafeAreaInsets.bottom != room { view.additionalSafeAreaInsets.bottom = room }
         context.coordinator.apply(self, reload: context.coordinator.version != version)
     }
 

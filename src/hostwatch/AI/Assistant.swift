@@ -29,10 +29,8 @@ import Foundation
     @Published var shown = false
     /// The window is wide enough to set the panel beside the page instead of over it.
     @Published var beside = false
-    /// Tall enough for the ask bar under the page, without making the page shorter than pages are made for.
-    @Published var barFits = false
-    /// Wide enough for a word on the toolbar's button.
-    @Published var wide = false
+    /// What stands at the window's bottom under the ask bar: the timeline, a details panel.
+    @Published var lift: CGFloat = 0
     /// Moved to put the cursor in the question field.
     @Published var focus = 0
 }

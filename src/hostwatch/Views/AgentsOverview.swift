@@ -24,6 +24,7 @@ struct AgentsOverview: View {
                     }
                 }
             }
+            .clearsAskBar()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .listCard()

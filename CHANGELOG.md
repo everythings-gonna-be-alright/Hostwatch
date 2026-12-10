@@ -4,7 +4,7 @@
 
 ### New
 
-- **Assistant** – ask about this Mac in the field under every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and can't change anything. *Settings ▸ AI* turns it off completely.
+- **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and can't change anything. *Settings ▸ AI* turns it off completely.
 - **Answers you can work with** – the assistant shows what it found as a list to filter, open and ask about, with figures and a chart.
 - **A better MCP server** – protection, decisions, network devices, rules and threat matches, ready questions, and results drawn in apps with MCP Apps. Speaks MCP 2026-07-28 and earlier.
 - **Quick AI answers** – a double-click asks at once in a small window by the pointer: the verdict in a few lines, *Open Full Answer…* for the rest.

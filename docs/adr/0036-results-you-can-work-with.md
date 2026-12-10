@@ -23,7 +23,8 @@ to click, and those must not come from the model's words.
 6. **Wrong arguments are refused in words.** An unknown one used to be ignored: `hours: 1` quietly answered for a day.
 7. **Everything stays read-only.** The five new tools (what protection stopped, decisions, network devices, rules,
    threat-list matches) read files the app saves. Hardware addresses are left out: they name a device for good.
-8. **The assistant is on by default and stands under every page** as a question field. Nothing is sent by that: the
+8. **The assistant is on by default and floats over every page** as a question field, fixed
+   to the window. Lists keep room to scroll their last rows clear of it. Nothing is sent by that: the
    first question that needs a model waits until you say who answers. One switch takes it out of the app, its
    button, field, menu items and shortcut too.
 

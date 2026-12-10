@@ -24,6 +24,7 @@ struct AgentGraphView: View {
     @ObservedObject var words: CommandExplainer
     @ObservedObject var state: AgentsState
     @ObservedObject var hover: GraphHover
+    @Environment(\.askBarRoom) private var askBarRoom
 
     var body: some View {
         HStack(alignment: .top, spacing: DS.Space.m) {
@@ -36,8 +37,9 @@ struct AgentGraphView: View {
                         ScrollView([.horizontal, .vertical]) {
                             canvas.padding(DS.Space.l)
                                 .frame(width: max(geo.size.width, minWidth), alignment: .topLeading)
-                                .frame(minHeight: geo.size.height, alignment: .top)
+                                .frame(minHeight: geo.size.height - askBarRoom, alignment: .top)
                         }
+                        .clearsAskBar()
                     }
                 }
             }
@@ -523,6 +525,7 @@ private struct AgentGraphList: View {
                 }
                 .padding(DS.Space.s)
             }
+            .clearsAskBar()
         }
     }
 }

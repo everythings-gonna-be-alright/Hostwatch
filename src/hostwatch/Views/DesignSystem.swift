@@ -62,6 +62,8 @@ enum DS {
     /// Clear room around glass in a borderless window (questions, AI notices). Liquid Glass draws its edge past its
     /// shape: a window as tight as the card cut that edge into a hard rectangle, and macOS's window shadow traced it.
     static let floatingRoom: CGFloat = 14
+    /// The height of the window toolbar's own buttons, for one that draws its own glass beside them.
+    static let toolbarButton: CGFloat = 36
 
     /// The fill of a quiet panel inside glass: glass on glass blurs twice.
     static let insetFill = Color(nsColor: NSColor(name: NSColor.Name("hostwatch.inset")) { appearance in

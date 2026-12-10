@@ -127,8 +127,8 @@ Read-only MCP (ADR 0036): `MCPServer.swift` (the protocol), `MCPTools.swift` (th
 and prompts), `MCPApp.swift` (the page other hosts draw results with), `MCPAccess.swift` (the token).
 The assistant (ADR 0035): `Assistant.swift` (the conversation and its loop), `AssistantTools.swift` (what it may do, and
 reading its replies: pure), `AssistantEngine.swift` (Claude, on-device, your server), `AssistantResult.swift` (a lookup's data as rows and
-figures: pure). `App/AppDelegate+Assistant.swift` opens its pages. `Views/AssistantBar.swift` is the field under every
-page and the toolbar's button, `AssistantView.swift` the panel, `AssistantResultView.swift` a result you can work with.
+figures: pure). `App/AppDelegate+Assistant.swift` opens its pages. `Views/AssistantBar.swift` is the field over every
+page and the toolbar's button, `AskBarSpace.swift` the room lists keep for it, `AssistantView.swift` the panel, `AssistantResultView.swift` a result you can work with.
 
 **`App/`** — `Main.swift` (entry point and command-line modes), `App.swift` (`AppDelegate`'s state and launch
 wiring), `AppDelegate+Features/Overlay/Menus/Windows.swift`, `Settings.swift`, `Updates.swift`, `LoginItem.swift`,

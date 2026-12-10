@@ -50,6 +50,7 @@ struct StoriesView: View {
                 }
                 .padding(20)
             }
+            .clearsAskBar()
         }
     }
 
