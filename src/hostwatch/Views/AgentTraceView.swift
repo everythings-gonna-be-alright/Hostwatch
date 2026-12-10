@@ -50,6 +50,13 @@ struct AgentTraceView: View {
                             }
                         }
                     }
+                    // The header folds to one line while you read, and opens again at the top.
+                    .onScrollGeometryChange(for: Bool.self) { g in
+                        AgentLook.compact(state.compact, offset: g.contentOffset.y + g.contentInsets.top,
+                                          hidden: g.contentSize.height - g.containerSize.height)
+                    } action: { _, compact in
+                        if state.compact != compact { state.compact = compact }
+                    }
                     .onChange(of: state.traceFocus) { _, id in
                         guard let id else { return }
                         withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) }
@@ -158,7 +165,7 @@ struct AgentTraceView: View {
 
     private var noTranscript: some View {
         VStack(spacing: DS.Space.m) {
-            Image(systemName: "text.book.closed").font(.system(size: 22, weight: .medium)).foregroundStyle(.secondary)
+            Image(systemName: "text.book.closed").font(DS.Face.empty).foregroundStyle(.secondary)
                 .frame(width: 52, height: 52)
                 .glassEffect(.regular, in: Circle())
                 .accessibilityHidden(true)
@@ -243,7 +250,7 @@ private struct TraceTurnCard: View {
                 }
                 .fixedSize()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+                    .font(DS.Face.mark).foregroundStyle(.secondary)
                     .rotationEffect(.degrees(open ? 90 : 0))
                     .accessibilityHidden(true)
             }
@@ -278,7 +285,7 @@ private struct TraceTurnCard: View {
         return VStack(alignment: .leading, spacing: 4) {
             if let end = AgentTrace.outcome(turn) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Image(systemName: "flag.checkered").font(.system(size: 10)).foregroundStyle(.secondary).accessibilityHidden(true)
+                    Image(systemName: "flag.checkered").font(DS.Face.mark).foregroundStyle(.secondary).accessibilityHidden(true)
                     Text(end.text).font(.callout).foregroundStyle(.secondary).lineLimit(2)
                 }
             }
@@ -342,7 +349,7 @@ private struct UnexplainedStep: View {
                         HStack(spacing: 6) {
                             Text("Not from a tool call").font(.callout.weight(.semibold))
                             Text("\(turn.unexplained.count)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                            Image(systemName: open ? "chevron.up" : "chevron.down").font(.system(size: 9, weight: .semibold))
+                            Image(systemName: open ? "chevron.up" : "chevron.down").font(DS.Face.mark)
                                 .foregroundStyle(.tertiary)
                         }
                         .contentShape(Rectangle())
@@ -402,10 +409,10 @@ struct TraceEventList: View {
         return HStack(spacing: 6) {
             KindTile(kind: ev.kind, size: 14)
             Text(SessionDetail.verb(ev)).font(.caption.weight(.medium)).frame(width: 86, alignment: .leading)
-            Text(SessionDetail.object(ev)).font(.system(size: 11, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+            Text(SessionDetail.object(ev)).font(DS.Face.data).lineLimit(1).truncationMode(.middle)
             Spacer(minLength: 4)
             if let reason {
-                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 9)).foregroundStyle(DS.attention).help(reason)
+                Image(systemName: "exclamationmark.triangle.fill").font(DS.Face.mark).foregroundStyle(DS.attention).help(reason)
             }
             Text("+" + AgentTraceTitles.duration(max(0, ev.ts - start))).font(.caption2).monospacedDigit().foregroundStyle(.tertiary)
         }

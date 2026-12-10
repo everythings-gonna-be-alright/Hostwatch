@@ -58,6 +58,18 @@ struct AgentsPane: View {
                 state.selected = id
                 desk.wanted = nil
             }
+            .onChange(of: desk.wantedPage, initial: true) { _, page in
+                guard let page else { return }
+                state.overview = false
+                state.view = page
+                desk.wantedPage = nil
+            }
+            .onChange(of: desk.wantedLook, initial: true) { _, wanted in
+                guard wanted else { return }
+                state.overview = false
+                state.lookFocus += 1
+                desk.wantedLook = false
+            }
     }
 }
 
@@ -169,7 +181,7 @@ struct AgentsView: View {
     private var sessionSidebar: some View {
         VStack(spacing: 0) {
             HStack(alignment: .center) {
-                Text("Sessions").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                Text("Sessions").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 Spacer()
                 orderMenu
                 SidebarCollapseButton(collapsed: false) { toggleSidebar() }
@@ -187,6 +199,12 @@ struct AgentsView: View {
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
             .accessibilityLabel(traveling ? "Sessions in the Time Travel window" : "Agent sessions")
+            // ↑↓ pick a session, ↩ goes on to what needs a look in it.
+            .onKeyPress(.return) {
+                guard let c = current, !state.overview, c.warnings > 0 else { return .ignored }
+                state.lookFocus += 1
+                return .handled
+            }
         }
         .frame(width: SidebarMetrics.width)
         .frame(maxHeight: .infinity)
@@ -233,6 +251,9 @@ struct AgentsView: View {
         state.windowEdge = nil
         state.promptSpan = nil
         state.lookAll = false
+        state.lookSelected = nil
+        state.lookPreview = nil
+        state.compact = false
     }
 
     /// Live first, then by when each started, the newest first: an order that holds still while agents work. By last
@@ -247,7 +268,7 @@ struct AgentsView: View {
             .pickerStyle(.inline)
         } label: {
             Image(systemName: "arrow.up.arrow.down")
-                .font(.system(size: 12, weight: .regular))
+                .font(.callout)
                 .foregroundStyle(.secondary)
                 .frame(width: SidebarCollapseButton.size.width, height: SidebarCollapseButton.size.height)
                 .contentShape(Rectangle())
@@ -282,7 +303,7 @@ struct AgentsView: View {
 
     private var noneRunning: some View {
         VStack(spacing: DS.Space.m) {
-            Image(systemName: "sparkles").font(.system(size: 22, weight: .medium)).foregroundStyle(.secondary)
+            Image(systemName: "sparkles").font(DS.Face.empty).foregroundStyle(.secondary)
                 .frame(width: 52, height: 52)
                 .glassEffect(.regular, in: Circle())
                 .accessibilityHidden(true)
@@ -361,7 +382,7 @@ private struct SessionRow: View {
             let n = session.warnings
             if n > 0 {
                 HStack(spacing: 2) {
-                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 9))
+                    Image(systemName: "exclamationmark.triangle.fill").font(DS.Face.mark)
                     Text(n.formatted()).font(.caption).monospacedDigit()
                 }
                 .foregroundStyle(DS.attention)

@@ -26,12 +26,25 @@ extension AgentSessions {
         return story.steps.contains { s.pids.contains($0.pid) && $0.date >= from && $0.date <= to }
     }
 
-    /// You called this fine in the session's project: gone from every session there, now and later.
-    func markFine(_ f: AgentFinding, in s: AgentSession) {
-        guard !s.projectRoot.isEmpty else { edit(s.id) { $0.findings?.removeAll { $0.id == f.id } }; return }
+    /// You called this fine in the session's project: gone from every session there, now and later. Returns what each
+    /// session's list held, to take it back.
+    @discardableResult
+    func markFine(_ f: AgentFinding, in s: AgentSession) -> [Int: AgentFinding] {
+        var held: [Int: AgentFinding] = [:]
+        for other in store where other.id == s.id || !s.projectRoot.isEmpty && other.projectRoot == s.projectRoot {
+            held[other.id] = other.findings?.first { $0.id == f.id }
+            edit(other.id) { $0.findings?.removeAll { $0.id == f.id } }
+        }
+        guard !s.projectRoot.isEmpty else { return held }
         fine.mark(f.id, project: s.projectRoot)
-        for other in store where other.projectRoot == s.projectRoot { edit(other.id) { $0.findings?.removeAll { $0.id == f.id } } }
         saveFine()
+        return held
+    }
+
+    /// Undo: it counts again, and is back on the lists it was on.
+    func takeBackFine(_ id: String, project: String, held: [Int: AgentFinding]) {
+        if !project.isEmpty { fine.unmark(id, project: project); saveFine() }
+        for (session, f) in held { edit(session) { AgentFindings.add(f, to: &$0.findings.orEmpty) } }
     }
 
     /// Everything called fine in a project counts again from now on.

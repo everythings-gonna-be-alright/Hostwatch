@@ -8,7 +8,12 @@ extension AppDelegate {
         let desk = agentDesk
         // The stories a session is in, whenever the list of stories changes.
         stories.$stories.receive(on: RunLoop.main).sink { [weak self] list in self?.sessions.learn(stories: list) }.store(in: &cancellables)
-        desk.blockPattern = { [weak self] key in self?.signatures.set(.dangerous, keys: [key], note: "blocked in Agents") }
+        desk.blockPattern = { [weak self] key in
+            guard let self, let was = self.signatures.entry(key) else { return nil }
+            self.signatures.set(.dangerous, keys: [key], note: "blocked in Agents")
+            return { [weak self] in self?.signatures.takeBack(to: was, from: .dangerous, note: "taken back in Agents") }
+        }
+        desk.undo.manager = { [weak self] in self?.activityWindow?.undoManager }
         desk.log = { [weak self] action, subject, allow in
             let masked = String(Secrets.mask(subject, marker: Secrets.historyMarker).prefix(300))
             self?.decisions.changed(LoggedDecision(date: Date(), area: .agent, action: action, subject: masked, place: "Agents", allow: allow, facts: []))

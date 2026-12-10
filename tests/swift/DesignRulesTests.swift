@@ -27,6 +27,13 @@ import Testing
         }
     }
 
+    /// DESIGN.md §3: the agent views take their type from the text styles and `DS.Face`. They had thirteen sizes by hand.
+    @Test func agentViewsTakeTheirTypeFromTheTokens() throws {
+        for f in try Self.uiFiles() where f.name.hasPrefix("Agent") {
+            #expect(!f.text.contains(".system(size:"), "\(f.name): use a text style or DS.Face (DESIGN.md §3)")
+        }
+    }
+
     /// DESIGN.md §1: a segmented switch that needs icons uses IconSegments: the system one drops them on macOS.
     @Test func segmentedPickersDontPromiseIcons() throws {
         for f in try Self.uiFiles() {

@@ -12,6 +12,8 @@ included, isn't trusted here.
    that list. *Fine* is kept per project and only takes a thing off the list: patterns, stories and protection don't
    change. A pattern marked Safe is quiet, but for a threat list or a stop. What no tool call explains is a tag on a
    finding, not a finding: hooks and servers do that all day.
+   *Fine* and *Block* happen at once and can be undone, through the window's own undo so ⌘Z keeps its order. An undo
+   takes back only what that act added: limits you changed since stay, and a pattern decided again since is left alone.
 2. **Pause freezes the whole tree** with SIGSTOP. The shells right above the agent are frozen before it and let go
    after it, so the terminal shows nothing and the agent keeps it. tmux wakes a stopped shell, so there it is left
    running and you are told to type `fg`. Processes are known by pid and start time, so a reused pid is never touched.

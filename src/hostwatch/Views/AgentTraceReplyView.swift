@@ -177,7 +177,7 @@ struct CallRow: View {
                 }
                 if !heading.detail.isEmpty {
                     Text(heading.detail)
-                        .font(.system(size: 11.5, design: .monospaced)).foregroundStyle(.secondary)
+                        .font(DS.Face.data).foregroundStyle(.secondary)
                         .lineLimit(1).truncationMode(.middle)
                 }
             }
@@ -187,7 +187,7 @@ struct CallRow: View {
             }
             figures
             status
-            Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(.tertiary)
+            Image(systemName: "chevron.right").font(DS.Face.mark).foregroundStyle(.tertiary)
                 .rotationEffect(.degrees(open ? 90 : 0))
                 .accessibilityHidden(true)
         }
@@ -217,7 +217,7 @@ struct CallRow: View {
     /// Quiet, without the kind's colour: the call's words lead, these only count.
     private func figure(_ kind: EventKind, _ n: Int) -> some View {
         HStack(spacing: 2) {
-            Image(systemName: kind.symbol).font(.system(size: 9, weight: .medium)).accessibilityHidden(true)
+            Image(systemName: kind.symbol).font(DS.Face.mark).accessibilityHidden(true)
             Text("\(n)").font(.caption2).monospacedDigit()
         }
         .foregroundStyle(.tertiary)
@@ -243,7 +243,7 @@ struct CallRow: View {
             }
             if !e.target.isEmpty {
                 Text(e.target)
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(DS.Face.dataLarge)
                     .lineLimit(8).truncationMode(.middle)
                     .textSelection(.enabled)
                     .padding(.horizontal, 10).padding(.vertical, 6)
@@ -259,7 +259,7 @@ struct CallRow: View {
             if !e.result.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(e.failed ? "Error" : "Result").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    Text(e.result).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                    Text(e.result).font(DS.Face.data).foregroundStyle(.secondary)
                         .lineLimit(8).textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

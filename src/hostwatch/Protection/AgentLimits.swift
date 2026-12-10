@@ -202,4 +202,20 @@ final class AgentLimitsStore: ObservableObject {
             if !l.blockedSites.contains(site) { l.blockedSites.append(site) }
         }
     }
+
+    /// Undo of a block: only what it added goes, whatever you changed since stays. `was`: the limits before it.
+    func takeBack(site: String, in project: String, was: AgentLimits) {
+        edit(project) { l in
+            if !was.blockedSites.contains(site) { l.blockedSites.removeAll { $0 == site } }
+            if was.sites.contains(site), !l.sites.contains(site) { l.sites.append(site) }
+            if !was.on { l.on = false }
+        }
+    }
+
+    func takeBack(place: String, in project: String, was: AgentLimits) {
+        edit(project) { l in
+            if !was.places.contains(where: { $0.place == place }) { l.places.removeAll { $0.place == place } }
+            if !was.on { l.on = false }
+        }
+    }
 }

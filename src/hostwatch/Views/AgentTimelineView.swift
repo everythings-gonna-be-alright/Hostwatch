@@ -149,7 +149,7 @@ struct AgentTimelineView: View {
             legendItem("Wrote") { RoundedRectangle(cornerRadius: 1.5).fill(EventKind.file.color).frame(width: 8, height: 8) }
             legendItem("Connected") { Circle().fill(EventKind.net.color).frame(width: 7, height: 7) }
             legendItem("Worth a look") {
-                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 9)).foregroundStyle(DS.attention)
+                Image(systemName: "exclamationmark.triangle.fill").font(DS.Face.mark).foregroundStyle(DS.attention)
             }
         }
         .accessibilityElement(children: .combine)
@@ -304,7 +304,7 @@ private struct TimelineLaneRow: View {
         HStack(spacing: 6) {
             Button { toggle() } label: {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(DS.Face.mark)
                     .rotationEffect(.degrees(row.open ? 90 : 0))
                     .foregroundStyle(.secondary)
                     .frame(width: 12, height: AgentTimelineView.rowHeight)
@@ -350,15 +350,15 @@ private struct TimelineLaneRow: View {
                 }
             VStack(alignment: .leading, spacing: 1) {
                 Text(lane.title)
-                    .font(.system(size: 12, weight: .medium, design: lane.kind == .files || lane.kind == .network ? .default : .monospaced))
+                    .font((lane.kind == .files || lane.kind == .network ? Font.callout : DS.Face.dataLarge).weight(.medium))
                     .lineLimit(1).truncationMode(.middle)
                 Text(subtitle)
-                    .font(.system(size: 10.5)).foregroundStyle(words == nil ? .tertiary : .secondary)
+                    .font(.caption).foregroundStyle(words == nil ? .tertiary : .secondary)
                     .lineLimit(1).truncationMode(.tail)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if lane.flagged {
-                Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(DS.attention)
+                Image(systemName: "exclamationmark.triangle.fill").font(DS.Face.mark).foregroundStyle(DS.attention)
                     .help("Worth a look: " + lane.reasons.sorted().joined(separator: ", "))
                     .accessibilityHidden(true)
             }
@@ -561,7 +561,7 @@ private struct TimelineDetailStrip: View {
             if let e {
                 KindTile(kind: e.kind, size: 18)
                 Text(SessionDetail.verb(e)).font(.callout.weight(.medium))
-                Text(SessionDetail.object(e)).font(.system(size: 12, design: .monospaced))
+                Text(SessionDetail.object(e)).font(DS.Face.dataLarge)
                     .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                 Text(Date(timeIntervalSince1970: e.ts).formatted(date: .omitted, time: .standard))
                     .font(.caption).monospacedDigit().foregroundStyle(.secondary).fixedSize()

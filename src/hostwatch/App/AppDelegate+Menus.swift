@@ -183,6 +183,7 @@ extension AppDelegate {
             item("Two-Line Rows", #selector(toggleTwoLineRows)),
             item("Running Now", #selector(toggleRunningNow), key: "r", modifiers: [.command, .option]),
             item("Agents", #selector(toggleAgents), key: "g", modifiers: [.command, .option]),
+            agentViewMenuItem(),
             show,
             .separator(),
             item("Show HUD", #selector(toggleOverlay), key: "h", modifiers: [.control, .option, .command]),
@@ -241,7 +242,7 @@ extension AppDelegate {
 
     /// Checkmarks, titles and enabled state for menu items, at the moment a menu opens.
     func validateMenuItem(_ mi: NSMenuItem) -> Bool {
-        if let answer = validateProtectionItem(mi) { return answer }
+        if let answer = validateProtectionItem(mi) ?? validateAgentItem(mi) { return answer }
         switch mi.action {
         case #selector(showTab(_:)):
             mi.state = activityWindow?.isVisible == true && model.windowTab == mi.representedObject as? Int ? .on : .off

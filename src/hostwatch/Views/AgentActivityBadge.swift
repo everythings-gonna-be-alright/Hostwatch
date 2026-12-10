@@ -13,7 +13,7 @@ struct ActivityDot: View {
 
     var body: some View {
         if session.isLive, paused {
-            Image(systemName: "pause.fill").font(.system(size: 7, weight: .bold)).foregroundStyle(DS.attention)
+            Image(systemName: "pause.fill").font(DS.Face.dot).foregroundStyle(DS.attention)
                 .help("Paused").accessibilityLabel("Paused")
         } else if session.isLive {
             TimelineView(.periodic(from: .now, by: 5)) { ctx in
@@ -25,7 +25,7 @@ struct ActivityDot: View {
                         Image(systemName: "circle").foregroundStyle(.secondary)
                     }
                 }
-                .font(.system(size: 6, weight: .bold))
+                .font(DS.Face.dot)
                 .help(ActivityBadge.words(a, now: ctx.date))
                 .accessibilityLabel(ActivityBadge.words(a, now: ctx.date))
             }
@@ -83,9 +83,6 @@ struct ActivityBadge: View {
         }
     }
 
-    static func idle(_ s: TimeInterval) -> String {
-        let m = Int(s / 60)
-        return m < 1 ? "\(Int(s)) s" : m < 60 ? "\(m) min" : "\(m / 60) h \(m % 60) min"
-    }
+    static func idle(_ s: TimeInterval) -> String { AgentBrief.span(s) }
 }
 

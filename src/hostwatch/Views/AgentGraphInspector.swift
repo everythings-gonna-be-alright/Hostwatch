@@ -92,7 +92,7 @@ struct AgentGraphInspector: View {
                 ForEach(ran) { c in
                     Button { state.graphSelection = c.id } label: {
                         HStack(spacing: 6) {
-                            Text(c.title).font(.system(size: 12, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                            Text(c.title).font(DS.Face.dataLarge).lineLimit(1).truncationMode(.middle)
                             Spacer(minLength: 4)
                             if let n = p.commands[c.id], n > 1 { Text("×\(n)").font(.caption).monospacedDigit().foregroundStyle(.secondary) }
                         }
@@ -156,7 +156,7 @@ struct AgentGraphInspector: View {
                 Text("For your prompt").font(.caption).foregroundStyle(.secondary)
                 ForEach(asked) { p in
                     Button { state.graphSelection = p.id } label: {
-                        Text(AgentGraph.flat(p.text)).font(.system(size: 12)).lineLimit(2)
+                        Text(AgentGraph.flat(p.text)).font(.callout).lineLimit(2)
                             .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -200,10 +200,10 @@ struct AgentGraphInspector: View {
         if !who.isEmpty || agentItself {
             VStack(alignment: .leading, spacing: 4) {
                 Text(node.kind == .folder ? "Opened by" : "Reached by").font(.caption).foregroundStyle(.secondary)
-                if agentItself { Text(session.agent.title).font(.system(size: 12)) }
+                if agentItself { Text(session.agent.title).font(.callout) }
                 ForEach(who.prefix(10)) { c in
                     Button { state.graphSelection = c.id } label: {
-                        Text(c.title).font(.system(size: 12, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                        Text(c.title).font(DS.Face.dataLarge).lineLimit(1).truncationMode(.middle)
                             .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -233,7 +233,7 @@ struct AgentGraphInspector: View {
     private func fact(_ label: String, _ value: String, data: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.system(size: 12, design: data ? .monospaced : .default)).textSelection(.enabled)
+            Text(value).font(data ? DS.Face.dataLarge : .callout).textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
@@ -244,10 +244,10 @@ struct AgentGraphInspector: View {
             Text(title).font(.caption).foregroundStyle(.secondary)
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(spacing: 6) {
-                    Text(row.0).font(.system(size: 12, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                    Text(row.0).font(DS.Face.dataLarge).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 4)
                     if row.2 {
-                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 9)).foregroundStyle(DS.attention)
+                        Image(systemName: "exclamationmark.triangle.fill").font(DS.Face.mark).foregroundStyle(DS.attention)
                             .accessibilityLabel("Worth a look")
                     }
                     Text(row.1.formatted()).font(.caption).monospacedDigit().foregroundStyle(.secondary)

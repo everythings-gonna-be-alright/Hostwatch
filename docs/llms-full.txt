@@ -177,7 +177,7 @@ The app's menus are available while a Hostwatch window is open.
 |------|----------|
 | *File* | Export Events… (⇧⌘E: the list, or the selected events, as JSON lines), Close Window (⌘W) |
 | *Edit* | Undo, Redo, Cut, Copy, Paste, Select All, Find (⌘F) |
-| *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
+| *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), Agent View (⌥1 to ⌥4, Go to Needs a Look ⌥⌘N), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
 | *History* | Time Travel (⌥⌘T), Earlier (⌘[), Later (⌘]), Back to Now, Pause List (⌥⌘P), Clear List (⌘K) |
 | *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Stop Watching… |
 | *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Hold Suspicious Processes, Start/Stop Collector, Protection Overview |
@@ -411,14 +411,14 @@ shows a warning sign and a count while a session did something worth a look.
   holds still and the session you look at stays shown.
 - **Fold the sidebar** with its button or ⌃⌘S, as on Protection: a rail keeps each agent's mark, its dot and its
   count in view.
-- **The header:** *Working* or *Idle 12 min*, your last prompt (*Last asked*), what the agent did last ("Now: Ran git
-  diff --stat, 3 s ago"), where it works and its processes. For Claude Code the transcript decides: thinking is
-  working.
+- **The header** answers in one sentence: *Working for 12 min. 2 things need a look.* Or *Done in 14 min, waiting for
+  you for 3 min. Nothing unusual.* For Claude Code the transcript decides: thinking is working.
+  - **ⓘ** holds the rest: what you asked last, what the agent did last, its project, branch, processes and tokens.
+  - Scrolled into the trace, the header is one line. It opens again at the top.
 - **All Sessions**, on top of the sidebar: every session on one page, working or idle, with its time, tokens,
   commands, files, sites and what needs a look. Click one to open it, or pause it there. Tokens are counted for
   Claude Code, whose transcripts Hostwatch reads.
-- **Needs a Look:** above the trace, [what to check in this session](#what-needs-a-look). *Nothing unusual* when it
-  is clean.
+- **Needs a Look:** above the trace, [what to check in this session](#what-needs-a-look). A clean session has no list.
 - **Pause and Stop** in the header [freeze or end the agent](#pause-or-stop-an-agent) with everything it started.
 - **None running:** the agents Hostwatch knows, and the sessions that ended in the last half hour, each with *Show in
   Events*. Right after Hostwatch starts it says *Looking for coding agents…* instead, until it has read the programs
@@ -514,7 +514,8 @@ Travel.
 
 #### What needs a look
 
-Each thing is listed once, the most serious first, with how often it happened and when last.
+Each thing is listed once, the most serious first. The first one shows in full, the rest are one line each. Their
+buttons show on the row you point at or select.
 
 | Listed | What it means |
 |---|---|
@@ -531,10 +532,27 @@ Each thing is listed once, the most serious first, with how often it happened an
   a command it marks the pattern Dangerous.
 - **Fine** takes it off the list, now and in later sessions of the project. It changes nothing else: protection,
   patterns and stories stay as they are.
+- **Undo** shows for ten seconds after *Block* or *Fine*. ⌘Z works later too, and only takes back what you did there.
 - **No tool call explains it** marks what Claude Code's transcript has no call for. A hook or a server it started can
   be the reason, or something hidden in a script.
 
 An agent started in your home folder has no project, so nothing counts as outside.
+
+#### Agent keys
+
+| Key | What it does |
+|---|---|
+| ⌥1 to ⌥4 | Trace, Timeline, Graph, Changes |
+| ⌥⌘N | Go to Needs a Look. ↩ on a session in the sidebar does it too |
+| ↑ ↓ | Move between the rows |
+| ↩ | Show it in the trace, or open the story |
+| Space | Preview: the whole command, how often, and its latest calls |
+| F | Fine. The next row is selected, so F again goes on |
+| B | Block |
+| ⌘Z | Undo |
+| Esc | Let go of the row |
+
+*View ▸ Agent View* lists the first five.
 
 #### Pause or stop an agent
 

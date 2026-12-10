@@ -1,5 +1,37 @@
 import Foundation
 
+/// The views of one session, in their order on the switch and under ⌥1 to ⌥4.
+enum AgentPage: Int, CaseIterable, Sendable {
+    case trace = 1, timeline, graph, changes
+
+    var title: String {
+        switch self {
+        case .trace: "Trace"
+        case .timeline: "Timeline"
+        case .graph: "Graph"
+        case .changes: "Changes"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .trace: "list.bullet.rectangle"
+        case .timeline: "chart.bar.xaxis"
+        case .graph: "point.3.filled.connected.trianglepath.dotted"
+        case .changes: "plus.forwardslash.minus"
+        }
+    }
+
+    var help: String {
+        switch self {
+        case .trace: "each prompt with what the agent thought, said and did, and what the Mac saw for each tool call"
+        case .timeline: "a lane per command over time, with what each read, wrote and reached"
+        case .graph: "the agent, its commands and what they touched, joined by lines"
+        case .changes: "the files it created, edited or deleted, with the difference"
+        }
+    }
+}
+
 /// What you can do with a session from Events ▸ Agents, in one place for the views: pause and stop it, call a finding
 /// fine, block what it touched, set its project's limits. source: docs/adr/0032-agents-look-pause-limits.md
 @MainActor
@@ -10,16 +42,20 @@ final class AgentDesk: ObservableObject {
     let limits: AgentLimitsStore
     let guarding: AgentLimitGuard
     let tokens = AgentTokens()
+    let undo = AgentUndo()
 
     // Set by the app.
-    /// Marks a pattern Dangerous.
-    var blockPattern: (String) -> Void = { _ in }
+    /// Marks a pattern Dangerous, and hands back how to undo it.
+    var blockPattern: (String) -> (() -> Void)? = { _ in nil }
     /// Your deliberate acts, for the decision log: what you did, to what.
     var log: (_ action: String, _ subject: String, _ allow: Bool) -> Void = { _, _, _ in }
     /// Asks before it ends the agent and what it started.
     var askToStop: (AgentSession) -> Void = { _ in }
     /// A session to bring into view (a notification's click).
     @Published var wanted: Int?
+    /// A view of it to show, and a jump to what needs a look (the View menu, a notice's click).
+    @Published var wantedPage: AgentPage?
+    @Published var wantedLook = false
     /// Opens Project Limits for a project folder.
     var openLimits: (String) -> Void = { _ in }
 
@@ -55,8 +91,13 @@ final class AgentDesk: ObservableObject {
     }
 
     func fine(_ f: AgentFinding, in s: AgentSession) {
-        sessions.markFine(f, in: s)
-        log("Called Fine", "\(f.program) \(f.reason): \(f.what)", true)
+        let held = sessions.markFine(f, in: s), project = s.projectRoot
+        let subject = "\(f.program) \(f.reason): \(f.what)"
+        log("Called Fine", subject, true)
+        undo.did(AgentAct(session: s.id, words: "Marked fine", name: "Fine") { [weak self] in
+            self?.sessions.takeBackFine(f.id, project: project, held: held)
+            self?.log("Took Back Fine", subject, false)
+        })
     }
 
     /// What Block would do with a finding, in words, or nil when there is nothing to block: it was stopped already, or
@@ -72,9 +113,23 @@ final class AgentDesk: ObservableObject {
     }
 
     func block(_ f: AgentFinding, in s: AgentSession) {
-        if let key = f.patternKey, !key.isEmpty { blockPattern(key); return }
-        if let site = f.site, !site.isEmpty { limits.blockSite(site, in: s.projectRoot); return }
-        if let p = blockPlace(f, in: s) { limits.blockPlace(p.place, isFolder: p.isFolder, in: s.projectRoot) }
+        func did(_ words: String, _ back: @escaping () -> Void) {
+            undo.did(AgentAct(session: s.id, words: words, name: "Block", back: back))
+        }
+        if let key = f.patternKey, !key.isEmpty {
+            if let back = blockPattern(key) { did("Marked the pattern Dangerous", back) }
+            return
+        }
+        let project = s.projectRoot, was = limits.limits(project: project)
+        if let site = f.site, !site.isEmpty {
+            limits.blockSite(site, in: project)
+            did("Blocked \(site)") { [weak self] in self?.limits.takeBack(site: site, in: project, was: was) }
+        } else if let p = blockPlace(f, in: s) {
+            limits.blockPlace(p.place, isFolder: p.isFolder, in: project)
+            did("Blocked \(AppPlace(place: p.place, isFolder: p.isFolder).title)") { [weak self] in
+                self?.limits.takeBack(place: p.place, in: project, was: was)
+            }
+        }
     }
 
     /// Already limited: the row says so instead of offering it again.

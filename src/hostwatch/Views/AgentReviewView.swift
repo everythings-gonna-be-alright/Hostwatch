@@ -88,11 +88,11 @@ struct AgentReviewView: View {
             VStack(spacing: 4) {
                 ForEach(Array(review.findings.prefix(12).enumerated()), id: \.offset) { _, f in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(DS.attention)
+                        Image(systemName: "exclamationmark.triangle.fill").font(DS.Face.mark).foregroundStyle(DS.attention)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(f.reason.prefix(1).uppercased() + f.reason.dropFirst()).font(.callout)
-                            Text(f.what).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                            Text(f.what).font(DS.Face.data).foregroundStyle(.secondary)
                                 .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                         }
                         Spacer(minLength: 8)

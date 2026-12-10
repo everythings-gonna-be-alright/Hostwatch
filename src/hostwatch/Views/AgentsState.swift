@@ -8,17 +8,25 @@ import SwiftUI
 @MainActor
 final class AgentsState: ObservableObject {
     @Published var selected: Int?
-    /// Trace, timeline or graph: the trace tells what the agent meant and what followed, the timeline when, the graph
-    /// what joins what.
-    @Published var view: Shown = .trace
-    enum Shown: Hashable { case trace, timeline, graph, changes }
+    /// The trace tells what the agent meant and what followed, the timeline when, the graph what joins what.
+    @Published var view: AgentPage = .trace { didSet { if view != oldValue { compact = false } } }
     /// Every session on one page instead of one.
     @Published var overview = false
-    /// Needs a Look: the whole list.
+    /// Needs a Look: the whole list, the row the keys act on, the one under the pointer, the one previewed, and a
+    /// count that moves the keys there.
     @Published var lookAll = false
+    @Published var lookSelected: String?
+    @Published var lookPreview: String?
+    @Published var lookFocus = 0
+    let lookHover = GraphHover()
+    /// The header's facts, in a popover.
+    @Published var details = false
+    /// Scrolled into the trace: the header is one line.
+    @Published var compact = false
     let changes = AgentChangesState()
     let eventsMemo = ViewMemo<[ActivityEvent]>()
     let lookMemo = ViewMemo<AgentLookIndex>()
+    let turnMemo = ViewMemo<AgentBrief.Turn?>()
     /// The trace: what is open (texts and a call's activity), what it shows, and the call to bring into view.
     @Published var traceOpen: Set<String> = []
     @Published var showReasoning = true
@@ -112,6 +120,7 @@ final class AgentsState: ObservableObject {
     let graphMemo = ViewMemo<AgentGraph>()
 }
 
+/// What is under the pointer, by id: a hover redraws the view that follows it and nothing else.
 @MainActor
 final class GraphHover: ObservableObject {
     @Published var id: String?

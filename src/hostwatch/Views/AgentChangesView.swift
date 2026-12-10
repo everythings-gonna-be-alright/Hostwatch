@@ -125,7 +125,7 @@ struct AgentChangesView: View {
                 } header: {
                     Button { changes.quietOpen.toggle() } label: {
                         HStack(spacing: DS.Space.xs) {
-                            Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).rotationEffect(.degrees(changes.quietOpen ? 90 : 0))
+                            Image(systemName: "chevron.right").font(DS.Face.mark).rotationEffect(.degrees(changes.quietOpen ? 90 : 0))
                             heading("Ignored by Git or Unchanged", quiet.count)
                         }
                         .contentShape(Rectangle())
@@ -182,7 +182,7 @@ struct AgentChangesView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: DS.Space.s) {
                     StateMark(state: c.state)
-                    Text(AgentActivity.shortPath(c.path)).font(.system(size: 12, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                    Text(AgentActivity.shortPath(c.path)).font(DS.Face.dataLarge).lineLimit(1).truncationMode(.middle)
                         .textSelection(.enabled)
                     if let d = changes.diff {
                         Text("+\(d.added)").foregroundStyle(.green).font(.caption).monospacedDigit()
@@ -252,7 +252,7 @@ private struct DiffLine: View {
                 Text(line.text).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .font(.system(size: 11, design: .monospaced))
+            .font(DS.Face.data)
             .padding(.trailing, DS.Space.s).padding(.vertical, 1)
             .background(line.kind == .added ? Color.green.opacity(0.14) : line.kind == .removed ? Color.red.opacity(0.14) : .clear)
             .accessibilityLabel((line.kind == .added ? "Added: " : line.kind == .removed ? "Removed: " : "") + line.text)

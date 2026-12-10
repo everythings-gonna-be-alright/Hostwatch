@@ -63,7 +63,7 @@ struct RailStep<Content: View>: View {
                 .accessibilityHidden(true)
         } else {
             Image(systemName: attention ? "exclamationmark.triangle.fill" : symbol)
-                .font(.system(size: 10, weight: .semibold))
+                .font(DS.Face.mark)
                 .foregroundStyle(color)
                 .symbolEffect(.pulse, options: .repeating, isActive: pulsing)
                 .frame(width: Self.node, height: Self.node)
@@ -97,7 +97,7 @@ struct ExpandableText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(text)
-                .font(monospaced ? .system(size: 11, design: .monospaced) : font)
+                .font(monospaced ? DS.Face.data : font)
                 .italic(italic)
                 .lineLimit(open ? nil : lines)
                 .truncationMode(.tail)

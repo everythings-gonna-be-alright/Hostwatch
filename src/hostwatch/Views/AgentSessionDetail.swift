@@ -12,13 +12,7 @@ struct SessionDetail: View {
     @ObservedObject var state: AgentsState
     @ObservedObject var transcript: TranscriptReader
     let desk: AgentDesk
-
-    /// The header's state from the transcript when it is this session's.
-    private var transcriptActivity: AgentSession.Activity? {
-        guard session.isLive, !traveling, transcript.path != nil, let live = AgentTrace.live(entries: transcript.entries) else { return nil }
-        if case .waiting(let since) = live { return .idle(since: Date(timeIntervalSince1970: since)) }
-        return .working
-    }
+    @Environment(\.accessibilityReduceMotion) private var still
 
     private var newest: Double { events.map(\.ts).max() ?? 0 }
 
@@ -77,12 +71,13 @@ struct SessionDetail: View {
     var body: some View {
         let query = search.trimmingCharacters(in: .whitespaces)
         VStack(alignment: .leading, spacing: DS.Space.s) {
-            AgentSessionHeader(session: session, events: events, said: transcriptActivity, entries: transcript.entries, traveling: traveling,
+            AgentSessionHeader(session: session, events: events, entries: transcript.path == nil ? [] : transcript.entries,
+                               revision: transcript.revision, traveling: traveling,
                                actions: actions, showEvents: showEvents, desk: desk, pausing: desk.pause, state: state)
             // What no tool call explains needs the trace's prompts: made only when there is something to mark.
             let explained = transcript.path != nil && query.isEmpty && !(session.findings ?? []).isEmpty
             AgentLookPanel(session: session, index: look(explained ? turns(query) : []), hasTranscript: transcript.path != nil, traveling: traveling,
-                           actions: actions, desk: desk, limits: desk.limits, state: state)
+                           actions: actions, desk: desk, limits: desk.limits, undo: desk.undo, state: state, hover: state.lookHover)
             switch state.view {
             case .trace:
                 AgentTraceView(turns: turns(query), session: session, hasTranscript: transcript.path != nil,
@@ -116,6 +111,7 @@ struct SessionDetail: View {
             }
         }
         // The lists wait out the pause while events pour in: once they stop, one more redraw shows the latest.
+        .animation(still ? nil : .snappy(duration: 0.25), value: state.compact)
         .task(id: revision) {
             guard session.isLive, !traveling else { return }
             try? await Task.sleep(for: .seconds(Self.pause + 0.2))

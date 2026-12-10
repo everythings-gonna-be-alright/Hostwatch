@@ -145,6 +145,10 @@ struct AgentFineList: Codable, Equatable, Sendable {
     func count(_ project: String) -> Int { marks[project]?.count ?? 0 }
     mutating func mark(_ id: String, project: String) { marks[project, default: []].insert(id) }
     mutating func forget(_ project: String) { marks[project] = nil }
+    mutating func unmark(_ id: String, project: String) {
+        marks[project]?.remove(id)
+        if marks[project]?.isEmpty == true { marks[project] = nil }
+    }
 
     /// A session's events with what you called fine in its project marked, so every view agrees with the list.
     func quieted(_ events: [ActivityEvent], project: String, cwd: String) -> [ActivityEvent] {

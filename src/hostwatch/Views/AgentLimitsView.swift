@@ -38,7 +38,7 @@ struct AgentLimitsView: View {
         HStack(alignment: .center, spacing: DS.Space.m) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(limits.name).font(.title2.weight(.semibold)).lineLimit(1)
-                Text(AgentActivity.shortPath(project)).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                Text(AgentActivity.shortPath(project)).font(DS.Face.data).foregroundStyle(.secondary)
                     .lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                 Text("For every coding agent that works in this folder or one of its worktrees, and everything it starts. Your own "
                      + "commands are not affected.")
@@ -158,7 +158,7 @@ struct AgentLimitsView: View {
                 ForEach(Array(list.enumerated()), id: \.element) { i, site in
                     if i > 0 { Divider() }
                     HStack {
-                        Text(site).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
+                        Text(site).font(DS.Face.dataLarge).textSelection(.enabled)
                         Spacer(minLength: DS.Space.s)
                         remove(site) { drop(site) }
                     }
@@ -178,7 +178,7 @@ struct AgentLimitsView: View {
         }
         return VStack(alignment: .leading, spacing: DS.Space.xs) {
             HStack {
-                TextField(prompt, text: text).textFieldStyle(.roundedBorder).font(.system(size: 12, design: .monospaced)).onSubmit(submit)
+                TextField(prompt, text: text).textFieldStyle(.roundedBorder).font(DS.Face.dataLarge).onSubmit(submit)
                 Button("Add", action: submit).buttonStyle(.glass).controlSize(.small).disabled(text.wrappedValue.isEmpty || problem != nil)
             }
             if let problem { Label(problem, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(DS.attention) }

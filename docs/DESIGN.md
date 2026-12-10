@@ -43,6 +43,8 @@ the ones a machine can check.
   Numbers that change use `.monospacedDigit()`.
 - **Hierarchy:** `.headline` for a section title, the body size for a row's name, `.caption` in secondary for its
   explanation. A page explains itself in one or two caption lines under its title.
+- **Text styles first, then `DS.Face`.** The five sizes set by hand have names: `data`, `dataLarge`, `mark`, `dot` and
+  `empty` (§10). The agent views had thirteen of their own, and the eye reads that as noise. `DesignRules` checks them.
 
 ## 4. Layout
 
@@ -99,6 +101,10 @@ the ones a machine can check.
   with a line that counts them, as macOS groups notifications.
 - **One question at a time.** One action never opens two panels. A second question waits for the first answer and
   says how they relate ("You just allowed curl to run.").
+- **Answer first.** A page about one thing opens with a sentence that answers its question ("Working for 12 min. 2
+  things need a look."). Facts wait behind ⓘ.
+- **Undo, not "are you sure".** A quick act on a row happens at once and offers *Undo* beside the list for ten seconds,
+  with ⌘Z after that (`AgentUndo`). Ask first only for what can't be taken back, such as ending a program.
 - **Numbers agree with what they summarise.** A card's figures are the totals of its chart, a badge counts what the
   page lists.
 
@@ -111,7 +117,10 @@ the ones a machine can check.
 ## 9. Accessibility
 
 - Every control has an accessibility label, a selected state uses `.isSelected`, related text is combined into one
-  element, and nothing depends on colour or hover alone.
+  element, and nothing depends on colour or hover alone. Buttons that show on hover also show on the selected row,
+  in its right-click menu and as VoiceOver actions.
+- **A list you act on works from the keyboard:** arrows move, ↩ opens, Space previews, one letter per act. The keys
+  are in a menu or beside the list, so they can be found.
 
 ## 10. Tokens
 
@@ -130,6 +139,8 @@ them.
 | `DS.Radius.hero` | 22 | `AreaHero` |
 | `DS.Radius.notice` | 26 | A notice floating over other apps (the AI check) |
 | `DS.floatingRoom` | 14 | Clear room around glass in a borderless window (questions, AI notices), with no window shadow |
+| `DS.Face.data` / `dataLarge` | 11 / 12 monospaced | A path, command or address in a row / the one a panel is about |
+| `DS.Face.mark` / `dot` / `empty` | 9 / 7 / 22 | A chevron or warning beside text / a state dot / an empty page's symbol |
 | `DS.insetFill` | 6% black in light, 4.5% white in dark | A quiet panel inside a card |
 | `DS.selectionFill` | primary at 16% | A selected row or segment |
 
@@ -170,7 +181,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `ColumnResizer` | A column's edge you drag to resize it: a hairline on hover, the column-resize pointer, double-click for the standard width, VoiceOver adjustable. The agent timeline's names |
 | `liveGlow(_:)` | Something working now: a light running round its edge, a soft halo, a faint tint (Reduce Motion: a still edge). Running calls, live steps, working sessions and lanes |
 | `TokenTag` | A model's token use as a quiet figure: a step's read and written, or a total, the cache spelled out on hover |
-| `AgentLookPanel` | What needs a look above a page: three rows, *Show All*, each with what to do about it. One quiet line when clean |
+| `AgentLookPanel` | An inbox above a page: the first thing in full, the rest one line each, acts on the row you point at or select, keys, *Undo*. Nothing when clean |
 | `AgentChangesView` | Files beside their difference: a tile for created, edited or deleted, green and red lines, unchanged stretches as one row |
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |

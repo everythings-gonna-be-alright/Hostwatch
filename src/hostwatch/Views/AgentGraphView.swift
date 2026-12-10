@@ -165,7 +165,7 @@ struct AgentGraphView: View {
     }
 
     private func header(_ text: String) -> some View {
-        Text(text.uppercased()).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+        Text(text.uppercased()).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
     }
 
     private var plainWordsSwitch: some View {
@@ -177,7 +177,7 @@ struct AgentGraphView: View {
         return Button { select(AgentGraph.agentID) } label: {
             VStack(spacing: 6) {
                 AgentBadge(agent: session.agent, size: 30)
-                Text(session.agent.short).font(.system(size: 13, weight: .semibold))
+                Text(session.agent.short).font(.body.weight(.semibold))
                 Text(session.project.isEmpty ? "pid \(session.id)" : session.project)
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 if session.isLive {
@@ -219,7 +219,7 @@ struct AgentGraphView: View {
                         Button { state.allOf = section.key } label: {
                             HStack(spacing: 3) {
                                 Text("and \(section.more) more \(section.noun)")
-                                Image(systemName: "chevron.right").font(.system(size: 8, weight: .semibold))
+                                Image(systemName: "chevron.right").font(DS.Face.mark)
                             }
                             .font(.caption).foregroundStyle(.secondary).contentShape(Rectangle())
                         }
@@ -279,16 +279,16 @@ struct PromptBox: View {
                         .font(.caption).monospacedDigit().foregroundStyle(.secondary)
                     Spacer(minLength: 4)
                     if prompt.flagged {
-                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(DS.attention)
+                        Image(systemName: "exclamationmark.triangle.fill").font(DS.Face.mark).foregroundStyle(DS.attention)
                             .accessibilityLabel("Worth a look")
                     }
                 }
                 Text(AgentGraph.flat(prompt.text))
-                    .font(.system(size: 12, weight: selected ? .semibold : .medium))
+                    .font(.callout.weight(selected ? .semibold : .medium))
                     .lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 if !prompt.thinking.isEmpty {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Image(systemName: "brain").font(.system(size: 9)).foregroundStyle(.tertiary).accessibilityLabel("Reasoning")
+                        Image(systemName: "brain").font(DS.Face.mark).foregroundStyle(.tertiary).accessibilityLabel("Reasoning")
                         Text(AgentGraph.flat(prompt.thinking)).font(.caption).foregroundStyle(.secondary)
                             .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     }
@@ -323,10 +323,10 @@ struct OwnBox: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     SymbolTile(symbol: "gearshape.fill", color: .secondary, size: 16)
-                    Text("Without a prompt").font(.system(size: 12, weight: selected ? .semibold : .medium))
+                    Text("Without a prompt").font(.callout.weight(selected ? .semibold : .medium))
                     Spacer(minLength: 4)
                     if own.flagged {
-                        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(DS.attention)
+                        Image(systemName: "exclamationmark.triangle.fill").font(DS.Face.mark).foregroundStyle(DS.attention)
                             .accessibilityLabel("Worth a look")
                     }
                 }
@@ -378,17 +378,16 @@ struct AgentBox: View {
                 VStack(alignment: .leading, spacing: 3) {
                     if let words {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text(words.text).font(.system(size: 12.5, weight: selected ? .semibold : .medium))
+                            Text(words.text).font(.callout.weight(selected ? .semibold : .medium))
                                 .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                             Image(systemName: words.byAI ? "sparkles" : "quote.bubble")
-                                .font(.system(size: 8.5)).foregroundStyle(.tertiary)
+                                .font(DS.Face.mark).foregroundStyle(.tertiary)
                                 .help(words.byAI ? "Written by the AI from the command" : "The agent's own words for it")
                                 .accessibilityLabel(words.byAI ? "Written by AI" : "The agent's words")
                         }
                     }
                     Text(node.title)
-                        .font(.system(size: words == nil ? 12 : 11, weight: words == nil ? (selected ? .semibold : .medium) : .regular,
-                                      design: .monospaced))
+                        .font(words == nil ? DS.Face.dataLarge.weight(selected ? .semibold : .medium) : DS.Face.data)
                         .foregroundStyle(words == nil ? Color.primary : Color.secondary)
                         .lineLimit(2).truncationMode(.middle)
                         .fixedSize(horizontal: false, vertical: true)
@@ -397,8 +396,8 @@ struct AgentBox: View {
                     }
                     ForEach(node.nested.prefix(3), id: \.self) { child in
                         HStack(spacing: 4) {
-                            Image(systemName: "arrow.turn.down.right").font(.system(size: 8)).foregroundStyle(.tertiary)
-                            Text(child).font(.system(size: 10.5, design: .monospaced)).foregroundStyle(.secondary)
+                            Image(systemName: "arrow.turn.down.right").font(DS.Face.mark).foregroundStyle(.tertiary)
+                            Text(child).font(DS.Face.data).foregroundStyle(.secondary)
                                 .lineLimit(1).truncationMode(.middle)
                         }
                     }
@@ -411,14 +410,14 @@ struct AgentBox: View {
                     HStack(spacing: 4) {
                         if active { PulseDot(color: kind) }
                         if node.flagged {
-                            Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(DS.attention)
+                            Image(systemName: "exclamationmark.triangle.fill").font(DS.Face.mark).foregroundStyle(DS.attention)
                                 .accessibilityLabel("Worth a look")
                         }
-                        Text(node.count.formatted()).font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+                        Text(node.count.formatted()).font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
                             .help("\(node.count) calls")
                     }
                     if node.writes > 0 {
-                        Image(systemName: "pencil").font(.system(size: 9)).foregroundStyle(.secondary).help("Wrote here")
+                        Image(systemName: "pencil").font(DS.Face.mark).foregroundStyle(.secondary).help("Wrote here")
                     }
                     if now > 0, node.last > 0 {
                         Text(Self.ago(now - node.last)).font(.caption2).monospacedDigit().foregroundStyle(.tertiary)
@@ -499,14 +498,14 @@ private struct AgentGraphList: View {
                             HStack(spacing: DS.Space.s) {
                                 VStack(alignment: .leading, spacing: 1) {
                                     if words.enabled, n.kind == .command, let w = CommandWords.lookup(n.title, said: said, made: words.made) {
-                                        Text(w.text).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                                        Text(w.text).font(.callout.weight(.medium)).lineLimit(1)
                                     }
-                                    Text(n.title).font(.system(size: 12, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                                    Text(n.title).font(DS.Face.dataLarge).lineLimit(1).truncationMode(.middle)
                                 }
                                 if !n.subtitle.isEmpty { Text(n.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                                 Spacer(minLength: DS.Space.s)
                                 if n.flagged {
-                                    Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10)).foregroundStyle(DS.attention)
+                                    Image(systemName: "exclamationmark.triangle.fill").font(DS.Face.mark).foregroundStyle(DS.attention)
                                         .accessibilityLabel("Worth a look")
                                 }
                                 Text(n.count.formatted()).font(.caption).monospacedDigit().foregroundStyle(.secondary)

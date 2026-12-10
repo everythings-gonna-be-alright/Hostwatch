@@ -93,11 +93,11 @@ struct TimelineRuler: View {
                 ctx.fill(Path(CGRect(x: x, y: size.height - 5, width: 0.5, height: 5)), with: .color(.secondary.opacity(0.6)))
                 guard x > 28, x < size.width - (live ? 56 : 28), x - lastLabel >= 64 else { continue }
                 lastLabel = x
-                ctx.draw(Text(TimelineRuler.label(t, seconds: seconds)).font(.system(size: 10)).monospacedDigit().foregroundStyle(.secondary),
+                ctx.draw(Text(TimelineRuler.label(t, seconds: seconds)).font(.caption).monospacedDigit().foregroundStyle(.secondary),
                          at: CGPoint(x: x, y: size.height / 2 - 2))
             }
             if live {
-                ctx.draw(Text("now").font(.system(size: 10, weight: .semibold)).foregroundStyle(.primary),
+                ctx.draw(Text("now").font(.caption.weight(.semibold)).foregroundStyle(.primary),
                          at: CGPoint(x: size.width - 4, y: size.height / 2 - 2), anchor: .trailing)
             }
         }
@@ -133,7 +133,7 @@ struct TimelineCursor: View {
                     .frame(width: 1, height: max(0, geo.size.height - rulerY))
                     .position(x: p.x, y: rulerY + (geo.size.height - rulerY) / 2)
                 Text(TimelineRuler.label(t, seconds: true))
-                    .font(.system(size: 10, weight: .semibold)).monospacedDigit()
+                    .font(.caption.weight(.semibold)).monospacedDigit()
                     .padding(.horizontal, 5).padding(.vertical, 1)
                     .background(Capsule().fill(.regularMaterial))
                     .overlay(Capsule().strokeBorder(Color.primary.opacity(0.15), lineWidth: 0.5))
@@ -168,7 +168,7 @@ struct TimelineCursor: View {
                 if n.failed { Label("Failed", systemImage: "xmark.circle").font(.caption).foregroundStyle(.secondary) }
             }
             if !n.target.isEmpty {
-                Text(n.target).font(.system(size: 11, design: .monospaced)).lineLimit(3).truncationMode(.middle)
+                Text(n.target).font(DS.Face.data).lineLimit(3).truncationMode(.middle)
                     .frame(maxWidth: 400, alignment: .leading)
             }
             if !n.text.isEmpty {
@@ -200,7 +200,7 @@ struct TimelineCursor: View {
                 Text(Date(timeIntervalSince1970: e.ts).formatted(date: .omitted, time: .standard))
                     .font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }
-            Text(SessionDetail.object(e)).font(.system(size: 11, design: .monospaced))
+            Text(SessionDetail.object(e)).font(DS.Face.data)
                 .lineLimit(2).truncationMode(.middle).frame(maxWidth: 380, alignment: .leading)
             if !hover.lane.isEmpty, hover.lane != SessionDetail.object(e) {
                 Text("in \(hover.lane)").font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
@@ -256,7 +256,7 @@ struct TimelineConversation: View {
         HStack(spacing: 0) {
             HStack(spacing: 6) {
                 SymbolTile(symbol: symbol, color: .secondary, size: 16)
-                Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                Text(title).font(.callout.weight(.medium)).lineLimit(1)
                 Spacer(minLength: 4)
                 Text(count.formatted()).font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }
@@ -343,7 +343,7 @@ struct TimelineConversation: View {
                     var inner = ctx
                     inner.clip(to: Path(rect.insetBy(dx: 4, dy: 0)))
                     let words = e.text.isEmpty ? (e.target.isEmpty ? e.tool : e.target) : e.text
-                    inner.draw(Text(words).font(.system(size: 10, weight: .medium)).foregroundStyle(.primary),
+                    inner.draw(Text(words).font(.caption.weight(.medium)).foregroundStyle(.primary),
                                at: CGPoint(x: rect.minX + 5, y: rect.midY), anchor: .leading)
                 }
                 if e.id == focus {
@@ -378,9 +378,9 @@ private struct PromptPill: View {
     private var pill: some View {
         Button(action: action) {
             HStack(spacing: 4) {
-                Text(text).font(.system(size: 11, weight: shown ? .semibold : .regular)).lineLimit(1).truncationMode(.tail)
+                Text(text).font(.subheadline.weight(shown ? .semibold : .regular)).lineLimit(1).truncationMode(.tail)
                 if hover.open || shown {
-                    Image(systemName: shown ? "scope" : "plus.magnifyingglass").font(.system(size: 9, weight: .semibold))
+                    Image(systemName: shown ? "scope" : "plus.magnifyingglass").font(DS.Face.mark)
                         .foregroundStyle(.secondary)
                 }
             }
