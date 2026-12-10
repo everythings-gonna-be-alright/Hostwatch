@@ -88,6 +88,8 @@ struct NetworkMapActions {
     var blockedDomains: () -> Set<String> = { [] }
     /// The firewall stops connections (Ask or Strict): a program's or domain's block needs it, the map's own don't.
     var firewallStops: () -> Bool = { false }
+    /// Ask AI who an address is and why it tried to reach this Mac.
+    var askAboutTries: (String) -> Void = { _ in }
 }
 
 extension AppDelegate {
@@ -124,6 +126,29 @@ extension AppDelegate {
             blockedDomains: { [weak self] in
                 Set(self?.protection.destinations.filter { $0.on && $0.others == .block }.map(\.target) ?? [])
             },
-            firewallStops: { [weak self] in self?.firewall.mode == .ask || self?.firewall.mode == .strict })
+            firewallStops: { [weak self] in self?.firewall.mode == .ask || self?.firewall.mode == .strict },
+            askAboutTries: { [weak self] remote in self?.openIncomingDetails(remote) })
+    }
+
+    /// Ask AI about an address that tried to reach this Mac: the map's tries, the threat lists and the story about it.
+    func openIncomingDetails(_ remote: String) {
+        var snapshot = networkMap.incoming(remote)
+        snapshot.threatList = Array(Set(snapshot.ports.compactMap { intel.listedIP(remote, port: String($0.port)) })).sorted()
+        let story = StoryEngine.networkStory(about: [remote], in: stories.stories)
+        if let story { snapshot.story = StoryEngine.evidence(for: story) }
+        let details = IncomingDetails(snapshot)
+        let window = SecondaryWindow.make(title: "Ask AI: \(snapshot.title)", size: NSSize(width: 780, height: 820), root: IncomingDetailView(
+            details: details, analysis: details.analysis,
+            openStory: story.map { s in { [weak self] in self?.openStoryDetails(s) } }))
+        let closing = ObjectIdentifier(window)            // which window: the notification itself stays on its side
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                details.analysis.cancel()
+                self?.askWindows.removeAll { ObjectIdentifier($0) == closing }
+            }
+        }
+        askWindows.append(window)
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
     }
 }
