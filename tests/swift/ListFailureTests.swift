@@ -66,7 +66,7 @@ import Testing
         var posted: [String] = []
         alerts.postAny = { id, _, _ in posted.append(id) }
         alerts.listAlert(id: "ThreatFox", title: "t", body: "b")
-        alerts.enabled = false
+        alerts.choices.on.remove(.lists)
         alerts.listAlert(id: "Feodo Tracker", title: "t", body: "b")
         #expect(posted == [CriticalAlerts.listPrefix + "ThreatFox"])
         #expect(alerts.active.isEmpty)                                   // no red dot: detection goes on with the old copy

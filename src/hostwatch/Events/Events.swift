@@ -36,8 +36,8 @@ struct ActivityEvent: Identifiable, Decodable {
     let id = UUID()
     let kind: EventKind
     let time: String
-    let pid: Int
-    let ppid: Int
+    private(set) var pid: Int    // changed only by `renumbered`
+    private(set) var ppid: Int
     let name: String
     let proc: String
     let target: String
@@ -69,6 +69,18 @@ struct ActivityEvent: Identifiable, Decodable {
     var session = 0              // the coding-agent session (the agent's pid) it belongs to, 0 if none
     var protection = ProtectionMark.none   // launches and files: would be (or was) stopped
     var protectionReason = ""
+    var chain: AgentChain.Mark?  // in an agent's session: what came before it says about it
+    var quiet = AgentQuiet.none  // in an agent's session: not worth a look, because you decided so
+
+    /// The event with earlier process ids read as `id` (a coding agent restarted for the same conversation reads as
+    /// one agent). Same id: it is the same event.
+    func renumbered(_ former: Set<Int>, as id: Int) -> ActivityEvent {
+        guard former.contains(pid) || former.contains(ppid) else { return self }
+        var c = self
+        if former.contains(c.pid) { c.pid = id }
+        if former.contains(c.ppid) { c.ppid = id }
+        return c
+    }
 
     /// Any per-connection network signal that deserves attention.
     var networkSignal: Bool { !newDomain.isEmpty || !beacon.isEmpty || rawIP }

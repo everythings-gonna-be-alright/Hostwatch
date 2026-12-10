@@ -10,7 +10,12 @@ struct HUDActions {
     var toggleCollector: () -> Void
     var quit: () -> Void
     var askAI: (ActivityEvent) -> Void
+    /// A double-click's question: a short answer in a small window, the full window one click away.
+    var quickAsk: ((ActivityEvent) -> Void)? = nil
     var askStory: (Story) -> Void = { _ in }
+    /// Ask AI about a whole coding-agent session, with the events the caller has of it.
+    /// A session, its events, and what its transcript says it did (empty: none).
+    var askAgent: (AgentSession, [ActivityEvent], [TranscriptEntry]) -> Void = { _, _, _ in }
     var openStories: () -> Void = {}
     var openSettings: () -> Void = {}
     var exclude: (String) -> Void = { _ in }
@@ -29,6 +34,8 @@ struct HUDActions {
     var showLaunchChain: (ActivityEvent) -> Void = { _ in }
     /// The launch chain as data, for the Events details panel.
     var launchChain: (ActivityEvent) -> LaunchChainReport? = { _ in nil }
+
+    func askQuickly(_ event: ActivityEvent) { (quickAsk ?? askAI)(event) }
 }
 
 // MARK: - Overlay
@@ -95,7 +102,7 @@ struct HUDView: View {
                                  summary: item.folded ? HUDFold.summary(item.events) : nil)
                             .contentShape(Rectangle())
                             // Only reachable when Click-Through Overlay is off.
-                            .onTapGesture(count: 2) { actions.askAI(event) }
+                            .onTapGesture(count: 2) { actions.askQuickly(event) }
                             .contextMenu {
                                 Button("Ask AI: Is This Dangerous?", systemImage: "sparkles") { actions.askAI(event) }
                                 Button("Watch Closely", systemImage: "binoculars") { actions.watch(event) }

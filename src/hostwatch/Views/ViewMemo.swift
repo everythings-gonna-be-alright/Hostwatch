@@ -19,11 +19,21 @@ extension EnvironmentValues {
 @MainActor
 final class ViewMemo<Value>: ObservableObject {
     private var made: (key: AnyHashable, value: Value)?
+    private var madeAt = Date.distantPast
+    private var madeSteady: AnyHashable?
 
-    func value(_ key: AnyHashable, live: Bool, _ make: () -> Value) -> Value {
+    /// `every`: while the key keeps changing but `steady` doesn't (a live session's events, the same session), made
+    /// again at most this often. A redraw after the pause picks up the latest. A new `steady` is made at once.
+    func value(_ key: AnyHashable, live: Bool, every interval: TimeInterval = 0, steady: AnyHashable? = nil,
+               _ make: () -> Value) -> Value {
         if let made, made.key == key || !live { return made.value }
+        if let made, interval > 0, steady != nil, steady == madeSteady, Date().timeIntervalSince(madeAt) < interval {
+            return made.value
+        }
         let value = make()
         made = (key, value)
+        madeAt = Date()
+        madeSteady = steady
         return value
     }
 }

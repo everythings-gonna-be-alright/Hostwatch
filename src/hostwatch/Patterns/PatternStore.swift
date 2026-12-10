@@ -555,12 +555,11 @@ final class SignatureStore: ObservableObject {
     private func regroupInBackground() {
         let snapshot = Array(entries.values), combined = Set(merges.map(\.key))
         Task.detached(priority: .utility) { [weak self] in
-            let plan = Self.regroupPlan(snapshot, combined: combined)
-            guard !plan.isEmpty else { return }
+            let plan = Self.regroupPlan(snapshot, combined: combined), agents = Self.agentProcesses(snapshot)
             await MainActor.run { [weak self] in
                 guard let self else { return }
-                let moved = self.apply(plan)
-                self.noteUpgrade(grouped: moved.moved, carried: 0)
+                let carried = self.carryDecisions(agents: agents), cleared = self.clearAgentWarnings(agents)
+                self.noteUpgrade(grouped: self.apply(plan).moved + cleared, carried: carried)
             }
         }
     }
@@ -615,10 +614,22 @@ final class SignatureStore: ObservableObject {
         return (moved, plan.count)
     }
 
+    /// Takes the old rule's warning off what agents started (see `clearing`). Returns how many patterns it was on.
+    @discardableResult
+    func clearAgentWarnings(_ agents: Set<String>) -> Int {
+        let c = Self.clearing(entries, combined: Set(merges.map(\.key)), agents: agents)
+        guard !c.moved.isEmpty else { return 0 }
+        entries = c.entries
+        for (old, new) in c.moved where old != new { aliases[old] = new; selection.remove(old) }
+        upgradeKeys += c.moved.values
+        changedNow()
+        return c.moved.count
+    }
+
     /// Moves decisions from keys 0.24 renamed into the new key (see `carryPlan`): the old keys answer for it.
     @discardableResult
-    func carryDecisions() -> Int {
-        let plan = Self.carryPlan(Array(entries.values))
+    func carryDecisions(agents: Set<String> = []) -> Int {
+        let plan = Self.carryPlan(Array(entries.values), agents: agents)
         for (key, carried) in plan {
             entries[key] = carried.entry
             for old in carried.from where old != key {
@@ -662,10 +673,6 @@ final class SignatureStore: ObservableObject {
         selection.remove(key)
         changedNow()
     }
-
-    /// "Everything this program does is Safe" is the widest pattern there is: never for any program
-    /// (Suspicious or Dangerous for a whole program is fine: that only flags more).
-    static func canTrustWholeProcess(_ process: String) -> Bool { false }
 
     /// Puts an entry back as it was (tests, and loading entries made by older versions).
     func restore(_ e: SignatureEntry) {

@@ -32,7 +32,9 @@ struct PatternInspector: View {
                     }
                 }
             }
-            .padding(16)
+            .padding(.horizontal, DS.Space.l)
+            .padding(.top, DS.Space.s)
+            .padding(.bottom, DS.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }

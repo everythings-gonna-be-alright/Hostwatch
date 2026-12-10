@@ -19,7 +19,8 @@ struct ProtectedFilesHeader: View {
         let range = ProtectionTimeline.Range(rawValue: rangeRaw) ?? .day
         VStack(alignment: .leading, spacing: 18) {
             AreaHero(symbol: "lock.doc.fill", title: "Files", accent: AreaAccent.files, state: state, sentence: sentence, facts: facts(found)) {
-                AreaModePicker(title: "Files", mode: Binding(get: { mode }, set: { protection.setMode($0, for: .files) }),
+                AreaModePicker(title: "Files", mode: ProtectionConfirm.mode("Files", get: { mode }, isOff: { $0 == .off },
+                                                                           set: { protection.setMode($0, for: .files) }),
                                modes: ProtectionMode.allCases.map { ($0, $0.short) })
                 HelpLink { help.open.toggle() }
                     .popover(isPresented: $help.open, arrowEdge: .bottom) { howItWorks }

@@ -77,6 +77,7 @@ extension AppDelegate {
             menu.addItem(start)
         }
         menu.addItem(.separator())
+        addAgents(to: menu)
 
         menu.addItem(item("Open Hostwatch", #selector(openWindowed), key: "o", symbol: "macwindow"))
         // Doors into the window, without counters: 1,068 New patterns or 161 new domains aren't tasks (the tabs show
@@ -182,6 +183,8 @@ extension AppDelegate {
             item("Collapse Sidebar", #selector(toggleSidebar), key: "s", modifiers: [.control, .command]),
             item("Two-Line Rows", #selector(toggleTwoLineRows)),
             item("Running Now", #selector(toggleRunningNow), key: "r", modifiers: [.command, .option]),
+            item("Agents", #selector(toggleAgents), key: "g", modifiers: [.command, .option]),
+            agentViewMenuItem(),
             show,
             .separator(),
             item("Show HUD", #selector(toggleOverlay), key: "h", modifiers: [.control, .option, .command]),
@@ -240,7 +243,7 @@ extension AppDelegate {
 
     /// Checkmarks, titles and enabled state for menu items, at the moment a menu opens.
     func validateMenuItem(_ mi: NSMenuItem) -> Bool {
-        if let answer = validateProtectionItem(mi) { return answer }
+        if let answer = validateProtectionItem(mi) ?? validateAgentItem(mi) { return answer }
         switch mi.action {
         case #selector(showTab(_:)):
             mi.state = activityWindow?.isVisible == true && model.windowTab == mi.representedObject as? Int ? .on : .off
@@ -250,8 +253,9 @@ extension AppDelegate {
         case #selector(backToNow):
             return travel.active
         case #selector(toggleSidebar):
-            mi.title = rulesTab.sidebarShown(model.windowTab) ? "Collapse Sidebar" : "Expand Sidebar"
-            return RulesTabState.hasSidebar(model.windowTab)
+            let shown = agentsSidebarHere ? AgentsView.sidebarOpen : rulesTab.sidebarShown(model.windowTab)
+            mi.title = shown ? "Collapse Sidebar" : "Expand Sidebar"
+            return agentsSidebarHere || RulesTabState.hasSidebar(model.windowTab)
         case #selector(toggleTwoLineRows):
             mi.state = UserDefaults.standard.object(forKey: PatternsView.twoLineKey) as? Bool ?? true ? .on : .off
             return model.windowTab == 1
@@ -276,6 +280,8 @@ extension AppDelegate {
             return !travel.active
         case #selector(toggleRunningNow):
             mi.state = running.showing && model.windowTab == 0 ? .on : .off
+        case #selector(toggleAgents):
+            mi.state = running.agentsShowing && model.windowTab == 0 ? .on : .off
         case #selector(togglePause):
             mi.title = model.paused ? "Resume List" : "Pause List"
         case #selector(toggleCollector):
@@ -360,9 +366,17 @@ extension AppDelegate {
         openActivityWindow(fullScreen: false)
     }
 
+    /// Events ▸ Agents: what each coding agent does.
+    @objc func toggleAgents() {
+        model.windowTab = 0
+        running.agentsShowing.toggle()
+        openActivityWindow(fullScreen: false)
+    }
+
     /// Running Now ▸ Show Spawn in Timeline.
     func showSpawn(pid: Int, start: Date) {
         running.showing = false
+        running.agentsShowing = false
         model.windowTab = 0
         openActivityWindow(fullScreen: false)
         travel.reveal(pid: pid, start: start)
@@ -396,6 +410,7 @@ extension AppDelegate {
         model.onlyStory = story.title
         model.signatureFilter = .all
         running.showing = false
+        running.agentsShowing = false
         if model.history.contains(where: { pids.contains($0.pid) && $0.kind == .exec }) {
             if travel.active { travel.exit() }
             model.windowTab = 0
@@ -536,7 +551,11 @@ extension AppDelegate {
 
     @objc func togglePause() { model.paused.toggle() }
     @objc func backToNow() { travel.exit() }
-    @objc func toggleSidebar() { rulesTab.toggleSidebar(model.windowTab) }
+    @objc func toggleSidebar() {
+        if agentsSidebarHere { AgentsView.sidebarOpen.toggle() } else { rulesTab.toggleSidebar(model.windowTab) }
+    }
+    /// Events ▸ Agents has a sidebar of its own: the sessions.
+    private var agentsSidebarHere: Bool { model.windowTab == 0 && running.agentsShowing }
     @objc func toggleTwoLineRows() {
         let on = UserDefaults.standard.object(forKey: PatternsView.twoLineKey) as? Bool ?? true
         UserDefaults.standard.set(!on, forKey: PatternsView.twoLineKey)

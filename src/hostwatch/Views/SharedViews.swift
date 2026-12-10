@@ -495,6 +495,22 @@ struct KindTile: View {
     }
 }
 
+/// A small tile for a symbol in a kind's colour, as `KindTile` draws the kinds.
+struct SymbolTile: View {
+    let symbol: String
+    let color: Color
+    var size: CGFloat = 18
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size * 0.52, weight: .semibold))
+            .foregroundStyle(color)
+            .frame(width: size, height: size)
+            .background(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(color.opacity(0.18)))
+            .accessibilityHidden(true)
+    }
+}
+
 struct CountCapsule: View {
     let count: Int
     let noun: String

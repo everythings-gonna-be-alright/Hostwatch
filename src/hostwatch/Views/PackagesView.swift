@@ -11,7 +11,8 @@ struct PackagesPage: View {
             AreaHero(symbol: "shippingbox.fill", title: "Packages", accent: AreaAccent.found,
                      state: AreaState(paused: false, off: !packages.enabled, enforces: packages.mode.enforces),
                      sentence: sentence, facts: facts) {
-                AreaModePicker(title: "Packages", mode: $packages.mode, modes: ProtectionMode.allCases.map { ($0, $0.short) })
+                AreaModePicker(title: "Packages", mode: ProtectionConfirm.mode("Packages", get: { packages.mode }, isOff: { $0 == .off },
+                                                                               set: { packages.mode = $0 }), modes: ProtectionMode.allCases.map { ($0, $0.short) })
                     .help(packages.mode.packagesHelp)
                 HeaderButton(title: "Check Now", symbol: "arrow.clockwise", busyTitle: "Checking…",
                              busy: !packages.busy.isEmpty,

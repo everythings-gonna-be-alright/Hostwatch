@@ -42,7 +42,7 @@ enum StoryStage: String, Codable, CaseIterable, Comparable {
         case .drop: return "Download"
         case .unquarantine: return "Quarantine removed"
         case .runFromDrop: return "Ran downloaded/temp file"
-        case .appShell: return "App spawned shell"
+        case .appShell: return "App started a shell"
         case .lolbin: return "System tool"
         case .encodedCommand: return "Encoded/piped command"
         case .persistence: return "Autostart write"

@@ -141,7 +141,7 @@ extension AgentSession {
 
     private func facts(withEvents: Bool) -> String {
         var parts: [String] = []
-        if !project.isEmpty { parts.append(project) }
+        if !place.isEmpty { parts.append(place) }
         if !branch.isEmpty { parts.append(branch) }
         let minutes = Int(duration / 60)
         parts.append(isLive ? (minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min")
@@ -156,7 +156,9 @@ extension AgentSession {
                      "Started \(started.formatted(date: .abbreviated, time: .shortened))"
                      + (ended.map { ", ended \($0.formatted(date: .omitted, time: .shortened))" } ?? ""),
                      "\(pids.count) processes · \(launches) launches · \(files) file opens · \(connections) connections"]
-        if !firstPrompt.isEmpty, firstPrompt != topic { lines.append("First prompt: \(firstPrompt)") }
+        if let last = lastPrompt, last != topic { lines.append("Last asked: \(last)") }
+        if !firstPrompt.isEmpty, firstPrompt != topic, firstPrompt != lastPrompt { lines.append("First prompt: \(firstPrompt)") }
+        if let n = formerIDs?.count, n > 0 { lines.append("Restarted \(n) time\(n == 1 ? "" : "s"), one conversation") }
         if !sessionID.isEmpty { lines.append("Claude session \(sessionID)") }
         return lines.joined(separator: "\n")
     }
@@ -173,10 +175,10 @@ final class ReplayedSessions: ObservableObject {
     private var key: (Int, Int)?
     private var cached: [AgentSession] = []
 
-    func sessions(for travel: TimeTravel, named: [AgentSession]) -> [AgentSession] {
+    func sessions(for travel: TimeTravel, named: [AgentSession], fine: AgentFineList) -> [AgentSession] {
         let key = (travel.revision, travel.listed.count)
         if key.0 != self.key?.0 || key.1 != self.key?.1 {
-            cached = AgentSessions.replay(travel.listed, named: named)
+            cached = AgentSessions.replay(travel.listed, named: named, fine: fine)
             self.key = key
         }
         return cached
