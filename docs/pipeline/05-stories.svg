@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1080" viewBox="0 0 1320 1080" role="img" aria-labelledby="t d" shape-rendering="geometricPrecision" text-rendering="optimizeLegibility">
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1122" viewBox="0 0 1320 1122" role="img" aria-labelledby="t d" shape-rendering="geometricPrecision" text-rendering="optimizeLegibility">
 <title id="t">Signals and stories</title>
 <desc id="d">Each event is checked for signs. Signs from one process tree become a story, fired when two events agree or a malware list is sure.</desc>
 <style>
@@ -23,7 +23,7 @@
 <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
 <path d="M2,2 L10.5,6 L2,10" fill="none" class="line" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
 </defs>
-<rect width="1320" height="1080" rx="18" class="page"/>
+<rect width="1320" height="1122" rx="18" class="page"/>
 <path d="M40,150.5 H1280" class="rule" stroke-width="1"/>
 <path d="M946.0,46.0 H974.0" class="strongline" stroke-width="1"/>
 <path d="M1010.0,46.0 H1038.0" class="strongline" stroke-width="1"/>
@@ -130,7 +130,7 @@
 <rect x="430.5" y="527.0" width="360" height="68" rx="10" class="chip"/>
 <rect x="438.5" y="533.0" width="34" height="56" rx="6" class="weight"/>
 <text x="455.5" y="547.5" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="500" text-anchor="middle">3</text>
-<text x="486.0" y="547.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Quarantine removed, App spawned shell,</text>
+<text x="486.0" y="547.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Quarantine removed, App started a shell,</text>
 <text x="486.0" y="565.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Credential access, Unsigned download ran,</text>
 <text x="486.0" y="583.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Beaconing, On a blocklist</text>
 <rect x="430.5" y="601.0" width="360" height="32" rx="10" class="chip"/>
@@ -147,12 +147,12 @@
 <text x="486.0" y="697.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start">Known malware, Malicious package</text>
 <text x="850.0" y="150.0" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="500" text-anchor="start">Judged</text>
 <path d="M906.5,145.5 h32" class="strongline" stroke-width="1"/>
-<rect x="850.5" y="166.5" width="422" height="196" rx="14" class="card"/>
+<rect x="850.5" y="166.5" width="422" height="238" rx="14" class="card"/>
 <path d="M850.5,234.5 V180.5 A14,14 0 0 1 864.5,166.5 H1258.5 A14,14 0 0 1 1272.5,180.5 V234.5 Z" class="band"/>
 <path d="M850.5,234.5 H1272.5" class="rule" stroke-width="1"/>
-<path d="M850.5,332.5 H1272.5 V348.5 A14,14 0 0 1 1258.5,362.5 H864.5 A14,14 0 0 1 850.5,348.5 Z" class="foot"/>
-<path d="M850.5,332.5 H1272.5" class="rule" stroke-width="1"/>
-<rect x="850.5" y="166.5" width="422" height="196" rx="14" class="frame"/>
+<path d="M850.5,374.5 H1272.5 V390.5 A14,14 0 0 1 1258.5,404.5 H864.5 A14,14 0 0 1 850.5,390.5 Z" class="foot"/>
+<path d="M850.5,374.5 H1272.5" class="rule" stroke-width="1"/>
+<rect x="850.5" y="166.5" width="422" height="238" rx="14" class="frame"/>
 <g transform="translate(868.6 187.6) scale(1.075)" class="glyph story-glyph" stroke-width="1.40"><path d="M12 21.5c-3.9 0-6.7-2.7-6.7-6.3 0-3.6 2.8-5.6 3.9-9 .5 2 1.5 3.1 2.8 3.7.4-3.3 2-5.5 3.6-6.9.3 3.7 3.1 6.4 3.1 11 0 4.6-2.9 7.5-6.7 7.5z" class="soft"/></g>
 <text x="908.5" y="206.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">Does it fire?</text>
 <text x="1254.5" y="205.0" class="dim" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="end">02</text>
@@ -162,59 +162,62 @@
 <circle cx="872.0" cy="297.5" r="2.2" class="dimfill"/>
 <text x="883.5" y="302.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">From an app: score 5+ with a strong sign</text>
 <circle cx="872.0" cy="318.5" r="2.2" class="dimfill"/>
-<text x="883.5" y="323.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">From your terminal: score 6+ with a strong sign</text>
-<path d="M871.5,344.0 l-3,3.5 3,3.5 M878.5,344.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="886.5" y="351.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">StoryEngine.verdict</text>
+<text x="883.5" y="323.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">From your terminal or agent: score 6+ with a strong</text>
+<text x="883.5" y="344.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">sign</text>
+<circle cx="872.0" cy="360.5" r="2.2" class="dimfill"/>
+<text x="883.5" y="365.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">A credential read, then a new domain: score 5+</text>
+<path d="M871.5,386.0 l-3,3.5 3,3.5 M878.5,386.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="886.5" y="393.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">StoryEngine.verdict</text>
 <path d="M793.5,204.5 L847.5,204.5" class="line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="795.5" y="194.0" width="50.1" height="21" rx="10.5" class="chip"/>
 <text x="820.5" y="208.5" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="middle">score</text>
-<rect x="850.5" y="388.5" width="422" height="155" rx="14" class="card"/>
-<path d="M850.5,456.5 V402.5 A14,14 0 0 1 864.5,388.5 H1258.5 A14,14 0 0 1 1272.5,402.5 V456.5 Z" class="band"/>
-<path d="M850.5,456.5 H1272.5" class="rule" stroke-width="1"/>
-<rect x="850.5" y="388.5" width="422" height="155" rx="14" class="frame"/>
-<g transform="translate(868.6 409.6) scale(1.075)" class="glyph story-glyph" stroke-width="1.40"><path d="M3.5 17a8.5 8.5 0 1 1 17 0" class="soft"/><path d="M12 17l4.2-5.2"/><circle cx="12" cy="17" r="1.5"/></g>
-<text x="908.5" y="428.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">How bad</text>
-<text x="1254.5" y="427.0" class="dim" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="end">03</text>
-<circle cx="872.0" cy="477.5" r="2.2" class="dimfill"/>
-<text x="883.5" y="482.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Dangerous: known malware, score 8+, or autostart</text>
-<text x="883.5" y="503.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">with a connection</text>
+<rect x="850.5" y="430.5" width="422" height="155" rx="14" class="card"/>
+<path d="M850.5,498.5 V444.5 A14,14 0 0 1 864.5,430.5 H1258.5 A14,14 0 0 1 1272.5,444.5 V498.5 Z" class="band"/>
+<path d="M850.5,498.5 H1272.5" class="rule" stroke-width="1"/>
+<rect x="850.5" y="430.5" width="422" height="155" rx="14" class="frame"/>
+<g transform="translate(868.6 451.6) scale(1.075)" class="glyph story-glyph" stroke-width="1.40"><path d="M3.5 17a8.5 8.5 0 1 1 17 0" class="soft"/><path d="M12 17l4.2-5.2"/><circle cx="12" cy="17" r="1.5"/></g>
+<text x="908.5" y="470.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">How bad</text>
+<text x="1254.5" y="469.0" class="dim" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="end">03</text>
 <circle cx="872.0" cy="519.5" r="2.2" class="dimfill"/>
-<text x="883.5" y="524.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Suspicious: everything else that fired</text>
-<path d="M888.5,364.5 L888.5,385.5" class="line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<rect x="850.5" y="570.5" width="422" height="154" rx="14" class="card"/>
-<path d="M850.5,638.5 V584.5 A14,14 0 0 1 864.5,570.5 H1258.5 A14,14 0 0 1 1272.5,584.5 V638.5 Z" class="band"/>
-<path d="M850.5,638.5 H1272.5" class="rule" stroke-width="1"/>
-<path d="M850.5,694.5 H1272.5 V710.5 A14,14 0 0 1 1258.5,724.5 H864.5 A14,14 0 0 1 850.5,710.5 Z" class="foot"/>
-<path d="M850.5,694.5 H1272.5" class="rule" stroke-width="1"/>
-<rect x="850.5" y="570.5" width="422" height="154" rx="14" class="frame"/>
-<g transform="translate(868.6 591.6) scale(1.075)" class="glyph plain-glyph" stroke-width="1.40"><path d="M13.5 2.5L4.5 13.5H12l-1.5 8 9-11H12z" class="soft"/></g>
-<text x="908.5" y="610.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">Raised straight away</text>
-<text x="868.5" y="664.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Network map, malicious packages, contained install</text>
-<text x="868.5" y="685.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">scripts, a list that fails to update.</text>
-<path d="M871.5,706.0 l-3,3.5 3,3.5 M878.5,706.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="886.5" y="713.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">StoryEngine.raise</text>
-<rect x="48.5" y="752.5" width="1224" height="242" rx="14" class="example"/>
-<g transform="translate(67.9 769.9) scale(0.717)" class="glyph story-glyph" stroke-width="2.09"><circle cx="5" cy="6" r="2.2" class="soft"/><circle cx="19" cy="18" r="2.2" class="soft"/><path d="M7.2 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7.8"/></g>
-<text x="94.5" y="783.5" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="500" text-anchor="start">Follow one event</text>
-<text x="230.5" y="783.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">A setup script downloads a program to /tmp, runs it, and the program calls home.</text>
-<rect x="66.5" y="802.5" width="203" height="26" rx="6" class="codebg"/>
-<text x="78.5" y="820.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">Download +1</text>
-<path d="M281.1,815.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
-<text x="311.1" y="820.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">curl wrote payload to /tmp</text>
-<rect x="66.5" y="836.5" width="203" height="26" rx="6" class="codebg"/>
-<text x="78.5" y="854.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">Ran a downloaded file +2</text>
-<path d="M281.1,849.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
-<text x="311.1" y="854.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">bash started it</text>
-<rect x="66.5" y="870.5" width="203" height="26" rx="6" class="codebg"/>
-<text x="78.5" y="888.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">Unsigned download ran +3</text>
-<path d="M281.1,883.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
-<text x="311.1" y="888.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">a strong sign</text>
-<rect x="66.5" y="904.5" width="203" height="26" rx="6" class="codebg"/>
-<text x="78.5" y="922.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">New domain +2</text>
-<path d="M281.1,917.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
-<text x="311.1" y="922.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">payload reached cdn.payload.example</text>
-<rect x="66.5" y="942.5" width="344" height="32" rx="10" class="inkfill"/>
-<path d="M80.5,959.0 l3.2,3.2 6.2,-6.4" class="onink-stroke" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="98.5" y="963.5" class="onink" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" text-anchor="start">Two events agree, score 8: a Dangerous story</text>
+<text x="883.5" y="524.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Dangerous: known malware, score 8+, or autostart</text>
+<text x="883.5" y="545.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">with a connection</text>
+<circle cx="872.0" cy="561.5" r="2.2" class="dimfill"/>
+<text x="883.5" y="566.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Suspicious: everything else that fired</text>
+<path d="M888.5,406.5 L888.5,427.5" class="line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="850.5" y="612.5" width="422" height="154" rx="14" class="card"/>
+<path d="M850.5,680.5 V626.5 A14,14 0 0 1 864.5,612.5 H1258.5 A14,14 0 0 1 1272.5,626.5 V680.5 Z" class="band"/>
+<path d="M850.5,680.5 H1272.5" class="rule" stroke-width="1"/>
+<path d="M850.5,736.5 H1272.5 V752.5 A14,14 0 0 1 1258.5,766.5 H864.5 A14,14 0 0 1 850.5,752.5 Z" class="foot"/>
+<path d="M850.5,736.5 H1272.5" class="rule" stroke-width="1"/>
+<rect x="850.5" y="612.5" width="422" height="154" rx="14" class="frame"/>
+<g transform="translate(868.6 633.6) scale(1.075)" class="glyph plain-glyph" stroke-width="1.40"><path d="M13.5 2.5L4.5 13.5H12l-1.5 8 9-11H12z" class="soft"/></g>
+<text x="908.5" y="652.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">Raised straight away</text>
+<text x="868.5" y="706.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Network map, malicious packages, contained install</text>
+<text x="868.5" y="727.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">scripts, a list that fails to update.</text>
+<path d="M871.5,748.0 l-3,3.5 3,3.5 M878.5,748.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="886.5" y="755.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">StoryEngine.raise</text>
+<rect x="48.5" y="794.5" width="1224" height="242" rx="14" class="example"/>
+<g transform="translate(67.9 811.9) scale(0.717)" class="glyph story-glyph" stroke-width="2.09"><circle cx="5" cy="6" r="2.2" class="soft"/><circle cx="19" cy="18" r="2.2" class="soft"/><path d="M7.2 6H15a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7.8"/></g>
+<text x="94.5" y="825.5" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="500" text-anchor="start">Follow one event</text>
+<text x="230.5" y="825.5" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">A setup script downloads a program to /tmp, runs it, and the program calls home.</text>
+<rect x="66.5" y="844.5" width="203" height="26" rx="6" class="codebg"/>
+<text x="78.5" y="862.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">Download +1</text>
+<path d="M281.1,857.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="311.1" y="862.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">curl wrote payload to /tmp</text>
+<rect x="66.5" y="878.5" width="203" height="26" rx="6" class="codebg"/>
+<text x="78.5" y="896.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">Ran a downloaded file +2</text>
+<path d="M281.1,891.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="311.1" y="896.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">bash started it</text>
+<rect x="66.5" y="912.5" width="203" height="26" rx="6" class="codebg"/>
+<text x="78.5" y="930.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">Unsigned download ran +3</text>
+<path d="M281.1,925.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="311.1" y="930.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">a strong sign</text>
+<rect x="66.5" y="946.5" width="203" height="26" rx="6" class="codebg"/>
+<text x="78.5" y="964.0" class="ink" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="start">New domain +2</text>
+<path d="M281.1,959.5 h18" class="line" stroke-width="1.5" fill="none" marker-end="url(#arrow)"/>
+<text x="311.1" y="964.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start">payload reached cdn.payload.example</text>
+<rect x="66.5" y="984.5" width="344" height="32" rx="10" class="inkfill"/>
+<path d="M80.5,1001.0 l3.2,3.2 6.2,-6.4" class="onink-stroke" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="98.5" y="1005.5" class="onink" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13" font-weight="500" text-anchor="start">Two events agree, score 8: a Dangerous story</text>
 </g>
 </svg>

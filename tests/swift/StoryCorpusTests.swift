@@ -39,6 +39,7 @@ import Testing
         let rows = try Self.rows()
         let engine = StoryEngine(persistent: false)
         engine.liveLookups = false
+        engine.signedAgent = { $0.contains("/Application Support/Claude/claude-code/") }     // no signed copy here
         var alerted: [Story] = []
         engine.onFired = { alerted.append($0) }
         let start = Date().addingTimeInterval(-86_400)

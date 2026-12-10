@@ -266,7 +266,7 @@ import Testing
     }
 
     @Test func agentCommandWrapperIsNotEncoded() {
-        let inner = StoryEngine.unwrapAgentCommand(wrapped("swift test"))
+        let inner = ShellEvidence.script(in: wrapped("swift test")).flatMap { ShellEvidence.withoutQuoted($0)?.evaluated.first } ?? ""
         #expect(inner.contains("swift test") && !inner.contains("source") && !inner.contains("eval"))
         let s = terminalAgent()
         s.feed(exec(claudeCode, pid: 640, ppid: 620, parent: fish))

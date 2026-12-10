@@ -94,9 +94,11 @@ extension SignatureStore {
     /// Where a decided pattern's key went in 0.24 (ADR 0026): a shell's calm command line to its shape, a local
     /// numbered port to "registered". Nil when its key is unchanged. A place newly marked sensitive is left out on
     /// purpose: asking about it once more is why it was marked.
-    nonisolated static func renamedKey(_ e: SignatureEntry) -> String? {
+    nonisolated static func renamedKey(_ e: SignatureEntry, agents: Set<String> = []) -> String? {
         var pattern: String?
-        if e.kind == .exec, let c = CommandShape.savedCommand(e.pattern), c.flag == "-c" {
+        if e.kind == .exec, agents.contains(e.process), let shell = AgentCommand.wrappedShell(e.pattern) {
+            pattern = "\(shell) -c \(AgentCommand.group)"
+        } else if e.kind == .exec, let c = CommandShape.savedCommand(e.pattern), c.flag == "-c" {
             pattern = CommandShape.pattern(shell: c.target, flag: c.flag, command: c.command)
         }
         if e.kind == .net, isLocalPort(e.pattern), let colon = e.pattern.lastIndex(of: ":"),
@@ -116,10 +118,10 @@ extension SignatureStore {
     /// the strongest who-decided among them. One Blocked, Suspicious or Dangerous among them and nothing moves: the
     /// new key starts New, so the firewall asks again (or Strict blocks) and nothing is allowed by itself. A new key
     /// already decided by someone stronger keeps its own decision.
-    nonisolated static func carryPlan(_ all: [SignatureEntry]) -> [String: (entry: SignatureEntry, from: [String])] {
+    nonisolated static func carryPlan(_ all: [SignatureEntry], agents: Set<String> = []) -> [String: (entry: SignatureEntry, from: [String])] {
         var groups: [String: [SignatureEntry]] = [:]
         for e in all where e.status != .unclassified && e.source != "auto" && e.reopened == nil {
-            if let key = renamedKey(e) { groups[key, default: []].append(e) }
+            if let key = renamedKey(e, agents: agents) { groups[key, default: []].append(e) }
         }
         let byKey = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         var plan: [String: (entry: SignatureEntry, from: [String])] = [:]
@@ -145,6 +147,10 @@ extension SignatureStore {
                 target.count += decided.reduce(0) { $0 + $1.count }
                 target.firstSeen = min(target.firstSeen, decided.map(\.firstSeen).min() ?? target.firstSeen)
                 target.lastSeen = max(target.lastSeen, latest.lastSeen)
+            }
+            if decided.contains(where: isOldWarning) {                      // an agent's: the warning was the old rule's
+                target.risk = .normal
+                if isOldWarning(target) { target.note = nil }
             }
             plan[key] = (target, decided.map(\.id))
         }

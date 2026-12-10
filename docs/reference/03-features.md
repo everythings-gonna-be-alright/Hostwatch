@@ -49,14 +49,14 @@ Each pattern has a status: **New / Safe / Suspicious / Dangerous**. It also reco
 Claude, auto or baseline) and a short reason.
 
 **Risk.** Each new pattern gets a local risk level, computed only from what is in the pattern. Some terms used below:
-an *interpreter* or *shell* runs other code (python, bash, node…), and a *LOLBin* is a built-in system tool that
-can also be misused (`curl`, `osascript`…).
+an *interpreter* or *shell* runs other code (python, bash, node…), and a *system tool* here is one that can also be
+misused (`curl`, `osascript`…).
 
 - **routine:** auto-marked **Safe** (source `auto`). It is never sent to Claude and never highlighted as NEW.
   Routine covers:
   - reads of system, app, cache and container files
   - scratch writes (temp, caches, containers, prefs)
-  - anything done by binaries on the sealed system volume, except LOLBins like `curl` and `osascript`
+  - anything done by binaries on the sealed system volume, except system tools like `curl` and `osascript`
   - launchd/xpcproxy starting system services (one pattern)
   - loopback traffic
   - an app touching its own data.
@@ -64,9 +64,13 @@ can also be misused (`curl`, `osascript`…).
   - access to a sensitive place by a non-owner
   - persistence writes
   - executables running from temp/Downloads/`/Users/Shared`/volumes
-  - GUI apps spawning shells/interpreters/LOLBins
-  - LOLBins talking to public IPs on unusual ports.
+  - an app that starts a shell, an interpreter or a system tool. Terminals, editors and AI agents are expected to
+  - a shell, an interpreter or a system tool connecting to a public address on an unusual port.
 - **normal:** everything else.
+
+**AI agents.** Claude Code starts a shell for every command, so that alone is no risk. It is known by Anthropic's
+signature, wherever it is installed, never by its name. Its commands share one pattern, *a command Claude Code ran*, and
+each program they start has its own. A command that hides or pipes what it runs (`curl … | sh`) keeps its own pattern.
 
 Most patterns turn out routine, so only a small share ever waits for you.
 
@@ -348,7 +352,7 @@ flag. Its signature is fully validated in the background, and checked again when
 - **Unsigned or ad-hoc code that is quarantined or runs from a download/temp folder** → high. Unsigned code
   elsewhere (Homebrew, your builds, bundled runtimes) is left to the path rules.
 - **Apple or a trusted developer** doing non-sensitive things → routine. Sensitive places, autostart writes and
-  spawning shells/LOLBins keep their rules.
+  starting shells and system tools keep their rules.
 - **Signature no longer matches the binary** (modified) → high.
 - **Binary replaced:** a known path whose signer changes in a way an update wouldn't explain → high, plus a Stories
   stage. That means signed → unsigned/ad-hoc, Apple → non-Apple, or a different Team ID.
@@ -734,11 +738,11 @@ process tree is one program and the processes it started.
 | Download | write into `~/Downloads`, `/Users/Shared` | 1 |
 | Quarantine removed | `xattr -d com.apple.quarantine …` or `xattr -c(r) …` (not `-p`/`-l`) | 3 |
 | Ran downloaded/temp file | exec from Downloads, temp, `/Users/Shared`, volumes | 2 |
-| App spawned shell | Slack/Office/a browser starting `sh`, `python`, `osascript` | 3 |
+| App started a shell | Slack/Office/a browser starting `sh`, `python`, `osascript` | 3 |
 | System tool | `curl`, `nc`, `osascript`, `base64`, `security`, `launchctl` … | 1 |
-| Encoded/piped command | `curl … \| sh`, `base64 -d`, `osascript -e`, `python -c` code that decodes, runs something or goes online (not one reading JSON) | 3 |
+| Encoded/piped command | `curl … \| sh`, `sh <(curl …)`, `base64 -d`, `osascript -e`, `python -c` code that runs something, goes online or calls a decoded name. Only where a shell would run it: a `\|` or `eval` inside quotes, a file name or a jq filter is data | 3 |
 | Autostart write | LaunchAgents/Daemons, login items, shell rc files | 4 |
-| Credential access | keychains, SSH/cloud keys, browser stores, `security find-generic-password` (unless a trusted signed parent reads its own item, or a tool reads its own sign-in: `aws` in `~/.aws`, `kubectl` in `~/.kube`, `gcloud`, `az`, `gh`, `docker`) | 3 |
+| Credential access | keychains, SSH/cloud keys, browser stores, `security find-generic-password` (unless a trusted signed parent reads its own item, or a tool reads its own sign-in: `aws` in `~/.aws`, `kubectl` in `~/.kube`, `gcloud`, `az`, `gh`, `docker`, `trivy`) | 3 |
 | Outbound connection | to a public IP/host. Shown in the chain, never counted | 0 |
 | Unsigned download ran | unsigned/ad-hoc code, quarantined or in a download/temp folder | 3 |
 | Binary replaced | a known path whose signer changed (see Code signing) | 5 |
@@ -754,8 +758,8 @@ process tree is one program and the processes it started.
   connection is not also a second sign by being a connection.
 - **Normal trees:** at least two stages, score ≥ 5, and a strong stage (quarantine removal, encoded command,
   autostart, credentials) or an app spawning a shell.
-- **Your own terminal/IDE:** trees started there need score ≥ 6 with a strong stage. So `go run` from `$TMPDIR` plus
-  `curl` stays quiet.
+- **Your own terminal, IDE or coding agent:** trees started there need score ≥ 6 with a strong stage. So `go run` from
+  `$TMPDIR` plus `curl` stays quiet. Score 5 is enough when one program reads a credential and reaches a new domain.
 - **Dangerous:** at score ≥ 8, or autostart + network, or quarantine removal + running the file.
 - **Everyday signs don't count:** a pattern seen for three days or more and at least ten times is everyday on this
   Mac, unless it is in doubt. In doubt means Suspicious, Dangerous or sent back to you. Its weaker signs are shown in
@@ -765,7 +769,7 @@ process tree is one program and the processes it started.
 
 ##### How process trees are formed
 
-Each app action, launchd job, or command typed in a terminal is its own tree. Its children
+Each app action, launchd job, command typed in a terminal, or command a coding agent runs is its own tree. Its children
 stay together. A file written by one tree and then run (or un-quarantined) by another joins the stories. Browser
 `.crdownload` files are matched too, e.g. *Google Chrome → xattr → Cleaner*: download · quarantine removed · ran it ·
 LaunchAgent · beacon.
@@ -1361,12 +1365,15 @@ In Ask, the AI you chose (the on-device model or your own server) looks first at
 a new connection the firewall asks about. If it is sure it's safe, it goes on, this time only. Otherwise you're asked,
 with its conclusion beside the answers. The pattern stays New for your own decision.
 
-A glass notice at the top right shows each check while it runs, whether or not a window is open. It shows:
+A glass notice at the top right shows each check while it runs, whether or not a window is open. It reads like a
+macOS notification:
 
-- **The program:** with its kind (launch, file, network).
+- **The program:** its icon, badged with its kind (launch, file, network), and *Checking node* as the title.
+- **The AI:** which one is looking, and the seconds left where a notification shows its time, while a comet of light
+  runs round the card's edge.
 - **What it wants:** the command, the file or the destination.
-- **The AI:** which one is looking, and the seconds left, while a comet of light runs round the card's edge.
-- **The outcome, for a moment:** *allowed this time* with the AI's reason, or *needs you* with what it concluded.
+- **The outcome, for a moment:** *allowed this time* or *needs you*, with the AI's reason. The badge turns into a
+  green check or an orange hand.
 
 *Settings ▸ AI ▸ Protection* turns the check off. *Settings ▸ AI* can make the notices one line or turn them off, for
 all kinds or some.
@@ -1920,9 +1927,9 @@ contained while it runs:
   `.npmrc` and pip's config) and to the few hosts native builds download from. Those are nodejs.org, GitHub releases,
   and Puppeteer's and Playwright's browsers. Without the firewall, connections aren't limited.
 
-Each try is a story ("The postinstall script of x 2.0.0 tried to read ~/.ssh/id_rsa. Stopped."), with the program
-that tried and who started it, and a line in
-Packages ▸ Stopped and contained. In **Watch**, nothing is stopped and the same lines say what Ask would have stopped:
+A try is a story ("The postinstall script of x 2.0.0 tried to read ~/.ssh/id_rsa. Stopped."), with the program
+that tried and who started it. More tries by the same package within 15 minutes join that story. Each try is also a
+line in Packages ▸ Stopped and contained. In **Watch**, nothing is stopped and the same lines say what Ask would have stopped:
 try Watch first if your builds download things.
 
 ##### Limits

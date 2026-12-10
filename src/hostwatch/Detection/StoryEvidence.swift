@@ -31,6 +31,14 @@ enum StoryEvidence {
 
     static func eventKey(_ s: StoryStep) -> String { "\(s.kind)|\(s.pid)|\(s.target)|\(s.time)" }
 
+    /// One process that read a credential and reached a place this Mac had never contacted: what a stealer does, so it
+    /// is a story from your own terminal or agent too.
+    static func carriesSecretsOut(_ steps: [StoryStep]) -> Bool {
+        let signs = steps.filter { counts($0) && $0.kind != .exec }
+        let readers = Set(signs.filter { $0.stage == .credential }.map(\.pid))
+        return signs.contains { [.newDomain, .rawIP].contains($0.stage) && readers.contains($0.pid) }
+    }
+
     /// A threat-list match that is a story by itself. A broad list (HaGeZi's: ad networks, trackers, phishing) is
     /// a sign that needs another; the malware trackers' exact matches and known malware files stand alone.
     static func standsAlone(_ steps: [StoryStep]) -> Bool {
@@ -95,14 +103,22 @@ enum StoryEvidence {
     }
 
     private static let riskyCode = try! NSRegularExpression(pattern:
-        #"base64|b64decode|fromhex|unhexlify|marshal|zlib|\bexec\s*\(|\beval\s*\(|compile\s*\(|subprocess|os\.system|"#
+        #"marshal|\bexec\s*\(|\beval\s*\(|FunctionType|subprocess|os\.system|"#
         + #"popen|pty\.spawn|socket|urllib|requests\.|http\.client|urlopen|`|\bsystem\s*\(|child_process|IO\.popen"#,
         options: [.caseInsensitive])
+    private static let decodes = try! NSRegularExpression(
+        pattern: #"base64|b64decode|fromhex|unhexlify|zlib"#, options: [.caseInsensitive])
+    /// Ways to call something by a name made at run time, which a decoded name would hide from `riskyCode`.
+    private static let callsByName = try! NSRegularExpression(
+        pattern: #"getattr|__builtins__|__import__|import_module|globals\s*\(|\.send\b|Function\s*\("#, options: [.caseInsensitive])
 
-    /// Inline code that decodes, runs something else or goes online. Reading JSON from a pipe is everyday work.
+    /// Inline code that runs something else, goes online, or calls a decoded name. Reading JSON from a pipe, decoding
+    /// a Kubernetes secret and checking that a script compiles are everyday work.
     static func riskyInline(_ args: String) -> Bool {
         guard let code = inlineCode(args) else { return false }
-        return riskyCode.firstMatch(in: code, range: NSRange(code.startIndex..., in: code)) != nil
+        let all = NSRange(code.startIndex..., in: code)
+        func has(_ r: NSRegularExpression) -> Bool { r.firstMatch(in: code, range: all) != nil }
+        return has(riskyCode) || has(decodes) && has(callsByName)
     }
 
     /// One command, however many launchers it passes through (python3 → python3.9 → Python.app, same arguments):
@@ -111,12 +127,47 @@ enum StoryEvidence {
         inlineCode(args) ?? SignatureBuilder.shellTokens(args).dropFirst().joined(separator: " ")
     }
 
+    // MARK: Files handed over
+
+    /// Tools that only read or print the files they are given.
+    private static let readers: Set<String> = ["cat", "tail", "head", "less", "more", "grep", "egrep", "fgrep", "rg", "ugrep", "ls",
+                                               "wc", "stat", "file", "diff", "cmp", "sort", "uniq", "cut", "sed", "awk", "jq",
+                                               "yq", "tee", "touch", "mkdir", "rm", "shasum", "md5", "du"]
+    private static let launchers: Set<String> = ["env", "timeout", "gtimeout", "nohup", "nice", "time", "caffeinate", "stdbuf"]
+
+    /// Does this launch run `path`, or hand it to something that will? Naming a file is not running it: `tail x.log`
+    /// and `node tool.js -o x.json` use it as data. An interpreter runs only its script, a shell only what it sources
+    /// or reads commands from, and a launcher's program is a launch of its own. Any other tool still counts.
+    static func runs(_ path: String, name: String, args: String) -> Bool {
+        if let script = ShellEvidence.script(in: args) { return script.contains(path) && sources(path, in: script) }
+        if readers.contains(name) || launchers.contains(name) { return false }
+        guard name.hasPrefix("python") || SignatureBuilder.interpreters.contains(name) else { return true }
+        let tokens = SignatureBuilder.shellTokens(args).dropFirst()
+        if inlineCode(args) != nil { return false }                    // what its code runs is `riskyInline`'s
+        return tokens.first { !$0.hasPrefix("-") }.map { $0.hasPrefix(path) } ?? false
+    }
+
+    private static func sources(_ path: String, in script: String) -> Bool {
+        let p = NSRegularExpression.escapedPattern(for: path)
+        return script.range(of: #"(?:\bsource\s+|(?:^|[\s;&|(])\.\s+|\b(?:ba|z|da)?sh\s+|\b(?:ba|z|da)?sh\s*<\s*)['"]?"# + p, options: .regularExpression) != nil
+    }
+
+    // MARK: Swift packages
+
+    /// The Package.swift Swift has just compiled, which it runs in a sandbox to read the package: every `swift build`
+    /// is an ad-hoc program in a temporary folder. `launcher` is what started `sandbox-exec`, so a copy of the name
+    /// and place started by anything else still counts.
+    static func isSwiftManifest(_ target: String, parent: String, launcher: @autoclosure () -> String) -> Bool {
+        parent == "/usr/bin/sandbox-exec" && target.hasSuffix("-manifest") && target.contains("/T/TemporaryDirectory.")
+            && ["swift-package", "swift-build", "swift-run", "swift-test"].contains((launcher() as NSString).lastPathComponent)
+    }
+
     // MARK: Credentials a tool owns
 
     /// Command-line tools and the folder (under your home) where they keep their own sign-in.
     static let ownCredentials: [String: [String]] = [
         "aws": [".aws/"], "kubectl": [".kube/"], "gcloud": [".config/gcloud/"], "gsutil": [".config/gcloud/"],
-        "az": [".azure/"], "gh": [".config/gh/"], "docker": [".docker/"], "terraform": [".terraform.d/"],
+        "az": [".azure/"], "gh": [".config/gh/"], "docker": [".docker/"], "trivy": [".docker/"], "terraform": [".terraform.d/"],
         "doctl": ["Library/Application Support/doctl/"], "flyctl": [".fly/"], "heroku": [".netrc", ".local/share/heroku/"],
     ]
 
