@@ -152,7 +152,7 @@ import Testing
         #expect(try call("search_patterns", ["risk": "high"]).text.contains("[new/high]"))
         let stories = try call("list_stories").text
         #expect(stories.contains("#1 [dangerous] Slack → sh"))
-        #expect(try call("get_story", ["id": "#1"]).text.contains("[App spawned shell]"))
+        #expect(try call("get_story", ["id": "#1"]).text.contains("[App started a shell]"))
         #expect(try call("get_story", ["id": "9"]).isError)
         let newOnly = try call("list_domains", ["only_new": true]).text
         #expect(newOnly.contains("evil.example  [NEW]") && !newOnly.contains("slack.com"))

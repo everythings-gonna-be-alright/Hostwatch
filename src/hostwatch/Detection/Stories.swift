@@ -146,6 +146,8 @@ final class StoryEngine: ObservableObject {
     let persistent: Bool
     /// Who signed what: the shared cache in the app, a scratch one in tests.
     let signing: SigningCache
+    /// Signed by the maker of an agent Hostwatch knows (tests have no signed copy).
+    lazy var signedAgent: (String) -> Bool = { [signing] path in VerifiedAgent.proven(path, signing: signing) }
 
     init(persistent: Bool = true, signing: SigningCache = .shared) {
         self.signing = signing
@@ -360,14 +362,33 @@ final class StoryEngine: ObservableObject {
     /// binary, a session starter (login/sshd/tmux/terminal) or an interactive shell.
     private func isHost(_ pid: Int, parent: Int) -> Bool {
         guard pid > 1, let p = node(pid) else { return true }
-        if p.path.contains(".app/Contents/MacOS/") || Self.isSessionStarter(p.path) { return true }
+        if p.path.contains(".app/Contents/MacOS/") || isSessionStarter(p.path) { return true }
         if Self.isShell(p.path) {
-            let parentPath = node(parent)?.path ?? ""
-            // Interactive only under a terminal, IDE, agent or login: a shell an app (Slack…) starts
-            // runs a script, and its steps belong together.
-            return parentPath.isEmpty || Self.isSessionStarter(parentPath)
+            // Interactive only under a terminal, IDE or login: a shell an app (Slack…) starts runs a script, and its
+            // steps belong together.
+            return isInteractive(p, under: node(parent)?.path ?? "")
         }
         return false
+    }
+
+    /// A shell you type into, rather than one started to run a command. An agent starts one shell per command
+    /// (`zsh -c '…'`), so what that command does belongs together.
+    private func isInteractive(_ shell: Proc, under parent: String) -> Bool {
+        if isAgent(parent), ShellEvidence.script(in: shell.args) != nil { return false }
+        return parent.isEmpty || isSessionStarter(parent)
+    }
+
+    /// A coding agent runs commands for you, like a terminal. Known by its install path, or by its name and its
+    /// maker's signature: the Claude app keeps its own copy of Claude Code, and any program can be called "claude".
+    func isAgent(_ path: String) -> Bool {
+        if SignatureBuilder.agentHosts.contains(where: path.contains) { return true }
+        return CodingAgent.of(path) == .claude && signedAgent(path)
+    }
+
+    /// The program that started this launch's parent, when its signature is genuine (Swift's own tools).
+    private func launcher(of e: ActivityEvent) -> String {
+        guard let path = node(e.ppid).flatMap({ node($0.ppid) })?.path, ProcessHold.isGenuinelySigned(path) else { return "" }
+        return path
     }
 
     /// The story for a set of linked steps: their stories merged (fired ones revived if they went
@@ -504,7 +525,8 @@ final class StoryEngine: ObservableObject {
         let knownBad = StoryEvidence.standsAlone(story.steps)
         guard knownBad || StoryEvidence.independent(story.steps) else { return nil }
         let score = story.score
-        let fires = knownBad || story.origin == .developer
+        let strict = knownBad || story.origin == .developer && !StoryEvidence.carriesSecretsOut(story.steps)
+        let fires = strict
             ? score >= 6 && stages.contains(where: \.isStrong)
             : score >= 5 && (stages.contains(where: \.isStrong) || stages.contains(.appShell))
         guard fires else { return nil }
@@ -560,19 +582,6 @@ final class StoryEngine: ObservableObject {
     private static let keychainDump = try! NSRegularExpression(
         pattern: #"\b(find-(generic|internet)-password|dump-keychain|export)\b"#)
     private static let downloadTemp: Set<String> = ["crdownload", "download", "part", "partial", "opdownload"]
-    private static let encoded: [NSRegularExpression] = [
-        #"base64\s+(-d|-D|--decode)"#, #"\|\s*(ba|z|da)?sh\b"#, #"(curl|wget)[^|]*\|\s*\S"#,
-        #"osascript\s+-e"#, #"\beval\b"#, #"-enc(odedcommand)?\b"#,
-        #"[A-Za-z0-9+/]{120,}={0,2}"#,
-    ].map { try! NSRegularExpression(pattern: $0, options: [.caseInsensitive]) }
-
-    /// Claude Code runs each command as `zsh -c 'source …/shell-snapshots/… && eval '<command>''`.
-    /// Only the command inside is judged; the wrapper's own `eval` is not evidence.
-    static func unwrapAgentCommand(_ args: String) -> String {
-        guard args.contains("/shell-snapshots/snapshot-"),
-              let eval = args.range(of: "&& eval ", options: .backwards) else { return args }
-        return String(args[eval.upperBound...])
-    }
 
     private static func inZone(_ path: String, _ zones: [String]) -> Bool {
         zones.contains { zone in
@@ -593,16 +602,17 @@ final class StoryEngine: ObservableObject {
         let sealedActor = SignatureBuilder.isSealedSystem(e.kind == .exec ? e.parent : e.proc)
         // Signing facts about the binary that runs (exec) or acts (file/net).
         let subject = e.kind == .exec ? e.target : e.proc
+        let manifest = e.kind == .exec && StoryEvidence.isSwiftManifest(e.target, parent: e.parent, launcher: launcher(of: e))
         if let why = signing.swapReason(subject) {
             out.append((.swappedBinary, "\(Self.base(subject)) \(why)"))
-        } else if e.kind == .exec, let id = signing.cached(subject), id.untrustedCode,
+        } else if e.kind == .exec, !manifest, let id = signing.cached(subject), id.untrustedCode,
                   id.quarantined || Self.inZone(subject, Self.dropZones) {
             out.append((.unsignedCode, "\(id.label.lowercased()) \(Self.base(subject)) ran"))
         }
         switch e.kind {
         case .exec:
             let name = Self.base(e.target).lowercased()
-            if Self.inZone(e.target, Self.dropZones), !SignatureBuilder.isSealedSystem(e.target) {
+            if !manifest, Self.inZone(e.target, Self.dropZones), !SignatureBuilder.isSealedSystem(e.target) {
                 out.append((.runFromDrop, "ran \(Self.base(e.target)) from a download/temp folder"))
             }
             if name == "xattr" {
@@ -615,11 +625,7 @@ final class StoryEngine: ObservableObject {
                 }
             }
             let range = NSRange(e.args.startIndex..., in: e.args)
-            // `security`'s arguments are keychain data (hex tokens), not commands.
-            let command = name == "security" ? "" : Self.unwrapAgentCommand(e.args)
-            let commandRange = NSRange(command.startIndex..., in: command)
-            if !command.isEmpty, Self.encoded.contains(where: { $0.firstMatch(in: command, range: commandRange) != nil })
-                || StoryEvidence.riskyInline(command) {
+            if ShellEvidence.isEncoded(name: name, args: e.args) {
                 out.append((.encodedCommand, "suspicious command line"))
             }
             // Reading keychain secrets counts, unless a trusted, validly signed program reads its own
@@ -632,7 +638,7 @@ final class StoryEngine: ObservableObject {
             // A real GUI app (not Python.app & co. inside a framework) starting a shell/interpreter/tool.
             let parentApp = e.parent.contains(".app/Contents/MacOS/") && !e.parent.contains(".framework/")
                 && !SignatureBuilder.isSealedSystem(e.parent) && !SignatureBuilder.isLolbin(e.parent)
-                && !SignatureBuilder.shellHosts.contains(where: { e.parent.contains($0) })
+                && !SignatureBuilder.shellHosts.contains(where: { e.parent.contains($0) }) && !isAgent(e.parent)
             if parentApp, SignatureBuilder.isLolbin(e.target) {
                 out.append((.appShell, "\(Self.base(e.parent)) started \(Self.base(e.target))"))
             } else if Self.riskyTools.contains(name), name != "xattr" || out.isEmpty {
@@ -643,11 +649,12 @@ final class StoryEngine: ObservableObject {
             if writes, e.signaturePattern.hasSuffix("[persistence]") {
                 out.append((.persistence, "wrote \(e.target)"))
             } else if e.signatureRisk == .high, e.signaturePattern.hasSuffix("]"), !sealedActor,
-                      !(signing.identity(e.proc).map { signing.trusts(e.proc, $0) } ?? false),
+                      !(signing.identity(e.proc).map { signing.trusts(e.proc, $0) } ?? false) || StoryEvidence.runsScripts(e.proc),
                       !StoryEvidence.ownsCredential(program: e.proc, args: procs[e.pid]?.args ?? "", file: e.target,
                                                     home: NSHomeDirectory()) {
                 // A trusted, validly signed program reading credential files (its own config, an
-                // SDK's cache) is not theft; a swapped or modified binary is not trusted.
+                // SDK's cache) is not theft; a swapped or modified binary is not trusted. An interpreter's signature
+                // says nothing about its script: Apple's Python runs a stealer from Downloads too.
                 out.append((.credential, "accessed \(e.target)"))
             } else if writes, !sealedActor, Self.inZone(e.target, Self.userDropZones) {
                 out.append((.drop, "wrote \(Self.base(e.target))"))
@@ -712,7 +719,8 @@ final class StoryEngine: ObservableObject {
         for (path, f) in files where now.timeIntervalSince(f.date) < fileMemory {
             // App bundles: the file written may be inside "X.app/…" while args name "X.app".
             let anchor = path.components(separatedBy: ".app/").first.map { $0 + ".app" } ?? path
-            if e.args.contains(path) || (anchor != path && e.args.contains(anchor)) { return f.step }
+            let named = e.args.contains(path) ? path : anchor != path && e.args.contains(anchor) ? anchor : nil
+            if let named, StoryEvidence.runs(named, name: Self.base(e.target).lowercased(), args: e.args) { return f.step }
         }
         return nil
     }
@@ -762,8 +770,8 @@ final class StoryEngine: ObservableObject {
         ["sh", "bash", "zsh", "dash", "ksh", "tcsh", "csh", "fish", "nu", "elvish"].contains(base(path))
     }
 
-    private static func isSessionStarter(_ path: String) -> Bool {
-        ["login", "sshd", "sshd-session", "tmux", "screen", "launchd"].contains(base(path))
+    private func isSessionStarter(_ path: String) -> Bool {
+        ["login", "sshd", "sshd-session", "tmux", "screen", "launchd"].contains(Self.base(path)) || isAgent(path)
             || SignatureBuilder.shellHosts.contains { path.contains($0) }
     }
 
@@ -782,12 +790,12 @@ final class StoryEngine: ObservableObject {
                 return Root(pid: current, originName: name.isEmpty ? "launchd" : name, originPath: me.path,
                             origin: developer ? .developer : isApp ? .app : .background)
             }
-            if Self.isSessionStarter(parent.path) { developer = developer || !parent.path.hasSuffix("launchd") }
+            if isSessionStarter(parent.path) { developer = developer || !parent.path.hasSuffix("launchd") }
             let parentIsApp = parent.path.contains(".app/Contents/MacOS/")
             let parentIsInteractiveShell = Self.isShell(parent.path)
-                && (node(parent.ppid).map { Self.isSessionStarter($0.path) } ?? true)
-            if parentIsApp || parentIsInteractiveShell || Self.isSessionStarter(parent.path) {
-                let dev = developer || parentIsInteractiveShell
+                && isInteractive(parent, under: node(parent.ppid)?.path ?? "")
+            if parentIsApp || parentIsInteractiveShell || isSessionStarter(parent.path) {
+                let dev = developer || parentIsInteractiveShell || isAgent(parent.path)
                     || SignatureBuilder.shellHosts.contains { parent.path.contains($0) }
                 let name = parentIsApp
                     ? (parent.path.components(separatedBy: ".app/").first.map { Self.base($0) } ?? Self.base(parent.path))
@@ -832,9 +840,28 @@ final class StoryEngine: ObservableObject {
         guard !ignored.contains(story.signature), !exceptions.contains(StoryEvidence.exceptionKey(story.steps[0])) else { return false }
         story.fired = true
         story.severity = severity
+        if stage == .installScript, join(story) { return true }
         stories.insert(story, at: 0)
         if persistent { AlertSound.play("Funk") }
         onFired?(story)
+        dirty = true; revision += 1
+        return true
+    }
+
+    /// One package doing several things it may not (read two files, reach two servers) is one story, not one each. It
+    /// alerts again only when it turns out worse than first told.
+    private func join(_ story: Story) -> Bool {
+        guard let i = stories.firstIndex(where: {
+            !$0.dismissed && $0.originPath == story.originPath && $0.stages == story.stages
+                && story.firstSeen.timeIntervalSince($0.lastSeen) < window
+        }) else { return false }
+        stories[i].steps = Array((stories[i].steps + story.steps).suffix(60))
+        stories[i].lastSeen = max(stories[i].lastSeen, story.lastSeen)
+        if story.severity == .dangerous, stories[i].severity != .dangerous {
+            stories[i].severity = .dangerous
+            if persistent { AlertSound.play("Funk") }
+            onFired?(stories[i])
+        }
         dirty = true; revision += 1
         return true
     }

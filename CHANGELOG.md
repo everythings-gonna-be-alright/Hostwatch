@@ -5,10 +5,21 @@
 ### New
 
 - **Turning protection off asks first** – a pause, or Launches, Files, Network or Packages set to Off, needs a confirm.
+- **Fewer patterns from builds and agents** – a build's output is one pattern per folder the project's `.gitignore` names, an agent's calm Python one-liners one per import list, the iOS Simulator's services one.
+- **AI check notices read like macOS notifications** – *Checking node* as the title, the AI and the time in grey, the outcome as the icon's badge.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
 
 ### Fixes
 
+- **Apple's own code counts as Apple** – Xcode's tools and the iOS Simulator's system no longer ask as an untrusted developer.
+- **A shell line in pieces is read whole** – a quote inside a `-c` command no longer lets a calm start hide the rest.
+- **Far fewer false stories** – the word `eval`, a `|` inside quotes or a file named in a command is no longer a sign.
+- **Claude Code is known by Anthropic's signature**, wherever it is installed. Its commands are one pattern, not a warning each.
+- **Old warnings about its shells are cleared** – what you decided stays.
+- **Claude Code's long commands are recorded** – its own wrapper used up the space, so `curl … | sh` could go unseen.
+- **Plain words** – "an app started a shell", not "LOLBin".
+- **An agent running `curl … | sh` is now a story** – the steps of one command belong together.
+- **One package's stopped attempts are one story**, not one each.
 - **Times read in hours and days** – a threat list updated last week no longer says "10080 min ago".
 
 ## 0.28.1 – Questions in a deck
