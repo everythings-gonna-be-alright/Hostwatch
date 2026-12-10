@@ -220,6 +220,7 @@ struct StoryDetailView: View {
         GlassEffectContainer(spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
                 StoryHeader(story: story)
+                StoryAttackCard(story: story, openProtection: actions.openExclusions)
                 timeline
                 processCard
             }
@@ -415,6 +416,7 @@ private struct TimelineRow: View {
             if case .step(let s) = item, !s.note.isEmpty {
                 Label(s.note, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
             }
+            if case .step(let s) = item { StepTechniques(step: s) }
             if case .step(let s) = item, let when = s.delisted {
                 Label("No longer on the list since \(when.formatted(date: .abbreviated, time: .omitted)), so it isn't counted",
                       systemImage: "checkmark.circle")
