@@ -9,7 +9,7 @@ import SwiftUI
 struct AgentTraceView: View {
     let turns: [TraceTurn]
     let session: AgentSession
-    let hasTranscript: Bool
+    let transcript: SessionTranscript
     /// The oldest event the list holds: a call older than it has no activity left to show.
     let oldest: Double
     let filtered: Bool
@@ -25,7 +25,7 @@ struct AgentTraceView: View {
             toolbar
                 .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.s)
             Divider()
-            if !hasTranscript {
+            if transcript.state == .none {
                 noTranscript
             } else {
                 ScrollViewReader { proxy in
@@ -36,7 +36,7 @@ struct AgentTraceView: View {
                                 TraceTurnCard(turn: turn, newest: turn.id == newest, session: session, oldest: oldest,
                                               actions: actions, state: state)
                             }
-                            if state.transcript.skipped && !shown.isEmpty {
+                            if transcript.state == .read && transcript.skipped && !shown.isEmpty {
                                 Label("Earlier prompts are left out: this transcript is too long to read whole.",
                                       systemImage: "clock.arrow.circlepath")
                                     .font(.callout).foregroundStyle(.secondary)
@@ -118,6 +118,11 @@ struct AgentTraceView: View {
     }
 
     private var empty: String {
+        switch transcript.state {
+        case .waiting: return ""                // one frame, until the reader is told
+        case .reading: return "Reading the transcript…"
+        case .none, .read: break
+        }
         if filtered { return "Nothing in this session matches the search." }
         if state.onlyWorthALook { return "Nothing in this session was worth a look." }
         return "The transcript has no prompts yet."
@@ -141,10 +146,10 @@ struct AgentTraceView: View {
             .help("Show or hide what the agent thought and what it wrote back")
             Spacer(minLength: DS.Space.s)
             Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(1).layoutPriority(-1)
-            let spent = AgentTranscript.usage(state.transcript.entries)
+            let spent = AgentTranscript.usage(transcript.entries)
             if !spent.isEmpty {
                 TokenTag(usage: spent, total: true)
-                    .help("The session so far" + (state.transcript.skipped ? ", in the part of its transcript read" : "")
+                    .help("The session so far" + (transcript.skipped ? ", in the part of its transcript read" : "")
                           + ". " + TokenTag.words(spent, total: true))
             }
             // This session's prompts only: the fold sets hold every session's.
@@ -157,7 +162,7 @@ struct AgentTraceView: View {
         .toggleStyle(.button)
         .buttonStyle(.glass)
         .controlSize(.small)
-        .disabled(!hasTranscript)
+        .disabled(!transcript.found)
     }
 
     private var summary: String {

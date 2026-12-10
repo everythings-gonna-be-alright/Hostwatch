@@ -119,8 +119,8 @@ struct AgentsView: View {
     /// What the transcript on screen says the shown session is doing: truer than its last command (it may think for
     /// a minute without touching a file).
     private var said: AgentSession.Activity? {
-        guard let c = current, c.isLive, !traveling, state.transcript.path != nil, state.transcript.path == transcriptPath(c),
-              let live = AgentTrace.live(entries: state.transcript.entries) else { return nil }
+        guard let c = current, c.isLive, !traveling,
+              let live = AgentTrace.live(entries: state.transcript.of(c.id).entries) else { return nil }
         if case .waiting(let since) = live { return .idle(since: Date(timeIntervalSince1970: since)) }
         return .working
     }
@@ -187,7 +187,7 @@ struct AgentsView: View {
         guard let s = current else { state.transcript.follow(nil, live: false); return }
         while !Task.isCancelled {
             let path = transcriptPath(s)
-            state.transcript.follow(path, live: s.isLive && !traveling)
+            state.transcript.follow(path, live: s.isLive && !traveling, of: s.id)
             if path != nil || !s.isLive || traveling { return }
             try? await Task.sleep(for: .seconds(5))
         }

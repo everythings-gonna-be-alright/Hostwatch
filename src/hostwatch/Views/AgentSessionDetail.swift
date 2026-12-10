@@ -16,6 +16,8 @@ struct SessionDetail: View {
     let hero: Namespace.ID
     @Environment(\.accessibilityReduceMotion) private var still
 
+    /// This session's transcript, never the one the reader held before a switch.
+    private var mine: SessionTranscript { transcript.of(session.id) }
     private var newest: Double { events.map(\.ts).max() ?? 0 }
 
     /// A live session's lists are made again at most this often: events come in batches several times a second,
@@ -23,15 +25,15 @@ struct SessionDetail: View {
     static let pause: TimeInterval = 1
     /// What the agent said each command was for, made again only when the transcript grows.
     private var said: [String: String] {
-        state.saidMemo.value(transcript.revision, live: true) { CommandWords.said(transcript.entries) }
+        state.saidMemo.value([AnyHashable(session.id), mine.revision], live: true) { CommandWords.said(mine.entries) }
     }
 
     /// The trace's prompts, shared by the trace and the graph.
     private func turns(_ query: String) -> [TraceTurn] {
         let now = traveling ? newest : Date().timeIntervalSince1970
-        return state.traceMemo.value([AnyHashable(session.id), revision, events.count, transcript.revision, query], live: true,
+        return state.traceMemo.value([AnyHashable(session.id), revision, events.count, mine.revision, query], live: true,
                                      every: Self.pause, steady: steady) {
-            let all = AgentTrace.build(transcript.entries, events: events, agentPid: session.id, project: session.cwd, now: now)
+            let all = AgentTrace.build(mine.entries, events: events, agentPid: session.id, project: session.cwd, now: now)
             return query.isEmpty ? all : AgentTrace.filter(all, query)
         }
     }
@@ -46,8 +48,8 @@ struct SessionDetail: View {
     /// Made from the by-command tree, searched by its words. Your prompts lead to the commands they ran, from the same
     /// trace the Trace tab shows.
     private func graph(_ query: String) -> AgentGraph {
-        let turns = transcript.path == nil ? [] : turns(query)
-        return state.graphMemo.value([AnyHashable(session.id), revision, events.count, transcript.revision, query], live: true,
+        let turns = mine.found ? turns(query) : []
+        return state.graphMemo.value([AnyHashable(session.id), revision, events.count, mine.revision, query], live: true,
                                      every: Self.pause, steady: steady) {
             let byCommand = AgentActivity.tree(events, agentPid: session.id, mode: .process, project: session.cwd)
             var g = AgentGraph.build(query.isEmpty ? byCommand : AgentActivity.filter(byCommand, query))
@@ -97,10 +99,7 @@ struct SessionDetail: View {
         for e in events { AgentWrite.add(e, to: &list) }
         if !traveling {
             list.merge(desk.sessions.writes[session.id] ?? [:]) { a, b in a.count > b.count ? a : b }
-            // Right after a switch the transcript is still the other session's.
-            if transcript.path == desk.sessions.transcriptPath(of: session) {
-                list.merge(AgentWrite.said(transcript.entries, since: session.started)) { a, b in a.last >= b.last ? a : b }
-            }
+            list.merge(AgentWrite.said(mine.entries, since: session.started)) { a, b in a.last >= b.last ? a : b }
         }
         return Array(list.values)
     }
@@ -121,32 +120,32 @@ struct SessionDetail: View {
         }
     }
 
-    /// What makes a list new at once rather than after the pause: another session or another search.
-    private var steady: AnyHashable { [AnyHashable(session.id), search, traveling] }
+    /// What makes a list new at once rather than after the pause: another session, its transcript arriving, another search.
+    private var steady: AnyHashable { [AnyHashable(session.id), mine.opened, search, traveling] }
 
     var body: some View {
         let query = search.trimmingCharacters(in: .whitespaces)
         VStack(alignment: .leading, spacing: DS.Space.s) {
-            AgentSessionHeader(session: session, events: events, entries: transcript.path == nil ? [] : transcript.entries,
-                               revision: transcript.revision, traveling: traveling,
+            AgentSessionHeader(session: session, events: events, entries: mine.entries,
+                               revision: mine.revision, traveling: traveling,
                                actions: actions, showEvents: showEvents, desk: desk, pausing: desk.pause, hero: hero, state: state)
             // What no tool call explains needs the trace's prompts: made only when there is something to mark.
-            let explained = transcript.path != nil && query.isEmpty && !(session.findings ?? []).isEmpty
-            AgentLookPanel(session: session, index: look(explained ? turns(query) : []), hasTranscript: transcript.path != nil, traveling: traveling,
+            let explained = mine.state == .read && query.isEmpty && !(session.findings ?? []).isEmpty
+            AgentLookPanel(session: session, index: look(explained ? turns(query) : []), hasTranscript: mine.state == .read, traveling: traveling,
                            actions: actions, desk: desk, limits: desk.limits, undo: desk.undo, state: state, hover: state.lookHover)
             switch state.view {
             case .trace:
-                AgentTraceView(turns: turns(query), session: session, hasTranscript: transcript.path != nil,
+                AgentTraceView(turns: turns(query), session: session, transcript: mine,
                                oldest: events.map(\.ts).min() ?? 0, filtered: !query.isEmpty, actions: actions, state: state)
             case .timeline:
-                AgentTimelineView(lanes: lanes(query), entries: transcript.entries, said: said, session: session, frozenEnd: traveling || !session.isLive ? newest : nil,
+                AgentTimelineView(lanes: lanes(query), entries: mine.entries, said: said, session: session, frozenEnd: traveling || !session.isLive ? newest : nil,
                                   filtered: !query.isEmpty, actions: actions, state: state)
             case .graph:
                 AgentGraphView(graph: graph(query), session: session, now: traveling ? newest : Date().timeIntervalSince1970,
                                actions: actions, said: said, words: state.words, state: state, hover: state.graphHover)
             case .changes:
                 AgentChangesView(session: session, writes: writes, revision: traveling ? 0 : session.files, filter: query, state: state,
-                                 changes: state.changes, showTrace: transcript.path == nil ? nil : { c in
+                                 changes: state.changes, showTrace: !mine.found ? nil : { c in
                                      state.show(inTrace: events.filter { $0.target == c.path && $0.extra.contains("w") })
                                  })
             }

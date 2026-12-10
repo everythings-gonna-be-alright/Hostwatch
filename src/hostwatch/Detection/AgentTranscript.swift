@@ -251,10 +251,28 @@ enum AgentTranscript {
 
 // MARK: - Reader
 
+/// One session's transcript, as far as it is read.
+struct SessionTranscript {
+    /// `waiting`: not asked for yet. `none`: the agent keeps none Hostwatch can read.
+    enum State { case waiting, none, reading, read }
+    var state = State.waiting
+    var entries: [TranscriptEntry] = []
+    var skipped = false
+    var revision = -1
+    var opened = -1
+    var found: Bool { state == .reading || state == .read }
+}
+
 /// Follows one transcript: reads what was appended since last time, in the background, every two seconds while the
 /// session runs. Only the session on screen is read.
 @MainActor
 final class TranscriptReader: ObservableObject {
+    /// Whose transcript this is. A view draws before the reader is told about a switch, so it asks with its session.
+    @Published private(set) var session = 0
+    /// Moved when another transcript is opened and as its parts arrive, never when a line is added.
+    @Published private(set) var opened = 0
+    /// Read as far as it goes, not only its latest steps.
+    @Published private(set) var whole = false
     @Published private(set) var entries: [TranscriptEntry] = []
     @Published private(set) var path: String?
     /// Grows with each read, for the views' memos.
@@ -279,13 +297,16 @@ final class TranscriptReader: ObservableObject {
     private static let keeps = 6
 
     /// Starts following `path` (nil: no transcript, Codex and the like), or keeps following it.
-    func follow(_ path: String?, live: Bool) {
+    func follow(_ path: String?, live: Bool, of session: Int = 0) {
+        if self.session != session { self.session = session }
         if path != self.path {
             keep()
             self.path = path
             let old = kept.first { $0.path == path }
             entries = old?.entries ?? []; offset = old?.offset ?? 0; pending = old?.pending ?? Data(); skipped = old?.skipped ?? false
+            whole = old != nil
             revision += 1
+            opened += 1
             reading = false                                 // a read of the other file comes back to nothing
             read()
         }
@@ -298,6 +319,13 @@ final class TranscriptReader: ObservableObject {
     }
 
     func stop() { timer?.invalidate(); timer = nil }
+
+    /// The transcript as this session may show it: nothing while the reader still holds another's.
+    func of(_ session: Int) -> SessionTranscript {
+        guard session == self.session else { return SessionTranscript() }
+        return SessionTranscript(state: path == nil ? .none : whole ? .read : .reading, entries: path == nil ? [] : entries,
+                                 skipped: skipped, revision: revision, opened: opened)
+    }
 
     private func keep() {
         guard let path, offset > 0 else { return }          // opened and left before it was read: nothing to keep
@@ -321,7 +349,7 @@ final class TranscriptReader: ObservableObject {
                 let glimpse = Self.piece(path, from: 0, window: Self.first, carry: Data(), old: [])
                 await MainActor.run {
                     guard self.turn == mine, self.path == path, !glimpse.list.isEmpty else { return }
-                    self.entries = glimpse.list; self.skipped = true; self.revision += 1
+                    self.entries = glimpse.list; self.skipped = true; self.revision += 1; self.opened += 1
                 }
             }
             // Shorter than what was read: written anew, so it is read anew.
@@ -334,6 +362,7 @@ final class TranscriptReader: ObservableObject {
                 self.pending = got.rest
                 if from == 0 || anew { if self.skipped != got.late { self.skipped = got.late } }
                 if got.changed || anew { self.entries = got.list; self.revision += 1 }
+                if !self.whole { self.whole = true; self.opened += 1 }
             }
         }
     }
