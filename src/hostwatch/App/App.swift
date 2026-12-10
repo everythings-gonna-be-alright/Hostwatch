@@ -220,6 +220,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         stories.onFired = { [weak self] story in
             self?.signatures.reopen(keys: story.steps.map(\.event.signatureKey), reason: "part of a story: \(story.title)")
+            if !AppPaths.isDemo { self?.criticalAlerts.storyAlert(story) }              // the demo's stories are made up
         }
         // A pattern reopened by a match today's lists no longer make (an older version flagged a local address) is
         // freed of that reason: it read as "contacted ThreatFox" to the AI on every new question.

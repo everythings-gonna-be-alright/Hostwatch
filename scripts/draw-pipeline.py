@@ -781,7 +781,7 @@ def act() -> Diagram:
         ("Hold", "pause", ["Freezes your process on a strong sign until you allow or kill it. Safe is never held."], "Hold.consider"),
         ("Protection", "lock", ["Launches and protected files. Ask and Strict stop them in macOS."], "ProtectionMonitor"),
         ("Firewall", "wall", ["Connections. Ask and Strict stop them in the relay."], "FirewallMonitor"),
-        ("Story fired", "flame", ["Its patterns reopen, a sound plays, it shows in Stories."], "stories.onFired"),
+        ("Story fired", "flame", ["Its patterns reopen, it notifies with a sound and shows in Stories."], "stories.onFired"),
     ]
     y = 156
     ab = []

@@ -5,31 +5,37 @@ import SystemConfiguration
 // interfaces' names.
 
 extension AppDelegate {
+    /// A story, and its notification in its own words. One you ignored raises neither.
     func raiseNetworkStory(_ alert: NetworkAlert) {
+        guard raise(alert), !AppPaths.isDemo, let story = stories.stories.first else { return }
+        criticalAlerts.networkAlert(NetworkNotice.about(alert), story: story.id)
+    }
+
+    private func raise(_ alert: NetworkAlert) -> Bool {
         switch alert {
         case let .portScan(remote, device, ports):
-            stories.raise(.portScan, origin: "\(device) (\(remote))",
+            return stories.raise(.portScan, origin: "\(device) (\(remote))",
                           note: "tried \(ports) ports on this Mac within a minute", target: remote)
         case let .sweep(program, path, host, hosts, ports):
-            stories.raise(.portScan, origin: versionedProgramName(path) ?? program,
+            return stories.raise(.portScan, origin: versionedProgramName(path) ?? program,
                           note: hosts >= NetworkMapPolicy.sweepHosts ? "reached \(hosts) devices on your network within a minute"
                                                                      : "tried \(ports) ports on \(host) within a minute",
                           target: host)
         case let .newDeviceReached(remote, device, port):
-            stories.raise(.newDevice, origin: "\(device) (\(remote))",
+            return stories.raise(.newDevice, origin: "\(device) (\(remote))",
                           note: "a device first seen today connected to port \(port) on this Mac", target: "\(remote):\(port)")
         case let .largeUpload(program, path, destination, bytes):
             // Claude Code sends its context to Anthropic by design (Hostwatch's own AI calls too): not a leak.
-            if CodingAgent.of(path) == .claude, destination.lowercased().contains("anthropic") { return }
+            if CodingAgent.of(path) == .claude, destination.lowercased().contains("anthropic") { return false }
             let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-            stories.raise(.largeUpload, origin: versionedProgramName(path) ?? program,
+            return stories.raise(.largeUpload, origin: versionedProgramName(path) ?? program,
                           note: "sent \(size) within an hour to \(destination), which it first reached today", target: destination)
         case let .untrustedTry(remote, device, port, network):
-            stories.raise(.newDevice, origin: "\(device) (\(remote))",
+            return stories.raise(.newDevice, origin: "\(device) (\(remote))",
                           note: "tried to connect to port \(port) on this Mac, on \(network), a network you don't trust",
                           target: "\(remote):\(port)")
         case let .routerChanged(ip, old, new):
-            stories.raise(.routerChanged, origin: "Router (\(ip))",
+            return stories.raise(.routerChanged, origin: "Router (\(ip))",
                           note: "the router's hardware address changed from \(old) to \(new). A new router does this, and so "
                               + "does someone on your network posing as it", target: ip)
         }

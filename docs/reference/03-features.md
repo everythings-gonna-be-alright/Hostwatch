@@ -688,7 +688,7 @@ Hostwatch links small steps of one program and its children, such as a download,
 
 ![A Dangerous story: a quarantine flag removed, cookies read, a launch agent written and connections to new servers, joined into one chain.](../images/site/story.webp)
 
-- **Where:** a pinned banner on the HUD, the *Stories* tab (⌘4) and a sound.
+- **Where:** a macOS notification with a sound, a pinned banner on the HUD and the *Stories* tab (⌘4).
 - **You do:** *Ask AI* about the whole chain, or *Not a Threat* so its signs never count again.
 - **Default:** on. A story needs two steps and a score of 5 within 15 minutes. It turns Dangerous at 8.
 
@@ -698,7 +698,10 @@ Hostwatch links small steps of one program and its children, such as a download,
 
 - **Banner:** a pinned banner at the top of the HUD. Double-click it to open it.
 - **Stories tab:** the full timeline. **Ask AI** sends the whole chain.
-- **Sound:** a sound plays when a story first fires.
+- **Notification:** one when a story first appears, with its chain and signs. Click it to open the story. Switch it
+  off in Settings ▸ Notifications.
+- **Sound:** a sound plays when a story first fires, with or without the notification. *Play Hostwatch's own sounds*
+  in Settings ▸ Notifications turns it off.
 - **Menu:** **Stories** in the menu.
 
 ##### What you can do in a story
@@ -1076,6 +1079,23 @@ In detail:
   it.
 
 Tries from the internet are shown on the map but raise nothing, since scanners try every public address all day.
+
+Each is a notification too, in its own words: who tried and which ports. It comes at most once an hour for the same
+address.
+
+##### New open ports
+
+A program that starts listening on a port other devices can reach is a notification: "Port 8000 is open to your
+network". It isn't a story, since opening a port is ordinary. It is news when you didn't mean to.
+
+- **Once per program and port:** the same server tomorrow says nothing. After 90 days unseen it is new again.
+- **Not for local ports:** a server only this Mac can reach (`127.0.0.1`) never notifies.
+- **macOS's services:** a fixed port counts, so turning on Remote Login or Screen Sharing says so. The changing ports of
+  AirDrop and Handoff don't.
+- **The first look:** what already listens when Hostwatch first looks is this Mac as it was.
+- **To close it:** right-click the program on the map ▸ *Block Other Machines from Port 8000*.
+
+Both kinds have a switch in Settings ▸ Notifications.
 
 ##### The map only listens
 
@@ -1755,8 +1775,8 @@ refused makes a *List update failed* story and a notification, with the reason a
   again can say so again the next time it fails.
 - **Offline:** a Mac without a network is expected, so it says so only once the copy is more than 3 days old. A list
   host that no longer resolves isn't offline: it says so at once.
-- **Quiet:** *Ignore* on the story silences that list's failures. The notification follows *Notify me when protection
-  stops* in Settings ▸ General. Clicking it opens Stories.
+- **Quiet:** *Ignore* on the story silences that list's failures. The notification has its own switch in
+  Settings ▸ Notifications. Clicking it opens Stories.
 
 ::: rules
 
@@ -1877,10 +1897,11 @@ Hostwatch checks every project on your Mac against the list of known malicious p
   a list is the baseline, not news.
 - **Notifications:** a match, a compromised release, and what *Stopped and contained* records (a listed package's
   install stopped, an install script reading, changing, starting or connecting to something it shouldn't) each show
-  a macOS notification. They always show, since each is news you act on. Clicking one opens Protection ▸ Packages.
+  a macOS notification. The switch is *Dangerous packages* in Settings ▸ Notifications. Clicking one opens
+  Protection ▸ Packages.
 - **One per install script:** its attempts are one notification, updated with how many there were in the last 10
   minutes.
-- **Signs make only a story:** a lookalike name or a brand-new package shows no notification.
+- **Signs make a story:** a lookalike name or a brand-new package notifies as any new story does.
 - **A list that can't be updated** makes a story and a notification, as for the threat lists (*When a list stops updating*, above).
 
 ##### Stopping installs

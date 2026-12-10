@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import UserNotifications
 
 /// The problems worth interrupting you for: protection silently stopped. Compromised packages notify too
@@ -60,12 +60,18 @@ struct OutageClock: Equatable {
 /// within seconds, and a notice gone before you read it says nothing.
 @MainActor
 final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenterDelegate {
-    @Published var enabled: Bool {
+    /// Which notifications you get (Settings ▸ Notifications). Only about notifications: stories, the red dot and the
+    /// window's banner don't depend on them.
+    @Published var choices: NotificationChoices {
         didSet {
-            defaults.set(enabled, forKey: "criticalNotifications")
-            if enabled { requestPermission() } else { CriticalProblem.allCases.forEach(remove) }
+            guard choices != oldValue else { return }
+            choices.save(defaults)
+            if choices.allowed, !choices.on.isEmpty { requestPermission() }
+            if oldValue.sends(.protection), !choices.sends(.protection) { CriticalProblem.allCases.forEach(remove) }
         }
     }
+    /// macOS itself refuses Hostwatch's notifications (System Settings ▸ Notifications): the switches do nothing then.
+    @Published private(set) var refusedByMacOS = false
     /// The problems going on now, notified or not (the switch is about notifications): the menu bar's red dot.
     @Published private(set) var active: Set<CriticalProblem> = []
     /// When each of them started: the window's banner says it.
@@ -82,6 +88,12 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     /// A click on a list's failed update: Stories, where its story is.
     var onOpenStories: () -> Void = {}
     nonisolated static let listPrefix = "hostwatch.list."
+    /// A click on a new story's notification: that story.
+    var onOpenStory: (UUID) -> Void = { _ in }
+    nonisolated static let storyPrefix = "hostwatch.story."
+    /// A click on a newly opened port: the network map, which lists what listens.
+    var onOpenNetwork: () -> Void = {}
+    nonisolated static let portPrefix = "hostwatch.port."
     /// Delivery, replaceable in tests.
     var post: (CriticalProblem, String, String) -> Void
     var remove: (CriticalProblem) -> Void
@@ -98,7 +110,7 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        enabled = defaults.object(forKey: "criticalNotifications") as? Bool ?? true
+        choices = NotificationChoices(defaults)
         post = { problem, title, body in
             let content = UNMutableNotificationContent()
             content.title = title
@@ -119,7 +131,7 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     /// The 5 s timer covers launch; `connectionChanged()` reacts to a drop at once.
     func start(expected: @escaping @MainActor () -> Bool, connected: @escaping @MainActor () -> Bool) {
         Self.center?.delegate = self
-        if enabled { requestPermission() }
+        if choices.allowed, !choices.on.isEmpty { requestPermission() }
         isDown = { expected() && !connected() }
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
@@ -150,8 +162,9 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     }
 
     /// A compromised package (PackageGuard): one notification each, so a second doesn't replace the first, and no red
-    /// dot (nothing about protection is wrong). Its own switch is on the Packages page, so `enabled` isn't asked.
+    /// dot (nothing about protection is wrong).
     func packageAlert(id: String, title: String, body: String) {
+        guard choices.sends(.packages) else { return }
         requestPermission()
         postAny(Self.packagePrefix + id, title, body)
     }
@@ -165,10 +178,41 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
         CriticalAlerts.center?.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
     }
 
+    /// A new story: one notification each, no red dot. Silent, since the story already plays its own sound.
+    func storyAlert(_ story: Story) {
+        guard choices.sends(.stories), let text = StoryAlert.text(story) else { return }
+        requestPermission()
+        postSilent(Self.storyPrefix + story.id.uuidString, text.title, text.body)
+    }
+
+    /// A story from the network map (a scan of this Mac, an upload), said in its own words. Silent like any story.
+    func networkAlert(_ notice: NetworkNotice.Notice, story: UUID) {
+        guard choices.sends(notice.kind) else { return }
+        requestPermission()
+        postSilent(Self.storyPrefix + story.uuidString, notice.title, notice.body)
+    }
+
+    /// Programs that started listening to your network: one notification each, with a sound since no story plays one.
+    func portsOpened(_ listeners: [NetListener]) {
+        guard choices.sends(.ports) else { return }
+        for (id, notice) in NetworkNotice.opened(listeners) {
+            requestPermission()
+            postAny(Self.portPrefix + id, notice.title, notice.body)
+        }
+    }
+
+    /// Delivery without a sound, replaceable in tests.
+    var postSilent: (String, String, String) -> Void = { id, title, body in
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        CriticalAlerts.center?.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+    }
+
     /// A list that couldn't be updated (`ListFailure`): one notification per list, no red dot (detection goes on with
-    /// the last copy). Follows the switch for problem notifications.
+    /// the last copy).
     func listAlert(id: String, title: String, body: String) {
-        guard enabled else { return }
+        guard choices.sends(.lists) else { return }
         requestPermission()
         postAny(Self.listPrefix + id, title, body)
     }
@@ -176,7 +220,7 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     /// Hostwatch was ended without you quitting it (ADR 0029), said when it is back: it couldn't say so while gone.
     /// No red dot, since nothing is wrong any more.
     func appEnded(title: String, body: String) {
-        guard enabled else { return }
+        guard choices.sends(.protection) else { return }
         postAny("hostwatch.app-ended", title, body)
     }
 
@@ -220,7 +264,7 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     private func notify(_ problem: CriticalProblem, _ title: String, _ body: String, at: Date? = nil) {
         if since[problem] == nil { since[problem] = at ?? Date() }
         active.insert(problem)
-        guard enabled else { return }
+        guard choices.sends(.protection) else { return }
         post(problem, title, body)
     }
 
@@ -233,6 +277,21 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
         Self.center?.requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
+    /// Asked each time Settings shows: you may have changed it in System Settings.
+    func checkPermission() {
+        Self.center?.getNotificationSettings { settings in
+            let refused = settings.authorizationStatus == .denied
+            DispatchQueue.main.async { MainActor.assumeIsolated { [weak self] in self?.refusedByMacOS = refused } }
+        }
+    }
+
+    static func openSystemSettings() {
+        let id = Bundle.main.bundleIdentifier ?? ""
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(id)") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
     // MARK: UNUserNotificationCenterDelegate
 
     /// Shown even while Hostwatch is in front: the window may be on another Space, or showing another tab.
@@ -242,7 +301,13 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let id = response.notification.request.identifier
         if id.hasPrefix(Self.packagePrefix) { await MainActor.run { onOpenPackages() }; return }
+        if id.hasPrefix(Self.portPrefix) { await MainActor.run { onOpenNetwork() }; return }
         if id.hasPrefix(Self.listPrefix) { await MainActor.run { onOpenStories() }; return }
+        if id.hasPrefix(Self.storyPrefix) {
+            guard let story = UUID(uuidString: String(id.dropFirst(Self.storyPrefix.count))) else { return }
+            await MainActor.run { onOpenStory(story) }
+            return
+        }
         guard let problem = CriticalProblem(rawValue: id) else { return }
         await MainActor.run { onOpen(problem) }
     }
