@@ -160,8 +160,8 @@ actions.
   - **Open Hostwatch** (⌘O)
   - **Stories**, **Patterns**, **Rules** and **Network**, which open those tabs (no counters: the tabs badge what
     needs you).
-  - **Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow**, or **Resume Protection** while paused. A pause
-    always ends by itself.
+  - **Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow**, or **Resume Protection** while paused. Hostwatch
+    asks first, and a pause always ends by itself.
   - **Show HUD** (⌃⌥⌘H). This shortcut works from any app.
   - Hold Suspicious Processes
   - **Settings…** (⌘,)
@@ -442,7 +442,9 @@ untrusted process* (3 points, strong). This is the cryptominer pattern.
 
 An app Xcode installed in the iOS Simulator is ad-hoc signed by how it's built, so for it only quarantine or a broken
 signature counts. The Simulator's own iOS system, mounted under `/Library/Developer/CoreSimulator/Volumes`, isn't a
-download folder either: only a path that starts with `/Volumes` is a mounted disk.
+download folder either: only a path that starts with `/Volumes` is a mounted disk. Its programs, and Xcode's tools,
+count as Apple's: Hostwatch checks that the signature chains to Apple's root, whatever the certificate is called
+(ADR 0030).
 
 ### Resource use (CPU, memory, network, disk)
 
@@ -614,14 +616,14 @@ Each pattern has a status: **New / Safe / Suspicious / Dangerous**. It also reco
 Claude, auto or baseline) and a short reason.
 
 **Risk.** Each new pattern gets a local risk level, computed only from what is in the pattern. Some terms used below:
-an *interpreter* or *shell* runs other code (python, bash, node…), and a *LOLBin* is a built-in system tool that
-can also be misused (`curl`, `osascript`…).
+an *interpreter* or *shell* runs other code (python, bash, node…), and a *system tool* here is one that can also be
+misused (`curl`, `osascript`…).
 
 - **routine:** auto-marked **Safe** (source `auto`). It is never sent to Claude and never highlighted as NEW.
   Routine covers:
   - reads of system, app, cache and container files
   - scratch writes (temp, caches, containers, prefs)
-  - anything done by binaries on the sealed system volume, except LOLBins like `curl` and `osascript`
+  - anything done by binaries on the sealed system volume, except system tools like `curl` and `osascript`
   - launchd/xpcproxy starting system services (one pattern)
   - loopback traffic
   - an app touching its own data.
@@ -629,9 +631,13 @@ can also be misused (`curl`, `osascript`…).
   - access to a sensitive place by a non-owner
   - persistence writes
   - executables running from temp/Downloads/`/Users/Shared`/volumes
-  - GUI apps spawning shells/interpreters/LOLBins
-  - LOLBins talking to public IPs on unusual ports.
+  - an app that starts a shell, an interpreter or a system tool. Terminals, editors and AI agents are expected to
+  - a shell, an interpreter or a system tool connecting to a public address on an unusual port.
 - **normal:** everything else.
+
+**AI agents.** Claude Code starts a shell for every command, so that alone is no risk. It is known by Anthropic's
+signature, wherever it is installed, never by its name. Its commands share one pattern, *a command Claude Code ran*, and
+each program they start has its own. A command that hides or pipes what it runs (`curl … | sh`) keeps its own pattern.
 
 Most patterns turn out routine, so only a small share ever waits for you.
 
@@ -698,6 +704,10 @@ rules that don't name who still match the program from anyone. Apps keep their p
 - **Projects:** what a tool reads inside a git project (the folder with its `.git`) is one pattern per project
   and program: `rg → r ~/Documents/git/devops/**`. Writes stay per folder, as do reads by shells and interpreters
   (`cat`, `python3`), and a project so near the root that its pattern would cover a whole area (never `r ~/**`).
+- **Build output:** reads inside a folder the project's own `.gitignore` leaves out (`build/`, `.build/`, `dist/`,
+  `DerivedData/`, `node_modules/`) are one pattern per folder, tools and interpreters included:
+  `codesign → r ~/src/app/build/**`. The project names it, so any build system and layout counts. Writes stay per
+  folder, and a folder the `.gitignore` takes something back from isn't one (ADR 0030).
 - **Scratch trees:** a tree in `/tmp` or `$TMPDIR` is one pattern per tree: `r /tmp/site-shot/**`.
 - **Homebrew:** reads inside a formula's tree are one pattern per formula, interpreters included:
   `Python → r /opt/homebrew/Cellar/awscli/**`.
@@ -708,8 +718,15 @@ rules that don't name who still match the program from anyone. Apps keep their p
 - **Calm command lines:** a shell's command line made only of read-only programs and verbs is one pattern per shape.
   `zsh -c ‹kubectl get …›` covers every `kubectl get crd …`, and `sh -c ‹printf ; gcc …›` a build's compile lines.
   Anything that could hide something keeps its full text: a substitution, a redirection to a file, a background
-  `&`, a download, a pipe into a shell, `kubectl exec`, `git push`, `find -exec`. So does python's inline code, and
-  a launch that is already high risk (ADR 0026).
+  `&`, a download, a pipe into a shell, `kubectl exec`, `git push`, `find -exec`. So does a high-risk launch, or a
+  line the collector cut (ADR 0026).
+- **Calm inline Python:** `python3 -c` code that only imports modules that compute, parse and read (`json`, `sys`,
+  `re`, `csv`, `collections`, `yaml` with `safe_load`…) is one pattern per import list:
+  `python3 -c ‹import json,sys …›`. Anything that could run other code, write a file or reach out keeps its full
+  text: `os`, `subprocess`, `urllib`, `base64`, `exec`, `eval`, `getattr`, `__import__`, `open(…, "w")`,
+  `yaml.load`. Node's inline code isn't read this way.
+- **The iOS Simulator's services:** its launchers starting an Apple-signed program of the same runtime are one
+  pattern, `iOS Simulator system service`. The runtime's random mount name is one name in patterns.
 - **Local ports:** a connection on this Mac or your network to an ordinary port (1024 to 49151) is one pattern per
   program: `Python → TCP lan:registered`. Databases, remote desktop and screen sharing, Docker and Kubernetes
   control and proxies keep their number. A program sweeping ports is a story instead (see Stories).
@@ -902,7 +919,7 @@ flag. Its signature is fully validated in the background, and checked again when
 - **Unsigned or ad-hoc code that is quarantined or runs from a download/temp folder** → high. Unsigned code
   elsewhere (Homebrew, your builds, bundled runtimes) is left to the path rules.
 - **Apple or a trusted developer** doing non-sensitive things → routine. Sensitive places, autostart writes and
-  spawning shells/LOLBins keep their rules.
+  starting shells and system tools keep their rules.
 - **Signature no longer matches the binary** (modified) → high.
 - **Binary replaced:** a known path whose signer changes in a way an update wouldn't explain → high, plus a Stories
   stage. That means signed → unsigned/ad-hoc, Apple → non-Apple, or a different Team ID.
@@ -1291,11 +1308,11 @@ process tree is one program and the processes it started.
 | Download | write into `~/Downloads`, `/Users/Shared` | 1 |
 | Quarantine removed | `xattr -d com.apple.quarantine …` or `xattr -c(r) …` (not `-p`/`-l`) | 3 |
 | Ran downloaded/temp file | exec from Downloads, temp, `/Users/Shared`, volumes | 2 |
-| App spawned shell | Slack/Office/a browser starting `sh`, `python`, `osascript` | 3 |
+| App started a shell | Slack/Office/a browser starting `sh`, `python`, `osascript` | 3 |
 | System tool | `curl`, `nc`, `osascript`, `base64`, `security`, `launchctl` … | 1 |
-| Encoded/piped command | `curl … \| sh`, `base64 -d`, `osascript -e`, `python -c` code that decodes, runs something or goes online (not one reading JSON) | 3 |
+| Encoded/piped command | `curl … \| sh`, `sh <(curl …)`, `base64 -d`, `osascript -e`, `python -c` code that runs something, goes online or calls a decoded name. Only where a shell would run it: a `\|` or `eval` inside quotes, a file name or a jq filter is data | 3 |
 | Autostart write | LaunchAgents/Daemons, login items, shell rc files | 4 |
-| Credential access | keychains, SSH/cloud keys, browser stores, `security find-generic-password` (unless a trusted signed parent reads its own item, or a tool reads its own sign-in: `aws` in `~/.aws`, `kubectl` in `~/.kube`, `gcloud`, `az`, `gh`, `docker`) | 3 |
+| Credential access | keychains, SSH/cloud keys, browser stores, `security find-generic-password` (unless a trusted signed parent reads its own item, or a tool reads its own sign-in: `aws` in `~/.aws`, `kubectl` in `~/.kube`, `gcloud`, `az`, `gh`, `docker`, `trivy`) | 3 |
 | Outbound connection | to a public IP/host. Shown in the chain, never counted | 0 |
 | Unsigned download ran | unsigned/ad-hoc code, quarantined or in a download/temp folder | 3 |
 | Binary replaced | a known path whose signer changed (see Code signing) | 5 |
@@ -1311,8 +1328,8 @@ process tree is one program and the processes it started.
   connection is not also a second sign by being a connection.
 - **Normal trees:** at least two stages, score ≥ 5, and a strong stage (quarantine removal, encoded command,
   autostart, credentials) or an app spawning a shell.
-- **Your own terminal/IDE:** trees started there need score ≥ 6 with a strong stage. So `go run` from `$TMPDIR` plus
-  `curl` stays quiet.
+- **Your own terminal, IDE or coding agent:** trees started there need score ≥ 6 with a strong stage. So `go run` from
+  `$TMPDIR` plus `curl` stays quiet. Score 5 is enough when one program reads a credential and reaches a new domain.
 - **Dangerous:** at score ≥ 8, or autostart + network, or quarantine removal + running the file.
 - **Everyday signs don't count:** a pattern seen for three days or more and at least ten times is everyday on this
   Mac, unless it is in doubt. In doubt means Suspicious, Dangerous or sent back to you. Its weaker signs are shown in
@@ -1322,7 +1339,7 @@ process tree is one program and the processes it started.
 
 ##### How process trees are formed
 
-Each app action, launchd job, or command typed in a terminal is its own tree. Its children
+Each app action, launchd job, command typed in a terminal, or command a coding agent runs is its own tree. Its children
 stay together. A file written by one tree and then run (or un-quarantined) by another joins the stories. Browser
 `.crdownload` files are matched too, e.g. *Google Chrome → xattr → Cleaner*: download · quarantine removed · ran it ·
 LaunchAgent · beacon.
@@ -1600,6 +1617,9 @@ The map counts what each program sends, and the addresses that tried to reach th
   that tried to connect to this Mac since you last looked. The map's *Tried to Connect* menu has *Mark as Seen* (keeps
   the tries, clears the count), *Clear Refused Tries* and *Clear All Incoming Tries*. Right-click a device, an address
   or *Closed ports* ▸ *Clear Tries* for just those.
+- **Ask AI who it is:** select a device or an address that tried, then *Ask AI: Who Is This?…* in the details panel
+  (or right-click it). The window is Ask AI's, with the address, the device, the ports tried and what listens there.
+  The AI says who it likely is, why it tried and what to do. [Evidence for a try](#evidence-collected) lists what it reads.
 - **Search:** the window's search field filters the map by name. A program, a domain, a device's name, model or maker,
   an address or a port keeps what matches and what it connects to.
 
@@ -1935,12 +1955,15 @@ In Ask, the AI you chose (the on-device model or your own server) looks first at
 a new connection the firewall asks about. If it is sure it's safe, it goes on, this time only. Otherwise you're asked,
 with its conclusion beside the answers. The pattern stays New for your own decision.
 
-A glass notice at the top right shows each check while it runs, whether or not a window is open. It shows:
+A glass notice at the top right shows each check while it runs, whether or not a window is open. It reads like a
+macOS notification:
 
-- **The program:** with its kind (launch, file, network).
+- **The program:** its icon, badged with its kind (launch, file, network), and *Checking node* as the title.
+- **The AI:** which one is looking, and the seconds left where a notification shows its time, while a comet of light
+  runs round the card's edge.
 - **What it wants:** the command, the file or the destination.
-- **The AI:** which one is looking, and the seconds left, while a comet of light runs round the card's edge.
-- **The outcome, for a moment:** *allowed this time* with the AI's reason, or *needs you* with what it concluded.
+- **The outcome, for a moment:** *allowed this time* or *needs you*, with the AI's reason. The badge turns into a
+  green check or an orange hand.
 
 *Settings ▸ AI ▸ Protection* turns the check off. *Settings ▸ AI* can make the notices one line or turn them off, for
 all kinds or some.
@@ -2495,9 +2518,9 @@ contained while it runs:
   `.npmrc` and pip's config) and to the few hosts native builds download from. Those are nodejs.org, GitHub releases,
   and Puppeteer's and Playwright's browsers. Without the firewall, connections aren't limited.
 
-Each try is a story ("The postinstall script of x 2.0.0 tried to read ~/.ssh/id_rsa. Stopped."), with the program
-that tried and who started it, and a line in
-Packages ▸ Stopped and contained. In **Watch**, nothing is stopped and the same lines say what Ask would have stopped:
+A try is a story ("The postinstall script of x 2.0.0 tried to read ~/.ssh/id_rsa. Stopped."), with the program
+that tried and who started it. More tries by the same package within 15 minutes join that story. Each try is also a
+line in Packages ▸ Stopped and contained. In **Watch**, nothing is stopped and the same lines say what Ask would have stopped:
 try Watch first if your builds download things.
 
 ##### Limits
@@ -2544,6 +2567,14 @@ The window also has **Re-collect** (gather the evidence again), **Copy Answer** 
 - reverse DNS and the process's current connections (network events)
 - file type and flags (file events)
 - other recent activity from the same PID
+
+For an address that tried to reach this Mac (Network map ▸ *Ask AI: Who Is This?…*):
+
+- the tries: when, how many, at which ports, refused or which program they reached
+- your network or the internet, the network's name and whether you trust it, and whether you blocked it
+- the device: its name, model, maker, hardware address, and when it was first seen
+- the programs listening on the tried ports, with their signatures
+- threat-list matches, Hostwatch's story about it, this Mac's own connections to it, and reverse DNS
 
 ##### How Claude is run
 
@@ -3761,9 +3792,9 @@ used to compare security tools. This table maps the macOS techniques Hostwatch s
 | Technique | Coverage | How |
 |-----------|----------|-----|
 | [T1204.002](https://attack.mitre.org/techniques/T1204/002/) User Execution: Malicious File | Alerts, can stop | *Ran downloaded/temp file* and *Unsigned download ran* stages. A file known to malware lists is *Known malware*. Launches on Ask or Strict stop unknown launches. |
-| [T1059.004](https://attack.mitre.org/techniques/T1059/004/) Unix Shell | Alerts, can stop | *App spawned shell* (a browser or Office starting `sh`), *Encoded/piped command* (`curl … \| sh`). The Claude Code guard asks before `curl \| sh`. |
+| [T1059.004](https://attack.mitre.org/techniques/T1059/004/) Unix Shell | Alerts, can stop | *App started a shell* (a browser or Office starting `sh`), *Encoded/piped command* (`curl … \| sh`). The Claude Code guard asks before `curl \| sh`. |
 | [T1059.002](https://attack.mitre.org/techniques/T1059/002/) AppleScript | Alerts | `osascript` is a watched tool. `osascript -e` is an encoded command. |
-| [T1059.006](https://attack.mitre.org/techniques/T1059/006/) Python, [T1059.007](https://attack.mitre.org/techniques/T1059/007/) JavaScript | Flags, alerts | Interpreters are judged by the script they run, never trusted broadly. `python -c` code that decodes, runs something or goes online is an encoded command. |
+| [T1059.006](https://attack.mitre.org/techniques/T1059/006/) Python, [T1059.007](https://attack.mitre.org/techniques/T1059/007/) JavaScript | Flags, alerts | Interpreters are judged by the script they run, never trusted broadly. `python -c` code that runs something, goes online or calls a decoded name is an encoded command. |
 | [T1105](https://attack.mitre.org/techniques/T1105/) Ingress Tool Transfer | Alerts | *Download* stage (writes into Downloads, `/Users/Shared`), `curl` and `wget` are watched tools. |
 | [T1553.001](https://attack.mitre.org/techniques/T1553/001/) Gatekeeper Bypass | Alerts | *Quarantine removed* (`xattr -d com.apple.quarantine`, `xattr -c`). With running the file, the story is Dangerous. |
 | [T1027](https://attack.mitre.org/techniques/T1027/) Obfuscated Files, [T1140](https://attack.mitre.org/techniques/T1140/) Deobfuscate/Decode | Alerts | *Encoded/piped command* (`base64 -d`, piped shells). |
@@ -4501,8 +4532,9 @@ Pause it from the menu bar.
 
 1. Click the Hostwatch icon in the menu bar.
 2. Choose *Pause Protection*, then *15 Minutes*, *1 Hour* or *Until Tomorrow*.
+3. Click *Pause* to confirm.
 
-A pause always ends by itself. *Resume Protection* ends it sooner.
+A pause always ends by itself. *Resume Protection* ends it sooner. Turning an area Off asks first too.
 
 ### Protect and block
 

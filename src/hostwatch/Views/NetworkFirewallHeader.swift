@@ -26,7 +26,8 @@ struct NetworkFirewallHeader: View {
         VStack(alignment: .leading, spacing: 18) {
             AreaHero(symbol: "network.badge.shield.half.filled", title: "Network Firewall", accent: AreaAccent.network, state: state, sentence: sentence,
                      facts: facts) {
-                AreaModePicker(title: "Mode", mode: $firewall.mode, modes: FirewallMode.allCases.map { ($0, $0.short) })
+                AreaModePicker(title: "Mode", mode: ProtectionConfirm.mode("Network", get: { firewall.mode }, isOff: { $0 == .off },
+                                                                           set: { firewall.mode = $0 }), modes: FirewallMode.allCases.map { ($0, $0.short) })
                 HelpLink { help.open.toggle() }
                     .popover(isPresented: $help.open, arrowEdge: .bottom) { howItDecides }
                 more

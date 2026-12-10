@@ -55,8 +55,8 @@ actions.
   - **Open Hostwatch** (⌘O)
   - **Stories**, **Patterns**, **Rules** and **Network**, which open those tabs (no counters: the tabs badge what
     needs you).
-  - **Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow**, or **Resume Protection** while paused. A pause
-    always ends by itself.
+  - **Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow**, or **Resume Protection** while paused. Hostwatch
+    asks first, and a pause always ends by itself.
   - **Show HUD** (⌃⌥⌘H). This shortcut works from any app.
   - Hold Suspicious Processes
   - **Settings…** (⌘,)
@@ -337,7 +337,9 @@ untrusted process* (3 points, strong). This is the cryptominer pattern.
 
 An app Xcode installed in the iOS Simulator is ad-hoc signed by how it's built, so for it only quarantine or a broken
 signature counts. The Simulator's own iOS system, mounted under `/Library/Developer/CoreSimulator/Volumes`, isn't a
-download folder either: only a path that starts with `/Volumes` is a mounted disk.
+download folder either: only a path that starts with `/Volumes` is a mounted disk. Its programs, and Xcode's tools,
+count as Apple's: Hostwatch checks that the signature chains to Apple's root, whatever the certificate is called
+(ADR 0030).
 
 ### Resource use (CPU, memory, network, disk)
 
