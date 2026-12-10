@@ -129,6 +129,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var askWindows: [NSWindow] = []
     /// The double-click's quick answer: one at a time, the next double-click takes its place.
     var quickAsk: (window: NSWindow, analysis: AIAnalysis)?
+    /// The chat beside the main window's pages.
+    let assistant = Assistant()
     /// Watch Closely windows, by session id.
     var watches: [String: (session: WatchSession, window: NSWindow)] = [:]
     /// Learns this Mac's normal behaviour in waves after the first launch (a fresh pattern store).
@@ -182,6 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             self?.networkMap.apply(m)
             if let traffic = m.traffic { self?.metrics.receiveTraffic(traffic) }   // Running Now's network by program
         }
+        wireAssistant()
         networkMap.onAlert = { [weak self] alert in self?.raiseNetworkStory(alert) }
         networkState.map = networkMap
         networkMap.announced = { [bonjour] ip in bonjour.byAddress[ip] }

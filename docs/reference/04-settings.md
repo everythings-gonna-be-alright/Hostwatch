@@ -104,6 +104,8 @@ This pane controls how Hostwatch uses AI and how Claude Code can work with it.
 
 - **Classifying new patterns and Ask AI:** choose the engine: hybrid (the default), the local model or Claude. The
   pane also shows the local model's status and the Claude Code command.
+- **Assistant:** turn the chat on or off and choose who answers: Claude (recommended), the on-device model or your
+  server. See [Assistant](03-features.md#assistant).
 - **Local model:** Apple On-Device (*General* or *Content Tagging*) or a custom OpenAI-compatible server, with its
   address, model, API key and a *Test* button.
 - **Claude:** which Claude model to use: Haiku (the default), Sonnet, Opus or Claude Code's own default.

@@ -11,6 +11,7 @@ icon, the HUD, the window, Running Now, Agents and Time Travel.
 - **[Running Now](#running-now).** Every process running at this moment, like Activity Monitor.
 - **[Agents](#agents).** What each coding agent was asked, thought and did, and what the Mac saw it do.
 - **[Time Travel](#time-travel).** Go back to any recorded moment and see what happened.
+- **[Assistant](03-features.md#assistant).** Ask about this Mac in your own words, or say what to open.
 - **[Right-click a row](#right-click-a-row).** Ask AI, see who started it, mark it or hide it.
 
 The shortcuts you'll use most:
@@ -21,6 +22,7 @@ The shortcuts you'll use most:
 | ⌘1 to ⌘5 | Events, Patterns, Protection, Stories, Network |
 | ⌥⌘R | Running Now |
 | ⌥⌘G | Agents |
+| ⌥⌘A | Assistant |
 | ⌥⌘T | Time Travel. ⌘[ and ⌘] step earlier and later. |
 | ⌥⌘P | Pause the list |
 | ⌘K | Clear the list |
@@ -75,7 +77,7 @@ The app's menus are available while a Hostwatch window is open.
 |------|----------|
 | *File* | Export Events… (⇧⌘E: the list, or the selected events, as JSON lines), Close Window (⌘W) |
 | *Edit* | Undo, Redo, Cut, Copy, Paste, Select All, Find (⌘F) |
-| *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), Agent View (⌥1 to ⌥4, Go to Needs a Look ⌥⌘N), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
+| *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), Agent View (⌥1 to ⌥4, Go to Needs a Look ⌥⌘N), Assistant (⌥⌘A), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
 | *History* | Time Travel (⌥⌘T), Earlier (⌘[), Later (⌘]), Back to Now, Pause List (⌥⌘P), Clear List (⌘K) |
 | *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Stop Watching… |
 | *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Hold Suspicious Processes, Start/Stop Collector, Protection Overview |

@@ -183,7 +183,7 @@ extension AppDelegate {
         // unified Liquid Glass toolbar.
         let host = NSHostingController(rootView: ActivityWindowView(model: model, stories: stories, domains: domains, networkState: networkState, incoming: networkMap.badge, firewall: firewall, rulesTab: rulesTab, vitals: vitals, heavyStrip: heavyStrip, intel: intel, sheets: sheets, rules: ruleBook, baseline: baseline, collector: collector, alerts: criticalAlerts, history: history,
                                                                    signatures: signatures, classifier: classifier, travel: travel, metrics: metrics, running: running, actions: actions, packages: packages,
-                                                                   decisions: decisions, agentDesk: agentDesk).hostwatchStyle())
+                                                                   decisions: decisions, agentDesk: agentDesk, assistant: assistant, assistantPanel: assistant.panel).hostwatchStyle())
         host.sceneBridgingOptions = [.toolbars, .title]
         // The window sizes itself, never from SwiftUI: `.minSize` measured the whole tree, all five attached tabs,
         // after every update (a tenth of each tab switch), and the default resized the window to each tab's preferred

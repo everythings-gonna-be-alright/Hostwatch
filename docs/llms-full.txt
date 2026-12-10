@@ -116,6 +116,7 @@ icon, the HUD, the window, Running Now, Agents and Time Travel.
 - **[Running Now](#running-now).** Every process running at this moment, like Activity Monitor.
 - **[Agents](#agents).** What each coding agent was asked, thought and did, and what the Mac saw it do.
 - **[Time Travel](#time-travel).** Go back to any recorded moment and see what happened.
+- **[Assistant](03-features.md#assistant).** Ask about this Mac in your own words, or say what to open.
 - **[Right-click a row](#right-click-a-row).** Ask AI, see who started it, mark it or hide it.
 
 The shortcuts you'll use most:
@@ -126,6 +127,7 @@ The shortcuts you'll use most:
 | ⌘1 to ⌘5 | Events, Patterns, Protection, Stories, Network |
 | ⌥⌘R | Running Now |
 | ⌥⌘G | Agents |
+| ⌥⌘A | Assistant |
 | ⌥⌘T | Time Travel. ⌘[ and ⌘] step earlier and later. |
 | ⌥⌘P | Pause the list |
 | ⌘K | Clear the list |
@@ -180,7 +182,7 @@ The app's menus are available while a Hostwatch window is open.
 |------|----------|
 | *File* | Export Events… (⇧⌘E: the list, or the selected events, as JSON lines), Close Window (⌘W) |
 | *Edit* | Undo, Redo, Cut, Copy, Paste, Select All, Find (⌘F) |
-| *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), Agent View (⌥1 to ⌥4, Go to Needs a Look ⌥⌘N), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
+| *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), Agent View (⌥1 to ⌥4, Go to Needs a Look ⌥⌘N), Assistant (⌥⌘A), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
 | *History* | Time Travel (⌥⌘T), Earlier (⌘[), Later (⌘]), Back to Now, Pause List (⌥⌘P), Clear List (⌘K) |
 | *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Stop Watching… |
 | *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Hold Suspicious Processes, Start/Stop Collector, Protection Overview |
@@ -3116,6 +3118,54 @@ then runs.
 
 :::
 
+#### Assistant
+
+Ask about this Mac in your own words. It looks things up in what Hostwatch recorded, explains them and opens the right
+page.
+
+- **Where:** the chat button in the window's toolbar, or *View ▸ Assistant* (⌥⌘A).
+- **You do:** choose who answers, turn it on, and ask.
+- **Default:** off. Claude is recommended.
+
+::: details
+
+##### What you can ask
+
+- **What happened:** *What needs a look today? Which new domains were contacted, and by what? What did my agents do?*
+- **What you see:** select events and ask *Is this dangerous?* It knows the page you're on and up to three selected
+  events.
+- **Where things are:** *Open the firewall* opens it at once, without a model.
+
+Each lookup shows as a line above the answer. Cards under it open a story, a domain, a process's events, an agent's
+session or a page. *Stop* ends an answer, the pencil starts a new chat.
+
+##### Who answers
+
+| Model | Good for | Where your questions go |
+|-------|----------|-------------------------|
+| **Claude** (recommended) | Everything here. It needs Claude Code on this Mac. | To Anthropic, with what it looks up, secrets masked |
+| **On-Device Model** | Opening pages and simple questions. Apple's model is small, so check what it says. | Nothing leaves this Mac |
+| **Your Server** | Depends on your model. Any OpenAI-compatible server, such as Ollama or LM Studio. | To that server, secrets masked. On this Mac, nothing leaves it |
+
+Change it in the panel or in *Settings ▸ AI ▸ Assistant*. It is apart from the engine that classifies patterns. Claude
+uses the model set under *Claude model*, and its cost counts in *Claude usage*.
+
+::: rules
+
+##### What it can't do
+
+- **It can't change anything:** no setting, decision, block or allow, and it can't delete or run anything. Hostwatch has
+  no such tool for it, so nothing it reads can talk it into one. It tells you which page does it.
+- **What it reads is evidence:** a file name or command line may be written to trick an AI. The answer can still be
+  wrong, so check the events behind it before you act.
+- **No links in answers,** and cards only for what Hostwatch has recorded.
+- **Switching models starts over:** the new one doesn't get what you said to the one before.
+- **Chats aren't saved.** They're gone when you start a new one, turn it off or quit.
+
+:::
+
+:::
+
 #### MCP server
 
 Let Claude Code read your Hostwatch history and stories, read only, so you can ask it about your Mac's activity.
@@ -3294,6 +3344,8 @@ This pane controls how Hostwatch uses AI and how Claude Code can work with it.
 
 - **Classifying new patterns and Ask AI:** choose the engine: hybrid (the default), the local model or Claude. The
   pane also shows the local model's status and the Claude Code command.
+- **Assistant:** turn the chat on or off and choose who answers: Claude (recommended), the on-device model or your
+  server. See [Assistant](03-features.md#assistant).
 - **Local model:** Apple On-Device (*General* or *Content Tagging*) or a custom OpenAI-compatible server, with its
   address, model, API key and a *Test* button.
 - **Claude:** which Claude model to use: Haiku (the default), Sonnet, Opus or Claude Code's own default.
@@ -3517,7 +3569,8 @@ What Hostwatch keeps and where, what leaves your Mac, how it protects itself, an
 
 Hostwatch keeps what it learns on your Mac. Nothing is sent anywhere, with these exceptions:
 
-- **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac.
+- **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac. With the assistant on,
+  that is your questions and what it looks up to answer them.
 - **Update check:** a daily anonymous check, if it is on.
 - **Urgent notices:** every 3 hours an anonymous request to GitHub for a notice from Hostwatch's developer, if it is on.
   A notice is plain text signed with the developer's key. Anything else is ignored.
@@ -3649,7 +3702,7 @@ history**. So Hostwatch masks secrets first, with one set of rules. It masks:
 History shows a masked secret as `***`. AI prompts show `[REDACTED]`.
 
 - **Nothing unmasked goes to an AI:** every prompt is masked again right before it's sent, whatever built it. This
-  covers Ask AI, pattern suggestions, rule proposals and domain details, on-device or Claude. MCP output is masked
+  covers Ask AI, the assistant, pattern suggestions, rule proposals and domain details, on-device or Claude. MCP output is masked
   too.
 - **Unnamed keys too, for the AI:** a long random-looking word that no rule names, such as a key passed as a plain
   argument, is masked as well. Hashes, IDs, paths and names stay, and so does base64 that decodes to text, since an
@@ -3970,6 +4023,7 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 | Events → AI | command lines, paths, evidence | Every prompt is masked for secrets right before it's sent. An AI can't mark a shell, interpreter or system tool Safe beyond an exact folder in your own projects. Your decisions always win over any AI. |
 | Internet → app | threat lists, the update check, urgent notices | HTTPS, no cookies. A list must be text in the right shape and size, can never make anything trusted, and can't flag the big platforms by their own domain. The update check only tells you, nothing is downloaded or installed. An urgent notice is shown only as plain text signed with the developer's key. |
 | Claude Code → its tools | each command before it runs | A hook that runs before each tool use. It can only make Claude Code stricter, never answers `allow`. |
+| Recorded text → assistant | questions, lookups and answers | The model only writes text. Hostwatch runs the read-only lookups on a fixed list and opens pages, nothing else. Results are framed and masked, answers have no links (ADR 0035). |
 | MCP client → history | read-only questions | A random token you register once, kept only as a SHA-256 hash, compared in constant time. Every tool is read-only. |
 | Your programs → the network | connections | With the firewall on Ask or Strict, the packet filter sends your programs' new connections through a relay that waits for your decision. Root's connections pass. |
 

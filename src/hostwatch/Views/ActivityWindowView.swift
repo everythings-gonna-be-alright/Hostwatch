@@ -115,6 +115,9 @@ struct ActivityWindowView: View {
     var decisions: DecisionLog? = nil
     /// Events ▸ Agents: pause, stop and limits.
     let agentDesk: AgentDesk
+    /// The chat beside or over the page. Only its panel is followed here, never its words.
+    let assistant: Assistant
+    @ObservedObject var assistantPanel: AssistantPanelState
 
     var traveling: Bool { travel.active && model.windowTab == 0 }
     /// Time Travel on the Network tab: the map follows the playhead.
@@ -217,6 +220,7 @@ struct ActivityWindowView: View {
             if traveling || mapTraveling { TimelineBar(travel: travel).transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .animation(.smooth(duration: 0.25), value: traveling || mapTraveling)
+        .modifier(AssistantDock(assistant: assistant, panel: assistantPanel))
         // Time Travel searches all recorded history (scope All History), in the background.
         .onChange(of: model.searchText) { _, text in if traveling && !runningNow { travel.search(text) } }
         .onChange(of: traveling) { _, on in
@@ -453,6 +457,8 @@ struct ActivityWindowView: View {
                 Label("HUD", systemImage: "rectangle.inset.topright.filled")
             }
             .help("Show or hide the HUD overlay (⌃⌥⌘H)")
+            Toggle(isOn: $assistantPanel.shown) { Label("Assistant", systemImage: "bubble.left.and.text.bubble.right") }
+                .help("Ask about this Mac and open pages (⌥⌘A)")
             Button(action: actions.openSettings) { Label("Settings", systemImage: "gearshape") }
                 .help("Settings (⌘,)")
         }

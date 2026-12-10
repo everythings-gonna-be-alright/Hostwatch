@@ -185,6 +185,7 @@ extension AppDelegate {
             item("Running Now", #selector(toggleRunningNow), key: "r", modifiers: [.command, .option]),
             item("Agents", #selector(toggleAgents), key: "g", modifiers: [.command, .option]),
             agentViewMenuItem(),
+            item("Assistant", #selector(toggleAssistant), key: "a", modifiers: [.command, .option]),
             show,
             .separator(),
             item("Show HUD", #selector(toggleOverlay), key: "h", modifiers: [.control, .option, .command]),
@@ -282,6 +283,8 @@ extension AppDelegate {
             mi.state = running.showing && model.windowTab == 0 ? .on : .off
         case #selector(toggleAgents):
             mi.state = running.agentsShowing && model.windowTab == 0 ? .on : .off
+        case #selector(toggleAssistant):
+            mi.state = assistant.panel.shown && activityWindow?.isVisible == true ? .on : .off
         case #selector(togglePause):
             mi.title = model.paused ? "Resume List" : "Pause List"
         case #selector(toggleCollector):

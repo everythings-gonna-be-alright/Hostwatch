@@ -1,0 +1,124 @@
+import AppKit
+
+/// The assistant's side of the app: what it can open, the cards it can offer, and what you're looking at. Nothing
+/// here changes a setting or a decision, and nothing may be added that does (ADR 0035).
+extension AppDelegate {
+    func wireAssistant() {
+        assistant.open = { [weak self] in self?.openForAssistant($0) }
+        assistant.card = { [weak self] in self?.assistantCard($0) }
+        assistant.scene = { [weak self] in self?.assistantScene() ?? "" }
+    }
+
+    /// View ▸ Assistant (⌥⌘A).
+    @objc func toggleAssistant() {
+        let panel = assistant.panel
+        if panel.shown, activityWindow?.isKeyWindow == true { panel.shown = false; return }
+        openActivityWindow(fullScreen: false)
+        panel.shown = true
+        panel.focus += 1
+    }
+
+    /// Shows a page and says its name, nil when there is no such thing.
+    func openForAssistant(_ target: AssistantTarget) -> String? {
+        switch target {
+        case .place(let place, let search): return openPlace(place, search: search)
+        case .story(let id):
+            guard let story = assistantStory(id) else { return nil }
+            openStoryDetails(story)
+            return "the story \(story.title)"
+        case .domain(let domain):
+            guard domains.records[domain] != nil else { return nil }
+            openDomainDetails(domain)
+            return domain
+        case .agent(let pid):
+            guard let s = sessions.session(pid) else { return nil }
+            openAgent(s.id)
+            return "the session \(s.topic)"
+        case .process(let pid):
+            return openPlace(.events, search: String(pid)).map { "\($0) of process \(pid)" }
+        }
+    }
+
+    private func openPlace(_ place: AssistantPlace, search: String) -> String? {
+        let pane: SettingsPane? = switch place {
+        case .settings: .general
+        case .settingsNotifications: .notifications
+        case .settingsHUD: .hud
+        case .settingsDetection: .detection
+        case .settingsAI: .ai
+        case .settingsHistory: .history
+        default: nil
+        }
+        if let pane { openSettings(pane); return place.title }
+        let page: RulesSegment? = switch place {
+        case .patterns: .allPatterns
+        case .needsYou: .needsYou
+        case .rules: .rules
+        case .decided: .decided
+        case .protection: .protectionOverview
+        case .protectedFiles: .protectedFiles
+        case .firewall: .firewall
+        case .found: .protectionFound
+        case .packages: .packages
+        case .decisionLog: .decisionLog
+        default: nil
+        }
+        openActivityWindow(fullScreen: false)
+        if let page {
+            rulesTab.open(page)
+            model.windowTab = page.windowTab
+            if place == .patterns { signatures.scope = nil; signatures.search = search }
+            return place.title
+        }
+        model.windowTab = switch place { case .stories: 2; case .network: 3; default: 0 }
+        if model.windowTab == 0 {
+            running.agentsShowing = place == .agents
+            running.showing = place == .runningNow
+        }
+        model.searchText = search
+        return place.title
+    }
+
+    private func assistantStory(_ id: String) -> Story? {
+        stories.stories.first { $0.id.uuidString.lowercased().hasPrefix(id) }
+    }
+
+    /// A card's words are Hostwatch's, from its own records, never the model's.
+    func assistantCard(_ target: AssistantTarget) -> Assistant.Card? {
+        switch target {
+        case .place(let place, _):
+            return .init(target: target, title: place.title, detail: "Open this page", symbol: "macwindow")
+        case .story(let id):
+            guard let s = assistantStory(id) else { return nil }
+            return .init(target: target, title: s.title, detail: "\(s.severity.title) story · \(s.summary)",
+                         symbol: "point.3.connected.trianglepath.dotted")
+        case .domain(let domain):
+            guard let r = domains.records[domain] else { return nil }
+            let programs = r.programs.prefix(2).joined(separator: ", ")
+            return .init(target: target, title: r.domain, detail: programs.isEmpty ? "Domain" : "Reached by \(programs)", symbol: "network")
+        case .agent(let pid):
+            guard let s = sessions.session(pid) else { return nil }
+            return .init(target: target, title: s.topic, detail: "\(s.agent.short) session", symbol: "terminal")
+        case .process(let pid):
+            let name = model.history.first { $0.pid == pid }?.name ?? (ProcessList.path(pid) as NSString).lastPathComponent
+            guard !name.isEmpty else { return nil }
+            return .init(target: target, title: name, detail: "Events of process \(pid)", symbol: "gearshape.2")
+        }
+    }
+
+    /// The page on screen and the rows selected in it, so "is this dangerous?" has a this.
+    private func assistantScene() -> String {
+        guard activityWindow?.isVisible == true else { return "" }
+        let page = switch model.windowTab {
+        case 1: "Patterns"
+        case 2: "Stories"
+        case 3: "Network"
+        case 4: "Protection"
+        default: running.agentsShowing ? "Events ▸ Agents" : running.showing ? "Events ▸ Running Now" : "Events"
+        }
+        guard model.windowTab == 0, !running.agentsShowing, !running.showing, !selectedEvents.isEmpty else { return "The window shows \(page)." }
+        let rows = selectedEvents.prefix(3).map { "\($0.time) \($0.kind.rawValue) \($0.name) (pid \($0.pid)) \($0.fullDetail.prefix(300))" }
+        return "The window shows \(page) with \(selectedEvents.count) selected.\n"
+            + Assistant.framed("selection", rows.joined(separator: "\n"), limit: 1_200)
+    }
+}

@@ -4,6 +4,14 @@ import SwiftUI
 /// Claude model. A custom server is tested from here before it classifies anything.
 struct AIModelSettings: View {
     @StateObject private var state = AIModelSettingsState()
+    /// The assistant can use the server while patterns stay with Apple's model, so its fields show for either.
+    @ObservedObject private var assistant = AssistantSettings.shared
+    private var serverUsed: Bool { state.local == .custom || assistant.engine == .server }
+
+    private var sentThere: String {
+        guard state.local == .custom else { return "What you ask the assistant and what it looks up" }
+        return "Pattern facts and Ask AI evidence" + (assistant.engine == .server ? ", and what the assistant looks up," : "")
+    }
 
     var body: some View {
         Section {
@@ -14,7 +22,8 @@ struct AIModelSettings: View {
                 Picker("Apple model", selection: $state.apple) {
                     ForEach(AppleModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-            } else {
+            }
+            if serverUsed {
                 TextField("Server", text: $state.config.baseURL, prompt: Text("http://127.0.0.1:11434/v1"))
                     .font(.system(.body, design: .monospaced))
                 HStack {
@@ -42,10 +51,10 @@ struct AIModelSettings: View {
         } header: {
             Text("Local model")
         } footer: {
-            Footnote(state.local == .apple ? state.apple.help
+            Footnote(!serverUsed ? state.apple.help
                      : state.config.isLocal
                         ? "A server on this Mac (Ollama, LM Studio, llama.cpp): nothing leaves it. Secrets are masked anyway."
-                        : "This server isn't on this Mac: pattern facts and Ask AI evidence (secrets masked) are sent to \(state.config.host).")
+                        : "This server isn't on this Mac. \(sentThere) (secrets masked) are sent to \(state.config.host).")
         }
         Section {
             Picker("Claude model", selection: $state.claude) {
@@ -54,7 +63,7 @@ struct AIModelSettings: View {
         } header: {
             Text("Claude")
         } footer: {
-            Footnote("Used by Ask AI, classifying new patterns and Suggest Rules when the engine includes Claude.")
+            Footnote("Used by Ask AI, the assistant, classifying new patterns and Suggest Rules when the engine includes Claude.")
         }
     }
 }

@@ -6,7 +6,8 @@ What Hostwatch keeps and where, what leaves your Mac, how it protects itself, an
 
 Hostwatch keeps what it learns on your Mac. Nothing is sent anywhere, with these exceptions:
 
-- **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac.
+- **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac. With the assistant on,
+  that is your questions and what it looks up to answer them.
 - **Update check:** a daily anonymous check, if it is on.
 - **Urgent notices:** every 3 hours an anonymous request to GitHub for a notice from Hostwatch's developer, if it is on.
   A notice is plain text signed with the developer's key. Anything else is ignored.
@@ -138,7 +139,7 @@ history**. So Hostwatch masks secrets first, with one set of rules. It masks:
 History shows a masked secret as `***`. AI prompts show `[REDACTED]`.
 
 - **Nothing unmasked goes to an AI:** every prompt is masked again right before it's sent, whatever built it. This
-  covers Ask AI, pattern suggestions, rule proposals and domain details, on-device or Claude. MCP output is masked
+  covers Ask AI, the assistant, pattern suggestions, rule proposals and domain details, on-device or Claude. MCP output is masked
   too.
 - **Unnamed keys too, for the AI:** a long random-looking word that no rule names, such as a key passed as a plain
   argument, is masked as well. Hashes, IDs, paths and names stay, and so does base64 that decodes to text, since an

@@ -546,6 +546,7 @@ private struct AIPane: View {
             } footer: {
                 Footnote(classifier.engine.help)
             }
+            AssistantSettingsSection()
             AIModelSettings()
             Section {
                 Toggle("Suggest for new patterns automatically", isOn: $classifier.autoClassify)

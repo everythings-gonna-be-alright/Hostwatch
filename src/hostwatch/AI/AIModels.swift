@@ -102,6 +102,12 @@ struct CustomAIConfig: Equatable, Sendable {
                               model: d.string(forKey: modelKey) ?? "", apiKey: key)
     }
 
+    /// The address and model alone, for words on screen: the sealed key isn't read for that.
+    static func address() -> CustomAIConfig {
+        let d = UserDefaults.standard
+        return CustomAIConfig(baseURL: d.string(forKey: urlKey) ?? CustomAIConfig().baseURL, model: d.string(forKey: modelKey) ?? "")
+    }
+
     func save() {
         UserDefaults.standard.set(baseURL, forKey: Self.urlKey)
         UserDefaults.standard.set(model, forKey: Self.modelKey)
@@ -159,6 +165,11 @@ struct CustomAIModel: LocalAIModel {
     }
 
     private func chat(system: String, user: String, maxTokens: Int) async throws -> String {
+        try await converse([(role: "system", text: system), (role: "user", text: user)], maxTokens: maxTokens)
+    }
+
+    /// A conversation, secrets masked in everything but Hostwatch's own instructions.
+    func converse(_ turns: [(role: String, text: String)], maxTokens: Int) async throws -> String {
         guard let base = config.endpoint else { throw URLError(.badURL) }
         var request = URLRequest(url: base.appendingPathComponent("chat/completions"))
         request.httpMethod = "POST"
@@ -166,8 +177,7 @@ struct CustomAIModel: LocalAIModel {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if !config.apiKey.isEmpty { request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization") }
         let body: [String: Any] = ["model": config.model, "temperature": 0, "max_tokens": maxTokens, "stream": false,
-                                   "messages": [["role": "system", "content": system],
-                                                ["role": "user", "content": Secrets.mask(user)]]]
+                                   "messages": turns.map { ["role": $0.role, "content": $0.role == "system" ? $0.text : Secrets.mask($0.text)] }]
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {

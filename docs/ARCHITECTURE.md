@@ -120,6 +120,9 @@ only once the new app is whole and signed, pure).
 **`AI/`** — `AskAI.swift` / `AskAIView.swift` (the Ask AI window), `QuickAskView.swift` (a double-click's quick answer), `CommandExplainer.swift` (an agent's commands in
 plain words: its own, else the local model's), `MCPServer.swift`, `MCPAccess.swift` (read-only
 MCP for Claude Code), `ClaudeUsage.swift` (tokens and cost).
+The assistant (ADR 0035): `Assistant.swift` (the conversation and its loop), `AssistantTools.swift` (what it may do, and
+reading its replies: pure), `AssistantEngine.swift` (Claude, on-device, your server). `App/AppDelegate+Assistant.swift`
+opens its pages, `Views/AssistantView.swift` is the panel.
 
 **`App/`** — `Main.swift` (entry point and command-line modes), `App.swift` (`AppDelegate`'s state and launch
 wiring), `AppDelegate+Features/Overlay/Menus/Windows.swift`, `Settings.swift`, `Updates.swift`, `LoginItem.swift`,

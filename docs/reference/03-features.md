@@ -2337,6 +2337,54 @@ then runs.
 
 :::
 
+#### Assistant
+
+Ask about this Mac in your own words. It looks things up in what Hostwatch recorded, explains them and opens the right
+page.
+
+- **Where:** the chat button in the window's toolbar, or *View ▸ Assistant* (⌥⌘A).
+- **You do:** choose who answers, turn it on, and ask.
+- **Default:** off. Claude is recommended.
+
+::: details
+
+##### What you can ask
+
+- **What happened:** *What needs a look today? Which new domains were contacted, and by what? What did my agents do?*
+- **What you see:** select events and ask *Is this dangerous?* It knows the page you're on and up to three selected
+  events.
+- **Where things are:** *Open the firewall* opens it at once, without a model.
+
+Each lookup shows as a line above the answer. Cards under it open a story, a domain, a process's events, an agent's
+session or a page. *Stop* ends an answer, the pencil starts a new chat.
+
+##### Who answers
+
+| Model | Good for | Where your questions go |
+|-------|----------|-------------------------|
+| **Claude** (recommended) | Everything here. It needs Claude Code on this Mac. | To Anthropic, with what it looks up, secrets masked |
+| **On-Device Model** | Opening pages and simple questions. Apple's model is small, so check what it says. | Nothing leaves this Mac |
+| **Your Server** | Depends on your model. Any OpenAI-compatible server, such as Ollama or LM Studio. | To that server, secrets masked. On this Mac, nothing leaves it |
+
+Change it in the panel or in *Settings ▸ AI ▸ Assistant*. It is apart from the engine that classifies patterns. Claude
+uses the model set under *Claude model*, and its cost counts in *Claude usage*.
+
+::: rules
+
+##### What it can't do
+
+- **It can't change anything:** no setting, decision, block or allow, and it can't delete or run anything. Hostwatch has
+  no such tool for it, so nothing it reads can talk it into one. It tells you which page does it.
+- **What it reads is evidence:** a file name or command line may be written to trick an AI. The answer can still be
+  wrong, so check the events behind it before you act.
+- **No links in answers,** and cards only for what Hostwatch has recorded.
+- **Switching models starts over:** the new one doesn't get what you said to the one before.
+- **Chats aren't saved.** They're gone when you start a new one, turn it off or quit.
+
+:::
+
+:::
+
 #### MCP server
 
 Let Claude Code read your Hostwatch history and stories, read only, so you can ask it about your Mac's activity.
