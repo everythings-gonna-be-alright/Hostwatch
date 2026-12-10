@@ -247,7 +247,7 @@ How the HUD, Events and the Patterns tab show patterns, and what you can do with
   - Events show Time · Kind · Status · Process · PID · PPID · Detail.
   - Patterns show Status (🔥 = high-risk) · Kind · Process · Pattern · Decided By · Signer · Reason · Count ·
     First Seen · Last Seen.
-- **Ask the AI:** double-click a row to ask the AI (the engine you picked).
+- **Ask the AI:** double-click a row for a quick answer from the engine you picked (see Ask AI below).
 - **Searching and marking:** Patterns can be searched and multi-selected. Right-click to mark one or many
   patterns, or **Mark All … From This Process** as a whole-process rule.
 - **Decided By** column: *You*, *Rule: …*, *Baseline: Slack (…)*, *AI (on-device)* / *AI (Claude)*, *AI suggests
@@ -268,8 +268,8 @@ A program with one pattern stays a plain row. Marking, deleting or asking about 
 listed patterns. Right-click it for *Show Only* that program.
 
 The Pattern column wraps (up to three lines), and hovering it says what it means in plain
-words (*reads anything under ~/Documents/work*). The **inspector** has the selected pattern in full. It is the
-sidebar button at the right of the toolbar, shown by default. It shows:
+words (*reads anything under ~/Documents/work*). The **inspector** has the selected pattern in full. The button in
+its corner folds it to a slim rail. It shows:
 
 - the plain words, and the pattern and program as selectable text
 - who decided it and why, and the AI's suggestion
@@ -649,9 +649,17 @@ what one session did, not just what `zsh` or `git` did in general.
 - **The maker's mark:** a small mark of the agent's maker drawn by Hostwatch: Anthropic's logomark for Claude Code,
   OpenAI's knot for Codex, Google's four-colour G for Gemini CLI, a cube for the Cursor agent. It appears on session
   bands and next to the kind of an agent's event.
-- **The topic:** Claude Code's title for the session (or a title you set yourself, which wins), else the first
-  prompt, else the project folder. The branch comes from the same place. Claude titles a session a few turns in, so
-  Hostwatch keeps looking until it finds the title.
+- **The topic:** Claude Code's latest title for the session (or a title you set yourself, which wins), else the
+  first prompt, else where it works. Hostwatch reads the transcript again whenever it changes, so a renamed session
+  shows its new name. *Last asked* is your latest prompt.
+- **Where it works:** the folder, with its repository for a git worktree (*ProcessHUD › brant*), and the branch
+  checked out now.
+- **One conversation, one session:** a front end such as Orca or an IDE starts a new `claude --resume` for the same
+  chat. Hostwatch reads the session id on its command line and keeps one session across those restarts.
+- **One-off runs:** `claude -p` calls a front end makes (naming a chat, writing a commit message) join only once
+  they run a command. One that runs nothing leaves no session.
+- **Helpers:** Claude Code starts copies of itself for small jobs. One with no conversation of its own that runs
+  nothing is not shown as a session.
 - **Running Now ▸ Group:** the same control groups the running processes under their parent process (*By
   Process*) or under the AI session they belong to (*By AI Session*). CPU, memory, threads and writes are added up
   per group, and the PID column shows the count of processes.
@@ -672,6 +680,21 @@ what one session did, not just what `zsh` or `git` did in general.
   session. Without it, Hostwatch finds the transcript under `~/.claude/projects/` (in a folder named after the working
   directory) that started with the session. A session with no topic yet is named by where and when it started
   (*Claude in ~, 16:24*).
+- **The trace:** Events ▸ Agents ▸ Trace reads the shown session's transcript on this Mac, every 2 s while it runs.
+  Secrets are masked, nothing is saved, and it leaves the Mac only inside an *Ask AI…* about the session.
+- **Plain words:** commands without the agent's own description go to the local AI model, secrets masked. Its words
+  are kept sealed in `command-words.json`.
+- **Tokens in All Sessions:** read from each running session's transcript while that page is on screen. Of one longer
+  than 64 MB only the end is counted, marked *≥*.
+- **Pause:** a stop signal (SIGSTOP) to the agent and everything it started, its shell first so the terminal doesn't
+  notice. Processes are known by pid and start time, so one that reused a pid is never touched.
+- **Changes:** git gives stored file contents only. No filter, hook, pager or other program that a repository's
+  settings name is started, and nothing is fetched.
+- **Limits come before every other rule,** in the collector, in the firewall and in the app. They pause when you pause
+  protection, and don't hold while Hostwatch isn't running. The agent's own AI service always passes *Only these
+  sites*, its commands' connections there don't.
+- **Kept sealed:** what you called fine in `agent-fine.json`, limits in `agent-limits.json`. Every pause, stop, *Fine*
+  and change to a limit is in the Decision Log.
 - **How events are matched:** by process lineage at the moment each event arrives. A child that detaches and is
   adopted by `launchd` keeps its session. An agent started by an agent (a sub-agent) is part of the outer session.
   Claude Code's own helper processes aren't sessions.
@@ -1971,18 +1994,26 @@ AI explains and helps decide, only when you ask, on your Mac or with Claude.
 
 #### Ask AI: is this dangerous?
 
-Double-click anything and an AI looks at the evidence on your Mac, then explains in plain words whether it's dangerous.
+Double-click anything and an AI looks at the evidence on your Mac, then says in a few lines whether it's dangerous.
 
-- **Where:** any process, connection or file row, or right-click ▸ *Ask AI: Is This Dangerous?…*.
-- **You do:** review and edit the evidence, then send it (⌘↩).
+- **Where:** any pattern, HUD row, trace call or story step, or right-click ▸ *Ask AI: Is This Dangerous?…*.
+- **You do:** read the quick answer, or open the full window to review and edit the evidence, then send it (⌘↩).
 - **Default:** secrets masked, and Claude gets no tools. A question takes about 10 s and $0.02 to $0.05.
 
 ::: details
 
-##### Asking
+##### A quick answer
 
-1. In the activity window, **double-click** any process, connection or file row. Or right-click it →
-   **Ask AI: Is This Dangerous?…**.
+**Double-click** a pattern, a HUD row, a call in an agent's trace or a story's step. A small window opens by the
+pointer and asks at once: the verdict, what it is and why, in a few lines. The evidence goes without a review, secrets
+masked, and the window says which engine answered.
+
+- ***Open Full Answer…*** (⌘↩) takes the same evidence to the full window and asks there for the whole answer.
+- **Escape** closes it, and the next double-click takes its place.
+
+##### Asking in the full window
+
+1. Right-click a row → **Ask AI: Is This Dangerous?…**, or use an *Ask AI…* button.
 2. With Claude as the engine, a window opens and collects local evidence (listed below).
 3. **Review and edit the evidence before sending.** Obvious secrets are masked automatically: bearer tokens,
    `--password=`, URL credentials, `ghp_`, `sk-` and `AKIA…` keys.

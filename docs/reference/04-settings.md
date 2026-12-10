@@ -4,12 +4,14 @@ Open Settings with ⌘,. It has one pane per area. Every control is listed below
 
 ### Settings: General
 
-This pane covers startup, the collector, permissions, updates and resetting Hostwatch.
+This pane covers startup, agents in the menu bar, the collector, permissions, updates and resetting Hostwatch.
 
 - **Startup:** *Open Hostwatch at login* is off by default. It uses macOS's login item for the app, so Hostwatch is
   listed in System Settings ▸ General ▸ Login Items, where you can also remove it. If macOS asks for approval first,
   the setting says so, with **Open Login Items…**. Together with *Start collector when Hostwatch opens*, watching starts
   at login, with no password: the collector is a background service.
+- **Agents:** *Show agents in the menu bar menu* is off by default. When on, the
+  [menu](02-everyday-use.md#menu-bar-icon) lists each running agent, with *Pause* and *Stop…*.
 - **Collector:** the status, and *Start…* or *Remove…*. The collector runs as a **background service**. The pane
   also shows its log (`/var/log/hostwatch-collector.log`).
 - **The first start:** macOS asks for your password once. It lists the collector under System Settings ▸ General ▸

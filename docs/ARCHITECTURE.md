@@ -56,7 +56,22 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
 **`Detection/`**
 - `Stories.swift` — `StoryEngine`: stages, scoring per process tree, what counts as a step. `StoryReplay.swift`. `StoryAlert.swift`: what a new story's notification says.
 - `AgentSessions.swift` — coding-agent sessions (Claude Code, Cursor agent, Codex, Gemini CLI): one per agent process
-  and its tree, by lineage at event time; named from Claude's transcript; replayed from history for Time Travel.
+  and its tree, by lineage at event time, processes of one Claude conversation folded into one; replayed from history
+  for Time Travel. `AgentSessions+Transcript.swift`: what the transcript, command line and git checkout say about it.
+- `AgentActivity.swift` — one session's events as a tree for Events ▸ Agents (by command or by kind, repeats folded):
+  pure. `AgentTimeline.swift` makes its lanes over time (a command per lane, runs and calls on it): pure.
+  `AgentTranscript.swift` reads Claude Code's transcript (prompts, reasoning, replies, tool calls), `AgentTrace.swift`
+  joins each tool call to the events it caused, `AgentTraceReplies.swift` makes it a tree (replies, their calls, a
+  subagent's under its call): pure, the reader follows the file in the background.
+  `AgentGraph.swift` makes the graph of it (agent, commands, what they touched): pure. `AgentEvidence.swift`: a session as Ask AI evidence.
+- `AgentDesk.swift` — what you can do with a session (ADR 0032), wired in `App/AppDelegate+Agents.swift`.
+  `AgentFindings.swift`: what needs a look, each thing once: pure, kept on the session by `AgentSessions+Findings.swift`.
+  `AgentChain.swift`: what came before a command in its session (a download it runs, a secret read before it), ADR 0033.
+  `AgentBrief.swift`: a session in one sentence. `AgentLook.swift`: the inbox's rows and keys: both pure.
+  `AgentTurn.swift`: whether a turn is over, read from the transcript's end: pure.
+  `AgentUndo.swift`: taking back Fine and Block, with ⌘Z. The menu bar's agents and View ▸ Agent View are in `App/AppDelegate+AgentsMenu.swift`.
+  `AgentPause.swift`: pause and stop for its whole tree. `AgentChanges.swift`: what it changed, with git as a reader
+  that runs nothing, `WordDiff.swift` (the changed words) and `CodeInk.swift` (code colours): pure. `AgentTokens.swift`: every session's tokens.
 - `NetSignals.swift`, `Domains.swift`, `DomainDetails.swift` — beaconing, raw IPs, first-seen domains, risk score.
 - `ThreatIntel.swift` — threat lists, matched locally. `Hold.swift` — holding a process while you decide.
 - `PackageGuard.swift` — malicious packages in your projects (ADR 0024): `MaliciousPackages.swift` (OSV's MAL-
@@ -81,6 +96,8 @@ and edges: pure, ADR 0017), `IncomingDetails.swift` (one address's tries as Ask 
 `ProtectionMonitor.swift` (the Watch rehearsal on the live feed, findings, the collector's settings and questions,
 ADR 0011), `AppFileRules.swift` (one card per app with its own places, and the collector's lists from them: pure,
 ADR 0021), `ReactiveEnforcer.swift` (Ask and Strict until Endpoint Security: stop or pause right after the event),
+`AgentLimits.swift` (what a project's agents may not open or reach: pure, and its store) and `AgentLimitGuard.swift`
+(holds sessions to it at the earliest place that can), both ADR 0032,
 `HoldPrograms.swift` (programs the collector settles itself) and `AwayReport.swift` (what it decided while the app was
 away), both ADR 0029.
 The page is `Views/ProtectionView.swift` (Rules ▸ Protection) with `Views/AppFileRulesView.swift`, the question panel
@@ -100,7 +117,8 @@ decision you made, with its time: answers, marks, rules, modes).
 registration and status), `CollectorLauncher.swift`, `CollectorSocket.swift`, `UpdateRestart.swift` (when the service restarts as an updated app:
 only once the new app is whole and signed, pure).
 
-**`AI/`** — `AskAI.swift` / `AskAIView.swift` (the Ask AI window), `MCPServer.swift`, `MCPAccess.swift` (read-only
+**`AI/`** — `AskAI.swift` / `AskAIView.swift` (the Ask AI window), `QuickAskView.swift` (a double-click's quick answer), `CommandExplainer.swift` (an agent's commands in
+plain words: its own, else the local model's), `MCPServer.swift`, `MCPAccess.swift` (read-only
 MCP for Claude Code), `ClaudeUsage.swift` (tokens and cost).
 
 **`App/`** — `Main.swift` (entry point and command-line modes), `App.swift` (`AppDelegate`'s state and launch
@@ -111,7 +129,7 @@ wiring), `AppDelegate+Features/Overlay/Menus/Windows.swift`, `Settings.swift`, `
 tab or window (`PatternsView` with `PatternInspector`, `RulesView`, `StoriesView`, `NetworkView`, `RunningView`, `WatchView`,
 `FirewallView`, `StoryDetails`, `DiskView`, `TimelineBar`, `ClaudeGuardView`, `FullDiskAccessView`, `HeldView`,
 `DomainDetailView`, `MetricsViews`, `VitalsViews`),
-`OverviewView.swift` (the tab bar), `SharedViews.swift`, `DesignSystem.swift` (tokens, header actions, secondary windows), `SessionViews.swift` (the makers' marks, session facts), `Tables.swift` (row models),
+`OverviewView.swift` (the tab bar), `SharedViews.swift`, `DesignSystem.swift` (tokens, header actions, secondary windows), `SessionViews.swift` (the makers' marks, session facts), `AgentsView.swift`, `AgentTraceView.swift`, `StepRail.swift`, `AgentTimelineView.swift`, `AgentTimelineOverview.swift`, `AgentGraphView.swift`, `AgentGraphInspector.swift`, `AgentsState.swift`, `AgentReviewView.swift` (Events ▸ Agents, and Ask AI about a session), `Tables.swift` (row models),
 `EventsTable.swift` + `EventsTableCells.swift` (the Events list as an AppKit outline view with reused cells, ADR 0010), `EventMenus.swift` (its
 right-click menus), `LaunchChainView.swift` (the Show Launch Chain window), `Demo.swift` (demo build only).
 

@@ -779,6 +779,7 @@ def act() -> Diagram:
     d.heading(380, 140, "Acted on", "act")
     acts = [
         ("Hold", "pause", ["Freezes your process on a strong sign until you allow or kill it. Safe is never held."], "Hold.consider"),
+        ("Agent limits", "funnel", ["A project's limits on its coding agents, before every other rule."], "AgentLimitGuard"),
         ("Protection", "lock", ["Launches and protected files. Ask and Strict stop them in macOS."], "ProtectionMonitor"),
         ("Firewall", "wall", ["Connections. Ask and Strict stop them in the relay."], "FirewallMonitor"),
         ("Story fired", "flame", ["Its patterns reopen, it notifies with a sound and shows in Stories."], "stories.onFired"),
@@ -786,9 +787,9 @@ def act() -> Diagram:
     y = 156
     ab = []
     for t, ic, lines, code in acts:
-        b = d.card(380, y, 420, "act", t, lines, code, icon=ic, h=132)
+        b = d.card(380, y, 420, "act", t, lines, code, icon=ic, h=116)
         ab.append(b)
-        y += b[3] + 16
+        y += b[3] + 14
     trunk = 344
     d.line([(src[0] + src[2] + 3, src[1] + 38), (trunk, src[1] + 38)])
     d.line([(trunk, src[1] + 38), (trunk, ab[-1][1] + 38)])

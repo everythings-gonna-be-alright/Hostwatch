@@ -18,6 +18,7 @@ extension AppDelegate {
             // Deleted or joined into another since: the list still says what is there.
             if let story = self.stories.stories.first(where: { $0.id == id }) { self.openStoryDetails(story) } else { self.openStories() }
         }
+        criticalAlerts.onOpenAgent = { [weak self] id in self?.openAgent(id) }
         criticalAlerts.onOpen = { [weak self] problem in
             guard let self else { return }
             switch problem {

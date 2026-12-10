@@ -95,7 +95,7 @@ final class ProcessHold: ObservableObject {
 
     /// Processes that are never frozen: the system UI, terminals and editors you type into,
     /// and Hostwatch itself.
-    static func isProtected(_ path: String, isGenuine: (String) -> Bool = isGenuinelySigned) -> Bool {
+    nonisolated static func isProtected(_ path: String, isGenuine: (String) -> Bool = isGenuinelySigned) -> Bool {
         path.isEmpty
             || path.hasPrefix("/System/Library/CoreServices/") || path.hasPrefix("/System/Applications/")
             || path == "/sbin/launchd" || StoryEngine.isOwn(path)

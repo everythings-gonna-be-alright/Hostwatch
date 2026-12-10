@@ -5,6 +5,8 @@ import SwiftUI
 /// badges stay in view, so a collapsed sidebar never hides where you are or what waits for you (a hidden one did).
 struct SidebarRail<Items: View>: View {
     let expand: () -> Void
+    /// Room around the glass: the window's edge for a tab's own sidebar, none for one inside a padded page.
+    var inset = SidebarGlass.inset
     @ViewBuilder let items: Items
 
     var body: some View {
@@ -21,7 +23,7 @@ struct SidebarRail<Items: View>: View {
         .padding(.top, 10)
         .frame(width: SidebarMetrics.railWidth)
         .frame(maxHeight: .infinity)
-        .modifier(SidebarGlass())
+        .modifier(SidebarGlass(padding: inset))
     }
 }
 
@@ -29,12 +31,13 @@ struct SidebarRail<Items: View>: View {
 /// behind it shows through softly. The rail and the full sidebar share it, one control in two states.
 struct SidebarGlass: ViewModifier {
     static let inset: CGFloat = 8
+    var padding = Self.inset
     func body(content: Content) -> some View {
         content
             .background(SidebarMaterial().opacity(0.55))          // the window behind, through the glass
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .padding(Self.inset)
+            .padding(padding)
     }
 }
 
@@ -55,6 +58,8 @@ struct SidebarMaterial: NSViewRepresentable {
 /// sidebar, so the button doesn't move when the sidebar collapses or expands.
 enum SidebarMetrics {
     static let railWidth: CGFloat = 52
+    /// The full sidebar: "Protected Files and Folders" whole, with its icon.
+    static let width: CGFloat = 236
     static var buttonInset: CGFloat { (railWidth - SidebarCollapseButton.size.width) / 2 }
 }
 
@@ -72,22 +77,7 @@ struct RailButton: View {
                 .symbolVariant(selected ? .fill : .none)
                 .font(.system(size: 15, weight: .medium))
                 .foregroundStyle(selected ? Color.primary : Color.secondary)
-                .frame(width: 36, height: 32)
-                .background {
-                    // The tab bar's selected look, so "you are here" reads the same everywhere.
-                    if selected { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.14)) }
-                }
-                .overlay(alignment: .topTrailing) {
-                    if badge > 0 {
-                        Text(badge > 99 ? "99+" : "\(badge)")
-                            .font(.system(size: 9, weight: .bold).monospacedDigit())
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 4).padding(.vertical, 1)
-                            .background(Capsule().fill(Color.accentColor))
-                            .offset(x: 4, y: -3)
-                    }
-                }
-                .contentShape(Rectangle())
+                .modifier(RailTile(selected: selected, badge: badge))
         }
         .buttonStyle(.plain)
         .help(badge > 0 ? "\(title) (\(badge))" : title)
@@ -96,23 +86,93 @@ struct RailButton: View {
     }
 }
 
-/// The small button that collapses the sidebar to its rail, and expands it again.
+/// A rail button's tile around any icon: the selected look, and a count on its corner when something waits.
+struct RailTile: ViewModifier {
+    let selected: Bool
+    var badge = 0
+    var badgeColor = Color.accentColor
+
+    func body(content: Content) -> some View {
+        content
+            .frame(width: 36, height: 32)
+            .background {
+                // The tab bar's selected look, so "you are here" reads the same everywhere.
+                if selected { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.14)) }
+            }
+            .overlay(alignment: .topTrailing) {
+                if badge > 0 {
+                    Text(badge > 99 ? "99+" : "\(badge)")
+                        .font(.system(size: 9, weight: .bold).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 4).padding(.vertical, 1)
+                        .background(Capsule().fill(badgeColor))
+                        .offset(x: 4, y: -3)
+                }
+            }
+            .contentShape(Rectangle())
+    }
+}
+
+/// The small button that collapses the sidebar to its rail, and expands it again. On the right, a panel's.
 struct SidebarCollapseButton: View {
     let collapsed: Bool
+    var edge = HorizontalEdge.leading
     let action: () -> Void
     nonisolated static let size = CGSize(width: 26, height: 22)
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "sidebar.leading")
+            Image(systemName: edge == .leading ? "sidebar.leading" : "sidebar.trailing")
                 .font(.system(size: 13, weight: .regular))
                 .foregroundStyle(.secondary)
                 .frame(width: Self.size.width, height: Self.size.height)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)
-        .help(collapsed ? "Expand the sidebar (⌃⌘S)" : "Collapse the sidebar to icons (⌃⌘S)")
-        .accessibilityLabel(collapsed ? "Expand sidebar" : "Collapse sidebar")
+        .help(edge == .trailing ? (collapsed ? "Show the panel" : "Hide the panel")
+              : collapsed ? "Expand the sidebar (⌃⌘S)" : "Collapse the sidebar to icons (⌃⌘S)")
+        .accessibilityLabel(edge == .trailing ? (collapsed ? "Show panel" : "Hide panel")
+                            : collapsed ? "Expand sidebar" : "Collapse sidebar")
+    }
+}
+
+/// A panel beside a list or a graph, its hide button in its own top corner. Hidden, it folds to a slim rail with the
+/// same button in the same place, as a sidebar folds to its rail: a button far off in a toolbar didn't read as the
+/// panel's.
+struct FoldingPanel<Content: View>: View {
+    let title: String
+    let width: CGFloat
+    @Binding var shown: Bool
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Group {
+            if shown {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .center) {
+                        Text(title).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                        Spacer()
+                        button
+                    }
+                    .padding(.leading, DS.Space.l)
+                    .padding(.trailing, SidebarMetrics.buttonInset)
+                    .padding(.top, 10)
+                    content
+                }
+                .frame(width: width)
+            } else {
+                VStack { button; Spacer(minLength: 0) }
+                    .padding(.top, 10)
+                    .frame(width: SidebarMetrics.railWidth)
+            }
+        }
+        .sidePanel()
+    }
+
+    private var button: some View {
+        SidebarCollapseButton(collapsed: !shown, edge: .trailing) {
+            withAnimation(.snappy(duration: 0.22)) { shown.toggle() }
+        }
     }
 }
 

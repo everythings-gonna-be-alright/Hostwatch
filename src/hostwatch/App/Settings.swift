@@ -46,6 +46,9 @@ final class SettingsState: ObservableObject {
     @Published var heavyHighlight = UserDefaults.standard.object(forKey: "heavyHighlight") as? Bool ?? true {
         didSet { UserDefaults.standard.set(heavyHighlight, forKey: "heavyHighlight") }
     }
+    @Published var agentsInMenuBar = AgentsInMenuBar.isOn() {
+        didSet { UserDefaults.standard.set(agentsInMenuBar, forKey: AgentsInMenuBar.key) }
+    }
     @Published var heavyCPU: Double = { let v = UserDefaults.standard.double(forKey: "heavyCPUPercent"); return v > 0 ? v : 50 }() {
         didSet { UserDefaults.standard.set(heavyCPU, forKey: "heavyCPUPercent") }
     }
@@ -203,6 +206,13 @@ private struct GeneralPane: View {
             } footer: {
                 Footnote("Off by default. When on, Hostwatch is listed in System Settings ▸ General ▸ Login Items, "
                          + "where you can also remove it.")
+            }
+            Section {
+                Toggle("Show agents in the menu bar menu", isOn: $ui.agentsInMenuBar)
+            } header: {
+                Text("Agents")
+            } footer: {
+                Footnote("Off by default. When on, the menu lists each running agent with its state, Pause and Stop.")
             }
             Section {
                 LabeledContent("Status") {
