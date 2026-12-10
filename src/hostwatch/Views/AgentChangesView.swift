@@ -41,8 +41,9 @@ final class AgentChangesState: ObservableObject {
                 self.next = nil
                 let began = Date()
                 await self.load(n.writes, session: n.session)
-                // Git runs for each look: the more it takes, the longer the rest.
-                try? await Task.sleep(for: .seconds(max(pause, Date().timeIntervalSince(began) * 5)))
+                // Git runs for each look: the more it takes, the longer the rest, up to ten seconds. A look slowed by a
+                // busy Mac must not leave the list old for minutes.
+                try? await Task.sleep(for: .seconds(min(max(pause, Date().timeIntervalSince(began) * 5), pause * 5)))
                 if Task.isCancelled { return }
             }
             self?.looks = nil
