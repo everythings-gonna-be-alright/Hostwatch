@@ -30,3 +30,4 @@ Add one when a change settles a question that the next person (or AI) would othe
 | [0027](0027-urgent-notices.md) | Urgent notices are signed plain text from the public repository |
 | [0028](0028-not-watched-in-protection.md) | What isn't watched lives in Protection, on the apps' cards |
 | [0029](0029-holds-without-the-app.md) | The holds stay when the app is ended, and Strict fails closed |
+| [0034](0034-attack-steps.md) | Attack steps: ATT&CK names, known attacks for Ask AI, and what could come next, counted |

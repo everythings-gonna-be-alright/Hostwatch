@@ -54,6 +54,8 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
 
 **`Detection/`**
 - `Stories.swift` — `StoryEngine`: stages, scoring per process tree, what counts as a step. `StoryReplay.swift`.
+- `AttackTechnique.swift` (a step's ATT&CK technique), `KnownAttacks.swift` (published Mac attacks, for Ask AI) and
+  `NextSteps.swift` (what most often came next): pure, and they decide nothing (ADR 0034).
 - `AgentSessions.swift` — coding-agent sessions (Claude Code, Cursor agent, Codex, Gemini CLI): one per agent process
   and its tree, by lineage at event time; named from Claude's transcript; replayed from history for Time Travel.
 - `NetSignals.swift`, `Domains.swift`, `DomainDetails.swift` — beaconing, raw IPs, first-seen domains, risk score.

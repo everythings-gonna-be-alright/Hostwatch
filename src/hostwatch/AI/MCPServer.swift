@@ -558,6 +558,7 @@ final class MCPServer {
             out.append("\(show(step.date))  [\(step.stage.title)]  \(step.name) (pid \(step.pid) ← \(step.ppid))  "
                        + "\(step.detail)  — \(step.note)")
         }
+        if !s.techniques.isEmpty { out += ["", "ATT&CK techniques, in order: " + s.techniques.map(\.label).joined(separator: " → ")] }
         return out.joined(separator: "\n")
     }
 

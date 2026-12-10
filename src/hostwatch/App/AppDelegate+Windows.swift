@@ -11,7 +11,7 @@ extension AppDelegate {
     func openAskAI(for story: Story) {
         guard let last = story.steps.last else { return }
         let related = story.steps.dropLast().map(\.event)
-        openAskAI(for: last.event, related: related, preface: StoryEngine.evidence(for: story),
+        openAskAI(for: last.event, related: related, preface: StoryEngine.evidence(for: story) + KnownAttack.reference(for: story),
                   title: "Ask AI About a Story", classifyPattern: false, story: story)
     }
 
