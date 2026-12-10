@@ -88,6 +88,9 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     /// A click on an agent's notification: its session.
     var onOpenAgent: (Int) -> Void = { _ in }
     nonisolated static let agentPrefix = "hostwatch.agent."
+    /// A click on "an agent finished": what it changed.
+    var onOpenAgentRun: (Int) -> Void = { _ in }
+    nonisolated static let agentRunPrefix = "hostwatch.agent-run."
     /// A click on a list's failed update: Stories, where its story is.
     var onOpenStories: () -> Void = {}
     nonisolated static let listPrefix = "hostwatch.list."
@@ -176,6 +179,12 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
     func agentAlert(id: String, title: String, body: String) {
         requestPermission()
         postAny(Self.agentPrefix + id, title, body)
+    }
+
+    /// An agent finished what you asked: one per session, the latest replaces it.
+    func agentFinished(session: Int, title: String, body: String) {
+        requestPermission()
+        postAny(Self.agentRunPrefix + "\(session)", title, body)
     }
 
     /// Delivery for any identifier, replaceable in tests.
@@ -313,6 +322,10 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
         if id.hasPrefix(Self.portPrefix) { await MainActor.run { onOpenNetwork() }; return }
         if id.hasPrefix(Self.agentPrefix) {
             if let session = Int(id.dropFirst(Self.agentPrefix.count)) { await MainActor.run { onOpenAgent(session) } }
+            return
+        }
+        if id.hasPrefix(Self.agentRunPrefix) {
+            if let session = Int(id.dropFirst(Self.agentRunPrefix.count)) { await MainActor.run { onOpenAgentRun(session) } }
             return
         }
         if id.hasPrefix(Self.listPrefix) { await MainActor.run { onOpenStories() }; return }

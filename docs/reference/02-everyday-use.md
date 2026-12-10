@@ -52,6 +52,9 @@ actions.
   - *Claude Code: N actions blocked today…*
   - *Learning this Mac · 14 h left · 812 learned*
   - *<version> Available…*
+- **Agents,** while some run: each with its state, how long, and what needs a look. *Done in 14 min, waiting for you
+  for 3 min · 1 thing needs a look.* Its submenu has *Open Session*, *Show Changes*, *Pause* and *Stop…*. Six show,
+  *All 9 Sessions…* opens the rest.
 - **Actions:**
   - **Start Collector…** (shown when the collector is off)
   - **Open Hostwatch** (⌘O)
@@ -468,6 +471,19 @@ difference from the last commit before the session, so work it committed shows t
 - **Folded below:** files git ignores, and files that are back as they were.
 - **Outside a git repository** there is no earlier version, so only new files show their text.
 - **Secrets are masked,** and nothing in the repository is run to make the comparison.
+
+#### When an agent finishes
+
+A notification says what came of it: *Done in 14 min: 6 files changed, nothing unusual.* Click it to see the changes.
+
+- **When:** after two minutes of work or more, and not while you have that session open. A turn you stop with Esc says
+  nothing.
+- **Which:** Claude Code, whose transcript says when a turn ends. It may come up to ten seconds late.
+- **Turn it off** in *Settings ▸ General ▸ Agents*.
+
+> [!NOTE]
+> An agent that asks for your permission in its terminal still reads as *Working*. Its transcript shows only a call
+> without a result.
 
 #### Project Limits
 

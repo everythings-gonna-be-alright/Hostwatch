@@ -66,7 +66,7 @@ struct AgentSessionHeader: View {
         // The turn moves only with the transcript, the words with the clock.
         let turn = state.turnMemo.value([AnyHashable(session.id), revision], live: true) { AgentBrief.turn(entries) }
         return TimelineView(.periodic(from: .now, by: 5)) { ctx in
-            let doing = AgentBrief.doing(session, turn: turn, pausedSince: pausing.paused[session.id]?.since, traveling: traveling, now: ctx.date)
+            let doing = AgentBrief.doing(session, turn: turn ?? desk.sessions.turns[session.id], pausedSince: pausing.paused[session.id]?.since, traveling: traveling, now: ctx.date)
             HStack(spacing: DS.Space.s) {
                 if case .working = doing { PulseDot(color: .exec) }
                 Text(AgentBrief.state(doing, now: ctx.date) + ".").monospacedDigit()

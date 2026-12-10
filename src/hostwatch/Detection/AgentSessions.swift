@@ -187,6 +187,10 @@ final class AgentSessions: ObservableObject {
     private var transcriptOf: [Int: String] = [:]
     /// A transcript's modification time when last read: read again only when it changes.
     private var readStamp: [Int: Date] = [:]
+    /// Each Claude Code session's latest turn, from its transcript: working, or done and waiting for you.
+    private(set) var turns: [Int: AgentBrief.Turn] = [:]
+    /// A turn moved on: its session, and what was known before.
+    var onTurn: (AgentSession, _ was: AgentBrief.Turn?, _ now: AgentBrief.Turn) -> Void = { _, _, _ in }
     /// An earlier process's session id -> the session that continues it, for lookups by an event's session id.
     private var successor: [Int: Int] = [:]
     /// A one-off shorter than this that started nothing leaves no session when it ends: a front end naming a chat.
@@ -350,7 +354,7 @@ final class AgentSessions: ObservableObject {
         }.map(\.id))
         if !blips.isEmpty {
             store.removeAll { blips.contains($0.id) }
-            for id in blips { transcriptOf[id] = nil; readStamp[id] = nil }
+            for id in blips { transcriptOf[id] = nil; readStamp[id] = nil; turns[id] = nil }
             changed = true
         }
         let cutoff = now().addingTimeInterval(-Self.keepEnded)
@@ -359,6 +363,7 @@ final class AgentSessions: ObservableObject {
             let kept = Set(store.map(\.id))
             transcriptOf = transcriptOf.filter { kept.contains($0.key) }
             readStamp = readStamp.filter { kept.contains($0.key) }
+            turns = turns.filter { kept.contains($0.key) }
             successor = successor.filter { kept.contains($0.value) }
             writes = writes.filter { kept.contains($0.key) }
             changed = true
@@ -410,6 +415,7 @@ final class AgentSessions: ObservableObject {
                 } else if let facts = f.facts {
                     Self.apply(facts, to: &store[i])
                     readStamp[f.id] = f.stamp
+                    if let turn = facts.turn, learn(turn, of: store[i]) { changed = true }
                 }
                 if let c = f.checkout {
                     store[i].repo = c.repo == store[i].project ? nil : c.repo
@@ -420,6 +426,18 @@ final class AgentSessions: ObservableObject {
             }
             if changed { publish(); scheduleSave() }
         }
+    }
+
+    /// Keeps a session's turn. A long one's prompt may lie before the part that is read: known from before, it stands.
+    @discardableResult
+    func learn(_ turn: AgentBrief.Turn, of s: AgentSession) -> Bool {
+        let was = turns[s.id]
+        var turn = turn
+        if turn.start == nil, let was, was.end == nil || was.end == turn.end { turn.start = was.start }
+        guard turn != was else { return false }
+        turns[s.id] = turn
+        onTurn(s, was, turn)
+        return true
     }
 
     private struct Want: Sendable {
@@ -487,7 +505,8 @@ final class AgentSessions: ObservableObject {
             for (k, v) in successor where v == o.id { successor[k] = id }
             for (pid, v) in sessionOf where v == o.id { sessionOf[pid] = id }
             if transcriptOf[id] == nil { transcriptOf[id] = transcriptOf[o.id] }
-            transcriptOf[o.id] = nil; readStamp[o.id] = nil
+            if turns[id] == nil { turns[id] = turns[o.id] }
+            transcriptOf[o.id] = nil; readStamp[o.id] = nil; turns[o.id] = nil
             if let old = writes.removeValue(forKey: o.id) { writes[id, default: [:]].merge(old) { new, _ in new } }
         }
         let gone = Set(earlier.map(\.id))
@@ -512,6 +531,7 @@ final class AgentSessions: ObservableObject {
 
     private func forgetTopic(of id: Int) {
         readStamp[id] = nil
+        turns[id] = nil
         guard let i = index[id] else { return }
         store[i].title = ""; store[i].firstPrompt = ""; store[i].branch = ""; store[i].lastPrompt = nil
     }

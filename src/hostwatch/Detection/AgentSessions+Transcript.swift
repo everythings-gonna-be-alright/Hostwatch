@@ -13,6 +13,8 @@ extension AgentSessions {
         var branch: String?
         /// What you asked last (Claude Code's "last-prompt" line): what the session is about now.
         var lastPrompt: String?
+        /// The latest turn: when you asked, and when the agent was done.
+        var turn: AgentBrief.Turn?
     }
 
     /// How much of a transcript's end is read for its latest title and prompt. A long session's file runs to megabytes
@@ -27,10 +29,18 @@ extension AgentSessions {
         defer { try? handle.close() }
         var scan = Scan()
         scan.read(head, from: .head)
+        scan.turn = turn(in: head)
         if let size = try? handle.seekToEnd(), size > UInt64(head.count) {
             let from = max(UInt64(head.count), size > UInt64(tailBytes) ? size - UInt64(tailBytes) : 0)
             try? handle.seek(toOffset: from)
-            if let tail = try? handle.readToEnd() { scan.read(tail, from: .tail) }
+            if let tail = try? handle.readToEnd() {
+                scan.read(tail, from: .tail)
+                if var late = turn(in: tail) {
+                    // Asked before the end that is read, in a short file: the start of the file has it.
+                    if late.start == nil, from == UInt64(head.count) { late.start = scan.turn?.start }
+                    scan.turn = late
+                }
+            }
         }
         return scan.facts
     }
@@ -50,6 +60,7 @@ extension AgentSessions {
         var first: String?
         var branch: String?
         var last: String?
+        var turn: AgentBrief.Turn?
 
         private static let names = ["\"custom-title\"", "\"ai-title\"", "\"last-prompt\""].map { Data($0.utf8) }
         private static let user = Data("\"type\":\"user\"".utf8)
@@ -82,7 +93,7 @@ extension AgentSessions {
         }
 
         var facts: TranscriptFacts? {
-            let out = TranscriptFacts(title: custom ?? ai, firstPrompt: first, branch: branch, lastPrompt: last)
+            let out = TranscriptFacts(title: custom ?? ai, firstPrompt: first, branch: branch, lastPrompt: last, turn: turn)
             return out == TranscriptFacts() ? nil : out
         }
     }

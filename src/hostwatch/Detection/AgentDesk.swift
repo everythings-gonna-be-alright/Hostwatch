@@ -56,6 +56,11 @@ final class AgentDesk: ObservableObject {
     /// A view of it to show, and a jump to what needs a look (the View menu, a notice's click).
     @Published var wantedPage: AgentPage?
     @Published var wantedLook = false
+    @Published var wantedAll = false
+    /// The session on screen, nil on All Sessions or another page. Not published: it only answers a question.
+    var onScreen: Int?
+    /// Each session's last finished turn.
+    private(set) var runs: [Int: AgentRun] = [:]
     /// Opens Project Limits for a project folder.
     var openLimits: (String) -> Void = { _ in }
 
@@ -64,6 +69,25 @@ final class AgentDesk: ObservableObject {
         self.stories = stories
         self.limits = limits
         guarding = AgentLimitGuard(store: limits)
+    }
+
+    /// A turn ended: looks at what it changed, in the background, and hands over what it came to.
+    func finished(_ s: AgentSession, start: Date, end: Date) async -> AgentRun {
+        let from = start.timeIntervalSince1970
+        let writes = (sessions.writes[s.id] ?? [:]).values.filter { $0.last >= from }, project = s.cwd
+        let changes = writes.isEmpty ? [] : await Task.detached(priority: .utility) { [writes = Array(writes)] in
+            AgentChanges.resolve(writes, project: project, since: start)
+        }.value
+        let now = sessions.session(s.id) ?? s
+        let run = AgentFinish.run(now, start: start, end: end, changes: changes, stories: stories(of: now))
+        runs = runs.filter { sessions.session($0.key) != nil }
+        runs[now.id] = run
+        return run
+    }
+
+    /// What a session is doing, for the menu bar and the dots: its transcript first.
+    func doing(_ s: AgentSession, now: Date) -> AgentBrief.Doing {
+        AgentBrief.doing(s, turn: sessions.turns[s.id], pausedSince: pause.paused[s.id]?.since, now: now)
     }
 
     func pauseOrResume(_ s: AgentSession) {

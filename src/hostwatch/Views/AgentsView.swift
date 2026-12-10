@@ -64,6 +64,11 @@ struct AgentsPane: View {
                 state.view = page
                 desk.wantedPage = nil
             }
+            .onChange(of: desk.wantedAll, initial: true) { _, wanted in
+                guard wanted else { return }
+                state.overview = true
+                desk.wantedAll = false
+            }
             .onChange(of: desk.wantedLook, initial: true) { _, wanted in
                 guard wanted else { return }
                 state.overview = false
@@ -120,6 +125,12 @@ struct AgentsView: View {
         return .working
     }
 
+    /// Any other session's, from its transcript's end, read every ten seconds.
+    private func activity(_ s: AgentSession) -> AgentSession.Activity? {
+        if s.id == current?.id, let said { return said }
+        return traveling ? nil : AgentBrief.activity(desk.sessions.turns[s.id])
+    }
+
     /// The session you picked, found through a restart (its earlier process ids), else the one active last.
     private var current: AgentSession? {
         state.selected.flatMap { id in sessions.first { $0.owns(id) } } ?? sessions.max { $0.lastSeen < $1.lastSeen }
@@ -167,7 +178,8 @@ struct AgentsView: View {
         .onChange(of: current?.id, initial: true) { _, id in
             if let id, !sessions.contains(where: { s in state.selected.map(s.owns) == true }) { state.selected = id }
         }
-        .onDisappear { state.transcript.stop() }
+        .onChange(of: state.overview ? nil : current?.id, initial: true) { _, id in desk.onScreen = traveling ? nil : id }
+        .onDisappear { state.transcript.stop(); desk.onScreen = nil }
     }
 
     /// Reads the shown session's transcript. Claude Code writes it a moment after it starts: a live session without
@@ -201,7 +213,7 @@ struct AgentsView: View {
                 Label("All Sessions", systemImage: "square.grid.2x2").font(.callout).padding(.vertical, 4).tag(Self.all)
                     .help("Every session on one page: working or waiting, time, tokens and what needs a look")
                 ForEach(ordered) { s in
-                    SessionRow(session: s, said: s.id == current?.id ? said : nil, paused: pausing.isPaused(s.id)).tag(s.id)
+                    SessionRow(session: s, said: activity(s), paused: pausing.isPaused(s.id)).tag(s.id)
                 }
             }
             .listStyle(.sidebar)
@@ -226,7 +238,7 @@ struct AgentsView: View {
                 VStack(spacing: 6) {
                     RailButton(symbol: "square.grid.2x2", title: "All Sessions", selected: state.overview) { choose(Self.all) }
                     ForEach(ordered) { s in
-                        SessionRailButton(session: s, selected: !state.overview && s.id == current?.id, said: s.id == current?.id ? said : nil,
+                        SessionRailButton(session: s, selected: !state.overview && s.id == current?.id, said: activity(s),
                                           paused: pausing.isPaused(s.id)) { choose(s.id) }
                     }
                 }

@@ -36,10 +36,13 @@ struct AgentsOverview: View {
         }
     }
 
+    /// Its transcript's word, as in the sidebar and the menu bar.
+    private func said(_ s: AgentSession) -> AgentSession.Activity? { traveling ? nil : AgentBrief.activity(desk.sessions.turns[s.id]) }
+
     private var totals: some View {
         let look = sessions.map(\.warnings).reduce(0, +)
         let used = tokens.counts.values.reduce(TokenUsage()) { $0 + $1.usage }
-        let working = sessions.filter { $0.isLive && !pausing.isPaused($0.id) && $0.activity(now: Date()) == .working }.count
+        let working = sessions.filter { $0.isLive && !pausing.isPaused($0.id) && (said($0) ?? $0.activity(now: Date())) == .working }.count
         return HStack(spacing: DS.Space.xl) {
             figure("\(sessions.count)", sessions.count == 1 ? "session" : "sessions")
             if !traveling { figure("\(working)", "working now") }
@@ -67,7 +70,7 @@ struct AgentsOverview: View {
                         HStack(spacing: DS.Space.s) {
                             Text(s.topic).font(.callout.weight(.medium)).lineLimit(1)
                                 .matchedGeometryEffect(id: AgentHero.title(s.id), in: hero, properties: .position, anchor: .leading)
-                            ActivityBadge(session: s, paused: paused)
+                            ActivityBadge(session: s, said: said(s), paused: paused)
                         }
                         Text(s.workplace.isEmpty ? s.agent.title : s.workplace).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                     }

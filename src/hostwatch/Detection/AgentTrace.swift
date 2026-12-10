@@ -263,7 +263,7 @@ enum AgentTrace {
     static func live(entries: [TranscriptEntry]) -> Live? {
         guard let last = entries.last(where: { !$0.sidechain }) else { return nil }
         switch last.kind {
-        case .prompt: return .thinking(since: last.ts)
+        case .prompt: return last.endsTurn ? .waiting(since: last.ts) : .thinking(since: last.ts)
         case .tool where last.end == nil: return .running(last)
         default: return last.endsTurn ? .waiting(since: last.ts) : .thinking(since: last.end ?? last.ts)
         }
@@ -274,6 +274,7 @@ enum AgentTrace {
     /// means the model is at work.
     static func live(_ turn: TraceTurn) -> Live {
         guard let last = turn.steps.last(where: { !$0.entry.sidechain })?.entry else {
+            if let p = turn.prompt, p.endsTurn { return .waiting(since: p.ts) }
             return .thinking(since: turn.prompt?.ts ?? turn.start)
         }
         if last.kind == .tool, last.end == nil { return .running(last) }

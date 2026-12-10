@@ -44,13 +44,22 @@ enum AgentBrief {
         return m < 1 ? "\(Int(max(0, s))) s" : m < 60 ? "\(m) min" : "\(m / 60) h \(m % 60) min"
     }
 
+    static func isWorking(_ d: Doing) -> Bool { if case .working = d { true } else { false } }
+
+    /// A session in the menu bar: its topic, cut to a menu's width, and under it the state, the place and the count.
+    static func menu(_ s: AgentSession, _ doing: Doing, now: Date) -> (title: String, subtitle: String) {
+        let topic = s.topic, parts = [state(doing, now: now), s.place == topic ? "" : s.place, s.warnings > 0 ? look(s.warnings) : ""]
+        return (topic.count > 48 ? topic.prefix(47).trimmingCharacters(in: .whitespaces) + "…" : topic,
+                parts.filter { !$0.isEmpty }.joined(separator: " · "))
+    }
+
     /// What a session is doing. The transcript wins over its last command: it may think for a minute without one.
     static func doing(_ s: AgentSession, turn: Turn? = nil, pausedSince: Date? = nil, traveling: Bool = false, now: Date) -> Doing {
         if traveling { return .recorded(from: s.started, to: s.ended ?? s.lastSeen) }
         if let end = s.ended { return .ended(at: end, after: end.timeIntervalSince(s.started)) }
         if let pausedSince { return .paused(since: pausedSince) }
         if let turn {
-            return turn.end.map { .waiting(since: $0, worked: turn.start.map($0.timeIntervalSince)) } ?? .working(since: turn.start)
+            return turn.end.map { .waiting(since: $0, worked: turn.stopped ? nil : turn.start.map($0.timeIntervalSince)) } ?? .working(since: turn.start)
         }
         if case .idle(let since) = s.activity(now: now) { return .idle(since: since) }
         return .working(since: nil)
@@ -60,12 +69,19 @@ enum AgentBrief {
     struct Turn: Equatable, Sendable {
         var start: Date?
         var end: Date?
+        /// You stopped it (Esc): it waits, but nothing was finished.
+        var stopped = false
     }
+
+    /// Working or waiting, for the dots and the counts.
+    static func activity(_ turn: Turn?) -> AgentSession.Activity? { turn.map { $0.end.map { .idle(since: $0) } ?? .working } }
 
     static func turn(_ entries: [TranscriptEntry]) -> Turn? {
         guard let live = AgentTrace.live(entries: entries) else { return nil }
         let asked = entries.last { $0.kind == .prompt && !$0.sidechain }.map { Date(timeIntervalSince1970: $0.ts) }
-        if case .waiting(let since) = live { return Turn(start: asked, end: Date(timeIntervalSince1970: since)) }
+        if case .waiting(let since) = live {
+            return Turn(start: asked, end: Date(timeIntervalSince1970: since), stopped: entries.last { !$0.sidechain }?.interrupted == true)
+        }
         return Turn(start: asked)
     }
 }

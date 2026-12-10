@@ -25,8 +25,10 @@ struct TranscriptEntry: Identifiable, Equatable {
     var message = ""
     /// That reply's tokens, the same on each of its parts (count it once per `message`).
     var usage: TokenUsage?
-    /// The reply ended the turn (`end_turn`): the agent is waiting for you.
+    /// The reply ended the turn (`end_turn`), or you stopped the agent there: it is waiting for you.
     var endsTurn = false
+    /// You stopped it (Esc): nothing was finished.
+    var interrupted = false
 }
 
 /// What one model reply cost: what it read (new, written to the cache, read from it) and what it wrote.
@@ -110,6 +112,15 @@ enum AgentTranscript {
                 case ("user", "text"):
                     guard obj["isMeta"] as? Bool != true, obj["isCompactSummary"] as? Bool != true, !side,
                           let t = clean(p["text"] as? String), !t.hasPrefix("<") else { continue }
+                    // Esc leaves this line in your name: the end of a turn, not a prompt.
+                    if t.hasPrefix(interrupted) {
+                        if let i = entries.lastIndex(where: { !$0.sidechain }) {
+                            entries[i].endsTurn = true
+                            entries[i].interrupted = true
+                            if entries[i].kind == .tool, entries[i].end == nil { entries[i].end = ts }
+                        }
+                        continue
+                    }
                     out(&entries, TranscriptEntry(id: id, kind: .prompt, ts: ts, text: t))
                 case ("user", "tool_result"):
                     guard let use = p["tool_use_id"] as? String, let i = toolAt[use] else { continue }
@@ -156,6 +167,7 @@ enum AgentTranscript {
     }
 
     static let masked = "[secret]"
+    static let interrupted = "[Request interrupted by user"
 
     private static func out(_ entries: inout [TranscriptEntry], _ e: TranscriptEntry) {
         var e = e
@@ -220,7 +232,7 @@ enum AgentTranscript {
         return f
     }()
 
-    private static func date(_ s: String) -> Double? { iso.date(from: s)?.timeIntervalSince1970 }
+    static func date(_ s: String) -> Double? { iso.date(from: s)?.timeIntervalSince1970 }
 }
 
 // MARK: - Reader

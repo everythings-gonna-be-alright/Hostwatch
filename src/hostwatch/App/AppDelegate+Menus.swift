@@ -77,6 +77,7 @@ extension AppDelegate {
             menu.addItem(start)
         }
         menu.addItem(.separator())
+        addAgents(to: menu)
 
         menu.addItem(item("Open Hostwatch", #selector(openWindowed), key: "o", symbol: "macwindow"))
         // Doors into the window, without counters: 1,068 New patterns or 161 new domains aren't tasks (the tabs show
