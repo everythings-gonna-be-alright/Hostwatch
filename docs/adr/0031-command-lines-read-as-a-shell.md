@@ -18,7 +18,8 @@ agent told no story.
 3. **A pipe counts when its end runs what it gets:** a shell, an interpreter with no script of its own, or
    `xargs sh`. `curl … | jq` doesn't. `sh <(curl …)`, `sh -c "$(curl …)"`, `/dev/tcp` and `nc -e` now count too.
 4. **Quotes that never close** (a cut or masked command) can't be read, so every word is judged, as before. An
-   `eval '…` that was only cut is a fixed text still: its words are judged, not the `eval`.
+   `eval '…` that was only cut is a fixed text still: what is left of it is read as its own script, wherever the cut
+   lands. Counting the quotes left over judged the same command differently from one length to the next.
 5. **Inline code** counts when it runs something, goes online, or calls a decoded name. Decoding or compiling alone
    doesn't.
 6. **An agent is known by its install path, or by its maker's certificate and identifier** (`VerifiedAgent.proven`).

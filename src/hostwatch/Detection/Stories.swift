@@ -385,9 +385,10 @@ final class StoryEngine: ObservableObject {
         return CodingAgent.of(path) == .claude && signedAgent(path)
     }
 
-    /// The program that started this launch's parent, when its signature is genuine (Swift's own tools).
+    /// The program that started this launch, when its signature is genuine (Swift's own tools). `sandbox-exec` doesn't
+    /// start what it boxes, it becomes it: one process, and its parent is the program that asked for the box.
     private func launcher(of e: ActivityEvent) -> String {
-        guard let path = node(e.ppid).flatMap({ node($0.ppid) })?.path, ProcessHold.isGenuinelySigned(path) else { return "" }
+        guard let path = node(e.ppid)?.path, ProcessHold.isGenuinelySigned(path) else { return "" }
         return path
     }
 

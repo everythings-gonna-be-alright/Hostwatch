@@ -135,8 +135,9 @@ import Testing
         func stages(from launcher: String) -> [StoryStage] {
             let s = engine()
             s.ingest(exec(launcher, pid: 41, ppid: 40, parent: "/bin/zsh"), decidedSafe: false)
+            // As macOS does it: the sandbox tool becomes the manifest, in the same process.
             s.ingest(exec(box, pid: 42, ppid: 41, parent: launcher), decidedSafe: false)
-            return s.ingest(exec(manifest, pid: 43, ppid: 42, parent: box), decidedSafe: false).map(\.0)
+            return s.ingest(exec(manifest, pid: 42, ppid: 41, parent: box), decidedSafe: false).map(\.0)
         }
         #expect(!stages(from: swift).contains(.runFromDrop))
         #expect(stages(from: "/tmp/swift-package").contains(.runFromDrop))
