@@ -46,6 +46,8 @@
 
 ### Fixes
 
+- **A long agent session shows at once** – its latest steps first, the rest in under a second instead of four or more. Going back to one is instant.
+- **Agents sort by who works** – *Working First* replaces *Running First*, which looked the same as *Newest First*.
 - **A prompt with hundreds of tool calls opens at once** – only the steps on screen are drawn. Opening its session froze the window for 2 to 4 seconds.
 - **An agent you stop with Esc is waiting** – it read as *Working* until your next prompt, and the stop showed as a prompt of yours.
 - **An agent that thinks isn't idle** – the sidebar, All Sessions and the menu bar now go by the transcript too, not only the session on screen.

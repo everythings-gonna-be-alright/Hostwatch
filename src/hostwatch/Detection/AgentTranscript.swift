@@ -76,6 +76,7 @@ enum AgentTranscript {
     /// Longest text kept per entry: reasoning and replies read whole, a tool's result as a preview.
     static let textLimit = 6_000
     static let resultLimit = 600
+    static let maskedLength = 2_500
 
     /// The entries of whole lines, oldest first. Tool results fill in the call they answer.
     static func parse(_ data: Data) -> [TranscriptEntry] {
@@ -126,7 +127,7 @@ enum AgentTranscript {
                     guard let use = p["tool_use_id"] as? String, let i = toolAt[use] else { continue }
                     entries[i].end = ts
                     entries[i].failed = p["is_error"] as? Bool ?? false
-                    entries[i].result = String(Secrets.mask(resultText(p["content"]), marker: masked).prefix(resultLimit))
+                    entries[i].result = preview(resultText(p["content"]))
                 case ("assistant", "thinking"):
                     guard let t = clean(p["thinking"] as? String) else { continue }
                     out(&entries, TranscriptEntry(id: id, kind: .thinking, ts: ts, text: t, sidechain: side))
@@ -173,6 +174,19 @@ enum AgentTranscript {
         var e = e
         e.text = Secrets.mask(e.text, marker: masked)
         entries.append(e)
+    }
+
+    /// The start of a tool's result, masked. Only a piece a little longer than what is kept: masking whole results, up
+    /// to hundreds of kilobytes each, took most of the seconds a long session needed to open.
+    static func preview(_ text: String) -> String {
+        guard text.utf8.count > maskedLength else { return String(Secrets.mask(text, marker: masked).prefix(resultLimit)) }
+        var piece = text.prefix(maskedLength)
+        // Cut between words: half a token at the end would not read as one.
+        if let space = piece.lastIndex(where: \.isWhitespace) { piece = piece[..<space] }
+        var out = Secrets.mask(String(piece), marker: masked)
+        // A key that goes on past the cut has no end line to be known by.
+        if let key = out.range(of: "-----BEGIN [A-Z ]*PRIVATE KEY-----", options: .regularExpression) { out = out[..<key.lowerBound] + masked }
+        return String(out.prefix(resultLimit))
     }
 
     private static func clean(_ text: String?) -> String? {
@@ -252,16 +266,27 @@ final class TranscriptReader: ObservableObject {
     /// megabytes (758 MB seen), all of it read into memory and parsed to show its last prompts.
     nonisolated static let window: UInt64 = 16 << 20
 
+    /// Read first, so the latest steps show at once, before the rest of `window` is parsed.
+    nonisolated static let first: UInt64 = 1 << 20
+
     private var offset: UInt64 = 0
     private var pending = Data()
     private var timer: Timer?
     private var reading = false
+    /// The sessions looked at lately: going back to one shows it at once, and reads only what was added.
+    private var kept: [Kept] = []
+    private struct Kept { var path: String; var entries: [TranscriptEntry]; var offset: UInt64; var pending: Data; var skipped: Bool }
+    private static let keeps = 6
 
     /// Starts following `path` (nil: no transcript, Codex and the like), or keeps following it.
     func follow(_ path: String?, live: Bool) {
         if path != self.path {
+            keep()
             self.path = path
-            entries = []; offset = 0; pending = Data(); skipped = false; revision += 1
+            let old = kept.first { $0.path == path }
+            entries = old?.entries ?? []; offset = old?.offset ?? 0; pending = old?.pending ?? Data(); skipped = old?.skipped ?? false
+            revision += 1
+            reading = false                                 // a read of the other file comes back to nothing
             read()
         }
         timer?.invalidate()
@@ -274,40 +299,66 @@ final class TranscriptReader: ObservableObject {
 
     func stop() { timer?.invalidate(); timer = nil }
 
+    private func keep() {
+        guard let path, offset > 0 else { return }          // opened and left before it was read: nothing to keep
+        kept.removeAll { $0.path == path }
+        kept.insert(Kept(path: path, entries: entries, offset: offset, pending: pending, skipped: skipped), at: 0)
+        if kept.count > Self.keeps { kept.removeLast() }
+    }
+
+    /// Which read is the current one: switching away and back must not let an older one finish into a newer.
+    private var turn = 0
+
     private func read() {
         guard let path, !reading else { return }
         reading = true
-        let from = offset, carry = pending, old = entries
-        Task.detached(priority: .utility) {
-            var data = carry
-            var end = from
-            var late = false
-            if let h = FileHandle(forReadingAtPath: path) {
-                var start = from
-                // Opened: only its end. The first line there is cut, so it starts after the first newline.
-                if from == 0, let size = try? h.seekToEnd(), size > Self.window { start = size - Self.window; late = true }
-                try? h.seek(toOffset: start)
-                if var more = try? h.readToEnd() {
-                    end = start + UInt64(more.count)
-                    if late { more = more.firstIndex(of: 0x0A).map { Data(more[more.index(after: $0)...]) } ?? Data() }
-                    data.append(more)
+        turn += 1
+        let mine = turn, from = offset, carry = pending, old = entries
+        Task.detached(priority: .userInitiated) {
+            let size = (try? FileManager.default.attributesOfItem(atPath: path)[.size] as? NSNumber)?.uint64Value ?? 0
+            // A glimpse of the end while the whole is read.
+            if from == 0, size > Self.first * 2 {
+                let glimpse = Self.piece(path, from: 0, window: Self.first, carry: Data(), old: [])
+                await MainActor.run {
+                    guard self.turn == mine, self.path == path, !glimpse.list.isEmpty else { return }
+                    self.entries = glimpse.list; self.skipped = true; self.revision += 1
                 }
-                try? h.close()
             }
-            // Only whole lines: the last one may still be being written.
-            let cut = data.lastIndex(of: 0x0A).map { data.index(after: $0) } ?? data.startIndex
-            let whole = data[data.startIndex..<cut], rest = Data(data[cut...])
-            var list = old
-            if !whole.isEmpty { AgentTranscript.apply(Data(whole), to: &list) }
-            let changed = !whole.isEmpty
+            // Shorter than what was read: written anew, so it is read anew.
+            let anew = size < from
+            let got = Self.piece(path, from: anew ? 0 : from, window: Self.window, carry: anew ? Data() : carry, old: anew ? [] : old)
             await MainActor.run {
-                defer { self.reading = false }
-                guard self.path == path else { return }
-                self.offset = end
-                self.pending = rest
-                if late { self.skipped = true }
-                if changed { self.entries = list; self.revision += 1 }
+                guard self.turn == mine, self.path == path else { return }
+                self.reading = false
+                self.offset = got.end
+                self.pending = got.rest
+                if from == 0 || anew { if self.skipped != got.late { self.skipped = got.late } }
+                if got.changed || anew { self.entries = got.list; self.revision += 1 }
             }
         }
+    }
+
+    /// The entries of a file from `from`, or of its last `window` bytes when it is opened, after those known.
+    nonisolated private static func piece(_ path: String, from: UInt64, window: UInt64, carry: Data, old: [TranscriptEntry])
+        -> (list: [TranscriptEntry], end: UInt64, rest: Data, late: Bool, changed: Bool) {
+        var data = carry, end = from, late = false
+        if let h = FileHandle(forReadingAtPath: path) {
+            var start = from
+            // Opened: only its end. The first line there is cut, so it starts after the first newline.
+            if from == 0, let size = try? h.seekToEnd(), size > window { start = size - window; late = true }
+            try? h.seek(toOffset: start)
+            if var more = try? h.readToEnd() {
+                end = start + UInt64(more.count)
+                if late { more = more.firstIndex(of: 0x0A).map { Data(more[more.index(after: $0)...]) } ?? Data() }
+                data.append(more)
+            }
+            try? h.close()
+        }
+        // Only whole lines: the last one may still be being written.
+        let cut = data.lastIndex(of: 0x0A).map { data.index(after: $0) } ?? data.startIndex
+        let whole = data[data.startIndex..<cut], rest = Data(data[cut...])
+        var list = old
+        if !whole.isEmpty { AgentTranscript.apply(Data(whole), to: &list) }
+        return (list, end, rest, late, !whole.isEmpty)
     }
 }

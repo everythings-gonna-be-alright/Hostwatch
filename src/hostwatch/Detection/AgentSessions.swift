@@ -658,17 +658,20 @@ enum AgentSessionOrder: String, CaseIterable, Sendable {
         switch self {
         case .newest: "Newest First"
         case .oldest: "Oldest First"
-        case .live: "Running First"
+        case .live: "Working First"
         case .name: "By Name"
         }
     }
 
     /// Ties go by process id: the order never flickers between two redraws.
-    func sorted(_ sessions: [AgentSession]) -> [AgentSession] {
+    /// `working`: the sidebar lists only running agents, so what tells them apart is who works and who waits.
+    func sorted(_ sessions: [AgentSession], working: (AgentSession) -> Bool = { $0.activity() == .working }) -> [AgentSession] {
         switch self {
         case .newest: sessions.sorted { ($0.started, $0.id) > ($1.started, $1.id) }
         case .oldest: sessions.sorted { ($0.started, $0.id) < ($1.started, $1.id) }
-        case .live: sessions.sorted { ($0.isLive ? 1 : 0, $0.started, $0.id) > ($1.isLive ? 1 : 0, $1.started, $1.id) }
+        case .live:
+            sessions.map { (rank: !$0.isLive ? 0 : working($0) ? 2 : 1, s: $0) }
+                .sorted { ($0.rank, $0.s.started, $0.s.id) > ($1.rank, $1.s.started, $1.s.id) }.map(\.s)
         case .name:
             sessions.sorted { a, b in
                 let c = a.topic.localizedStandardCompare(b.topic)

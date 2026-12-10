@@ -17,7 +17,9 @@ import Testing
                     session(3, "Gamma", at: 10, live: true)]
         #expect(AgentSessionOrder.newest.sorted(list).map(\.id) == [2, 3, 1])
         #expect(AgentSessionOrder.oldest.sorted(list).map(\.id) == [1, 3, 2])
-        #expect(AgentSessionOrder.live.sorted(list).map(\.id) == [3, 1, 2])
+        // Who works, then who waits, then who ended: all running ones used to tie, so it looked like Newest First.
+        #expect(AgentSessionOrder.live.sorted(list) { $0.id == 1 }.map(\.id) == [1, 3, 2])
+        #expect(AgentSessionOrder.live.sorted(list) { _ in false }.map(\.id) == [3, 1, 2])
         #expect(AgentSessionOrder.name.sorted(list).map(\.id) == [2, 1, 3])
     }
 }

@@ -279,9 +279,11 @@ struct AgentsView: View {
         state.compact = false
     }
 
-    /// Live first, then by when each started, the newest first: an order that holds still while agents work. By last
-    /// activity, chips swapped places on every call.
-    private var ordered: [AgentSession] { order.sorted(sessions) }
+    /// As you picked. By when each started holds still while agents work, by last activity they swapped places on every
+    /// call. Working First moves one only when it starts or ends a turn.
+    private var ordered: [AgentSession] {
+        order.sorted(sessions) { !pausing.isPaused($0.id) && (activity($0) ?? $0.activity()) == .working }
+    }
 
     private var orderMenu: some View {
         Menu {

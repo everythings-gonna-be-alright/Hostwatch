@@ -410,8 +410,8 @@ shows a warning sign and a count while a session did something worth a look.
   started (*ProcessHUD › brant · main · 20:56*), and an orange count of what is worth a look. A filled, pulsing dot
   means it is working, a ring means it is idle, waiting for you. An agent that quits leaves the list. Time Travel
   shows every session in its window.
-- **Sort** with the button beside the title: *Newest First*, *Oldest First*, *Running First* or *By Name*. The order
-  holds still and the session you look at stays shown.
+- **Sort** with the button beside the title: *Newest First*, *Oldest First*, *Working First* or *By Name*. *Working
+  First* puts the agents at work above those waiting for you. The session you look at stays shown.
 - **Fold the sidebar** with its button or ⌃⌘S, as on Protection: a rail keeps each agent's mark, its dot and its
   count in view.
 - **The header** answers in one sentence: *Working for 12 min. 2 things need a look.* Or *Done in 14 min, waiting for
@@ -456,7 +456,8 @@ shows a warning sign and a count while a session did something worth a look.
     click. Look here first.
   - *Worth a Look* keeps only the prompts where something was. Double-click a call for a quick AI answer.
   - Codex, Cursor agent and Gemini CLI keep no transcript Hostwatch reads. Their trace offers the timeline.
-  - A transcript over 16 MB is read from its end: the latest prompts show, earlier ones are left out.
+  - **A long transcript** shows its latest steps first, the rest a moment later. Over 16 MB, the earliest prompts are
+    left out.
 - **The timeline:** a lane per command, the newest on top, time running left to right, now at the right edge. A lane
   shows the command and, under it, what it does in plain words or what it did (*started 3 · 12 reads*).
   - **Wider names:** drag the edge between the names and the tracks to read long commands. Double-click it for the
