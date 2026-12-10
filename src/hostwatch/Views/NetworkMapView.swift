@@ -69,6 +69,18 @@ final class NetworkMapViewState: ObservableObject {
     /// Process Details opens them, a second click closes them.
     func toggleProcess(_ e: ActivityEvent) { process = showsProcess(e) ? nil : e }
     @Published var renaming = ""
+    /// The list behind Tried to Connect.
+    let tries = NetworkTriesState()
+
+    /// Selects who tried on the map, undoing whatever would leave them off it: the count covers every filter and time.
+    func show(_ caller: MapCaller) {
+        if allOf != nil { allOf = nil }
+        if changedOnly { changedOnly = false }
+        if filter == .goingOut || filter == .yourNetwork && caller.id.hasPrefix("net:") { filter = .everything }
+        let wide = caller.range(from: range)
+        if wide != range { range = wide }
+        selection = caller.id
+    }
 
     /// While the map isn't on screen (another tab, the window minimized or covered) it keeps what it last drew: its
     /// stores still publish, and every redraw would build the map again for nobody to see.
@@ -212,7 +224,7 @@ struct NetworkMapView: View {
                       help: "Only connections, devices and tries that weren't there in the 7 days before", count: shown.new),
             ])
             Spacer()
-            triesMenu
+            NetworkTriesButton(store: store, state: state, tries: state.tries)
             if let travel = state.travel {
                 Label(state.windowPhrase, systemImage: "clock.arrow.circlepath")
                     .foregroundStyle(.tint)
@@ -254,27 +266,6 @@ struct NetworkMapView: View {
         // A glass card tinted for attention, like the other notices.
         .cardSurface(16, tint: Color.orange.opacity(0.12))
         .accessibilityElement(children: .contain)
-    }
-
-    /// Who tried to reach this Mac: Mark as Seen (the badge), or clear the refused tries or all of them.
-    @ViewBuilder private var triesMenu: some View {
-        let unseen = store.badge.count
-        if !store.inbound.isEmpty {
-            Menu {
-                Button("Mark as Seen") { store.markTriesSeen() }.disabled(unseen == 0)
-                Divider()
-                Button("Clear Refused Tries") { store.clearTries(refusedOnly: true) }
-                Button("Clear All Incoming Tries") { store.clearTries(refusedOnly: false) }
-            } label: {
-                Label(unseen > 0 ? "\(unseen) Tried to Connect" : "Incoming Tries",
-                      systemImage: unseen > 0 ? "exclamationmark.circle" : "arrow.down.left.circle")
-            }
-            .menuStyle(.button)
-            .buttonStyle(.glass)
-            .tint(unseen > 0 ? .orange : nil)
-            .fixedSize()
-            .help(unseen > 0 ? "\(unseen) addresses tried to connect to this Mac since you last looked" : "Clear the tries the map remembers")
-        }
     }
 
     private func footer(_ graph: NetworkGraph) -> some View {
