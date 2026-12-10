@@ -110,7 +110,7 @@ struct AssistantView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             // New words, not a result you unfold: the list stays where you read.
-            .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count] }) { scroll.scrollTo("end", anchor: .bottom) }
+            .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count, $0.proposal == nil ? 0 : 1] }) { scroll.scrollTo("end", anchor: .bottom) }
             .onChange(of: assistant.held) { scroll.scrollTo("end", anchor: .bottom) }
         }
         .frame(maxHeight: .infinity)
@@ -158,7 +158,7 @@ private struct AssistantPrivacyLine: View {
     @ObservedObject var settings: AssistantSettings
 
     var body: some View {
-        Text(settings.engine.privacy(CustomAIConfig.address()) + " It can read and open pages, not change anything.")
+        Text(settings.engine.privacy(CustomAIConfig.address()) + " It can read and open pages. It changes nothing without you.")
             .font(.caption).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -217,6 +217,9 @@ private struct AssistantMessageView: View, @MainActor Equatable {      // an ans
                         AssistantResultView(result: result, busy: busy, open: open) { assistant.ask(about: $0) }
                     }
                 }
+            }
+            if !working, let proposal = message.proposal {
+                AssistantProposalView(proposal: proposal, message: message.id, assistant: assistant)
             }
             ForEach(message.cards) { card in
                 Button { open(card.target) } label: {
@@ -333,8 +336,8 @@ struct AssistantSettingsSection: View {
         } header: {
             Text("Assistant")
         } footer: {
-            Footnote("Ask about this Mac in the field over every page or with ⌥⌘A. It reads what Hostwatch recorded and opens pages. It can't change "
-                     + "settings, decide patterns or run anything, and chats aren't saved. Off removes it from the app.")
+            Footnote("Ask about this Mac in the field over every page or with ⌥⌘A. It reads what Hostwatch recorded and opens pages. It can "
+                     + "propose patterns of your work to mark Safe, which only you approve. It can't change settings or run anything, and chats aren't saved. Off removes it from the app.")
         }
     }
 }

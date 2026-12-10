@@ -65,6 +65,8 @@ import Foundation
         var text = ""
         var steps: [Step] = []
         var cards: [Card] = []
+        /// Patterns of your work to mark Safe, waiting for you.
+        var proposal: Proposal?
         var problem: String?
     }
     struct Found: Sendable { var text: String; var failed = false; var result: AssistantResult? }
@@ -83,6 +85,7 @@ import Foundation
     var card: (AssistantTarget) -> Card? = { _ in nil }
     /// What you're looking at, told with each question.
     var scene: () -> String = { "" }
+    var workload = WorkloadHooks()
     var lookup: @Sendable (AssistantCall) async -> Found = { await Assistant.look($0) }
     var makeBrain: (AssistantEngine) -> AssistantBrain = { engine in
         switch engine {
@@ -98,6 +101,13 @@ import Foundation
     /// What was opened after the last answer was written: the model hears of it with the next question.
     private var aside = ""
     private var opened = 0, looked = 0, round = 0
+
+    /// What you wrote in this chat, nothing read or recorded among it.
+    private(set) var words: [String] = []
+    /// The question is about a record a program wrote.
+    private(set) var aboutRecord = false
+    var approving: Task<Void, Never>?
+    var wayBack: [Message.ID: () -> Void] = [:]
 
     private var off: AnyCancellable?
 
@@ -137,6 +147,8 @@ import Foundation
         guard settings.chosen else { held = Held(text: question, evidence: evidence, shown: shown); return }
         held = nil
         let brain = currentBrain()
+        aboutRecord = evidence != nil
+        if evidence == nil { words = (words + [question]).suffix(6) }
         messages.append(Message(kind: .question, text: shown ?? question))
         messages.append(Message(kind: .answer))
         if let problem = brain.problem { return update { $0.problem = problem } }
@@ -164,9 +176,10 @@ import Foundation
 
     func clear() {
         task?.cancel()
+        approving?.cancel()
         brain?.stop()
         brain = nil
-        turns = []; aside = ""; messages = []; held = nil
+        turns = []; aside = ""; messages = []; held = nil; words = []; wayBack = [:]
     }
 
     /// The engine you chose now. Another model, or another server, starts without the earlier conversation: what was
@@ -179,8 +192,13 @@ import Foundation
         }
         brain?.stop()
         brain = fresh
-        turns = []; aside = ""
+        turns = []; aside = ""; words = []
         return fresh
+    }
+
+    /// One message, wherever it is by now.
+    func change(_ id: Message.ID, _ change: (inout Message) -> Void) {
+        if let i = messages.firstIndex(where: { $0.id == id }) { change(&messages[i]) }
     }
 
     private func update(_ change: (inout Message) -> Void) {
@@ -268,9 +286,9 @@ import Foundation
         round += 1
         for call in calls {
             guard !Task.isCancelled else { break }
-            let shows = AssistantTools.shows(call.tool)
-            if !shows { looked += 1 }
-            let step = Step(title: call.words, number: shows ? 0 : looked, round: round)
+            let shows = AssistantTools.shows(call.tool), proposes = call.tool == AssistantTools.propose
+            if !shows, !proposes { looked += 1 }
+            let step = Step(title: call.words, number: shows || proposes ? 0 : looked, round: round)
             update { $0.steps.append(step) }
             let found: Found
             if shows {
@@ -284,6 +302,8 @@ import Foundation
                 } else {
                     found = Found(text: "There is nothing like that to show now. Look it up first, or say what to look for.", failed: true)
                 }
+            } else if proposes {
+                found = await propose(call, brain: brain?.identity ?? "")
             } else if AssistantTools.allows(call.tool) {
                 found = await lookup(call)
             } else {

@@ -1,0 +1,103 @@
+import AppKit
+import LocalAuthentication
+
+/// A workload's patterns: found here, refused here by facts, marked here, and only after you proved it is you.
+/// source: docs/adr/0037-workload-approval.md
+extension AppDelegate {
+    func wireWorkload() {
+        assistant.workload = .init(
+            find: { [weak self] in await self?.findWorkload($0, terms: $1) ?? WorkloadProposal(purpose: $0) },
+            isItYou: { await AppDelegate.isItYou("mark \($0) \($0 == 1 ? "pattern" : "patterns") Safe") },
+            refusals: { [weak self] keys in
+                guard let self else { return [:] }
+                let entries = keys.compactMap { self.signatures.entry($0) }
+                var out = await self.workloadRefusals(entries, contexts: await self.workloadContexts(entries), strict: true)
+                // Gone, or decided meanwhile by you or a rule.
+                for key in keys where self.signatures.entry(key) == nil || self.signatures.status(forKey: key) != .unclassified { out[key] = "it was decided meanwhile" }
+                return out
+            },
+            mark: { [weak self] in self?.markWorkload($0, note: $1) ?? {} })
+    }
+
+    private func findWorkload(_ purpose: String, terms: [String]) async -> WorkloadProposal {
+        let found = signatures.allEntries.filter { signatures.status(forKey: $0.id) == .unclassified && WorkloadRules.matches($0, terms) }
+            .sorted { ($0.count, $0.id) > ($1.count, $1.id) }
+        let looked = Array(found.prefix(WorkloadRules.most * 3))
+        var refused = await workloadRefusals(looked, contexts: [:])
+        var out = WorkloadProposal(purpose: purpose)
+        let fine = looked.filter { refused[$0.id] == nil }
+        let shown = Array(fine.prefix(WorkloadRules.most))
+        // What started it and its command line can still speak against one.
+        let contexts = await workloadContexts(shown)
+        refused.merge(await workloadRefusals(shown, contexts: contexts)) { $1 }
+        out.items = shown.filter { refused[$0.id] == nil }.map { e in
+            let path = SignatureStore.subjectPath(e)
+            return .init(id: e.id, kind: e.kind, program: displayProcessName(e.process), pattern: e.pattern, does: RuleText.does(kind: e.kind, pattern: e.pattern),
+                         signer: SignatureBuilder.isSealedSystem(path) ? "Apple" : SigningCache.shared.identity(path)?.label ?? "",
+                         count: e.count, facts: TriagePrompt.pattern(e, context: contexts[e.id]))
+        }
+        out.left = looked.compactMap { e in
+            refused[e.id].map { .init(id: e.id, program: displayProcessName(e.process), pattern: e.pattern, why: $0) }
+        }
+        out.more = fine.count - shown.count + found.count - looked.count
+        return out
+    }
+
+    /// Each one searches the recorded launches, so the window gets its turn in between.
+    private func workloadContexts(_ entries: [SignatureEntry]) async -> [String: TriageContext] {
+        var out: [String: TriageContext] = [:]
+        for e in entries {
+            out[e.id] = triageContext(for: e)
+            await Task.yield()
+        }
+        return out
+    }
+
+    /// Signatures are read from the disk, away from the main thread: one look can take a while for a large program.
+    /// `strict` checks each whole program against its signature now, instead of trusting the last check.
+    private func workloadRefusals(_ entries: [SignatureEntry], contexts: [String: TriageContext], strict: Bool = false) async -> [String: String] {
+        let stories = signatures.inUse()
+        let work = entries.map { ($0, contexts[$0.id], stories.contains($0.id)) }
+        return await Task.detached(priority: .userInitiated) {
+            var out: [String: String] = [:], known: [String: CodeOrigin] = [:]
+            func code(_ path: String) -> CodeOrigin {
+                if let k = known[path] { return k }
+                // Not `CodeOrigin.onDisk`: that may answer from before the file changed.
+                var id = SigningCache.shared.identity(path)
+                if strict, id?.signed == true, !SignatureBuilder.isSealedSystem(path) { id?.valid = SigningCache.validateNow(path) ?? false }
+                let origin = CodeOrigin.origin(path, identity: id)
+                known[path] = origin
+                return origin
+            }
+            for (e, context, inStory) in work {
+                let path = SignatureStore.subjectPath(e), subject = code(path), starter = e.kind == .exec ? code(e.exampleParent) : nil
+                let facts = WorkloadRules.Facts(code: subject, starter: starter,
+                                                replaced: SigningCache.shared.swapReason(path) ?? (e.kind == .exec ? SigningCache.shared.swapReason(e.exampleParent) : nil),
+                                                inStory: inStory,
+                                                warnings: TriagePrompt.warningSigns(e, context: context))
+                out[e.id] = WorkloadRules.refusal(e, facts)
+            }
+            return out
+        }.value
+    }
+
+    /// Recorded as yours, each in the decision log. The way back gives each what it had, unless it was decided again.
+    private func markWorkload(_ keys: [String], note: String) -> () -> Void {
+        let was = keys.compactMap { signatures.entry($0) }.filter { signatures.status(forKey: $0.id) == .unclassified }
+        signatures.set(.safe, keys: was.map(\.id), note: note)
+        return { [weak self] in for e in was { self?.signatures.takeBack(to: e, from: .safe, note: "taken back in the assistant") } }
+    }
+
+    /// Touch ID, Apple Watch or your password, asked by macOS in its own window. No answer, or no way to ask, is no.
+    static func isItYou(_ reason: String) async -> Bool {
+        let context = LAContext()
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { return false }
+        return await withCheckedContinuation { c in
+            context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, _ in c.resume(returning: ok) }
+        }
+    }
+
+    static var hasTouchID: Bool {
+        LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
+    }
+}

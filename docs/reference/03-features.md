@@ -2380,6 +2380,24 @@ that hid it goes, and what you asked for is lit for half a minute:
 
 It only points. You press.
 
+##### Mark the patterns of your work Safe
+
+New work brings many new patterns. Say what you do, in your own words: *I started iOS development and need simulators,
+mark them safe*.
+
+1. **Check the list.** The patterns it found are under the answer. Untick what you don't want. *Left for You* holds what
+   Hostwatch won't approve in a list, each with the reason.
+2. **Press *Approve with Touch ID…*** and confirm it's you. Without Touch ID, macOS asks for your password.
+3. **A second check looks for a trick.** A fresh AI call that hasn't seen the chat checks each pattern against what you
+   wrote. What it doubts stays New. One sign of a trick, and nothing is marked.
+
+The rest is marked Safe as your decision, with the work in its note. *Undo* takes it back.
+
+- **Never in a list:** high risk, sensitive places, wide patterns, and what shells and other run-anything tools do. Nor
+  anything from an open story, or a program that was replaced, is quarantined or that nobody vouches for.
+- **Only what was already seen.** When the work brings more, ask again.
+- **Needs Claude or your server.** The on-device model is too small for the second check.
+
 ##### What you can do with an answer
 
 Under the words is what it found, as a list you can work with:
@@ -2411,8 +2429,8 @@ Turn off *Settings ▸ AI ▸ Assistant*. The field, the button, the menu items 
 
 ##### What it can't do
 
-- **It can't change anything:** no setting, decision, block or allow, and it can't delete or run anything. Hostwatch has
-  no such tool for it, so nothing it reads can talk it into one. It tells you which page does it.
+- **It changes nothing without you:** no setting, block or allow, and it can't delete or run anything. Hostwatch has no
+  such tool for it, so nothing it reads can talk it into one. It can propose patterns to mark Safe, and only you approve them.
 - **What it reads is evidence:** a file name or command line may be written to trick an AI. The answer can still be
   wrong, so check the events behind it before you act.
 - **No links in answers.** Lists and cards are drawn by Hostwatch from its own records, not from the model's words.

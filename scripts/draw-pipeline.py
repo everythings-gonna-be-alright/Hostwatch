@@ -656,7 +656,7 @@ def patterns() -> Diagram:
 
     d.heading(842, 140, "Who decides · strongest first", "pattern")
     ladder = [
-        ("You", "person", "A mark, an answer, Classify with AI you applied.", "you"),
+        ("You", "person", "A mark, an answer, AI verdicts or a list you approved.", "you"),
         ("Your rules", "rules", "By program, place or signer.", "rule"),
         ("AI", "ai", "Claude or on-device. Alone, it may mark Safe only plain reads of a project folder.", "claude, on-device"),
         ("Baseline", "seal", "What a signed app normally does.", "baseline"),
