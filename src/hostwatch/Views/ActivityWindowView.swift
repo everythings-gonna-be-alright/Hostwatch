@@ -150,6 +150,7 @@ struct ActivityWindowView: View {
     /// Events ▸ Agents: each coding-agent session and what it does.
     private var agentsNow: Bool { running.agentsShowing && model.windowTab == 0 }
     @StateObject private var agentsState = AgentsState()
+    @StateObject private var askFlight = AskBarFlight()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -221,7 +222,7 @@ struct ActivityWindowView: View {
             if traveling || mapTraveling { TimelineBar(travel: travel).liftsAskBar().transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .animation(.smooth(duration: 0.25), value: traveling || mapTraveling)
-        .modifier(AssistantDock(assistant: assistant, panel: assistantPanel, settings: assistantSettings, page: assistantPage))
+        .modifier(AssistantDock(assistant: assistant, panel: assistantPanel, settings: assistantSettings, flight: askFlight, page: assistantPage))
         // Time Travel searches all recorded history (scope All History), in the background.
         .onChange(of: model.searchText) { _, text in if traveling && !runningNow { travel.search(text) } }
         .onChange(of: traveling) { _, on in
@@ -452,7 +453,7 @@ struct ActivityWindowView: View {
         }
         // The AI button brings its own glass: on the group's it would be glass on glass.
         if assistantSettings.enabled {
-            ToolbarItem(placement: .primaryAction) { AssistantToolbarButton(assistant: assistant, panel: assistantPanel) }
+            ToolbarItem(placement: .primaryAction) { AssistantToolbarButton(assistant: assistant, panel: assistantPanel, settings: assistantSettings, flight: askFlight) }
                 .sharedBackgroundVisibility(.hidden)
         }
         ToolbarItemGroup(placement: .primaryAction) {
@@ -481,7 +482,7 @@ struct ActivityWindowView: View {
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
             if let prompt = searchPrompt {
-                ToolbarSearchField(text: searchText, prompt: prompt).frame(minWidth: 180, idealWidth: 260, maxWidth: 320)
+                ToolbarSearchField(text: searchText, prompt: prompt).toolbarWidth(roomy: assistantPanel.roomy)
             }
         }
     }

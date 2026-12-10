@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The button for asking AI (Classify with AI): a Liquid Glass capsule with a violet light inside. Barely there at
-/// rest; on hover it brightens and slowly turns through violet, indigo and magenta; pressed, it glows strongest. The
+/// rest; on hover it brightens and slowly turns through violet, indigo and magenta; pressed, it sinks in and glows. The
 /// glass is the system's interactive glass, so it answers the pointer as other glass controls do. The light turns
 /// only while the pointer is on it (nothing runs at rest), and not at all with Reduce Motion.
 struct AIGlowButton: View {
@@ -9,9 +9,11 @@ struct AIGlowButton: View {
     var systemImage = "sparkles"
     /// The icon alone, in a circle. The title is still what VoiceOver says.
     var iconOnly = false
-    /// Stays lit: what it opens is open.
+    /// Stays bright, for the one way on.
     var lit = false
-    /// A circle of exactly this size, its icon as large as a toolbar's.
+    /// Held down: what it opens is open.
+    var on = false
+    /// Exactly this high (a circle with `iconOnly`), its icon as large as a toolbar's.
     var side: CGFloat?
     let action: () -> Void
     @StateObject private var hover = AIGlowHover()
@@ -28,7 +30,8 @@ struct AIGlowButton: View {
         }
         .labelStyle(AIGlowLabel(iconOnly: iconOnly))
         .accessibilityLabel(title)
-        .buttonStyle(AIGlowButtonStyle(hovered: hover.on && enabled, lit: lit, iconOnly: iconOnly, side: side))
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .buttonStyle(AIGlowButtonStyle(hovered: hover.on && enabled, lit: lit, on: on, iconOnly: iconOnly, side: side))
         .onHover { inside in withAnimation(.easeOut(duration: 0.25)) { hover.on = inside } }
     }
 }
@@ -46,25 +49,36 @@ private struct AIGlowLabel: LabelStyle {
 private struct AIGlowButtonStyle: ButtonStyle {
     let hovered: Bool
     var lit = false
+    var on = false
     var iconOnly = false
     var side: CGFloat?
     @Environment(\.isEnabled) private var enabled
     @Environment(\.controlSize) private var size
+    @Environment(\.accessibilityReduceMotion) private var still
 
     func makeBody(configuration: Configuration) -> some View {
-        let strength: Double = !enabled ? 0 : configuration.isPressed ? 0.6 : hovered || lit ? 0.34 : 0.12
+        let pressed = enabled && configuration.isPressed
+        let strength: Double = !enabled ? 0 : pressed ? 0.7 : on ? 0.5 : hovered || lit ? 0.34 : 0.12
         configuration.label
             .font(size == .small || size == .mini ? .callout : .body)
             .imageScale(side == nil ? .medium : .large)
-            .padding(.horizontal, side != nil ? 0 : iconOnly ? (size == .small || size == .mini ? 5 : 7) : size == .small || size == .mini ? 11 : 14)
+            .padding(.horizontal, side != nil ? (iconOnly ? 0 : 13) : iconOnly ? (size == .small || size == .mini ? 5 : 7) : size == .small || size == .mini ? 11 : 14)
             .padding(.vertical, side != nil ? 0 : size == .small || size == .mini ? 4 : 6)
-            .frame(width: side, height: side)
+            .frame(width: iconOnly ? side : nil, height: side)
             .background {
-                AIGlow(strength: strength, moving: hovered || configuration.isPressed).clipShape(Capsule())
+                AIGlow(strength: strength, moving: hovered || pressed).clipShape(Capsule())
             }
             .glassEffect(.regular.interactive(), in: Capsule())
+            // Pushed in: darker, with an edge, and smaller while the mouse is down.
+            .overlay {
+                if pressed || on {
+                    Capsule().fill(.black.opacity(pressed ? 0.22 : 0.10)).allowsHitTesting(false)
+                    Capsule().strokeBorder(AIGlow.iconGradient, lineWidth: pressed ? 2 : 1.5).allowsHitTesting(false)
+                }
+            }
+            .scaleEffect(pressed && !still ? 0.94 : 1)
             .opacity(enabled ? 1 : 0.55)
-            .animation(.easeOut(duration: 0.18), value: configuration.isPressed)
+            .animation(.easeOut(duration: pressed ? 0.06 : 0.22), value: pressed)
             .contentShape(Capsule())
     }
 }

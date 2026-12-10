@@ -46,9 +46,73 @@ import Testing
         #expect(seen.lift == 80)
     }
 
-    /// The toolbar's Ask button is as large as HUD and Settings beside it.
-    @Test func theToolbarButtonIsTheToolbarsSize() {
-        let button = AIGlowButton(title: "Ask", iconOnly: true, side: DS.toolbarButton) {}
-        #expect(NSHostingView(rootView: button).fittingSize == CGSize(width: 36, height: 36))
+    /// The toolbar's Ask button says what it is, as high as HUD and Settings beside it.
+    @Test func theToolbarButtonIsTheToolbarsHeight() {
+        func size(_ iconOnly: Bool) -> CGSize { NSHostingView(rootView: AIGlowButton(title: "Ask", iconOnly: iconOnly, side: DS.toolbarButton) {}).fittingSize }
+        #expect(size(false).height == 36 && size(false).width > 60 && size(false).width < 90)
+        #expect(size(true) == CGSize(width: 36, height: 36))
+    }
+
+    private func settings() -> AssistantSettings { AssistantSettings(defaults: scratchDefaults("hw-askbar")) }
+
+    /// The bar is there until you close it, and stays closed after a restart.
+    @Test func closingTheBarIsRemembered() {
+        let defaults = scratchDefaults("hw-askbar"), s = AssistantSettings(defaults: defaults), flight = AskBarFlight()
+        #expect(s.bar)
+        flight.close(s)                             // nothing on screen to fly between: it just goes
+        #expect(!s.bar && !flight.flying && !AssistantSettings(defaults: defaults).bar)
+        flight.open(s)
+        #expect(s.bar && flight.landed == 1)        // the cursor goes into the field
+        flight.open(s)
+        #expect(flight.landed == 1)
+    }
+
+    /// Both ends and the shadow fit in the flying window, at the places they have on screen.
+    @Test func theFlightStartsAndEndsWhereTheyAre() {
+        let bar = CGRect(x: 300, y: 136, width: 680, height: 40), button = CGRect(x: 900, y: 850, width: 70, height: 36)
+        let r = AskBarFlight.route(bar, button)
+        #expect(r.window.contains(bar.insetBy(dx: -40, dy: -40)) && r.window.contains(button.insetBy(dx: -40, dy: -40)))
+        for (screen, inside) in [(bar, r.from), (button, r.to)] {
+            #expect(inside.size == screen.size && r.window.minX + inside.minX == screen.minX && r.window.maxY - inside.minY == screen.maxY)
+        }
+        #expect(r.from.minY > r.to.minY)            // it flies up
+    }
+
+    private struct Bar: View {
+        let assistant: Assistant, settings: AssistantSettings, roomy: Bool
+        var body: some View {
+            Color.clear.toolbar {
+                ToolbarItem(placement: .navigation) {
+                    WindowTabBar(tabs: ["Events", "Patterns", "Protection", "Stories", "Network"].enumerated().map { .init(id: $0, title: $1, symbol: "network", badge: [1, 3, 4].contains($0) ? "12" : nil) }, selection: .constant(0))
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    AssistantToolbarButton(assistant: assistant, panel: assistant.panel, settings: settings, flight: AskBarFlight())
+                }.sharedBackgroundVisibility(.hidden)
+                ToolbarItemGroup(placement: .primaryAction) {
+                    ForEach(["clock", "pause", "display", "gearshape"], id: \.self) { s in Button {} label: { Label(s, systemImage: s) } }
+                }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarItem(placement: .primaryAction) { ToolbarSearchField(text: .constant(""), prompt: "Search").toolbarWidth(roomy: roomy) }
+            }
+            .navigationTitle("Hostwatch").navigationSubtitle("Live · Protection paused")
+        }
+    }
+
+    /// With its word, the button still leaves every item on the toolbar, in the smallest window too.
+    @Test(arguments: [1240.0, 1319, 1320]) func everyToolbarItemFits(width: CGFloat) throws {
+        let s = settings()
+        s.bar = false
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1240, height: 720), styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        let host = NSHostingController(rootView: Bar(assistant: Assistant(settings: s), settings: s, roomy: width >= ToolbarSearchField.roomyWindow))
+        host.sceneBridgingOptions = [.toolbars, .title]
+        host.sizingOptions = []
+        window.contentViewController = host
+        window.toolbarStyle = .unified
+        window.setContentSize(CGSize(width: width, height: 720))
+        for _ in 0..<6 { window.layoutIfNeeded(); RunLoop.main.run(until: Date().addingTimeInterval(0.03)) }
+        let bar = try #require(window.toolbar)
+        #expect(bar.visibleItems?.count == bar.items.count && bar.items.count == 8)
+        #expect(ActivityWindowView.minSize.width == 1240 && ToolbarSearchField.roomyWindow == 1320)      // the widths above
     }
 }

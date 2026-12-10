@@ -2,9 +2,12 @@ import SwiftUI
 
 /// The assistant's question field: the one place to ask or to say where to go. It floats over every page as glass,
 /// fixed to the window (`AskBarSpace` keeps rows reachable under it), and gives way to the panel once that is open.
+/// Closed, it goes into the toolbar's Ask button.
 struct AssistantBar: View {
     @ObservedObject var assistant: Assistant
     @ObservedObject var panel: AssistantPanelState
+    let settings: AssistantSettings
+    @ObservedObject var flight: AskBarFlight
     let page: AssistantPlace
     @FocusState private var typing: Bool
     @StateObject private var hover = AIGlowHover()
@@ -37,6 +40,12 @@ struct AssistantBar: View {
             if !assistant.draft.isEmpty {
                 AIGlowButton(title: "Ask", systemImage: "arrow.up", iconOnly: true, lit: true) { ask(nil) }.controlSize(.small).help("Ask (↩)")
             }
+            Button { flight.close(settings) } label: {
+                Image(systemName: "xmark").font(.callout).foregroundStyle(.secondary).frame(width: 24, height: 24).contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Close. Ask in the toolbar brings it back.")
+            .accessibilityLabel("Close")
         }
         .padding(.leading, DS.Space.l).padding(.trailing, DS.Space.s)
         .frame(maxWidth: 680).frame(height: AskBarSpace.height)
@@ -46,6 +55,9 @@ struct AssistantBar: View {
         // Two shadows lift it off the page: a tight one for its edge, a wide one for its height.
         .shadow(color: .black.opacity(0.18), radius: 3, y: 1)
         .shadow(color: .black.opacity(0.28), radius: 20, y: 10)
+        .background(FlightAnchor { flight.bar = $0 })
+        .spotlight(.ask, radius: .infinity, room: 0)
+        .onChange(of: flight.landed) { typing = true }
         .contentShape(Capsule())                        // only the bar takes clicks, the rows beside it keep theirs
         .onHover { inside in withAnimation(.easeOut(duration: 0.25)) { hover.on = inside } }
         .padding(.horizontal, DS.Space.xl)
@@ -66,21 +78,28 @@ struct AssistantBar: View {
     private func open() { panel.shown = true; panel.focus += 1 }
 }
 
-/// The toolbar's way in: the app's AI button as a circle the size of the buttons beside it, lit while the panel is
-/// open, with a comet round it while it works.
+/// The toolbar's way in while the bar is away: the app's AI button, as high as the buttons beside it. It brings the bar
+/// back, or stands pushed in while the panel is open and closes that. With the bar on screen its place is kept empty,
+/// so nothing beside it moves and the bar has somewhere to go.
 struct AssistantToolbarButton: View {
     @ObservedObject var assistant: Assistant
     @ObservedObject var panel: AssistantPanelState
+    @ObservedObject var settings: AssistantSettings
+    @ObservedObject var flight: AskBarFlight
 
     var body: some View {
-        AIGlowButton(title: "Ask", iconOnly: true, lit: panel.shown, side: DS.toolbarButton) {
-            panel.shown.toggle()
-            if panel.shown { panel.focus += 1 }
+        let here = (panel.shown || !settings.bar) && !flight.flying
+        AIGlowButton(title: "Ask", on: panel.shown, side: DS.toolbarButton) {
+            if panel.shown { panel.shown = false } else { flight.open(settings) }
         }
+        .background(FlightAnchor { flight.button = $0 })
         .overlay { if assistant.working { AIWorkingGlow(cornerRadius: .infinity).allowsHitTesting(false) } }
-        .help("Ask about this Mac and open pages (⌥⌘A)")
+        .help(panel.shown ? "Close the assistant (⌥⌘A)" : "Ask about this Mac and open pages")
         .spotlight(.ask, radius: .infinity, room: 0)
         .accessibilityLabel("Assistant")
         .accessibilityValue(assistant.working ? "Working" : panel.shown ? "Open" : "Closed")
+        .opacity(here ? 1 : 0)
+        .allowsHitTesting(here)
+        .accessibilityHidden(!here)
     }
 }

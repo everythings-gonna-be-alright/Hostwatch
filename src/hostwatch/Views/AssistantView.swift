@@ -7,6 +7,7 @@ struct AssistantDock: ViewModifier {
     let assistant: Assistant
     @ObservedObject var panel: AssistantPanelState
     @ObservedObject var settings: AssistantSettings
+    @ObservedObject var flight: AskBarFlight
     /// The page on screen, for what is worth asking there.
     let page: AssistantPlace
     @Environment(\.accessibilityReduceMotion) private var still
@@ -14,7 +15,7 @@ struct AssistantDock: ViewModifier {
 
     func body(content: Content) -> some View {
         let beside = ActivityWindowView.minSize.width + Self.width
-        let open = settings.enabled && panel.shown, bar = settings.enabled && !panel.shown
+        let open = settings.enabled && panel.shown, bar = settings.enabled && settings.bar && !panel.shown
         content
             .padding(.trailing, open && panel.beside ? Self.width : 0)
             .environment(\.askBarRoom, bar ? AskBarSpace.room : 0)
@@ -23,9 +24,10 @@ struct AssistantDock: ViewModifier {
             }
             .overlay(alignment: .bottom) {
                 if bar {
-                    AssistantBar(assistant: assistant, panel: panel, page: page)
+                    AssistantBar(assistant: assistant, panel: panel, settings: settings, flight: flight, page: page)
                         .padding(.bottom, AskBarSpace.gap + panel.lift)
                         .animation(still ? nil : .smooth(duration: 0.25), value: panel.lift)
+                        .opacity(flight.flying ? 0 : 1)
                         .transition(.opacity)
                 }
             }
@@ -40,6 +42,7 @@ struct AssistantDock: ViewModifier {
             }
             .animation(.snappy(duration: 0.22), value: open)
             .onGeometryChange(for: Bool.self) { $0.size.width >= beside } action: { panel.beside = $0 }
+            .onGeometryChange(for: Bool.self) { $0.size.width >= ToolbarSearchField.roomyWindow } action: { panel.roomy = $0 }
     }
 }
 

@@ -8,6 +8,11 @@ struct ToolbarSearchField: NSViewRepresentable {
     @Binding var text: String
     let prompt: String
 
+    /// From this window width a full field fits beside the five tabs, their badges and Ask.
+    nonisolated static let roomyWindow: CGFloat = 1320
+    /// The toolbar takes the ideal width or drops the field: it doesn't squeeze it.
+    func toolbarWidth(roomy: Bool) -> some View { frame(minWidth: 180, idealWidth: roomy ? 260 : 180, maxWidth: roomy ? 320 : 180) }
+
     /// The field on screen, for Edit ▸ Find. Only one window has it.
     @MainActor static weak var current: NSSearchField?
 

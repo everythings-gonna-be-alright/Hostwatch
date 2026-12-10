@@ -4,11 +4,13 @@ import Foundation
 /// The assistant's switch and its engine, shared by the panel and Settings ▸ AI.
 @MainActor final class AssistantSettings: ObservableObject {
     static let shared = AssistantSettings()
-    static let enabledKey = "assistantEnabled", engineKey = "assistantEngine"
+    static let enabledKey = "assistantEnabled", engineKey = "assistantEngine", barKey = "assistantBar"
     private let defaults: UserDefaults
 
     /// On by default. Off takes it out of the app: no button, bar, menu item or shortcut.
     @Published var enabled: Bool { didSet { defaults.set(enabled, forKey: Self.enabledKey) } }
+    /// The field over every page. Closed, the toolbar's Ask button stands for it.
+    @Published var bar: Bool { didSet { defaults.set(bar, forKey: Self.barKey) } }
     @Published var engine: AssistantEngine { didSet { defaults.set(engine.rawValue, forKey: Self.engineKey); chosen = true } }
     /// You said who answers. Until then a question waits: with Claude or a server elsewhere it leaves this Mac, and
     /// that is yours to say once, knowingly.
@@ -18,6 +20,7 @@ import Foundation
         self.defaults = defaults
         let saved = defaults.object(forKey: Self.enabledKey) as? Bool
         enabled = saved ?? true
+        bar = defaults.object(forKey: Self.barKey) as? Bool ?? true
         engine = defaults.string(forKey: Self.engineKey).flatMap(AssistantEngine.init) ?? .claude
         // Turned on before it was on by default: that screen asked who answers.
         chosen = defaults.string(forKey: Self.engineKey) != nil || saved == true
@@ -29,6 +32,8 @@ import Foundation
     @Published var shown = false
     /// The window is wide enough to set the panel beside the page instead of over it.
     @Published var beside = false
+    /// The toolbar has room for a search field at its full width. Below it, an ideal one dropped off the toolbar.
+    @Published var roomy = false
     /// What stands at the window's bottom under the ask bar: the timeline, a details panel.
     @Published var lift: CGFloat = 0
     /// Moved to put the cursor in the question field.

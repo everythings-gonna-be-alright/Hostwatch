@@ -129,7 +129,7 @@ The assistant (ADR 0035): `Assistant.swift` (the conversation and its loop), `As
 reading its replies: pure), `AssistantEngine.swift` (Claude, on-device, your server), `AssistantResult.swift` (a lookup's data as rows and
 figures: pure). `App/AppDelegate+Assistant.swift` opens its pages. `Spotlight.swift`
 is what it can point at and what is lit now, `AppDelegate+Spotlight.swift` shows it. `Views/AssistantBar.swift` is the field over every
-page and the toolbar's button, `AskBarSpace.swift` the room lists keep for it, `AssistantView.swift` the panel, `AssistantResultView.swift` a result you can work with.
+page and the toolbar's button, `AskBarSpace.swift` the room lists keep for it, `AskBarFlight.swift` the way between the two, `AssistantView.swift` the panel, `AssistantResultView.swift` a result you can work with.
 Marking the patterns of your work Safe (ADR 0037): `Patterns/Workload.swift` (what may be on the list: pure), `Assistant+Workload.swift` (the steps),
 `WorkloadCheck.swift` (the strict second check: pure), `AppDelegate+Workload.swift` (finding, Touch ID, marking), `Views/AssistantProposalView.swift`.
 
