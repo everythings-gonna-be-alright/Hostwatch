@@ -33,10 +33,9 @@ included, isn't trusted here.
    - An agent that opens a limited file by itself is paused, not ended: your conversation is in it. Its own
      connections are only marked.
 
-5. **A finish is read from the transcript's end**, which is read for each session's topic anyway. It says when you
-   asked and whether the last reply ended the turn. Silence would be wrong: an agent thinks for minutes without
-   touching a file. The first reading after launch, a turn under two minutes, one older than two minutes and one you
-   stopped are no news. The files it counts come from *Changes*, so build output isn't counted.
+5. **Working or waiting is read from the transcript's end**, which is read for each session's topic anyway. It says
+   when you asked and whether the last reply ended the turn. Silence would be wrong: an agent thinks for minutes
+   without touching a file. There is no notification when an agent finishes: the menu bar and the sidebar say it.
 
 **Consequences.** The last stop is late: a command may have read the file. The limits window says so and shows which
 early stops are on. The agent's AI service passes *Only these sites* for the agent itself and not for its commands,

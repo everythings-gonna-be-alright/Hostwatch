@@ -22,9 +22,34 @@ final class AgentChangesState: ObservableObject {
     func pick(_ id: String?) { selected = id; yours = id != nil }
     func show(_ path: String) { wish = path }
 
-    func load(_ writes: [AgentWrite], session s: AgentSession) async {
-        if session != s.id { session = s.id; changes = []; looking = true; selected = nil; yours = false; diff = nil; noDiff = nil }
+    /// What the next look reads, and the looks in progress.
+    private var next: (writes: [AgentWrite], session: AgentSession)?
+    private var looks: Task<Void, Never>?
+
+    /// Looks at these files, again whenever it is told of new ones while one look runs. A look is never cut short by
+    /// the next: a busy agent writes several times a second, and the list stayed empty for as long as it worked.
+    func follow(_ writes: [AgentWrite], session s: AgentSession, pause: TimeInterval = 2) {
+        if session != s.id {
+            looks?.cancel(); looks = nil
+            session = s.id; changes = []; looking = true; selected = nil; yours = false; diff = nil; noDiff = nil
+        }
         grant()
+        next = (writes, s)
+        guard looks == nil else { return }
+        looks = Task { [weak self] in
+            while let self, let n = self.next {
+                self.next = nil
+                let began = Date()
+                await self.load(n.writes, session: n.session)
+                // Git runs for each look: the more it takes, the longer the rest.
+                try? await Task.sleep(for: .seconds(max(pause, Date().timeIntervalSince(began) * 5)))
+                if Task.isCancelled { return }
+            }
+            self?.looks = nil
+        }
+    }
+
+    private func load(_ writes: [AgentWrite], session s: AgentSession) async {
         let project = s.cwd, since = s.started
         let found = await Task.detached(priority: .userInitiated) { AgentChanges.resolve(writes, project: project, since: since) }.value
         guard !Task.isCancelled, session == s.id else { return }
@@ -97,11 +122,7 @@ struct AgentChangesView: View {
                 }
             }
         }
-        // Read again as it writes, at most every two seconds: git runs for each look.
-        .task(id: "\(session.id)|\(writes.count)|\(revision)") {
-            if !changes.looking { try? await Task.sleep(for: .seconds(2)) }
-            if !Task.isCancelled { await changes.load(writes, session: session) }
-        }
+        .onChange(of: "\(session.id)|\(writes.count)|\(revision)", initial: true) { changes.follow(writes, session: session) }
         .task(id: diffKey(all)) { await changes.loadDiff(all.first { $0.id == changes.selected }) }
     }
 

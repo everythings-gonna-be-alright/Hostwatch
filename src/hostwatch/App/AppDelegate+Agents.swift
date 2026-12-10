@@ -46,11 +46,6 @@ extension AppDelegate {
         protection.agentLimit = { [weak guarding] e in guarding?.refuses(e) }
         firewall.agentLimit = { [weak guarding] e in guarding?.refuses(e) }
         claudeGuard.agentLimit = { [weak guarding] r in guarding?.refuses(r) }
-        sessions.onTurn = { [weak self] s, was, now in
-            // A one-off (`claude -p`) is a script's, not a conversation you wait for.
-            guard s.oneShot != true, let done = AgentFinish.finished(from: was, to: now, now: Date()) else { return }
-            Task { [weak self] in await self?.notifyFinished(s, start: done.start, end: done.end) }
-        }
         desk.limits.onChange = { [weak self, weak desk] old, new in
             self?.firewall.rulesChanged()                                             // the collector forgets its answers
             for c in AgentLimits.changes(old, new) { desk?.log(c.action, c.subject, c.allow) }
@@ -67,15 +62,6 @@ extension AppDelegate {
         let reason = why.prefix(1).uppercased() + why.dropFirst() + "."
         criticalAlerts.agentAlert(id: "\(s.id)", title: paused ? "\(s.agent.short) was paused in \(s.projectName)" : "\(program) was stopped in \(s.projectName)",
                                   body: paused ? "\(reason) It waits until you resume or stop it in Events ▸ Agents." : "\(reason) You set this limit.")
-    }
-
-    /// "Done in 14 min: 6 files changed, nothing unusual." Not when you are looking at it.
-    private func notifyFinished(_ s: AgentSession, start: Date, end: Date) async {
-        let run = await agentDesk.finished(s, start: start, end: end)
-        let defaults = UserDefaults.standard
-        guard !AppPaths.isDemo, defaults.object(forKey: AgentFinish.key) as? Bool ?? true,
-              defaults.object(forKey: "notificationsAllowed") as? Bool ?? true, !(agentsOnScreen && agentDesk.onScreen == s.id) else { return }
-        criticalAlerts.agentFinished(session: s.id, title: "\(s.agent.short) is done in \(s.projectName)", body: "\(s.topic)\n\(run.words)")
     }
 
     /// Names what ends, then ends it.
@@ -107,12 +93,6 @@ extension AppDelegate {
                                                            firewall: firewall))
         limitWindows[project] = w
         w.makeKeyAndOrderFront(nil)
-    }
-
-    /// "An agent finished" was clicked: what it changed, or what it said when it changed nothing.
-    func openAgentRun(_ id: Int) {
-        openAgent(id)
-        agentDesk.wantedPage = agentDesk.runs[id]?.changed == 0 ? .trace : .changes
     }
 
     /// A notification about an agent was clicked: its session.

@@ -100,6 +100,14 @@ extension AgentTrace {
         return last
     }
 
+    /// The stops on the way to a row of the trace: its prompt, its reply, itself. A row it doesn't know is its own way.
+    static func way(to id: String, in turns: [TraceTurn]) -> [String] {
+        if let turn = turns.first(where: { $0.id == id || "else|" + $0.id == id }) { return turn.id == id ? [id] : [turn.id, id] }
+        guard let turn = turns.first(where: { $0.steps.contains { $0.id == id } }) else { return [id] }
+        let reply = replies(turn).first { r in r.steps.contains { $0.id == id } }
+        return [turn.id] + (reply.map { $0.id == id ? [] : [$0.id] } ?? []) + [id]
+    }
+
     /// The call that caused most of these events, the latest on a tie: a script run three times lands on its last
     /// run. Else the prompt whose unexplained events hold them, else the prompt running at the newest of them.
     static func spot(of events: [ActivityEvent], in turns: [TraceTurn]) -> TraceSpot? {

@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 // Events ▸ Agents ▸ Trace: the session as a story. Each prompt is a card, the newest on top. Inside it, on a rail,
-// what the agent thought, said and did, in order, and under each tool call what the Mac saw it cause. What no tool
+// what the agent thought, said and did, the newest on top too, and under each tool call what the Mac saw it cause. What no tool
 // call explains closes the card. Every step on one screen, older cards folded to how they ended. Your prompt is the
 // headline, figures stay quiet: the eye lands on what you asked and what came of it.
 
@@ -57,15 +57,12 @@ struct AgentTraceView: View {
                     } action: { _, compact in
                         if state.compact != compact { state.compact = compact }
                     }
-                    .onChange(of: state.traceFocus) { _, id in
-                        guard let id else { return }
-                        withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) }
-                    }
+                    .onChange(of: state.traceFocus) { _, id in if let id { bring(id, proxy) } }
                     .onChange(of: state.traceJump) { _, _ in land(proxy) }
                     .onAppear {
                         // Come from a click on the timeline: find what it was, else bring the last step into view.
                         if !state.traceTarget.isEmpty || state.traceTurn != nil { land(proxy) }
-                        else if let id = state.traceFocus { DispatchQueue.main.async { proxy.scrollTo(id, anchor: .center) } }
+                        else if let id = state.traceFocus { bring(id, proxy) }
                     }
                 }
             }
@@ -75,7 +72,7 @@ struct AgentTraceView: View {
     }
 
     /// Opens the way to the call that caused what you clicked on the timeline (its prompt, the subagent that made
-    /// it, the call itself) and scrolls to it: to the prompt first, as a lazy list only knows the rows it has drawn.
+    /// it, the call itself) and scrolls to it.
     private func land(_ proxy: ScrollViewProxy) {
         if let turn = state.traceTurn {
             // A prompt from the graph: opened, on top.
@@ -103,11 +100,20 @@ struct AgentTraceView: View {
             to = "else|" + spot.turn
         }
         state.traceFocus = to
-        DispatchQueue.main.async {
-            proxy.scrollTo(spot.turn, anchor: .top)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(to, anchor: .center) }
+        bring(to, proxy)
+    }
+
+    /// Scrolls to a call by way of its prompt and its reply: a lazy list only knows the rows it has drawn.
+    private func bring(_ id: String, _ proxy: ScrollViewProxy) {
+        let way = AgentTrace.way(to: id, in: turns)
+        state.bringing?.cancel()                        // a second wish for the same place doesn't pull at the first
+        state.bringing = Task { @MainActor in
+            for stop in way.dropLast() {
+                proxy.scrollTo(stop, anchor: .top)
+                try? await Task.sleep(for: .milliseconds(100))
+                if Task.isCancelled { return }
             }
+            withAnimation(.snappy(duration: 0.3)) { proxy.scrollTo(id, anchor: .center) }
         }
     }
 
@@ -298,7 +304,7 @@ private struct TraceTurnCard: View {
 
     // MARK: Steps
 
-    /// Every reply and call, in order, then what no call explains, and where a running agent is now.
+    /// Where a running agent is now, every reply and call, the newest on top, then what no call explains.
     @ViewBuilder private var steps: some View {
         let all = AgentTrace.replies(turn)
         let closing = AgentTrace.closing(all)?.id
@@ -309,22 +315,20 @@ private struct TraceTurnCard: View {
         let hasElse = !turn.unexplained.isEmpty
         let live = self.live
         if !replies.isEmpty || hasElse || live != nil {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(replies.enumerated()), id: \.element.id) { i, r in
-                    ReplyRow(reply: r, session: session, oldest: oldest, start: turn.start, first: i == 0,
-                             last: i == replies.count - 1 && !hasElse && live == nil,
+            // Lazy: one prompt of a long task holds hundreds of calls, and building them all froze the window for
+            // seconds each time its session opened.
+            LazyVStack(alignment: .leading, spacing: 0) {
+                if let live { LiveStep(live: live, last: replies.isEmpty && !hasElse) }
+                ForEach(Array(replies.reversed().enumerated()), id: \.element.id) { i, r in
+                    ReplyRow(reply: r, session: session, oldest: oldest, start: turn.start, first: i == 0 && live == nil,
+                             last: i == replies.count - 1 && !hasElse,
                              actions: actions, state: state, closing: r.id == closing && (live.map(LiveChip.waiting) ?? true))
                 }
-                tail(showElse: hasElse, live: live, first: replies.isEmpty)
+                if hasElse {
+                    UnexplainedStep(turn: turn, project: session.cwd, first: replies.isEmpty && live == nil, actions: actions, state: state)
+                }
             }
         }
-    }
-
-    @ViewBuilder private func tail(showElse: Bool, live: AgentTrace.Live?, first: Bool) -> some View {
-        if showElse {
-            UnexplainedStep(turn: turn, project: session.cwd, first: first, last: live == nil, actions: actions, state: state)
-        }
-        if let live { LiveStep(live: live, first: first && !showElse) }
     }
 }
 
@@ -334,15 +338,13 @@ private struct UnexplainedStep: View {
     let turn: TraceTurn
     let project: String
     let first: Bool
-    /// False while a running session's live step follows it.
-    var last = true
     let actions: HUDActions
     @ObservedObject var state: AgentsState
 
     var body: some View {
         let open = state.traceOpen.contains("else|" + turn.id)
         let focused = state.traceFocus == "else|" + turn.id
-        RailStep(symbol: "questionmark", isFirst: first, isLast: last, attention: !turn.unexplainedReasons.isEmpty, time: "") {
+        RailStep(symbol: "questionmark", isFirst: first, isLast: true, attention: !turn.unexplainedReasons.isEmpty, time: "") {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
                     Button { withAnimation(.snappy(duration: 0.2)) { state.toggleTrace("else|" + turn.id) } } label: {
@@ -378,7 +380,7 @@ private struct UnexplainedStep: View {
 
 // MARK: - Events under a step
 
-/// What the Mac saw, a row per call: kind, verb, what, and how long after the step began.
+/// What the Mac saw, a row per call, the newest on top: kind, verb, what, and how long after the step began.
 struct TraceEventList: View {
     let events: [ActivityEvent]
     let start: Double
@@ -392,7 +394,7 @@ struct TraceEventList: View {
 
     var body: some View {
         let list = onlyFlagged ? events.filter { AgentActivity.flagReason($0, project: project) != nil } : events
-        let shown = Array(list.prefix(limit)) + list.dropFirst(limit).filter { marked.contains($0.id) }
+        let shown = list.suffix(limit).reversed() + list.dropLast(limit).filter { marked.contains($0.id) }.reversed()
         VStack(alignment: .leading, spacing: 1) {
             ForEach(Array(shown.enumerated()), id: \.offset) { _, ev in
                 row(ev)

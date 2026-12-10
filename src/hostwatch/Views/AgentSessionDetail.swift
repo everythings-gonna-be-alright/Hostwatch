@@ -91,11 +91,17 @@ struct SessionDetail: View {
         }
     }
 
-    /// Files it wrote: those still in the list, and what the session remembers from before.
+    /// Files it wrote: those still in the list, what the session remembers from before, and what its transcript says.
     private var writes: [AgentWrite] {
         var list: [String: AgentWrite] = [:]
         for e in events { AgentWrite.add(e, to: &list) }
-        if !traveling { list.merge(desk.sessions.writes[session.id] ?? [:]) { a, b in a.count > b.count ? a : b } }
+        if !traveling {
+            list.merge(desk.sessions.writes[session.id] ?? [:]) { a, b in a.count > b.count ? a : b }
+            // Right after a switch the transcript is still the other session's.
+            if transcript.path == desk.sessions.transcriptPath(of: session) {
+                list.merge(AgentWrite.said(transcript.entries, since: session.started)) { a, b in a.last >= b.last ? a : b }
+            }
+        }
         return Array(list.values)
     }
 

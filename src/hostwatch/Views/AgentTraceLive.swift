@@ -1,16 +1,16 @@
 import SwiftUI
 
-// Events ▸ Agents ▸ Trace, while the agent runs: where it is now, at the end of the newest prompt's rail and in its
+// Events ▸ Agents ▸ Trace, while the agent runs: where it is now, on top of the newest prompt's rail and in its
 // header. Read from the transcript's last step (AgentTrace.live).
 
-/// The end of a running session's rail: where it is now. Thinking, running a call (lit above it, so not named again),
+/// The top of a running session's rail: where it is now. Thinking, running a call (lit below it, so not named again),
 /// or done and waiting for your next prompt. The time since ticks once a second, in this row only.
 struct LiveStep: View {
     let live: AgentTrace.Live
-    let first: Bool
+    let last: Bool
 
     var body: some View {
-        RailStep(symbol: LiveChip.symbol(live), tint: .primary, quiet: LiveChip.waiting(live), isFirst: first, isLast: true,
+        RailStep(symbol: LiveChip.symbol(live), tint: .primary, quiet: LiveChip.waiting(live), isFirst: true, isLast: last,
                  pulsing: !LiveChip.waiting(live), time: "now") {
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {

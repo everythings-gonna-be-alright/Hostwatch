@@ -15,8 +15,23 @@ struct AgentWrite: Equatable, Sendable {
 
     /// Only the files someone would look for: not temporary files, caches or git's own bookkeeping.
     static func matters(_ e: ActivityEvent) -> Bool {
-        guard e.kind == .file, e.extra.contains("w"), e.target.hasPrefix("/") else { return false }
-        return !AgentActivity.isOwnPlace(e.target) && !AgentActivity.isGitBookkeeping(e.target)
+        e.kind == .file && e.extra.contains("w") && matters(e.target)
+    }
+
+    private static func matters(_ path: String) -> Bool {
+        path.hasPrefix("/") && !AgentActivity.isOwnPlace(path) && !AgentActivity.isGitBookkeeping(path)
+    }
+
+    /// The files its transcript says it wrote since the session started: known after Hostwatch was restarted too,
+    /// which forgets the events.
+    static func said(_ entries: [TranscriptEntry], since: Date) -> [String: AgentWrite] {
+        var list: [String: AgentWrite] = [:]
+        for e in entries where e.kind == .tool && AgentTranscript.kind(e.tool) == .write && !e.failed && e.end != nil
+            && e.ts >= since.timeIntervalSince1970 && matters(e.target) {
+            list[e.target, default: AgentWrite(path: e.target, count: 0, last: e.ts, program: "claude")].count += 1
+            list[e.target]?.last = e.ts
+        }
+        return list
     }
 
     static func add(_ e: ActivityEvent, to list: inout [String: AgentWrite]) {

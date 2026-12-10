@@ -19,7 +19,6 @@ extension AppDelegate {
             if let story = self.stories.stories.first(where: { $0.id == id }) { self.openStoryDetails(story) } else { self.openStories() }
         }
         criticalAlerts.onOpenAgent = { [weak self] id in self?.openAgent(id) }
-        criticalAlerts.onOpenAgentRun = { [weak self] id in self?.openAgentRun(id) }
         criticalAlerts.onOpen = { [weak self] problem in
             guard let self else { return }
             switch problem {

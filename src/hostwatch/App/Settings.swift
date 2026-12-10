@@ -180,7 +180,6 @@ private struct GeneralPane: View {
     @ObservedObject var collector: Collector
     @ObservedObject var updates: UpdateChecker
     @ObservedObject var notices: NoticeChecker
-    @AppStorage(AgentFinish.key) private var agentFinish = true
     @ObservedObject var ui: SettingsState
     let toggleCollector: () -> Void
     let reset: (ResetPlan) -> Void
@@ -227,14 +226,6 @@ private struct GeneralPane: View {
                     Footnote("The collector runs as a background service: registered once with your password, approved once "
                              + "in Login Items, then started by macOS at boot. Remove… unregisters it (your password again).")
                 }
-            }
-            Section {
-                Toggle("Notify me when an agent finishes", isOn: $agentFinish)
-                    .help("When a Claude Code session is done with what you asked: how long it took, what it changed and whether something needs a look")
-            } header: {
-                Text("Agents")
-            } footer: {
-                Footnote("Only after two minutes of work, and not while you have that session open in Hostwatch.")
             }
             Section {
                 LabeledContent("Full Disk Access") {

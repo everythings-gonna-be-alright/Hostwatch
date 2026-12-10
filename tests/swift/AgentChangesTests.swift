@@ -195,3 +195,61 @@ import Testing
         #expect(d.added == 1 && Date().timeIntervalSince(start) < 5)
     }
 }
+
+/// Changes while the agent works, and after Hostwatch was restarted.
+@MainActor @Suite struct AgentChangesKeepUp {
+    /// Told of new files faster than one look takes: the list still comes. Each look used to be cut short by the next.
+    @Test func aBusyAgentStillGetsItsList() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("changes-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var writes: [AgentWrite] = []
+        for i in 0..<40 {
+            let f = dir.appendingPathComponent("\(i).txt")
+            try "x".write(to: f, atomically: true, encoding: .utf8)
+            writes.append(AgentWrite(path: f.path, last: Double(i), program: "node"))
+        }
+        let state = AgentChangesState(), s = AgentSession(id: 7, agent: .claude, started: Date().addingTimeInterval(-60), lastSeen: Date(), pids: [7])
+        let until = Date().addingTimeInterval(20)
+        var n = 1
+        while state.changes.isEmpty, Date() < until {                   // never a pause as long as a look
+            state.follow(Array(writes.prefix(n)), session: s, pause: 0.05)
+            n = min(n + 1, writes.count)
+            try await Task.sleep(for: .milliseconds(1))
+        }
+        #expect(!state.changes.isEmpty && !state.looking)
+        // And the last word is the whole list.
+        state.follow(writes, session: s, pause: 0.05)
+        while state.changes.count < writes.count, Date() < until { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(state.changes.count == writes.count)
+    }
+
+    @Test func theTranscriptRemembersWhatItWrote() {
+        func call(_ tool: String, _ target: String, _ ts: Double, failed: Bool = false, done: Bool = true) -> TranscriptEntry {
+            var e = TranscriptEntry(id: "\(ts)", kind: .tool, ts: ts)
+            e.tool = tool; e.target = target; e.failed = failed; e.end = done ? ts + 1 : nil
+            return e
+        }
+        let list = AgentWrite.said([call("Edit", "/p/old", 50), call("Edit", "/p/a", 110), call("Write", "/p/a", 120), call("Read", "/p/b", 130),
+                                    call("Edit", "/p/c", 140, failed: true), call("Write", "/p/d", 150, done: false), call("Write", "/p/.git/index", 160)],
+                                   since: Date(timeIntervalSince1970: 100))
+        #expect(Array(list.keys) == ["/p/a"])
+        #expect(list["/p/a"]?.count == 2 && list["/p/a"]?.last == 120)
+    }
+}
+
+/// The trace draws only what is near the screen, so a jump goes by way of what it can find.
+@Suite struct WayToACall {
+    @Test func itGoesByThePromptAndTheReply() {
+        func entry(_ id: String, _ kind: TranscriptEntry.Kind, _ ts: Double, message: String = "") -> TranscriptEntry {
+            var e = TranscriptEntry(id: id, kind: kind, ts: ts); e.message = message; return e
+        }
+        let turns = AgentTrace.build([entry("p", .prompt, 1), entry("s", .said, 2, message: "m1"), entry("t1", .tool, 3, message: "m1"), entry("t2", .tool, 4, message: "m2")],
+                                     events: [], agentPid: 1, project: "", now: 10)
+        #expect(AgentTrace.way(to: "t2", in: turns) == ["p", "m2", "t2"])
+        #expect(AgentTrace.way(to: "s", in: turns) == ["p", "m1", "s"])
+        #expect(AgentTrace.way(to: "p", in: turns) == ["p"])
+        #expect(AgentTrace.way(to: "else|p", in: turns) == ["p", "else|p"])
+        #expect(AgentTrace.way(to: "gone", in: turns) == ["gone"])
+    }
+}

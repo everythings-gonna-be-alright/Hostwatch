@@ -327,16 +327,16 @@ shows a warning sign and a count while a session did something worth a look.
   stand out.
   - **Replies and their calls:** under your prompt, each of the model's replies (what it said, *Reasoning* on a
     click), and under each reply the tool calls it made. A subagent's calls hang under the call that started it.
-  - **Time runs down the left:** the prompt's clock time (*7:15*), then each step's time since it (*+0:12*,
-    *+1:40*), down to *now*.
+  - **The newest step is on top,** under your prompt, and so are the newest call of a reply and the newest thing the
+    Mac saw. On the left, each step's time since the prompt (*+0:12*, *+1:40*), with *now* first.
   - **A tool call reads in words first:** Claude Code's own description of a command (*Find the support card*) or
     the file it touched (*Edited TipJar.swift*). Under it, smaller, the command or the folder. On the right, small
     grey figures for what the Mac saw (processes, files, connections), how long it took or whether it failed. A click
     opens the full command, what the Mac saw it cause and its result.
   - **Every step on one screen:** each reply with its reasoning, its words and every call it made. The last reply
-    closes the card as *Where it ended up*.
-  - **While the agent runs,** the newest prompt ends on where it is now: *Thinking*, *Running for 17 s* or
-    *Done, waiting for your next prompt*. The running call above it is lit. Its header says *Working* or *Waiting for you*, even
+    leads the card as *Where it ended up*.
+  - **While the agent runs,** the newest prompt starts with where it is now: *Thinking*, *Running for 17 s* or
+    *Done, waiting for your next prompt*. The running call below it is lit. Its header says *Working* or *Waiting for you*, even
     folded. What works now has a slow light around it: the live step, a running call, a working session's chip.
   - **Tokens:** a prompt and the whole session show their total. Each reply shows what the model
     read for it (the conversation so far) and wrote, as *in 148k · out 3.0k*, and its name and time. Hover for the
@@ -454,6 +454,10 @@ An agent started in your home folder has no project, so nothing counts as outsid
 
 *View ▸ Agent View* lists the first five.
 
+> [!NOTE]
+> An agent that asks for your permission in its terminal still reads as *Working*. Its transcript shows only a call
+> without a result.
+
 #### Pause or stop an agent
 
 - **Pause** freezes the agent and everything it started, builds and servers too. Nothing is lost. **Resume** goes on
@@ -468,22 +472,10 @@ An agent started in your home folder has no project, so nothing counts as outsid
 difference from the last commit before the session, so work it committed shows too.
 
 - **The exact words** that changed are darker than the rest of their line, and code has its colours.
+- **Claude Code's transcript counts too,** so files it edited before Hostwatch was restarted are listed.
 - **Folded below:** files git ignores, and files that are back as they were.
 - **Outside a git repository** there is no earlier version, so only new files show their text.
 - **Secrets are masked,** and nothing in the repository is run to make the comparison.
-
-#### When an agent finishes
-
-A notification says what came of it: *Done in 14 min: 6 files changed, nothing unusual.* Click it to see the changes.
-
-- **When:** after two minutes of work or more, and not while you have that session open. A turn you stop with Esc says
-  nothing.
-- **Which:** Claude Code, whose transcript says when a turn ends. Not one-off runs (`claude -p`). It may come up to ten seconds late.
-- **Turn it off** in *Settings ▸ General ▸ Agents*.
-
-> [!NOTE]
-> An agent that asks for your permission in its terminal still reads as *Working*. Its transcript shows only a call
-> without a result.
 
 #### Project Limits
 

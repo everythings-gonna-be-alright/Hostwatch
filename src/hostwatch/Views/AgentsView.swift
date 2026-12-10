@@ -178,8 +178,7 @@ struct AgentsView: View {
         .onChange(of: current?.id, initial: true) { _, id in
             if let id, !sessions.contains(where: { s in state.selected.map(s.owns) == true }) { state.selected = id }
         }
-        .onChange(of: state.overview ? nil : current?.id, initial: true) { _, id in desk.onScreen = traveling ? nil : id }
-        .onDisappear { state.transcript.stop(); desk.onScreen = nil }
+        .onDisappear { state.transcript.stop() }
     }
 
     /// Reads the shown session's transcript. Claude Code writes it a moment after it starts: a live session without

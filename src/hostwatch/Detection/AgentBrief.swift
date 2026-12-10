@@ -1,7 +1,7 @@
 import Foundation
 
 // A session in one sentence: what it is doing, for how long, and whether something needs a look. The header, the menu
-// bar and the notice when an agent finishes all say it with these words. Pure.
+// bar and All Sessions say it with these words. Pure.
 
 enum AgentBrief {
     enum Doing: Equatable, Sendable {

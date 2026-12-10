@@ -9,7 +9,7 @@
 - **The agent graph is a tree** – the agent leads to your prompts, each prompt to its commands, and what no prompt asked for sits in its own box.
 - **A panel's hide button is on the panel** – the agent graph's details and the Patterns inspector fold to a slim rail from their own corner.
 - **Agent sessions in a sidebar** – on the left as on Protection, folding to a rail of agent marks (⌃⌘S), newest started first or sorted as you pick.
-- **The agent trace reads top down** – a time column from the prompt's clock to *now*, each call in words before its command, the running call named once.
+- **The agent trace shows the newest step first** – *now* on top under your prompt, a time column beside it, each call in words before its command.
 - **New stories notify you** – a macOS notification with the chain and its signs. Click it to open the story.
 - **Attempts to reach this Mac notify you** – a port scan, a new device, or any try on a network you don't trust.
 - **New open ports notify you** – once per program and port, only when other devices can reach it.
@@ -35,7 +35,6 @@
 - **Agents answer in one sentence** – *Working for 12 min. 2 things need a look.* The facts wait behind ⓘ, and the header folds to one line as you read.
 - **Agents from the keyboard** – ⌥1 to ⌥4 switch views, ⌥⌘N goes to Needs a Look: ↑↓, ↩ open, Space preview, F fine, B block.
 - **Agents in the menu bar** – who works, who waits for you and what needs a look, with Pause and Stop right there.
-- **A notice when an agent finishes** – *Done in 14 min: 6 files changed, nothing unusual.* Click it for the changes.
 - **What you pick stays picked** – across an agent's trace, timeline, graph and changes. A session opens out of its row in All Sessions.
 - **Clearer differences** – the exact words that changed stand out, and code has its colours.
 - **Undo for Fine and Block** – beside the list, or ⌘Z.
@@ -47,6 +46,7 @@
 
 ### Fixes
 
+- **A prompt with hundreds of tool calls opens at once** – only the steps on screen are drawn. Opening its session froze the window for 2 to 4 seconds.
 - **An agent you stop with Esc is waiting** – it read as *Working* until your next prompt, and the stop showed as a prompt of yours.
 - **An agent that thinks isn't idle** – the sidebar, All Sessions and the menu bar now go by the transcript too, not only the session on screen.
 - **Fewer false "outside its project"** – caches, package stores, logs and git's own files no longer count, git hooks still do.

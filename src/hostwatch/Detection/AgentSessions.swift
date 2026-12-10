@@ -189,8 +189,6 @@ final class AgentSessions: ObservableObject {
     private var readStamp: [Int: Date] = [:]
     /// Each Claude Code session's latest turn, from its transcript: working, or done and waiting for you.
     private(set) var turns: [Int: AgentBrief.Turn] = [:]
-    /// A turn moved on: its session, and what was known before.
-    var onTurn: (AgentSession, _ was: AgentBrief.Turn?, _ now: AgentBrief.Turn) -> Void = { _, _, _ in }
     /// An earlier process's session id -> the session that continues it, for lookups by an event's session id.
     private var successor: [Int: Int] = [:]
     /// A one-off shorter than this that started nothing leaves no session when it ends: a front end naming a chat.
@@ -436,7 +434,6 @@ final class AgentSessions: ObservableObject {
         if turn.start == nil, let was, was.end == nil || was.end == turn.end { turn.start = was.start }
         guard turn != was else { return false }
         turns[s.id] = turn
-        onTurn(s, was, turn)
         return true
     }
 

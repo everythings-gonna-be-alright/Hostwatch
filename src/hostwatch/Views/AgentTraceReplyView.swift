@@ -72,7 +72,7 @@ struct ReplyRow: View {
 
 // MARK: - Calls
 
-/// A reply's calls as its children, each on its branch.
+/// A reply's calls as its children, each on its branch, the newest on top.
 struct CallTree: View {
     let calls: [TraceCall]
     let session: AgentSession
@@ -82,7 +82,7 @@ struct CallTree: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(calls.enumerated()), id: \.element.id) { i, c in
+            ForEach(Array(calls.reversed().enumerated()), id: \.element.id) { i, c in
                 BranchRow(isLast: i == calls.count - 1) {
                     CallRow(call: c, session: session, oldest: oldest, actions: actions, state: state)
                 }

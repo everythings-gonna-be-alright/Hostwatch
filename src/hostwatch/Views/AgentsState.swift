@@ -33,6 +33,8 @@ final class AgentsState: ObservableObject {
     @Published var showReplies = true
     @Published var onlyWorthALook = false
     @Published var traceFocus: String?
+    /// The scroll on its way there.
+    var bringing: Task<Void, Never>?
     /// What a click on the timeline asked the trace to find, bumped per jump, and the events it was, marked there.
     @Published var traceTarget: [ActivityEvent] = []
     @Published var traceJump = 0

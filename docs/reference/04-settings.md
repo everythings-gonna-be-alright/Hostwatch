@@ -20,9 +20,6 @@ This pane covers startup, the collector, permissions, updates and resetting Host
 - **One collector per Mac:** it belongs to the copy of Hostwatch that registered it last. Open another copy and it
   takes the collector over by itself, with macOS's password prompt and no alarm. While the other copy is still open,
   the window asks instead, with **Use This Copy**, and takes over once that copy quits.
-- **Notify me when an agent finishes:** on by default. [One notification](02-everyday-use.md#when-an-agent-finishes) when
-  Claude Code is done after two minutes of work or more. It names the session's topic, so it can show on your lock
-  screen if macOS is set to show previews there.
 - **Permissions:** shows your Full Disk Access status, with an **Open Settings…** button, and *Data on disk*: whether
   Hostwatch's files are encrypted and where the key is kept (see
   [Encryption at rest](06-privacy-security-and-limits.md#encryption-at-rest)).
