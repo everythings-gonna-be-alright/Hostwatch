@@ -160,8 +160,8 @@ actions.
   - **Open Hostwatch** (⌘O)
   - **Stories**, **Patterns**, **Rules** and **Network**, which open those tabs (no counters: the tabs badge what
     needs you).
-  - **Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow**, or **Resume Protection** while paused. A pause
-    always ends by itself.
+  - **Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow**, or **Resume Protection** while paused. Hostwatch
+    asks first, and a pause always ends by itself.
   - **Show HUD** (⌃⌥⌘H). This shortcut works from any app.
   - Hold Suspicious Processes
   - **Settings…** (⌘,)
@@ -4481,8 +4481,9 @@ Pause it from the menu bar.
 
 1. Click the Hostwatch icon in the menu bar.
 2. Choose *Pause Protection*, then *15 Minutes*, *1 Hour* or *Until Tomorrow*.
+3. Click *Pause* to confirm.
 
-A pause always ends by itself. *Resume Protection* ends it sooner.
+A pause always ends by itself. *Resume Protection* ends it sooner. Turning an area Off asks first too.
 
 ### Protect and block
 

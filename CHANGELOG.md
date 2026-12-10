@@ -4,6 +4,7 @@
 
 ### New
 
+- **Turning protection off asks first** – a pause, or Launches, Files, Network or Packages set to Off, needs a confirm.
 - **Fewer patterns from builds and agents** – a build's output is one pattern per folder the project's `.gitignore` names, an agent's calm Python one-liners one per import list, the iOS Simulator's services one.
 - **AI check notices read like macOS notifications** – *Checking node* as the title, the AI and the time in grey, the outcome as the icon's badge.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
