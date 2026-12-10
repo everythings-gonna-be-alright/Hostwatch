@@ -106,7 +106,8 @@ These are real, and listed so you can judge Hostwatch fairly.
 ### Attack coverage (MITRE ATT&CK)
 
 [MITRE ATT&CK](https://attack.mitre.org/matrices/enterprise/macos/) is the public catalogue of how attackers work,
-used to compare security tools. This table maps the macOS techniques Hostwatch sees. What each level means:
+used to compare security tools. This table maps the macOS techniques Hostwatch sees, by version 20.1 of the catalogue.
+A story's window names the techniques of its steps. What each level means:
 
 - **Alerts:** raises a story, a `KNOWN BAD` tag or a badge by itself or together with other steps.
 - **Flags:** a new pattern you're asked to review, and a weak step in stories. Not an alert on its own.
@@ -144,9 +145,9 @@ used to compare security tools. This table maps the macOS techniques Hostwatch s
 
 | Technique | Coverage | How |
 |-----------|----------|-----|
-| [T1562.001](https://attack.mitre.org/techniques/T1562/001/) Disable or Modify Tools | Partial | The Claude Code guard blocks `spctl --master-disable` and changing Hostwatch's files, and asks before `pkill Hostwatch`. When another program ends Hostwatch, launch and file protection keep holding (Strict blocks what you haven't allowed), and the app alerts when it is back. Recording and the firewall pause until then (see Known weaknesses). |
+| [T1685](https://attack.mitre.org/techniques/T1685/) Disable or Modify Tools | Partial | The Claude Code guard blocks `spctl --master-disable` and changing Hostwatch's files, and asks before `pkill Hostwatch`. When another program ends Hostwatch, launch and file protection keep holding (Strict blocks what you haven't allowed), and the app alerts when it is back. Recording and the firewall pause until then (see Known weaknesses). |
 | [T1553.006](https://attack.mitre.org/techniques/T1553/006/) Code Signing Policy Modification | Flags | `csrutil` and `spctl` are watched tools. The Claude Code guard blocks turning them off. |
-| [T1562.004](https://attack.mitre.org/techniques/T1562/004/) Disable or Modify System Firewall | Flags | `pfctl` is a watched tool. |
+| [T1686](https://attack.mitre.org/techniques/T1686/) Disable or Modify System Firewall | Flags | `pfctl` is a watched tool. |
 | [T1548.003](https://attack.mitre.org/techniques/T1548/003/) Sudo and Sudo Caching | Flags, can stop | `sudoers` and PAM config are protected places. The Claude Code guard asks before `sudo`. |
 | [T1222.002](https://attack.mitre.org/techniques/T1222/002/) File Permissions Modification | Recorded | `chmod`, `chown` and `chflags` are kept as their own patterns. |
 | [T1055](https://attack.mitre.org/techniques/T1055/) Process Injection | Partial | Watch Closely flags task ports, debugging and thread injection, while it records one program. Always-on: gap. |

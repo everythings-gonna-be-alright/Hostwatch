@@ -742,6 +742,10 @@ Double-click a story (or **Show Chain**) to read it like a timeline: what ran, w
 - **Each step** shows its time, its stage (coloured for strong stages) and one sentence, such as "sh started curl",
   "curl connected to evil.example:443" or "sh wrote ~/Library/LaunchAgents/x.plist". It also shows the command line
   or address, and why it counts.
+- **Attack steps** names the techniques seen so far, in order, as security tools do (MITRE ATT&CK), such as
+  *Credentials from Web Browsers (T1555.003)*. Each step in the timeline carries its own.
+- **What could come next** lists up to three steps that most often followed in published Mac attacks, and what would
+  hold each one where something can. It shows only when at least three attacks agree. It changes no score and blocks nothing.
 - **Lineage:** steps are indented by process lineage, so a child runs below its parent. A *Processes in this chain*
   tree lists them with their signers.
 - **All activity** adds everything those processes did from a minute before to two minutes after the story. It comes
@@ -750,7 +754,8 @@ Double-click a story (or **Show Chain**) to read it like a timeline: what ran, w
 - **Per step:** double-click or right-click a step to ask AI about it, show it in the timeline, or copy it.
 - **At the bottom:** *Ask AI About This Story*, *Show in Timeline*, *Dismiss* and *Not a Threat*.
 - **Ask AI About This Story** opens a window about the whole story: its card, every step in order, and the evidence
-  the AI reads. The last step's process is looked at in detail, and its row says so.
+  the AI reads. The last step's process is looked at in detail, and its row says so. The AI also gets up to two
+  published Mac attacks with similar steps, from a list built into the app.
 
 ::: rules
 
@@ -1069,10 +1074,13 @@ The map counts what each program sends, and the addresses that tried to reach th
   today. On your network it counts only to a device that isn't yours (not marked yours, not there from the map's
   first day), and never for macOS's own programs (Time Machine, AirDrop, AirPlay). The map's first day is its
   baseline.
-- **Who tried to connect:** the Network tab (and Network in the menu bar menu) shows an orange count of the addresses
-  that tried to connect to this Mac since you last looked. The map's *Tried to Connect* menu has *Mark as Seen* (keeps
-  the tries, clears the count), *Clear Refused Tries* and *Clear All Incoming Tries*. Right-click a device, an address
-  or *Closed ports* ▸ *Clear Tries* for just those.
+- **Who tried to connect:** the Network tab (and Network in the menu bar menu) shows an orange count of the devices and
+  addresses that tried to connect to this Mac since you last looked. Press *Tried to Connect* on the map to see who:
+  - each one's name, address, the ports it tried, what it reached, how often and when, new ones first
+  - click one to select it on the map, with its details and *Block* on the right
+  - *Mark as Seen* keeps the tries and clears the count
+  - *Clear* ▸ *Clear Refused Tries* or *Clear All Incoming Tries* forgets them. Right-click a device, an address or
+    *Closed ports* ▸ *Clear Tries* for just those.
 - **Ask AI who it is:** select a device or an address that tried, then *Ask AI: Who Is This?…* in the details panel
   (or right-click it). The window is Ask AI's, with the address, the device, the ports tried and what listens there.
   The AI says who it likely is, why it tried and what to do. [Evidence for a try](#evidence-collected) lists what it reads.

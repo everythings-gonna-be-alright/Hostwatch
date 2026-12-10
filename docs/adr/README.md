@@ -34,4 +34,5 @@ Add one when a change settles a question that the next person (or AI) would othe
 | [0031](0031-command-lines-read-as-a-shell.md) | Command lines are read as a shell reads them, agents are known by their signature |
 | [0032](0032-agents-look-pause-limits.md) | Agents: what needs a look, pause and stop, what changed, and limits per project |
 | [0033](0033-agent-commands-judged-by-their-chain.md) | An agent's command is judged by what came before it in its session |
+| [0034](0034-attack-steps.md) | Attack steps: ATT&CK names, known attacks for Ask AI, and what could come next, counted |
 | [0035](0035-assistant.md) | The assistant is a chat that reads and opens pages, and can't change anything |

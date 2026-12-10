@@ -429,6 +429,55 @@ import Testing
         #expect(store.inbound.isEmpty)
     }
 
+    @Test func theListNamesWhoTriedAndAgreesWithTheCount() throws {
+        let store = NetworkMapStore(fileURL: nil)
+        var phone = homePhone
+        phone.ips.append("fe80::30")
+        store.apply(at([home, phone], inbound: [
+            NetInbound(remote: "192.168.1.30", port: 22, count: 3, listening: false),
+            NetInbound(remote: "fe80::30", port: 8000, count: 1, listening: true, name: "Python"),
+            NetInbound(remote: "203.0.113.7", port: 4444, count: 5, listening: false),
+        ]), now: now)
+        store.rename(phone.mac, "My phone")
+        // One device on two addresses is one caller.
+        #expect(store.callers.count == 2 && store.badge.count == 2)
+        let mine = try #require(store.callers.first { $0.id == "dev:" + phone.mac })
+        #expect(mine.title == "My phone" && mine.count == 4 && !mine.refused && !mine.isAddress)
+        #expect(mine.what == "Reached Python on port 8000. Refused on port 22 SSH.")
+        let far = try #require(store.callers.first { $0.id == "net:203.0.113.7" })
+        #expect(far.title == "203.0.113.7" && far.isAddress && far.refused && far.place == "From the internet")
+        #expect(far.what == "Refused on port 4444.")
+        store.markTriesSeen(now: now.addingTimeInterval(1))
+        #expect(store.callers.count == 2 && !store.callers.contains(where: \.isNew))
+        store.apply(at([home, phone], inbound: [NetInbound(remote: "203.0.113.7", port: 23, count: 1, listening: false)]),
+                    now: now.addingTimeInterval(10))
+        #expect(store.callers.first?.id == far.id && store.callers.count(where: \.isNew) == 1 && store.badge.count == 1)
+    }
+
+    @Test func whoeverYouChooseIsOnTheMap() throws {
+        let tries = (1...12).map { i in
+            MapInbound(remote: "203.0.113.\(i)", port: 22, firstSeen: now, lastSeen: now, count: 20 - i, refused: 20 - i,
+                       hours: [MapTime.hour(now): 20 - i])
+        }
+        func shown(_ selected: String?, query: String = "") -> [String] {
+            NetworkMapBuilder.build(.init(inbound: tries, now: now, query: query, selected: selected))
+                .columns[0].flatMap(\.nodes).map(\.id)
+        }
+        #expect(!shown(nil).contains("net:203.0.113.12"))
+        #expect(shown("net:203.0.113.12").contains("net:203.0.113.12"))
+        #expect(shown("net:203.0.113.12", query: "nothing like it") == ["net:203.0.113.12"])
+        // A try from three days ago needs the week, one from now keeps the range you chose.
+        var old = tries[0]
+        old.lastSeen = now.addingTimeInterval(-3 * 86400)
+        old.hours = [MapTime.hour(old.lastSeen): 1]
+        func caller(_ t: MapInbound) throws -> MapCaller {
+            try #require(MapCaller.list(devices: [], inbound: [t], routes: NetRoutes(), network: "", blockedAddresses: [],
+                                        seenUntil: .distantPast).first)
+        }
+        #expect(try caller(old).range(from: .hour, now: now) == .week)
+        #expect(try caller(tries[0]).range(from: .today, now: now) == .today)
+    }
+
     @Test func aTallerWindowShowsMore() {
         let out = (1...30).map { i in
             MapOutgoing(program: "p\(i)", path: "/bin/p\(i)", group: "site\(i).example", ip: "93.184.216.\(i)", count: i,

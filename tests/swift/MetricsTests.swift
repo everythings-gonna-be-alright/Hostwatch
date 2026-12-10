@@ -69,6 +69,27 @@ import Testing
         #expect(archive.days().isEmpty)
     }
 
+    @Test func eventsPerSecondComeFromTheTotal() {
+        var meter = EventMeter()
+        #expect(meter.rate(total: 100, at: 0) == nil)                  // nothing to compare with yet
+        #expect(meter.rate(total: 350, at: 5) == 50)
+        #expect(meter.rate(total: 350, at: 10) == 0)                   // a quiet Mac is 0
+        #expect(meter.rate(total: nil, at: 15) == nil)                 // no collector is unknown, not quiet
+        #expect(meter.rate(total: 900, at: 20) == nil && meter.rate(total: 917, at: 25) == 3.4)
+        #expect(EventRate.text(0) == "0/s" && EventRate.text(3.4) == "3.4/s" && EventRate.text(41.6) == "42/s")
+    }
+
+    @Test func eventsPerSecondAreRecorded() throws {
+        let dir = try tempDir()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let archive = MetricsArchive(directory: dir), t = Date(timeIntervalSince1970: 1_800_000_000)
+        var counted = sample(t)
+        counted.events = 42.5
+        archive.append(sample(t.addingTimeInterval(-5)))               // as recorded before this was kept
+        archive.append(counted)
+        #expect(archive.samples(day: MetricsArchive.dayName(t)).map(\.events) == [nil, 42.5])
+    }
+
     @Test func historyFileNameGivesItsDay() {
         #expect(MetricsStore.day(ofHistory: "activity-20261101-071732-871.jsonl") == "20261101")
         #expect(MetricsStore.day(ofHistory: "nonsense") == nil)

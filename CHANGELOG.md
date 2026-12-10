@@ -45,6 +45,11 @@
 - **All agent sessions on one page** – working or idle, time, tokens and what needs a look.
 - **Project Limits** – places the agents of a project may not open, and sites they may not reach, or the only ones they may.
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
+- **Stories name their attack steps** – each step carries its MITRE ATT&CK technique, in order.
+- **What could come next** – an open story shows the steps that most often followed in published Mac attacks, and what would hold them.
+- **Ask AI knows published Mac attacks** – it gets the ones most like your story, from a built-in list.
+- **Events per second** – in the Events footer, the HUD and Time Travel, recorded every 5 seconds.
+- **Tried to Connect says who** – name, address, ports and when. Click one to see it on the map.
 
 ### Fixes
 

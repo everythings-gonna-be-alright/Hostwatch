@@ -243,10 +243,11 @@ struct TimeTravelBanner: View {
             if let s = travel.sampleAtPlayhead {
                 Text("·").foregroundStyle(.secondary)
                 Text("CPU \(Int(s.cpu.rounded()))% · Memory \(Int((s.mem * 100).rounded()))%"
+                     + (s.events.map { " · Events \(EventRate.text($0))" } ?? "")
                      + (s.top?.first.map { " · busiest: \($0.name) \(Int($0.cpu.rounded()))%" } ?? ""))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                    .help("Resource use at the playhead")
+                    .help("Resource use and events per second at the playhead")
             }
             Spacer()
         }

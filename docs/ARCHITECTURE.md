@@ -55,6 +55,8 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
 
 **`Detection/`**
 - `Stories.swift` — `StoryEngine`: stages, scoring per process tree, what counts as a step. `StoryReplay.swift`. `StoryAlert.swift`: what a new story's notification says.
+- `AttackTechnique.swift` (a step's ATT&CK technique), `KnownAttacks.swift` (published Mac attacks, for Ask AI) and
+  `NextSteps.swift` (what most often came next): pure, and they decide nothing (ADR 0034).
 - `AgentSessions.swift` — coding-agent sessions (Claude Code, Cursor agent, Codex, Gemini CLI): one per agent process
   and its tree, by lineage at event time, processes of one Claude conversation folded into one; replayed from history
   for Time Travel. `AgentSessions+Transcript.swift`: what the transcript, command line and git checkout say about it.
@@ -89,8 +91,9 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
 **`Firewall/`** — `Firewall.swift` (modes, what it would do), `FirewallRelay.swift` (the relay), `PFRedirect.swift`
 (pf rules), `SocketOwner.swift`, `FirewallProbe.swift`, `FirewallRelayTest.swift` (the `sudo` self-checks),
 `NetworkMap.swift` (devices and incoming tries, the map's stories) and `NetworkMapBuilder.swift` (the map's columns
-and edges: pure, ADR 0017), `IncomingDetails.swift` (one address's tries as Ask AI evidence). The map is
-`Views/NetworkMapView.swift` with `NetworkMapInspector.swift`, and Ask AI about a try `IncomingDetailView.swift`.
+and edges: pure, ADR 0017), `NetworkMapCallers.swift` (who tried to connect), `IncomingDetails.swift` (one address's
+tries as Ask AI evidence). The map is `Views/NetworkMapView.swift` with `NetworkMapInspector.swift`, and Ask AI about a
+try `IncomingDetailView.swift`.
 
 **`Protection/`** — `ProtectionPolicy.swift` (modes, protected-file cards, what a launch or file access gets: pure),
 `ProtectionMonitor.swift` (the Watch rehearsal on the live feed, findings, the collector's settings and questions,
