@@ -1,0 +1,84 @@
+import SwiftUI
+
+/// The assistant's question field under every page: the one place to ask or to say where to go. It stands in a strip
+/// of its own, so it covers no row of a list, and gives way to the panel once that is open.
+struct AssistantBar: View {
+    @ObservedObject var assistant: Assistant
+    @ObservedObject var panel: AssistantPanelState
+    let page: AssistantPlace
+    @FocusState private var typing: Bool
+    @StateObject private var hover = AIGlowHover()
+
+    /// The strip's height: the bar and the room round it.
+    static let room: CGFloat = 60
+
+    var body: some View {
+        HStack(spacing: DS.Space.s) {
+            Image(systemName: "sparkles").font(.title3).foregroundStyle(AIGlow.iconGradient).accessibilityHidden(true)
+            TextField("Ask about this Mac", text: $assistant.draft, prompt: Text("Ask about this Mac, or say what to open"))
+                .textFieldStyle(.plain)
+                .focused($typing)
+                .onSubmit { ask(nil) }
+            if assistant.working {
+                Text("Looking…").font(.callout).foregroundStyle(.secondary)
+            } else if assistant.draft.isEmpty {
+                if let first = page.starters.first {
+                    Button { ask(first) } label: {
+                        Text(first).font(.callout).lineLimit(1)
+                            .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.xs)
+                            .background(DS.insetFill, in: Capsule())
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Ask this")
+                }
+            }
+            if !assistant.messages.isEmpty, assistant.draft.isEmpty {
+                Button { open() } label: { Image(systemName: "bubble.left.and.text.bubble.right") }
+                    .buttonStyle(.borderless).help("Show the chat (⌥⌘A)").accessibilityLabel("Show the chat")
+            }
+            if !assistant.draft.isEmpty {
+                AIGlowButton(title: "Ask", systemImage: "arrow.up", iconOnly: true, lit: true) { ask(nil) }.controlSize(.small).help("Ask (↩)")
+            }
+        }
+        .padding(.leading, DS.Space.l).padding(.trailing, DS.Space.s)
+        .frame(maxWidth: 680).frame(height: 40)
+        .background { AIGlow(strength: typing || hover.on ? 0.22 : 0.10, moving: typing || hover.on).clipShape(Capsule()) }
+        .glassEffect(.regular, in: Capsule())
+        .overlay { if assistant.working { AIWorkingGlow(cornerRadius: .infinity).allowsHitTesting(false) } }
+        .onHover { inside in withAnimation(.easeOut(duration: 0.25)) { hover.on = inside } }
+        .padding(.horizontal, DS.Space.xl)
+        .frame(maxWidth: .infinity).frame(height: Self.room)
+        .onExitCommand { typing = false }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Assistant")
+    }
+
+    /// The answer needs the panel. Opening a page doesn't: the page itself is the answer.
+    private func ask(_ text: String?) {
+        let words = text ?? assistant.draft
+        guard !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return open() }
+        let onlyOpens = AssistantPlace.asked(words) != nil
+        assistant.send(text)
+        if !onlyOpens { open() }
+    }
+
+    private func open() { panel.shown = true; panel.focus += 1 }
+}
+
+/// The toolbar's way in: the app's AI button, lit while the panel is open, with a comet round it while it works.
+struct AssistantToolbarButton: View {
+    @ObservedObject var assistant: Assistant
+    @ObservedObject var panel: AssistantPanelState
+
+    var body: some View {
+        AIGlowButton(title: "Ask", iconOnly: !panel.wide, lit: panel.shown) {
+            panel.shown.toggle()
+            if panel.shown { panel.focus += 1 }
+        }
+        .overlay { if assistant.working { AIWorkingGlow(cornerRadius: .infinity).allowsHitTesting(false) } }
+        .help("Ask about this Mac and open pages (⌥⌘A)")
+        .accessibilityLabel("Assistant")
+        .accessibilityValue(assistant.working ? "Working" : panel.shown ? "Open" : "Closed")
+    }
+}

@@ -1,28 +1,41 @@
 import SwiftUI
 
-/// Puts the assistant at the window's trailing edge: beside the page when both fit, over it in a smaller window. The
-/// page itself never gets narrower than the width every page is made for.
+/// Puts the assistant into the window: its question field under every page, and its panel at the trailing edge, beside
+/// the page when both fit, over it in a smaller window. The page itself never gets smaller than the size every page
+/// is made for. Turned off in Settings, nothing of it is here.
 struct AssistantDock: ViewModifier {
     let assistant: Assistant
     @ObservedObject var panel: AssistantPanelState
+    @ObservedObject var settings: AssistantSettings
+    /// The page on screen, for what is worth asking there.
+    let page: AssistantPlace
     @Environment(\.accessibilityReduceMotion) private var still
-    static let width: CGFloat = 380
+    static let width: CGFloat = 400
 
     func body(content: Content) -> some View {
-        let room = ActivityWindowView.minSize.width + Self.width
-        return content
-            .padding(.trailing, panel.shown && panel.beside ? Self.width : 0)
+        let least = ActivityWindowView.minSize, beside = least.width + Self.width, tall = least.height + AssistantBar.room, wide = least.width + 120
+        let open = settings.enabled && panel.shown, bar = settings.enabled && !panel.shown && panel.barFits
+        content
+            .padding(.trailing, open && panel.beside ? Self.width : 0)
+            .padding(.bottom, bar ? AssistantBar.room : 0)
+            .overlay(alignment: .bottom) {
+                if bar { AssistantBar(assistant: assistant, panel: panel, page: page).transition(.opacity) }
+            }
             .overlay(alignment: .trailing) {
-                if panel.shown {
-                    AssistantView(assistant: assistant, settings: assistant.settings, panel: panel)
+                if open {
+                    AssistantView(assistant: assistant, settings: settings, panel: panel, page: page)
                         .frame(width: Self.width - DS.Space.m)
                         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.section, style: .continuous))
                         .padding(.vertical, DS.Space.m).padding(.trailing, DS.Space.m)
                         .transition(still ? .opacity : .move(edge: .trailing).combined(with: .opacity))
                 }
             }
-            .animation(.snappy(duration: 0.22), value: panel.shown)
-            .onGeometryChange(for: Bool.self) { $0.size.width >= room } action: { panel.beside = $0 }
+            .animation(.snappy(duration: 0.22), value: open)
+            .onGeometryChange(for: [Bool].self) { g in
+                [g.size.width >= beside, g.size.height >= tall, g.size.width >= wide]
+            } action: { fits in
+                panel.beside = fits[0]; panel.barFits = fits[1]; panel.wide = fits[2]
+            }
     }
 }
 
@@ -30,17 +43,14 @@ struct AssistantView: View {
     @ObservedObject var assistant: Assistant
     @ObservedObject var settings: AssistantSettings
     @ObservedObject var panel: AssistantPanelState
+    let page: AssistantPlace
     @FocusState private var typing: Bool
 
     var body: some View {
         VStack(spacing: 0) {
             header
-            if settings.enabled {
-                conversation
-                composer
-            } else {
-                AssistantIntro(settings: settings) { panel.focus += 1 }
-            }
+            conversation
+            composer
         }
         .onAppear { typing = true }
         .onChange(of: panel.focus) { typing = true }
@@ -51,28 +61,26 @@ struct AssistantView: View {
 
     private var header: some View {
         HStack(spacing: DS.Space.s) {
+            Image(systemName: "sparkles").foregroundStyle(AIGlow.iconGradient).accessibilityHidden(true)
             Text("Assistant").font(.headline)
             Spacer()
-            if settings.enabled {
-                Menu {
-                    Picker("Model", selection: $settings.engine) {
-                        ForEach(AssistantEngine.allCases, id: \.self) { e in
-                            Label(e == .claude ? "Claude (Recommended)" : e.title, systemImage: e.symbol).tag(e)
-                        }
+            Menu {
+                Picker("Model", selection: $settings.engine) {
+                    ForEach(AssistantEngine.allCases, id: \.self) { e in
+                        Label(e == .claude ? "Claude (Recommended)" : e.title, systemImage: e.symbol).tag(e)
                     }
-                    .pickerStyle(.inline)
-                    Divider()
-                    Button("AI Settings…") { _ = assistant.open(.place(.settingsAI, search: "")) }
-                    Button("Turn Off") { settings.enabled = false }
-                } label: { Label(settings.engine.title, systemImage: settings.engine.symbol) }
-                    .fixedSize()
-                    .disabled(assistant.working)
-                    .help("Who answers")
-                Button { assistant.clear(); typing = true } label: { Image(systemName: "square.and.pencil") }
-                    .disabled(assistant.messages.isEmpty)
-                    .help("New chat. This one isn't kept.")
-                    .accessibilityLabel("New chat")
-            }
+                }
+                .pickerStyle(.inline)
+                Divider()
+                Button("AI Settings…") { _ = assistant.open(.place(.settingsAI, search: "")) }
+            } label: { Label(settings.engine.title, systemImage: settings.engine.symbol) }
+                .fixedSize()
+                .disabled(assistant.working)
+                .help("Who answers")
+            Button { assistant.clear(); typing = true } label: { Image(systemName: "square.and.pencil") }
+                .disabled(assistant.messages.isEmpty)
+                .help("New chat. This one isn't kept.")
+                .accessibilityLabel("New chat")
             Button { panel.shown = false } label: { Image(systemName: "xmark") }
                 .help("Close (⌥⌘A). The chat stays until you quit.")
                 .accessibilityLabel("Close")
@@ -85,29 +93,29 @@ struct AssistantView: View {
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.l) {
-                    if assistant.messages.isEmpty { suggestions }
+                    if assistant.messages.isEmpty, assistant.held == nil { suggestions }
                     ForEach(assistant.messages) { message in
-                        AssistantMessageView(message: message, working: assistant.working && message.id == assistant.messages.last?.id) {
-                            _ = assistant.open($0)
-                        }
+                        let last = message.id == assistant.messages.last?.id
+                        AssistantMessageView(message: message, working: assistant.working && last, busy: assistant.working, last: last, assistant: assistant)
+                            .equatable()
                     }
+                    if let held = assistant.held { AssistantChoice(question: held.shown ?? held.text) { assistant.choose($0) } }
                     Color.clear.frame(height: 1).id("end")
                 }
                 .padding(.horizontal, DS.Space.l)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .onChange(of: assistant.messages) { scroll.scrollTo("end", anchor: .bottom) }
+            // New words, not a result you unfold: the list stays where you read.
+            .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count] }) { scroll.scrollTo("end", anchor: .bottom) }
+            .onChange(of: assistant.held) { scroll.scrollTo("end", anchor: .bottom) }
         }
         .frame(maxHeight: .infinity)
     }
 
-    static let starters = ["What needs a look today?", "Which new domains were contacted, and by what?",
-                           "What did my coding agents do today?", "Open the firewall"]
-
     private var suggestions: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             Text("Ask about this Mac, or say what to open.").foregroundStyle(.secondary)
-            ForEach(Self.starters, id: \.self) { text in
+            ForEach(page.starters + ["Open the firewall"], id: \.self) { text in
                 Button(text) { assistant.send(text) }.buttonStyle(.glass).controlSize(.small)
             }
         }
@@ -127,14 +135,14 @@ struct AssistantView: View {
                     Button { assistant.stop() } label: { Image(systemName: "stop.fill") }
                         .buttonStyle(.glass).help("Stop").accessibilityLabel("Stop")
                 } else {
-                    Button { assistant.send() } label: { Image(systemName: "arrow.up") }
-                        .buttonStyle(.glassProminent)
+                    AIGlowButton(title: "Send", systemImage: "arrow.up", iconOnly: true, lit: true) { assistant.send() }
                         .disabled(assistant.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                        .help("Send (↩)").accessibilityLabel("Send")
+                        .help("Send (↩)")
                 }
             }
             .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
             .background(DS.insetFill, in: RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
+            .overlay { if assistant.working { AIWorkingGlow(cornerRadius: DS.Radius.inset).allowsHitTesting(false) } }
             AssistantPrivacyLine(settings: settings)
         }
         .padding(DS.Space.l)
@@ -152,10 +160,15 @@ private struct AssistantPrivacyLine: View {
     }
 }
 
-private struct AssistantMessageView: View {
+private struct AssistantMessageView: View, @MainActor Equatable {      // an answer being written redraws itself, not the ones above
     let message: Assistant.Message
     let working: Bool
-    let open: (AssistantTarget) -> Void
+    let busy: Bool
+    let last: Bool
+    let assistant: Assistant
+
+    static func == (a: Self, b: Self) -> Bool { a.message == b.message && a.working == b.working && a.busy == b.busy && a.last == b.last }
+    private func open(_ target: AssistantTarget) { _ = assistant.open(target) }
 
     var body: some View {
         switch message.kind {
@@ -177,17 +190,7 @@ private struct AssistantMessageView: View {
     private var answer: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             ForEach(message.steps) { step in
-                HStack(spacing: 6) {
-                    switch step.state {
-                    case .running: ProgressView().controlSize(.mini)
-                    case .done: Image(systemName: "checkmark").font(DS.Face.mark)
-                    case .failed: Image(systemName: "xmark").font(DS.Face.mark)
-                    }
-                    Text(step.title).lineLimit(2)
-                }
-                .font(.caption).foregroundStyle(.secondary)
-                .accessibilityElement(children: .combine)
-                .accessibilityValue(step.state == .running ? "Working" : step.state == .failed ? "Didn't work" : "Done")
+                stepLine(step)
             }
             if !message.text.isEmpty {
                 Text(AssistantText.styled(message.text))
@@ -203,6 +206,13 @@ private struct AssistantMessageView: View {
             if let problem = message.problem {
                 Label(problem, systemImage: "exclamationmark.circle").font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            if !working {
+                ForEach(message.steps.filter(\.open)) { step in
+                    if let result = step.result {
+                        AssistantResultView(result: result, busy: busy, open: open) { assistant.ask(about: $0) }
+                    }
+                }
             }
             ForEach(message.cards) { card in
                 Button { open(card.target) } label: {
@@ -223,29 +233,68 @@ private struct AssistantMessageView: View {
                 .help("Open \(card.title)")
                 .accessibilityLabel("Open \(card.title), \(card.detail)")
             }
+            if last, !busy, let next = message.steps.last(where: \.open)?.result?.next, !next.isEmpty {
+                ForEach(next, id: \.self) { text in
+                    Button(text) { assistant.send(text) }.buttonStyle(.glass).controlSize(.small)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+
+    /// What was looked up. With something to show, it is a button that unfolds it.
+    @ViewBuilder private func stepLine(_ step: Assistant.Step) -> some View {
+        let line = HStack(spacing: 6) {
+            switch step.state {
+            case .running: ProgressView().controlSize(.mini)
+            case .done: Image(systemName: "checkmark").font(DS.Face.mark)
+            case .failed: Image(systemName: "xmark").font(DS.Face.mark)
+            }
+            Text(step.title).lineLimit(2)
+            if step.result?.isEmpty == false, !working {
+                Image(systemName: "chevron.right").font(DS.Face.mark).rotationEffect(.degrees(step.open ? 90 : 0))
+            }
+        }
+        .font(.caption).foregroundStyle(.secondary)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(step.state == .running ? "Working" : step.state == .failed ? "Didn't work" : "Done")
+        if step.result?.isEmpty == false, !working {
+            Button { withAnimation(.snappy(duration: 0.2)) { assistant.toggle(step, in: message) } } label: { line }
+                .buttonStyle(.plain)
+                .help(step.open ? "Hide what it found" : "Show what it found")
+        } else {
+            line
+        }
+    }
 }
 
-/// Before it is on: what it does, who answers, and what leaves this Mac with each choice.
-private struct AssistantIntro: View {
-    @ObservedObject var settings: AssistantSettings
-    let done: () -> Void
+/// Asked once, with the first question: who answers it, and what leaves this Mac with each.
+private struct AssistantChoice: View {
+    let question: String
+    let choose: (AssistantEngine) -> Void
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DS.Space.l) {
-                Text("Ask about what happened on this Mac in your own words. It looks things up, explains them and opens the right page. It can't change anything.")
-                    .fixedSize(horizontal: false, vertical: true)
-                AssistantEnginePicker(settings: settings)
-                Button("Turn On Assistant") { settings.enabled = true; done() }
-                    .buttonStyle(.glassProminent).controlSize(.large)
-                Text("Off until you turn it on. Chats aren't saved.").font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: DS.Space.m) {
+            Text("Who should answer?").font(.headline)
+            Text("“\(question)” waits for your choice. You're asked once, and can change it above.")
+                .foregroundStyle(.secondary).lineLimit(4).fixedSize(horizontal: false, vertical: true)
+            ForEach(AssistantEngine.allCases, id: \.self) { e in
+                VStack(alignment: .leading, spacing: DS.Space.xs) {
+                    let words = Label(e == .claude ? "Claude (Recommended)" : e.title, systemImage: e.symbol)
+                    if e == .claude {
+                        Button { choose(e) } label: { words }.buttonStyle(.glassProminent)
+                    } else {
+                        Button { choose(e) } label: { words }.buttonStyle(.glass)
+                    }
+                    Text(e.help + " " + e.privacy(CustomAIConfig.address())).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
-            .padding(.horizontal, DS.Space.l).padding(.bottom, DS.Space.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .padding(DS.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DS.insetFill, in: RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
     }
 }
 
@@ -275,13 +324,13 @@ struct AssistantSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("Assistant in the main window", isOn: $settings.enabled)
+            Toggle("Assistant", isOn: $settings.enabled)
             if settings.enabled { AssistantEnginePicker(settings: settings) }
         } header: {
             Text("Assistant")
         } footer: {
-            Footnote("A chat about this Mac (⌥⌘A). It reads what Hostwatch recorded and opens pages. It can't change settings, "
-                     + "decide patterns or run anything. Chats aren't saved.")
+            Footnote("Ask about this Mac under every page or with ⌥⌘A. It reads what Hostwatch recorded and opens pages. It can't change "
+                     + "settings, decide patterns or run anything, and chats aren't saved. Off removes it from the app.")
         }
     }
 }

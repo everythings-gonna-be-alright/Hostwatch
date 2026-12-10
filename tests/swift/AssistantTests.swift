@@ -26,6 +26,7 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
 @MainActor @Suite struct AssistantRules {
     private func assistant(_ brain: ScriptedBrain, on: Bool = true) -> Assistant {
         let settings = AssistantSettings(defaults: scratchDefaults("hw-assistant-\(UUID().uuidString)"))
+        settings.engine = .claude                    // you said who answers
         settings.enabled = on
         let a = Assistant(settings: settings)
         a.makeBrain = { _ in brain }
@@ -37,20 +38,45 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         while a.working { await Task.yield() }
     }
 
-    @Test func offUntilTurnedOnAndClaudeIsTheDefault() async {
-        let defaults = scratchDefaults("hw-assistant-fresh")
+    @Test func onByDefaultAndOffMeansNothingIsAsked() async {
+        let defaults = scratchDefaults("hw-assistant-fresh-\(UUID().uuidString)")
+        let fresh = AssistantSettings(defaults: defaults)
+        #expect(fresh.enabled && fresh.engine == .claude)
+        fresh.enabled = false
         #expect(!AssistantSettings(defaults: defaults).enabled)
-        #expect(AssistantSettings(defaults: defaults).engine == .claude)
         let brain = ScriptedBrain(["hello"])
         let a = assistant(brain, on: false)
         await ask(a, "hi")
-        #expect(brain.got.isEmpty && a.messages.isEmpty)
+        #expect(brain.got.isEmpty && a.messages.isEmpty && a.held == nil)
+    }
+
+    /// On by default, yet nothing goes to a model before you said which: the first question waits for that.
+    @Test func theFirstQuestionWaitsUntilYouSayWhoAnswers() async {
+        let defaults = scratchDefaults("hw-assistant-first-\(UUID().uuidString)")
+        let a = Assistant(settings: AssistantSettings(defaults: defaults))
+        let brain = ScriptedBrain(["hello"])
+        var made: [AssistantEngine] = []
+        a.makeBrain = { made.append($0); return brain }
+        a.open = { _ in "x" }
+        await ask(a, "open the firewall")                                       // needs no model
+        #expect(a.held == nil && a.messages.count == 2)
+        await ask(a, "what ran?")
+        #expect(a.held?.text == "what ran?" && made.isEmpty && a.messages.count == 2)
+        a.choose(.onDevice)
+        while a.working { await Task.yield() }
+        #expect(made == [.onDevice] && a.held == nil && a.messages.last!.text == "hello")
+        #expect(AssistantSettings(defaults: defaults).chosen)                   // asked once
+        // Turned on back when that was a screen of its own: it had asked.
+        let before = scratchDefaults("hw-assistant-before-\(UUID().uuidString)")
+        before.set(true, forKey: AssistantSettings.enabledKey)
+        #expect(AssistantSettings(defaults: before).chosen)
     }
 
     /// The list is written out here too: a tool that changes something can't slip in with the MCP server's next one.
     @Test func onlyTheseLookupsAndAllReadOnly() {
         #expect(AssistantTools.lookups == ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story", "list_domains",
-                                           "process_tree", "find_processes", "trace_process", "agent_sessions", "signing_info"])
+                                           "process_tree", "find_processes", "trace_process", "agent_sessions", "signing_info",
+                                           "protection_findings", "decision_log", "network_devices", "list_rules", "threat_hits"])
         let readOnly = Set(MCPServer.tools.filter { ($0.definition(app: false)["annotations"] as? [String: Any])?["readOnlyHint"] as? Bool == true }.map(\.name))
         #expect(Set(AssistantTools.lookups).isSubset(of: readOnly))
         for name in ["delete_history", "run", "set_mode", "approve", ""] { #expect(!AssistantTools.allows(name)) }

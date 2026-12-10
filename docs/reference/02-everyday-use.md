@@ -11,7 +11,8 @@ icon, the HUD, the window, Running Now, Agents and Time Travel.
 - **[Running Now](#running-now).** Every process running at this moment, like Activity Monitor.
 - **[Agents](#agents).** What each coding agent was asked, thought and did, and what the Mac saw it do.
 - **[Time Travel](#time-travel).** Go back to any recorded moment and see what happened.
-- **[Assistant](03-features.md#assistant).** Ask about this Mac in your own words, or say what to open.
+- **[Assistant](03-features.md#assistant).** The field under every page. Ask about this Mac in your own words, or say
+  what to open.
 - **[Right-click a row](#right-click-a-row).** Ask AI, see who started it, mark it or hide it.
 
 The shortcuts you'll use most:
@@ -60,6 +61,7 @@ actions.
 - **Actions:**
   - **Start Collector…** (shown when the collector is off)
   - **Open Hostwatch** (⌘O)
+  - **Ask Hostwatch…**, the [assistant](03-features.md#assistant), unless it is off
   - **Stories**, **Patterns**, **Rules** and **Network**, which open those tabs (no counters: the tabs badge what
     needs you).
   - **Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow**, or **Resume Protection** while paused. Hostwatch

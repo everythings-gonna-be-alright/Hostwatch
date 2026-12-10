@@ -4,7 +4,9 @@
 
 ### New
 
-- **Assistant** – ask about this Mac in your own words (⌥⌘A). It looks things up, explains them and opens the right page, with Claude, Apple's on-device model or your own server. Off until you turn it on, and it can't change anything.
+- **Assistant** – ask about this Mac in the field under every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and can't change anything. *Settings ▸ AI* turns it off completely.
+- **Answers you can work with** – the assistant shows what it found as a list to filter, open and ask about, with figures and a chart.
+- **A better MCP server** – protection, decisions, network devices, rules and threat matches, ready questions, and results drawn in apps with MCP Apps. Speaks MCP 2026-07-28 and earlier.
 - **Quick AI answers** – a double-click asks at once in a small window by the pointer: the verdict in a few lines, *Open Full Answer…* for the rest.
 - **Dive into one prompt** – click a prompt's button on the agent timeline and the lanes show only its stretch, the arrows step to the next.
 - **The agent graph is a tree** – the agent leads to your prompts, each prompt to its commands, and what no prompt asked for sits in its own box.

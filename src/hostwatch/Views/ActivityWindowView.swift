@@ -118,6 +118,7 @@ struct ActivityWindowView: View {
     /// The chat beside or over the page. Only its panel is followed here, never its words.
     let assistant: Assistant
     @ObservedObject var assistantPanel: AssistantPanelState
+    @ObservedObject var assistantSettings: AssistantSettings
 
     var traveling: Bool { travel.active && model.windowTab == 0 }
     /// Time Travel on the Network tab: the map follows the playhead.
@@ -220,7 +221,7 @@ struct ActivityWindowView: View {
             if traveling || mapTraveling { TimelineBar(travel: travel).transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .animation(.smooth(duration: 0.25), value: traveling || mapTraveling)
-        .modifier(AssistantDock(assistant: assistant, panel: assistantPanel))
+        .modifier(AssistantDock(assistant: assistant, panel: assistantPanel, settings: assistantSettings, page: assistantPage))
         // Time Travel searches all recorded history (scope All History), in the background.
         .onChange(of: model.searchText) { _, text in if traveling && !runningNow { travel.search(text) } }
         .onChange(of: traveling) { _, on in
@@ -397,6 +398,16 @@ struct ActivityWindowView: View {
         model.windowTab == 1 ? $signatures.search : $model.searchText
     }
 
+    private var assistantPage: AssistantPlace {
+        switch model.windowTab {
+        case 1: .patterns
+        case 2: .stories
+        case 3: .network
+        case 4: .protection
+        default: running.agentsShowing ? .agents : .events
+        }
+    }
+
     private var subtitle: String {
         // Protection's state costs no toolbar room: "Live · Rehearsing", "Live · Protection paused".
         let state = (model.connected ? (model.paused ? "List paused" : "Live") : "Collector off")
@@ -439,6 +450,11 @@ struct ActivityWindowView: View {
         ToolbarItem(placement: .navigation) {
             WindowTabBar(tabs: windowTabs, selection: $model.windowTab)
         }
+        // The AI button brings its own glass: on the group's it would be glass on glass.
+        if assistantSettings.enabled {
+            ToolbarItem(placement: .primaryAction) { AssistantToolbarButton(assistant: assistant, panel: assistantPanel) }
+                .sharedBackgroundVisibility(.hidden)
+        }
         ToolbarItemGroup(placement: .primaryAction) {
             Toggle(isOn: Binding(get: { travel.active }, set: { on in
                 // Running Now stays on: in Time Travel it shows what was running at the playhead.
@@ -457,8 +473,6 @@ struct ActivityWindowView: View {
                 Label("HUD", systemImage: "rectangle.inset.topright.filled")
             }
             .help("Show or hide the HUD overlay (⌃⌥⌘H)")
-            Toggle(isOn: $assistantPanel.shown) { Label("Assistant", systemImage: "bubble.left.and.text.bubble.right") }
-                .help("Ask about this Mac and open pages (⌥⌘A)")
             Button(action: actions.openSettings) { Label("Settings", systemImage: "gearshape") }
                 .help("Settings (⌘,)")
         }

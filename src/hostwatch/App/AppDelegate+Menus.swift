@@ -80,6 +80,7 @@ extension AppDelegate {
         addAgents(to: menu)
 
         menu.addItem(item("Open Hostwatch", #selector(openWindowed), key: "o", symbol: "macwindow"))
+        if assistant.settings.enabled { menu.addItem(item("Ask Hostwatch…", #selector(askHostwatch), symbol: "sparkles")) }
         // Doors into the window, without counters: 1,068 New patterns or 161 new domains aren't tasks (the tabs show
         // what needs you).
         menu.addItem(item("Stories", #selector(openStories), symbol: "point.3.connected.trianglepath.dotted"))
@@ -185,7 +186,7 @@ extension AppDelegate {
             item("Running Now", #selector(toggleRunningNow), key: "r", modifiers: [.command, .option]),
             item("Agents", #selector(toggleAgents), key: "g", modifiers: [.command, .option]),
             agentViewMenuItem(),
-            item("Assistant", #selector(toggleAssistant), key: "a", modifiers: [.command, .option]),
+            assistantMenuItem,
             show,
             .separator(),
             item("Show HUD", #selector(toggleOverlay), key: "h", modifiers: [.control, .option, .command]),

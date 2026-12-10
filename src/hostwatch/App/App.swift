@@ -131,6 +131,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var quickAsk: (window: NSWindow, analysis: AIAnalysis)?
     /// The chat beside the main window's pages.
     let assistant = Assistant()
+    var assistantSwitch: AnyCancellable?
+    lazy var assistantMenuItem = item("Assistant", #selector(toggleAssistant), key: "a", modifiers: [.command, .option])
     /// Watch Closely windows, by session id.
     var watches: [String: (session: WatchSession, window: NSWindow)] = [:]
     /// Learns this Mac's normal behaviour in waves after the first launch (a fresh pattern store).

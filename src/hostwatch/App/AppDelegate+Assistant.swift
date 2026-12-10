@@ -7,15 +7,28 @@ extension AppDelegate {
         assistant.open = { [weak self] in self?.openForAssistant($0) }
         assistant.card = { [weak self] in self?.assistantCard($0) }
         assistant.scene = { [weak self] in self?.assistantScene() ?? "" }
+        // Off takes its menu item along, and with it ⌥⌘A (a hidden item's shortcut does nothing).
+        assistantSwitch = assistant.settings.$enabled.sink { [weak self] on in
+            self?.assistantMenuItem.isHidden = !on
+            if !on { self?.assistant.panel.shown = false }
+        }
     }
 
     /// View ▸ Assistant (⌥⌘A).
     @objc func toggleAssistant() {
+        guard assistant.settings.enabled else { return }
         let panel = assistant.panel
         if panel.shown, activityWindow?.isKeyWindow == true { panel.shown = false; return }
         openActivityWindow(fullScreen: false)
         panel.shown = true
         panel.focus += 1
+    }
+
+    /// The menu bar's Ask Hostwatch…: always opens, never closes.
+    @objc func askHostwatch() {
+        openActivityWindow(fullScreen: false)
+        assistant.panel.shown = true
+        assistant.panel.focus += 1
     }
 
     /// Shows a page and says its name, nil when there is no such thing.

@@ -6,11 +6,12 @@ struct AIModelSettings: View {
     @StateObject private var state = AIModelSettingsState()
     /// The assistant can use the server while patterns stay with Apple's model, so its fields show for either.
     @ObservedObject private var assistant = AssistantSettings.shared
-    private var serverUsed: Bool { state.local == .custom || assistant.engine == .server }
+    private var serverUsed: Bool { state.local == .custom || assistantOnServer }
+    private var assistantOnServer: Bool { assistant.enabled && assistant.engine == .server }
 
     private var sentThere: String {
         guard state.local == .custom else { return "What you ask the assistant and what it looks up" }
-        return "Pattern facts and Ask AI evidence" + (assistant.engine == .server ? ", and what the assistant looks up," : "")
+        return "Pattern facts and Ask AI evidence" + (assistantOnServer ? ", and what the assistant looks up," : "")
     }
 
     var body: some View {

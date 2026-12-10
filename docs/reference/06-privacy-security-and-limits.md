@@ -6,8 +6,8 @@ What Hostwatch keeps and where, what leaves your Mac, how it protects itself, an
 
 Hostwatch keeps what it learns on your Mac. Nothing is sent anywhere, with these exceptions:
 
-- **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac. With the assistant on,
-  that is your questions and what it looks up to answer them.
+- **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac. With the assistant,
+  that is your questions and what it looks up to answer them. Nothing is sent before you ask and say who answers.
 - **Update check:** a daily anonymous check, if it is on.
 - **Urgent notices:** every 3 hours an anonymous request to GitHub for a notice from Hostwatch's developer, if it is on.
   A notice is plain text signed with the developer's key. Anything else is ignored.

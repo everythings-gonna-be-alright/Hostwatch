@@ -183,7 +183,7 @@ extension AppDelegate {
         // unified Liquid Glass toolbar.
         let host = NSHostingController(rootView: ActivityWindowView(model: model, stories: stories, domains: domains, networkState: networkState, incoming: networkMap.badge, firewall: firewall, rulesTab: rulesTab, vitals: vitals, heavyStrip: heavyStrip, intel: intel, sheets: sheets, rules: ruleBook, baseline: baseline, collector: collector, alerts: criticalAlerts, history: history,
                                                                    signatures: signatures, classifier: classifier, travel: travel, metrics: metrics, running: running, actions: actions, packages: packages,
-                                                                   decisions: decisions, agentDesk: agentDesk, assistant: assistant, assistantPanel: assistant.panel).hostwatchStyle())
+                                                                   decisions: decisions, agentDesk: agentDesk, assistant: assistant, assistantPanel: assistant.panel, assistantSettings: assistant.settings).hostwatchStyle())
         host.sceneBridgingOptions = [.toolbars, .title]
         // The window sizes itself, never from SwiftUI: `.minSize` measured the whole tree, all five attached tabs,
         // after every update (a tenth of each tab switch), and the default resized the window to each tab's preferred
@@ -192,7 +192,9 @@ extension AppDelegate {
         window.contentViewController = host
         window.contentMinSize = ActivityWindowView.minSize
         window.toolbarStyle = .unified
-        window.setContentSize(NSSize(width: 1100, height: 680))
+        // Room for the ask bar under the page on a first start (macOS keeps it on a smaller screen).
+        let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        window.setContentSize(NSSize(width: max(1240, min(1360, screen.width)), height: max(720, min(840, screen.height - 60))))
         window.setFrameAutosaveName("HostwatchActivity")
         window.center()
         window.delegate = self

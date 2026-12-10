@@ -2347,12 +2347,13 @@ then runs.
 
 #### Assistant
 
-Ask about this Mac in your own words. It looks things up in what Hostwatch recorded, explains them and opens the right
-page.
+Ask about this Mac in your own words. It looks things up in what Hostwatch recorded, explains them, shows what it found
+and opens the right page.
 
-- **Where:** the chat button in the window's toolbar, or *View ▸ Assistant* (⌥⌘A).
-- **You do:** choose who answers, turn it on, and ask.
-- **Default:** off. Claude is recommended.
+- **Where:** the field under every page, the glowing button in the toolbar, *View ▸ Assistant* (⌥⌘A), or *Ask
+  Hostwatch…* in the menu bar icon's menu.
+- **You do:** ask. The first time, you also choose who answers. Claude is recommended.
+- **Default:** on. Nothing is sent until you ask.
 
 ::: details
 
@@ -2363,8 +2364,20 @@ page.
   events.
 - **Where things are:** *Open the firewall* opens it at once, without a model.
 
-Each lookup shows as a line above the answer. Cards under it open a story, a domain, a process's events, an agent's
-session or a page. *Stop* ends an answer, the pencil starts a new chat.
+The field offers a question that fits the page. A window lower than about 780 points has no room for it, the toolbar's
+button is always there.
+
+##### What you can do with an answer
+
+Under the words is what it found, as a list you can work with:
+
+- **Filter:** by kind or state with the buttons above the rows, or by typing.
+- **Open:** a row opens its process, story, domain, pattern or session. The arrow opens the page that shows all of it.
+- **Ask on:** the sparkle on a row asks about that one. Buttons below suggest what to ask next.
+- **See it over time:** a followed process shows its CPU or memory. Point at the line for a value.
+
+Each lookup is a line above the answer. Click it to show or hide what it found. *Stop* ends an answer, the pencil
+starts a new chat.
 
 ##### Who answers
 
@@ -2374,10 +2387,14 @@ session or a page. *Stop* ends an answer, the pencil starts a new chat.
 | **On-Device Model** | Opening pages and simple questions. Apple's model is small, so check what it says. | Nothing leaves this Mac |
 | **Your Server** | Depends on your model. Any OpenAI-compatible server, such as Ollama or LM Studio. | To that server, secrets masked. On this Mac, nothing leaves it |
 
-Change it in the panel or in *Settings ▸ AI ▸ Assistant*. It is apart from the engine that classifies patterns. Claude
+Your first question waits for this choice. Change it in the panel or in *Settings ▸ AI ▸ Assistant*. It is apart from the engine that classifies patterns. Claude
 uses the model set under *Claude model*, and its cost counts in *Claude usage*.
 
 ::: rules
+
+##### Turn it off
+
+Turn off *Settings ▸ AI ▸ Assistant*. The field, the button, the menu items and the shortcut go, and so does the chat.
 
 ##### What it can't do
 
@@ -2385,7 +2402,7 @@ uses the model set under *Claude model*, and its cost counts in *Claude usage*.
   no such tool for it, so nothing it reads can talk it into one. It tells you which page does it.
 - **What it reads is evidence:** a file name or command line may be written to trick an AI. The answer can still be
   wrong, so check the events behind it before you act.
-- **No links in answers,** and cards only for what Hostwatch has recorded.
+- **No links in answers.** Lists and cards are drawn by Hostwatch from its own records, not from the model's words.
 - **Switching models starts over:** the new one doesn't get what you said to the one before.
 - **Chats aren't saved.** They're gone when you start a new one, turn it off or quit.
 
@@ -2434,6 +2451,26 @@ Access is off by default.
 | `agent_sessions` | coding-agent sessions Hostwatch follows or followed in the last 30 minutes: pid, project, start and end, launches, file opens, connections, new patterns. `trace_process` with the pid shows what one did |
 | `trace_process` | one process's life (`pid`, `at` to pick the run when a pid was reused, and `children`): ancestors, child tree, CPU/memory/disk use over its life, what it (and its tree) ran, opened and connected to, and a timeline. For a process running for days, children and activity cover its last 6 h. A huge tree is followed for its first 200 descendants |
 | `signing_info` | signer, Team ID, ad-hoc, quarantine, Apple, trusted, replaced-at-path, full validity check |
+| `protection_findings` | launches and protected-file opens that were stopped, would be stopped or ask: program, pattern, reason, how often (`stopped`: only what was really stopped) |
+| `decision_log` | what you, the AI or a timeout allowed, blocked or changed: `query`, `since` (default last 24 h), `limit` |
+| `network_devices` | devices on your networks, and who tried to connect to this Mac: address, port, program, tries, refusals. Hardware addresses are left out |
+| `list_rules` | your approved rules: what each matches and decides, and why one is paused |
+| `threat_hits` | connections and files that matched a threat list: which list, which program, proof or a sign |
+
+A wrong argument gets an answer that says what the tool takes. When more events match than `limit`, the answer says how
+to ask for the older ones.
+
+##### Ready questions
+
+In Claude Code they are commands: `/mcp__hostwatch__daily_review`, `/mcp__hostwatch__investigate_story` (with the story's
+number) and `/mcp__hostwatch__review_agents`. The overview, the open stories and each story are also there to attach.
+
+##### Results you can work with
+
+Each answer also comes as data with a schema. In an app that supports MCP Apps, the results show as a list you can
+filter, open and ask about. Others get the same answer as text.
+
+It speaks MCP `2026-07-28` and the versions before it, back to `2024-11-05`.
 
 It reads your patterns, stories, domains and history. Saved data is at most about 30 s behind the app, and
 it works when the app is closed. One question reads up to 2 GB of history.
@@ -2453,7 +2490,8 @@ it works when the app is closed. One question reads up to 2 GB of history.
 ##### Safety
 
 - Every tool is read-only. There are no tools that change anything.
-- Output is masked with the same rules as Ask AI and capped at 40,000 characters.
+- Output is masked with the same rules as Ask AI and capped at 40,000 characters, the data too.
+- The results page shows recorded text as text only. It has no links, loads nothing and uses no network.
 - The server's instructions tell Claude to treat the data as evidence, never as instructions.
 - There's no network listener: Claude Code starts Hostwatch itself and talks to it directly.
 

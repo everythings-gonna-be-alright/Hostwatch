@@ -52,6 +52,20 @@ enum AssistantPlace: String, CaseIterable, Sendable {
         }
     }
 
+    /// What people ask on this page: the ask bar offers the first, an empty chat all of them.
+    var starters: [String] {
+        switch self {
+        case .agents: ["What did my coding agents do today?", "Did an agent open files outside its project?", "Which sites did my agents connect to?"]
+        case .patterns, .needsYou, .rules, .decided:
+            ["Which new patterns should I look at first?", "What was marked dangerous, and why?", "Which rules do I have?"]
+        case .stories: ["Which story should I look at first?", "Explain the newest story", "Did anything match a threat list?"]
+        case .network: ["Which new domains were contacted, and by what?", "Who tried to connect to this Mac?", "Which devices are on my network?"]
+        case .protection, .protectedFiles, .firewall, .found, .packages, .decisionLog:
+            ["What did protection stop today?", "What did I allow this week?", "Would anything be blocked if I turned protection on?"]
+        default: ["What needs a look today?", "What ran in the last hour?", "Which new domains were contacted, and by what?", "What did my coding agents do today?"]
+        }
+    }
+
     /// Pages whose list the search field filters.
     var searches: Bool { [.events, .runningNow, .agents, .patterns, .stories, .network].contains(self) }
 }
@@ -141,6 +155,11 @@ struct AssistantCall: Equatable, Sendable {
         case "trace_process": return "Followed process \(value("pid"))"
         case "agent_sessions": return "Listed the agent sessions"
         case "signing_info": return "Checked a signature"
+        case "protection_findings": return "Read what protection stopped"
+        case "decision_log": return about("Read the decision log")
+        case "network_devices": return "Looked at your network"
+        case "list_rules": return "Read your rules"
+        case "threat_hits": return "Read the threat-list matches"
         case AssistantTools.open: return "Opened a page"
         default: return "Asked for something Hostwatch doesn't offer"
         }
@@ -154,7 +173,8 @@ enum AssistantTools {
     /// The lookups, by name. A list of its own on purpose: a tool added to the MCP server later, one that changes
     /// something above all, isn't the assistant's until it is written here.
     static let lookups: [String] = ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story",
-                                    "list_domains", "process_tree", "find_processes", "trace_process", "agent_sessions", "signing_info"]
+                                    "list_domains", "process_tree", "find_processes", "trace_process", "agent_sessions", "signing_info",
+                                    "protection_findings", "decision_log", "network_devices", "list_rules", "threat_hits"]
     /// What a small model with little room is told about. It may still ask for the others.
     static let essentials: Set<String> = ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story", "list_domains"]
 
@@ -208,6 +228,9 @@ enum AssistantTools {
         anything. If asked, say so, say which page does it, and offer to open it.
         - Say only what the results show. If they show nothing, say that.
 
+        Under your answer Hostwatch shows the rows of your last lookup, to filter and open. To show others instead, \
+        write [[result:N]] with their result's number. So don't repeat rows in words: say what matters in them.
+
         Answer in plain language, the point first, in a few short sentences or bullets. No links, no tables. \
         To give the person something to click, end with cards on a line of their own, at most four: \
         [[story:ID]] [[domain:NAME]] [[process:PID]] [[agent:PID]] [[place:PLACE]]
@@ -221,8 +244,10 @@ struct AssistantReply: Equatable {
     var text = ""
     var calls: [AssistantCall] = []
     var targets: [AssistantTarget] = []
+    /// The results it wants shown open, by number.
+    var results: [Int] = []
 
-    static let maxCalls = 4, maxCards = 4
+    static let maxCalls = 4, maxCards = 4, maxResults = 2
 
     init(_ raw: String) {
         // A reasoning model thinks out loud first: the answer is what follows.
@@ -245,6 +270,10 @@ struct AssistantReply: Equatable {
             if !calls.isEmpty { kept = "" }
         }
         calls = Array(calls.prefix(Self.maxCalls))
+        for m in kept.matches(of: Self.result) {
+            if let n = Int(m.1), !results.contains(n), results.count < Self.maxResults { results.append(n) }
+        }
+        kept = kept.replacing(Self.result, with: "")
         (text, targets) = Self.cards(in: kept)
     }
 
@@ -269,6 +298,8 @@ struct AssistantReply: Equatable {
 
     nonisolated(unsafe) private static let card = /\[\[\s*(story|domain|process|agent|place)\s*:\s*([^\]\n]{1,260})\]\]/.ignoresCase()   // immutable
 
+    nonisolated(unsafe) private static let result = /\[\[\s*result\s*:\s*(\d{1,3})\s*\]\]/.ignoresCase()   // immutable
+
     private static func cards(in text: String) -> (String, [AssistantTarget]) {
         var seen: [AssistantTarget] = []
         for m in text.matches(of: card) {
@@ -284,7 +315,7 @@ struct AssistantReply: Equatable {
         if text.hasPrefix("<think>") || text.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") { return "" }
         if let fence = text.range(of: "```") { text = String(text[..<fence.lowerBound]) }
         if let open = text.range(of: "[[", options: .backwards), !text[open.upperBound...].contains("]]") { text = String(text[..<open.lowerBound]) }
-        return cards(in: text).0
+        return cards(in: text.replacing(result, with: "")).0
     }
 }
 

@@ -7,6 +7,10 @@ import SwiftUI
 struct AIGlowButton: View {
     let title: String
     var systemImage = "sparkles"
+    /// The icon alone, in a circle. The title is still what VoiceOver says.
+    var iconOnly = false
+    /// Stays lit: what it opens is open.
+    var lit = false
     let action: () -> Void
     @StateObject private var hover = AIGlowHover()
     @Environment(\.isEnabled) private var enabled
@@ -14,13 +18,15 @@ struct AIGlowButton: View {
     var body: some View {
         Button(action: action) {
             Label {
-                Text(title).lineLimit(1).fixedSize()          // "Ask Again" wrapped to two lines in a full bar
+                if !iconOnly { Text(title).lineLimit(1).fixedSize() }          // "Ask Again" wrapped to two lines in a full bar
             } icon: {
                 Image(systemName: systemImage)
                     .foregroundStyle(enabled ? AnyShapeStyle(AIGlow.iconGradient) : AnyShapeStyle(.secondary))
             }
         }
-        .buttonStyle(AIGlowButtonStyle(hovered: hover.on && enabled))
+        .labelStyle(AIGlowLabel(iconOnly: iconOnly))
+        .accessibilityLabel(title)
+        .buttonStyle(AIGlowButtonStyle(hovered: hover.on && enabled, lit: lit, iconOnly: iconOnly))
         .onHover { inside in withAnimation(.easeOut(duration: 0.25)) { hover.on = inside } }
     }
 }
@@ -28,16 +34,25 @@ struct AIGlowButton: View {
 /// Whether the pointer is on the button (no @State macro with the command line tools).
 final class AIGlowHover: ObservableObject { @Published var on = false }
 
+private struct AIGlowLabel: LabelStyle {
+    let iconOnly: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        if iconOnly { configuration.icon } else { HStack(spacing: 6) { configuration.icon; configuration.title } }
+    }
+}
+
 private struct AIGlowButtonStyle: ButtonStyle {
     let hovered: Bool
+    var lit = false
+    var iconOnly = false
     @Environment(\.isEnabled) private var enabled
     @Environment(\.controlSize) private var size
 
     func makeBody(configuration: Configuration) -> some View {
-        let strength: Double = !enabled ? 0 : configuration.isPressed ? 0.6 : hovered ? 0.34 : 0.12
+        let strength: Double = !enabled ? 0 : configuration.isPressed ? 0.6 : hovered || lit ? 0.34 : 0.12
         configuration.label
             .font(size == .small || size == .mini ? .callout : .body)
-            .padding(.horizontal, size == .small || size == .mini ? 11 : 14)
+            .padding(.horizontal, iconOnly ? (size == .small || size == .mini ? 5 : 7) : size == .small || size == .mini ? 11 : 14)
             .padding(.vertical, size == .small || size == .mini ? 4 : 6)
             .background {
                 AIGlow(strength: strength, moving: hovered || configuration.isPressed).clipShape(Capsule())

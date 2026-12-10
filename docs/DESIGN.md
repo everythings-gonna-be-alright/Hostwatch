@@ -191,7 +191,9 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
 | `QuickAskView` | A double-click's quick answer: a small window by the pointer, the verdict card, *Open Full Answer…* |
-| `AssistantDock` | The assistant at the window's trailing edge: beside the page when both fit, over it as glass when not |
+| `AssistantDock` | The assistant in the window: its field in a strip under the page when the window is tall enough, its panel beside the page when both fit, over it as glass when not |
+| `AIGlowButton` | The one look for asking an AI: a glass capsule with a violet light inside, a circle with `iconOnly`, `lit` while what it opens is open |
+| `AssistantResultView` | What a lookup found: figures, a chart, filter chips, five rows and *Show All*, each row opens its page or asks about itself |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
 | `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |
 

@@ -7,14 +7,20 @@ import Foundation
     static let enabledKey = "assistantEnabled", engineKey = "assistantEngine"
     private let defaults: UserDefaults
 
-    /// Off until you turn it on: with Claude or a server elsewhere, what it looks up leaves this Mac.
+    /// On by default. Off takes it out of the app: no button, bar, menu item or shortcut.
     @Published var enabled: Bool { didSet { defaults.set(enabled, forKey: Self.enabledKey) } }
-    @Published var engine: AssistantEngine { didSet { defaults.set(engine.rawValue, forKey: Self.engineKey) } }
+    @Published var engine: AssistantEngine { didSet { defaults.set(engine.rawValue, forKey: Self.engineKey); chosen = true } }
+    /// You said who answers. Until then a question waits: with Claude or a server elsewhere it leaves this Mac, and
+    /// that is yours to say once, knowingly.
+    @Published private(set) var chosen: Bool
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        enabled = defaults.bool(forKey: Self.enabledKey)
+        let saved = defaults.object(forKey: Self.enabledKey) as? Bool
+        enabled = saved ?? true
         engine = defaults.string(forKey: Self.engineKey).flatMap(AssistantEngine.init) ?? .claude
+        // Turned on before it was on by default: that screen asked who answers.
+        chosen = defaults.string(forKey: Self.engineKey) != nil || saved == true
     }
 }
 
@@ -23,6 +29,10 @@ import Foundation
     @Published var shown = false
     /// The window is wide enough to set the panel beside the page instead of over it.
     @Published var beside = false
+    /// Tall enough for the ask bar under the page, without making the page shorter than pages are made for.
+    @Published var barFits = false
+    /// Wide enough for a word on the toolbar's button.
+    @Published var wide = false
     /// Moved to put the cursor in the question field.
     @Published var focus = 0
 }
@@ -34,6 +44,14 @@ import Foundation
         let id = UUID()
         var title: String
         var state = State.running
+        /// Its place among the question's lookups, as the model names it.
+        var number = 0
+        /// Asked for together with the others of this round.
+        var round = 0
+        /// What it found, drawn under the answer.
+        var result: AssistantResult?
+        /// Whether that is open.
+        var open = false
     }
     struct Card: Identifiable, Equatable {
         var target: AssistantTarget
@@ -51,11 +69,14 @@ import Foundation
         var cards: [Card] = []
         var problem: String?
     }
-    struct Found: Sendable { var text: String; var failed = false }
+    struct Found: Sendable { var text: String; var failed = false; var result: AssistantResult? }
+    /// A question that waits until you say who answers.
+    struct Held: Equatable { var text: String; var evidence: String?; var shown: String? }
 
     @Published private(set) var messages: [Message] = []
     @Published private(set) var working = false
     @Published var draft = ""
+    @Published private(set) var held: Held?
     let settings: AssistantSettings
     let panel = AssistantPanelState()
 
@@ -78,7 +99,7 @@ import Foundation
     private var task: Task<Void, Never>?
     /// What was opened after the last answer was written: the model hears of it with the next question.
     private var aside = ""
-    private var opened = 0
+    private var opened = 0, looked = 0, round = 0
 
     private var off: AnyCancellable?
 
@@ -103,7 +124,9 @@ import Foundation
         return [AssistantCall(tool: "hostwatch_overview"), second]
     }
 
-    func send(_ text: String? = nil) {
+    /// `evidence`: a record the question is about. It goes along framed, never as your words: a program wrote it.
+    /// `shown`: how the question reads in the chat when it names something a program wrote, which the model gets only framed.
+    func send(_ text: String? = nil, about evidence: String? = nil, shown: String? = nil) {
         let question = String((text ?? draft).trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.questionLimit))
         guard settings.enabled, !working, !question.isEmpty else { return }
         if text == nil { draft = "" }
@@ -112,12 +135,30 @@ import Foundation
             messages.append(Message(kind: .answer, steps: [Step(title: "Opened \(name)", state: .done)]))
             return
         }
+        guard settings.chosen else { held = Held(text: question, evidence: evidence, shown: shown); return }
+        held = nil
         let brain = currentBrain()
-        messages.append(Message(kind: .question, text: question))
+        messages.append(Message(kind: .question, text: shown ?? question))
         messages.append(Message(kind: .answer))
         if let problem = brain.problem { return update { $0.problem = problem } }
         working = true
-        task = Task { [weak self] in await self?.answer(question, with: brain) }
+        task = Task { [weak self] in await self?.answer(question, about: evidence, with: brain) }
+    }
+
+    /// Who answers, said once. The question that waited is asked.
+    func choose(_ engine: AssistantEngine) {
+        settings.engine = engine
+        if let held { send(held.text, about: held.evidence, shown: held.shown) }
+    }
+
+    /// A question about one row of a result.
+    func ask(about row: AssistantResult.Row) {
+        send("Tell me about the record below. Look up what you need.", about: row.record, shown: "Tell me about \(row.title)")
+    }
+
+    func toggle(_ step: Step, in message: Message) {
+        guard let m = messages.firstIndex(where: { $0.id == message.id }), let i = messages[m].steps.firstIndex(where: { $0.id == step.id }) else { return }
+        messages[m].steps[i].open.toggle()
     }
 
     func stop() { task?.cancel() }
@@ -126,7 +167,7 @@ import Foundation
         task?.cancel()
         brain?.stop()
         brain = nil
-        turns = []; aside = ""; messages = []
+        turns = []; aside = ""; messages = []; held = nil
     }
 
     /// The engine you chose now. Another model, or another server, starts without the earlier conversation: what was
@@ -148,13 +189,13 @@ import Foundation
         change(&messages[i])
     }
 
-    private func answer(_ question: String, with brain: AssistantBrain) async {
+    private func answer(_ question: String, about evidence: String?, with brain: AssistantBrain) async {
         defer { working = false }
         let id = messages.last?.id
         let instructions = AssistantTools.instructions(brief: brain.limits.brief)
         let before = turns
-        let first = opening(question)
-        aside = ""; opened = 0
+        let first = opening(question) + (evidence.map { "\n\nThe record it is about:\n" + Self.framed("selection", $0, limit: 2_000) } ?? "")
+        aside = ""; opened = 0; looked = 0
         do {
             // A small model guesses rather than looks: it gets the overview and what the question is about.
             let known = brain.limits.brief ? "\n\n" + (await run(Self.basics(question), limit: 900)).0 : ""
@@ -200,9 +241,21 @@ import Foundation
         update {
             $0.text = reply.text
             $0.cards = cards
+            for i in Self.shown($0.steps, asked: reply.results) { $0.steps[i].open = true }
             if unfinished { $0.problem = "This took more lookups than one question gets. Ask something narrower." }
             else if reply.text.isEmpty && cards.isEmpty && $0.steps.isEmpty { $0.problem = "The model gave an empty answer. Try again." }
         }
+    }
+
+    /// Which results open by themselves: the ones the model named, else those with rows it asked for last, two at
+    /// most. The overview is a start, not an answer, unless it is all there was.
+    static func shown(_ steps: [Step], asked: [Int]) -> [Int] {
+        let full = steps.indices.filter { steps[$0].result?.isEmpty == false }
+        let named = full.filter { asked.contains(steps[$0].number) }
+        if !named.isEmpty { return named }
+        let rows = full.filter { steps[$0].result?.rows.isEmpty == false }
+        guard let last = rows.last else { return full.suffix(1) }
+        return rows.filter { steps[$0].round == steps[last].round }.suffix(AssistantReply.maxResults)
     }
 
     private func opening(_ question: String) -> String {
@@ -213,9 +266,11 @@ import Foundation
     /// Runs what the model asked for, in order. The second value: everything was opening pages, and it worked.
     private func run(_ calls: [AssistantCall], limit: Int) async -> (String, Bool) {
         var results: [String] = [], onlyOpened = true
+        round += 1
         for call in calls {
             guard !Task.isCancelled else { break }
-            let step = Step(title: call.words)
+            if call.tool != AssistantTools.open { looked += 1 }
+            let step = Step(title: call.words, number: call.tool == AssistantTools.open ? 0 : looked, round: round)
             update { $0.steps.append(step) }
             let found: Found
             if call.tool == AssistantTools.open {
@@ -235,9 +290,12 @@ import Foundation
             }
             if call.tool != AssistantTools.open || found.failed { onlyOpened = false }
             update { m in
-                if let i = m.steps.firstIndex(where: { $0.id == step.id }) { m.steps[i].state = found.failed || Task.isCancelled ? .failed : .done }
+                if let i = m.steps.firstIndex(where: { $0.id == step.id }) {
+                    m.steps[i].state = found.failed || Task.isCancelled ? .failed : .done
+                    m.steps[i].result = found.result
+                }
             }
-            results.append(Self.framed(call.tool, found.text, limit: limit))
+            results.append((step.number > 0 ? "Result \(step.number). " : "") + Self.framed(call.tool, found.text, limit: limit))
         }
         return (results.joined(separator: "\n\n"), onlyOpened)
     }
@@ -263,7 +321,9 @@ import Foundation
             Task.detached(priority: .userInitiated) {
                 let reply = MCPServer(data: data).callTool(call.tool, call.values)
                 let text = ((reply["content"] as? [[String: Any]])?.first?["text"] as? String) ?? ""
-                out.yield(Found(text: text, failed: reply["isError"] as? Bool ?? true))
+                let drawn = (reply["structuredContent"]).flatMap { try? JSONSerialization.data(withJSONObject: $0) }
+                    .flatMap { AssistantResult(tool: call.tool, data: $0) }
+                out.yield(Found(text: text, failed: reply["isError"] as? Bool ?? true, result: drawn))
                 out.finish()
             }
         }
