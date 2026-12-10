@@ -13,6 +13,7 @@ struct BusiestNow: View {
             Text("·")
             Text("Busiest now: \(top.name), \(top.count.formatted()) in 10 min")
                 .monospacedDigit().lineLimit(1)
+                .layoutPriority(-1)             // in a narrow window this shortens first, not the measurements
                 .help("The program with the most events in the last 10 minutes")
         }
     }

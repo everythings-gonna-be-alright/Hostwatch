@@ -149,8 +149,8 @@ From top to bottom: a header, what needs a look, the stream of events and one li
   its own row.
 - **Colour only for exceptions:** New and Suspicious rows have an orange bar and a coloured icon, dangerous,
   threat-listed or stopped ones red. Safe rows have no bar and a grey icon, so the exceptions stand out.
-- **Resources:** one quiet line at the bottom, *CPU 15% · Memory 74% · Net 613 KB/s ↓*, coloured only when the CPU
-  is busy or memory is under pressure.
+- **Resources:** one quiet line at the bottom, *CPU 15% · Memory 74% · Net 613 KB/s ↓ · Events 42/s*, coloured only
+  when the CPU is busy or memory is under pressure. A narrow HUD leaves out the events.
 
 The kind toggles only **hide** rows from view. Collecting, patterns, stories and history always get every kind.
 
@@ -168,7 +168,7 @@ Position and size are remembered. The HUD starts at 24 rows × 360 pt.
 
 #### System row
 
-A row of CPU, memory, network and disk sits at the top unless you turn it off (Settings ▸ HUD).
+A line of CPU, memory, network and events per second sits at the bottom unless you turn it off (Settings ▸ HUD).
 
 ### Window tabs
 
@@ -556,7 +556,7 @@ count as Apple's: Hostwatch checks that the signature chains to Apple's root, wh
 ### Resource use (CPU, memory, network, disk)
 
 Hostwatch keeps an eye on how hard your Mac is working, so you can spot unusual load and see which program caused it.
-Every 5 seconds it records system-wide resource use.
+Every 5 seconds it records system-wide resource use and events per second.
 
 #### The footer strip
 
@@ -565,6 +565,9 @@ The Events tab's footer shows resource use live, with 5-minute sparklines (small
 - **CPU:** share of all cores.
 - **Mem:** apps + wired + compressed, the same as Activity Monitor's "Memory Used". The line turns orange or red with
   macOS memory pressure.
+- **Events:** how many events per second Hostwatch received (launches, connections, files), on average since the
+  reading before. What isn't watched isn't counted. The trend line is scaled to the busiest moment it shows. Missing
+  while the collector is off, since no events then doesn't mean a quiet Mac.
 - **network:** download ↓ / upload ↑ over Wi-Fi, Ethernet and cellular. VPN tunnels and loopback aren't
   double-counted.
 - **disk:** read/write.
@@ -591,7 +594,8 @@ deleted again count too.
 #### Resource use in Time Travel
 
 The timeline shows CPU (blue) and memory (green) lines under the activity bars, on the same time axis. The footer
-strip shows the slice around the playhead. The banner shows the values and the busiest process at the playhead.
+strip shows the slice around the playhead. The banner shows the values, events per second and the busiest process at the
+playhead. Older recordings have no events per second.
 
 #### How resource use is recorded
 

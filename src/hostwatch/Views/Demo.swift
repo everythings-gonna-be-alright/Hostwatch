@@ -130,6 +130,7 @@ enum Demo {
         var sample = MetricSample(t: t, cpu: ((procs.reduce(0) { $0 + $1.cpu } / cores + 2.5) * 10).rounded() / 10,
                                   mem: (used * 1000).rounded() / 1000, pressure: 1, netIn: 0, netOut: 0)
         sample.programs = ResourceSeries.programs(procs)
+        sample.events = (38 * wave(31, 0.6) * 10).rounded() / 10
         do {
             let kb = 1024.0
             let rates: [String: [Double]] = [
