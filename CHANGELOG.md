@@ -9,6 +9,13 @@
 
 ### Fixes
 
+- **Far fewer false stories** – the word `eval`, a `|` inside quotes or a file named in a command is no longer a sign.
+- **Claude Code is known by Anthropic's signature**, wherever it is installed. Its commands are one pattern, not a warning each.
+- **Old warnings about its shells are cleared** – what you decided stays.
+- **Claude Code's long commands are recorded** – its own wrapper used up the space, so `curl … | sh` could go unseen.
+- **Plain words** – "an app started a shell", not "LOLBin".
+- **An agent running `curl … | sh` is now a story** – the steps of one command belong together.
+- **One package's stopped attempts are one story**, not one each.
 - **Times read in hours and days** – a threat list updated last week no longer says "10080 min ago".
 
 ## 0.28.1 – Questions in a deck

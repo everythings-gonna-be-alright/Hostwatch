@@ -44,6 +44,7 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
 - `PatternBuilder.swift` — `SignatureBuilder`: normalization, path knowledge (sensitive places, zones, LOLBins),
   the pattern rules (the general rule `specificPath` / `isTooWide`, projects, scratch trees, Homebrew, system
   programs' ordinary reads, plain tools), code-signing adjustments (`withSigning`).
+- `AgentCommand.swift` — an AI agent's shell launches as one pattern, its wrapper shortened, and the old warnings cleared.
 - `PatternStore.swift` — `SignatureStore`: observe, decide, rules applied, persistence (snapshot + journal), tidy
   (prune, fold), regroup (migration into today's pattern forms), merges and aliases, `dropInterpreterTrust`.
 - `PatternClassifier.swift` — batch classification with Claude or the on-device model (`OnDeviceTriage.swift`).

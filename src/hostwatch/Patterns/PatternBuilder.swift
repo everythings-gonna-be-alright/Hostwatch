@@ -138,9 +138,10 @@ enum SignatureBuilder {
         "/Ghostty.app/", "/Warp.app/", "/Alacritty.app/", "/kitty.app/", "/WezTerm.app/", "/Zed.app/",
         "/Claude.app/", "/Sublime Text.app/", "/Android Studio.app/", "JetBrains", "/IntelliJ", "/PyCharm",
         "/GoLand", "/WebStorm", "/Nova.app/",
-        // AI coding agents run your commands for you, like a terminal: Claude Code (native, npm).
-        "/.local/share/claude/versions/", "/@anthropic-ai/claude-code/",
-    ]
+    ] + agentHosts
+
+    /// AI coding agents run your commands for you, like a terminal: Claude Code (native, npm).
+    static let agentHosts = ["/.local/share/claude/versions/", "/@anthropic-ai/claude-code/"]
 
     private static func under(_ path: String, _ root: String) -> Bool {
         root == "/" ? path == "/" : path == root || path.hasPrefix(root + "/")
@@ -663,9 +664,12 @@ enum SignatureBuilder {
                 pattern = (normTarget as NSString).deletingLastPathComponent.isEmpty ? target
                     : collapse((normTarget as NSString).deletingLastPathComponent) + "/" + (target as NSString).lastPathComponent
                 risk = .high; reason = "runs from a temp/download location"
+            } else if isLolbin(e.target), !isLolbin(e.parent), !isSealedSystem(e.parent), isAgent(e.parent, signing: signing) {
+                // An agent runs commands for you, like a terminal: the command is judged, not who started the shell.
+                pattern = AgentCommand.pattern(target: target, args: e.args) ?? pattern
             } else if isLolbin(e.target), e.parent.contains(".app/"), !isLolbin(e.parent),
                       !shellHosts.contains(where: { e.parent.contains($0) }), !isSealedSystem(e.parent) {
-                risk = .high; reason = "app spawned a shell/interpreter/LOLBin"
+                risk = .high; reason = appStarted(e.target)
                 pattern = launchPattern(target: target, args: e.args, shapes: false)   // evidence keeps its words
             } else if parentName == "launchd" || parentName == "xpcproxy", isSealedSystem(e.parent), isSealedSystem(e.target),
                       !isLolbin(e.target) {
@@ -705,7 +709,7 @@ enum SignatureBuilder {
             if isDropZone(normalize(rawActor)) {
                 risk = .high; reason = "network from a temp/download location"
             } else if isLolbin(rawActor), !localBuckets.contains(bucket), !webPorts.contains(port), !sshOn22 {
-                risk = .high; reason = "shell/interpreter on an unusual port"
+                risk = .high; reason = "\(actorName) connected on an unusual port"
             } else if bucket == "loopback" {
                 risk = .routine; reason = "loopback"
             } else if isSealedSystem(rawActor), !isLolbin(rawActor) {
