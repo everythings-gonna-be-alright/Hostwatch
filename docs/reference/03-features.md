@@ -1354,12 +1354,15 @@ In Ask, the AI you chose (the on-device model or your own server) looks first at
 a new connection the firewall asks about. If it is sure it's safe, it goes on, this time only. Otherwise you're asked,
 with its conclusion beside the answers. The pattern stays New for your own decision.
 
-A glass notice at the top right shows each check while it runs, whether or not a window is open. It shows:
+A glass notice at the top right shows each check while it runs, whether or not a window is open. It reads like a
+macOS notification:
 
-- **The program:** with its kind (launch, file, network).
+- **The program:** its icon, badged with its kind (launch, file, network), and *Checking node* as the title.
+- **The AI:** which one is looking, and the seconds left where a notification shows its time, while a comet of light
+  runs round the card's edge.
 - **What it wants:** the command, the file or the destination.
-- **The AI:** which one is looking, and the seconds left, while a comet of light runs round the card's edge.
-- **The outcome, for a moment:** *allowed this time* with the AI's reason, or *needs you* with what it concluded.
+- **The outcome, for a moment:** *allowed this time* or *needs you*, with the AI's reason. The badge turns into a
+  green check or an orange hand.
 
 *Settings ▸ AI ▸ Protection* turns the check off. *Settings ▸ AI* can make the notices one line or turn them off, for
 all kinds or some.

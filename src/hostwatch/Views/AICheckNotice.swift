@@ -299,77 +299,67 @@ private struct StackedBehind: View {
     }
 }
 
-/// One check: the program and what it waits to do, which AI looks, and the time left, then the outcome.
+/// One check, in the shape of a macOS notification banner: the program's icon with a badge (its kind while the AI
+/// looks, the outcome after), a bold title, which AI and what it decided in grey, then what waits or why. The time
+/// sits top right, as a banner's "now". Neutral glass: the badge carries the colour (a wash across the card, a chip
+/// and an inset box made three colours and three shapes for one line of news).
 private struct AICheckCard: View {
     let item: AICheckNotices.Item
     let engine: String
 
     private var title: String {
         switch item.state {
-        case .checking: item.name
+        case .checking: "Checking \(item.name)"
         case .allowed: "\(item.name) allowed this time"
         case .needsYou: "\(item.name) needs you"
         }
     }
 
-    private var tint: Color {
+    private var subtitle: String {
         switch item.state {
-        case .checking: item.eventKind.color
-        case .allowed: .green
-        case .needsYou: DS.attention
+        case .checking: "\(engine) is looking"
+        case .allowed: "\(engine) let it go on, just this once"
+        case .needsYou: "\(engine) couldn't clear it. Answer it in the question window"
         }
     }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: DS.Radius.notice, style: .continuous) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s + 2) {
-            HStack(alignment: .center, spacing: DS.Space.m) {
-                ProgramBadge(path: item.path, kind: item.eventKind)
-                VStack(alignment: .leading, spacing: 3) {
+        HStack(alignment: .top, spacing: DS.Space.m) {
+            ProgramBadge(path: item.path, kind: item.eventKind, state: item.state)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
                     Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
-                    EngineChip(engine: engine, state: item.state)
+                    Spacer(minLength: DS.Space.s)
+                    if item.state == .checking {
+                        SecondsLeft(started: item.started)
+                    } else {
+                        Text("now").font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
                 }
-                Spacer(minLength: DS.Space.s)
-                switch item.state {
-                case .checking: SecondsLeft(started: item.started)
-                case .allowed:
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 24)).foregroundStyle(.green)
-                        .symbolEffect(.bounce, value: item.state)
-                case .needsYou:
-                    Image(systemName: "hand.raised.circle.fill").font(.system(size: 24)).foregroundStyle(DS.attention)
-                        .symbolEffect(.bounce, value: item.state)
+                Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                Group {
+                    switch item.state {
+                    case .checking:
+                        // What waits: the command, the file or the destination, the data part in monospace.
+                        Text("Wants to \(item.verb) \(Text(item.subject).font(.system(size: 11.5, design: .monospaced)))")
+                            .lineLimit(2).truncationMode(.middle)
+                    case .allowed(let note), .needsYou(let note):
+                        Text(note).lineLimit(3)
+                    }
                 }
-            }
-            switch item.state {
-            case .checking:
-                // What waits, quietly inset: the command, the file or the destination.
-                HStack(spacing: 6) {
-                    Text("Wants to \(item.verb)").foregroundStyle(.secondary)
-                    Text(item.subject).font(.system(size: 11, design: .monospaced))
-                        .lineLimit(1).truncationMode(.middle)
-                }
-                .font(.system(size: 11))
-                .padding(.horizontal, 10).padding(.vertical, 6)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(DS.insetFill, in: RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
-            case .allowed(let note), .needsYou(let note):
-                Text(note).font(.system(size: 11)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
-                if case .needsYou = item.state {
-                    Text("Answer it in the question window.").font(.system(size: 11)).foregroundStyle(.secondary)
-                }
+                .font(.system(size: 12))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 2)
             }
         }
-        .padding(.horizontal, DS.Space.l).padding(.top, 14).padding(.bottom, 16)
+        .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(width: AICheckNotices.cardWidth, alignment: .leading)
-        .background {
-            // The kind's colour, or the outcome's, as a faint wash from the leading edge: the glass picks it up.
-            LinearGradient(colors: [tint.opacity(0.22), tint.opacity(0.05), .clear], startPoint: .leading, endPoint: .trailing)
-                .clipShape(shape)
-        }
         .glassEffect(.regular, in: shape)
         .overlay {
-            // While the AI looks: the light round the edge (the seconds are in the corner, a line under them said it twice).
+            // While the AI looks: the light round the edge.
             if item.state == .checking { AIWorkingGlow(cornerRadius: DS.Radius.notice).transition(.opacity) }
         }
         .animation(.easeOut(duration: 0.5), value: item.state == .checking)
@@ -377,56 +367,47 @@ private struct AICheckCard: View {
     }
 }
 
-/// Which AI looks, as a small chip: the engine, and "just this once" for what it let go on.
-private struct EngineChip: View {
-    let engine: String
-    let state: AICheckNotices.Item.State
-
-    var body: some View {
-        let text: String = switch state {
-        case .checking: "\(engine) is looking"
-        case .allowed: "\(engine) · just this once"
-        case .needsYou: engine
-        }
-        Label(text, systemImage: "sparkles")
-            .font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
-            .labelStyle(.titleAndIcon).lineLimit(1)
-            .padding(.horizontal, 7).padding(.vertical, 2)
-            .background(DS.insetFill, in: Capsule())
-    }
-}
-
-/// The program's icon with its kind as a small badge on the corner (launch, file, network), in the questions' colours.
+/// The program's icon with a badge on its corner: its kind (launch, file, network) in the questions' colours while
+/// the AI looks, then the outcome (allowed, or needs you).
 private struct ProgramBadge: View {
     let path: String
     let kind: EventKind
+    let state: AICheckNotices.Item.State
+
+    private var badge: (symbol: String, color: Color) {
+        switch state {
+        case .checking: (kind.symbol, kind.color)
+        case .allowed: ("checkmark", .green)
+        case .needsYou: ("hand.raised.fill", DS.attention)
+        }
+    }
 
     var body: some View {
-        Image(nsImage: ProcessIcons.icon(path)).resizable().frame(width: 34, height: 34)
+        Image(nsImage: ProcessIcons.icon(path)).resizable().frame(width: 38, height: 38)
             .overlay(alignment: .bottomTrailing) {
-                Image(systemName: kind.symbol)
-                    .font(.system(size: 8, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 16, height: 16)
-                    .background(kind.color.gradient, in: Circle())
+                Image(systemName: badge.symbol)
+                    .font(.system(size: 8.5, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 18, height: 18)
+                    .background(badge.color.gradient, in: Circle())
                     .overlay(Circle().strokeBorder(.white.opacity(0.7), lineWidth: 1))
+                    .contentTransition(.symbolEffect(.replace))
                     .offset(x: 4, y: 4)
             }
             .accessibilityHidden(true)
     }
 }
 
-/// The seconds left, once a second (a ring redrawn 30 times a second cost a frame each, for one number).
+/// The seconds left, once a second, where a banner shows its time (a ring redrawn 30 times a second cost a frame each,
+/// for one number).
 private struct SecondsLeft: View {
     let started: Date
 
     var body: some View {
         TimelineView(.periodic(from: started, by: 1)) { context in
             let left = max(0, LiveAICheck.timeLimit - context.date.timeIntervalSince(started))
-            Text("\(Int(left.rounded(.up))) s")
-                .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+            Text("\(Int(left.rounded(.up))) s left")
+                .font(.system(size: 11).monospacedDigit())
                 .foregroundStyle(.secondary)
-                .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(DS.insetFill, in: Capsule())
                 .contentTransition(.numericText(countsDown: true))
         }
         .accessibilityLabel("Checking with AI")
