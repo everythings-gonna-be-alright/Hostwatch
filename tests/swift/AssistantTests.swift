@@ -51,7 +51,7 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
     @Test func onlyTheseLookupsAndAllReadOnly() {
         #expect(AssistantTools.lookups == ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story", "list_domains",
                                            "process_tree", "find_processes", "trace_process", "agent_sessions", "signing_info"])
-        let readOnly = Set(MCPServer.tools.filter { ($0.definition["annotations"] as? [String: Any])?["readOnlyHint"] as? Bool == true }.map(\.name))
+        let readOnly = Set(MCPServer.tools.filter { ($0.definition(app: false)["annotations"] as? [String: Any])?["readOnlyHint"] as? Bool == true }.map(\.name))
         #expect(Set(AssistantTools.lookups).isSubset(of: readOnly))
         for name in ["delete_history", "run", "set_mode", "approve", ""] { #expect(!AssistantTools.allows(name)) }
     }

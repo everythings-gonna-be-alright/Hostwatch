@@ -117,18 +117,21 @@ import Testing
         let list = try #require(server.handle(#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#))
         let tools = try #require((try JSONSerialization.jsonObject(with: Data(list.utf8)) as? [String: Any])?["result"] as? [String: Any])
         let defs = try #require(tools["tools"] as? [[String: Any]])
-        #expect(defs.count == 11)
+        #expect(defs.count == 16)
         #expect(defs.allSatisfy { (($0["annotations"] as? [String: Any])?["readOnlyHint"] as? Bool) == true })
-        // Everything a client loads into its context up front stays small: instructions and the tool list.
-        print("MCP context: instructions \(MCPServer.instructions.count) chars, tool list \(list.utf8.count) bytes")
+        // Everything a client loads into its context up front stays small: instructions and the tool list, without the
+        // output schemas (a client checks answers against those, its model never sees them).
+        let seen = try JSONSerialization.data(withJSONObject: defs.map { $0.filter { $0.key != "outputSchema" } }, options: [.withoutEscapingSlashes]).count
+        print("MCP context: instructions \(MCPServer.instructions.count) chars, tool list \(seen) bytes")
         #expect(MCPServer.instructions.count <= 800)
-        #expect(list.utf8.count <= 9_000)
+        #expect(seen <= 11_000)
     }
 
     @Test func protocolErrors() throws {
         #expect(server.handle("not json")?.contains("-32700") == true)
-        #expect(server.handle(#"{"jsonrpc":"2.0","id":3,"method":"resources/list"}"#)?.contains("-32601") == true)
-        #expect(try call("no_such_tool").isError)
+        #expect(server.handle(#"{"jsonrpc":"2.0","id":3,"method":"sampling/createMessage"}"#)?.contains("-32601") == true)
+        #expect(server.handle(#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"no_such_tool"}}"#)?.contains("-32602") == true)
+        #expect(server.handle(#"[{"jsonrpc":"2.0","id":3,"method":"ping"}]"#)?.contains("-32600") == true)
     }
 
     @Test func searchEventsByTextKindTimeAndMasksSecrets() throws {

@@ -261,9 +261,7 @@ import Foundation
         // Stop answers at once: the scan finishes by itself and its result is dropped.
         let stream = AsyncStream<Found> { out in
             Task.detached(priority: .userInitiated) {
-                var args = call.values
-                for key in ["pid", "limit"] { if let s = args[key] as? String, let n = Int(s) { args[key] = NSNumber(value: n) } }   // models write "123"
-                let reply = MCPServer(data: data).callTool(call.tool, args)
+                let reply = MCPServer(data: data).callTool(call.tool, call.values)
                 let text = ((reply["content"] as? [[String: Any]])?.first?["text"] as? String) ?? ""
                 out.yield(Found(text: text, failed: reply["isError"] as? Bool ?? true))
                 out.finish()
