@@ -130,7 +130,11 @@ struct CallRow: View {
         let open = state.traceOpen.contains(key)
         let children = call.childCalls
         VStack(alignment: .leading, spacing: 4) {
-            Button { withAnimation(.snappy(duration: 0.2)) { state.toggleTrace(key) } } label: { line(open) }
+            Button {
+                withAnimation(.snappy(duration: 0.2)) { state.toggleTrace(key) }
+                // The call you open is the one the other views open on, by what the Mac saw it start.
+                if !open, let e = step.seen.first(where: { $0.kind == .exec }) ?? step.seen.first { state.pinned = e }
+            } label: { line(open) }
                 .buttonStyle(.plain)
                 .help(open ? "Fold this call" : "Open this call: why it ran, what the Mac saw, its result")
             ForEach(step.reasons.sorted(), id: \.self) { reason in
@@ -254,7 +258,7 @@ struct CallRow: View {
                 Text(seenNothing).font(.caption).foregroundStyle(.tertiary)
             } else {
                 TraceEventList(events: step.seen, start: e.ts, limit: 40, project: session.cwd, actions: actions,
-                               marked: focused ? state.traceMarked : [])
+                               marked: focused ? state.traceMarked : [], state: state)
             }
             if !e.result.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {

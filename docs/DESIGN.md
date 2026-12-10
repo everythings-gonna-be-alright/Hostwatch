@@ -33,6 +33,8 @@ the ones a machine can check.
   Never the accent colour for something that must be noticed: it can be graphite. Always with an icon or a word, never colour alone.
   A fill in the attention colour (a count badge) uses `DS.attention`, a deeper orange: the system orange reads as yellow
   in Dark Mode, more so under Liquid Glass.
+- **Code colours** (`DS.Code`) are purple, blue, indigo and grey. Never red or green: in a difference those say removed
+  and added.
 - **Area colours say which page you're on, never a status:** Files indigo, Network Firewall teal, Events blue, Patterns pink (`AreaAccent`). They
   colour the page header's tile, its wash and hairline, and the backdrop's top pool. The area's state is a pill in its
   status colour beside the name. The Overview keeps the state's colour: it is about protection as a whole.
@@ -103,6 +105,9 @@ the ones a machine can check.
   says how they relate ("You just allowed curl to run.").
 - **Answer first.** A page about one thing opens with a sentence that answers its question ("Working for 12 min. 2
   things need a look."). Facts wait behind ⓘ.
+- **Motion explains, or it isn't there.** A row that opens grows into what it opens (`matchedGeometryEffect`, the way
+  All Sessions does it). Nothing moves for show, and Reduce Motion gets the end state at once.
+- **A pick holds across views of the same thing.** Switching views opens the next one on it.
 - **Undo, not "are you sure".** A quick act on a row happens at once and offers *Undo* beside the list for ten seconds,
   with ⌘Z after that (`AgentUndo`). Ask first only for what can't be taken back, such as ending a program.
 - **Numbers agree with what they summarise.** A card's figures are the totals of its chart, a badge counts what the
@@ -182,7 +187,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `liveGlow(_:)` | Something working now: a light running round its edge, a soft halo, a faint tint (Reduce Motion: a still edge). Running calls, live steps, working sessions and lanes |
 | `TokenTag` | A model's token use as a quiet figure: a step's read and written, or a total, the cache spelled out on hover |
 | `AgentLookPanel` | An inbox above a page: the first thing in full, the rest one line each, acts on the row you point at or select, keys, *Undo*. Nothing when clean |
-| `AgentChangesView` | Files beside their difference: a tile for created, edited or deleted, green and red lines, unchanged stretches as one row |
+| `AgentChangesView` | Files beside their difference: a tile for created, edited or deleted, green and red lines with the changed words darker (`WordDiff`) and code in colour (`CodeInk`), unchanged stretches as one row |
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
 | `QuickAskView` | A double-click's quick answer: a small window by the pointer, the verdict card, *Open Full Answer…* |

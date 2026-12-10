@@ -8,6 +8,10 @@ final class AgentChangesState: ObservableObject {
     /// The first look at this session isn't done yet.
     @Published private(set) var looking = true
     @Published var selected: String?
+    /// You picked the file here: the other views open on it. The first one is only picked for you.
+    private(set) var yours = false
+    /// A file to select once the list is read.
+    private var wish: String?
     /// Build output and files back as they were: folded.
     @Published var quietOpen = false
     @Published private(set) var diff: LineDiff?
@@ -15,16 +19,28 @@ final class AgentChangesState: ObservableObject {
     @Published private(set) var noDiff: String?
     private var session: Int?
 
+    func pick(_ id: String?) { selected = id; yours = id != nil }
+    func show(_ path: String) { wish = path }
+
     func load(_ writes: [AgentWrite], session s: AgentSession) async {
-        if session != s.id { session = s.id; changes = []; looking = true; selected = nil; diff = nil; noDiff = nil }
+        if session != s.id { session = s.id; changes = []; looking = true; selected = nil; yours = false; diff = nil; noDiff = nil }
+        grant()
         let project = s.cwd, since = s.started
         let found = await Task.detached(priority: .userInitiated) { AgentChanges.resolve(writes, project: project, since: since) }.value
         guard !Task.isCancelled, session == s.id else { return }
         if found != changes { changes = found }
         looking = false
+        grant()
         if selected.map({ id in !found.contains { $0.id == id } }) ?? true {
             selected = found.first { $0.state != .same && $0.state != .ignored }?.id
         }
+    }
+
+    private func grant() {
+        guard let path = wish, changes.contains(where: { $0.path == path }) else { return }
+        if let c = changes.first(where: { $0.path == path }), c.state == .same || c.state == .ignored { quietOpen = true }
+        selected = path
+        wish = nil
     }
 
     func loadDiff(_ c: AgentChange?) async {
@@ -50,7 +66,7 @@ final class AgentChangesState: ObservableObject {
         } else if c.repo == nil {
             return (nil, "The file is gone, and it wasn't in a git repository.")
         }
-        guard old.count <= AgentChanges.sizeLimit, let d = LineDiff.make(old: old, new: new) else { return (nil, "Not a text file, or too long to compare.") }
+        guard old.count <= AgentChanges.sizeLimit, let d = LineDiff.make(old: old, new: new, name: c.path) else { return (nil, "Not a text file, or too long to compare.") }
         return d.lines.isEmpty ? (nil, "The same text as before.") : (d, nil)
     }
 }
@@ -112,7 +128,7 @@ struct AgentChangesView: View {
 
     private func files(_ main: [AgentChange], _ quiet: [AgentChange]) -> some View {
         let outside = main.filter(\.outside), inside = main.filter { !$0.outside }
-        return List(selection: $changes.selected) {
+        return List(selection: Binding(get: { changes.selected }, set: { changes.pick($0) })) {
             if !outside.isEmpty {
                 Section { ForEach(outside) { row($0) } } header: { heading("Outside the Project", outside.count, attention: true) }
             }
@@ -241,6 +257,22 @@ private struct StateMark: View {
 private struct DiffLine: View {
     let line: LineDiff.Line
 
+    /// Its code in colour, the changed words on a stronger ground than the line's.
+    static func inked(_ line: LineDiff.Line) -> AttributedString {
+        var text = AttributedString(line.text)
+        let bytes = line.text.utf8
+        func stretch(_ r: Range<Int>) -> Range<AttributedString.Index>? {
+            guard r.upperBound <= bytes.count else { return nil }
+            let a = bytes.index(bytes.startIndex, offsetBy: r.lowerBound), b = bytes.index(a, offsetBy: r.count)
+            guard let from = AttributedString.Index(a, within: text), let to = AttributedString.Index(b, within: text) else { return nil }
+            return from..<to
+        }
+        for s in line.ink { if let r = stretch(s.range) { text[r].foregroundColor = DS.Code.color(s.kind) } }
+        let ground = line.kind == .added ? Color.green.opacity(0.34) : Color.red.opacity(0.34)
+        for m in line.marks { if let r = stretch(m) { text[r].backgroundColor = ground } }
+        return text
+    }
+
     var body: some View {
         if line.kind == .gap {
             Text(line.text).font(.caption).foregroundStyle(.secondary)
@@ -249,7 +281,7 @@ private struct DiffLine: View {
             HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
                 Text("\(line.number)").foregroundStyle(.tertiary).frame(width: 44, alignment: .trailing)
                 Text(line.kind == .added ? "+" : line.kind == .removed ? "−" : " ").foregroundStyle(.secondary)
-                Text(line.text).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                Text(Self.inked(line)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
             .font(DS.Face.data)

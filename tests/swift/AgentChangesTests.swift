@@ -138,3 +138,60 @@ import Testing
         #expect(two.updated(from: url.path).usage.output == 1)
     }
 }
+
+/// Which words changed in a line, and the colours of its code.
+@Suite struct DiffWordsAndColours {
+    func diff(_ old: String, _ new: String, name: String = "a.swift") throws -> LineDiff {
+        try #require(LineDiff.make(old: Data(old.utf8), new: Data(new.utf8), name: name))
+    }
+
+    func cut(_ l: LineDiff.Line, _ r: Range<Int>) -> String { String(decoding: Array(l.text.utf8)[r], as: UTF8.self) }
+    func marked(_ d: LineDiff, _ kind: LineDiff.Line.Kind) -> [[String]] { d.lines.filter { $0.kind == kind }.map { l in l.marks.map { cut(l, $0) } } }
+    func inked(_ d: LineDiff, _ kind: CodeInk.Kind) -> [String] { d.lines.flatMap { l in l.ink.filter { $0.kind == kind }.map { cut(l, $0.range) } } }
+
+    @Test func onlyTheChangedWordsAreMarked() throws {
+        let d = try diff("let limit = 40 // lines\n", "let limit = 60 // lines\n")
+        #expect(marked(d, .removed) == [["40"]] && marked(d, .added) == [["60"]])
+    }
+
+    /// Beside a space they read as one change, and a letter of two bytes stays whole.
+    @Test func neighboursJoinAndLettersStayWhole() throws {
+        let d = try diff("say(\"Добрий день, світе\")\n", "say(\"Добрий ранок тобі, світе\")\n")
+        #expect(marked(d, .removed) == [["день"]] && marked(d, .added) == [["ранок тобі"]])
+    }
+
+    @Test func anotherLineIsNotAChangedOne() throws {
+        let d = try diff("import Foundation\n", "struct Page: View { var body }\n")
+        #expect(marked(d, .removed) == [[]] && marked(d, .added) == [[]])
+    }
+
+    /// Two lines in, one changed and one new: the changed one finds its own.
+    @Test func aChangedLineFindsItsPartner() throws {
+        let d = try diff("let width = compute(a, b)\n", "guard ready else { return }\nlet width = compute(a, c)\n")
+        #expect(marked(d, .removed) == [["b"]] && marked(d, .added) == [[], ["c"]])
+    }
+
+    @Test func codeIsColouredByItsLanguage() throws {
+        let d = try diff("", "func a() { b(\"if // no\", 12.5) } // if so\n")
+        #expect(inked(d, .keyword) == ["func"] && inked(d, .string) == ["\"if // no\""])
+        #expect(inked(d, .number) == ["12.5"] && inked(d, .comment) == ["// if so"])
+        #expect(try diff("", "if this is prose, it's plain\n", name: "README.md").lines[0].ink.isEmpty)
+        #expect(inked(try diff("", "url = http://x/#a # why\n", name: "a.toml"), .comment) == ["# why"])
+    }
+
+    /// Opened far above what is shown: still a comment here.
+    @Test func aCommentRunsOverLines() throws {
+        let top = "/* one\n" + (0..<20).map { "let x\($0)\n" }.joined()
+        let d = try diff(top + "if a\n*/ if b\n", top + "if c\n*/ if b\n")
+        #expect(d.lines.first { $0.kind == .added }?.ink == [.init(range: 0..<4, kind: .comment)])
+        #expect(inked(d, .keyword) == ["if"])
+    }
+
+    /// The whole file is coloured for a small change: it must stay quick at the size limit.
+    @Test func aLongFileStaysQuick() throws {
+        let line = "    let value\(0) = compute(\"text\", 42) ?? fallback // note\n"
+        let old = String(repeating: line, count: LineDiff.lineLimit - 2), start = Date()
+        let d = try diff(old, old + "let last = 1\n")
+        #expect(d.added == 1 && Date().timeIntervalSince(start) < 5)
+    }
+}

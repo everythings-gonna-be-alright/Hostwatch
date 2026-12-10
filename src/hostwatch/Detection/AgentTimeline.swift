@@ -319,6 +319,16 @@ enum AgentTimeline {
         return (sessionStart - span * 0.02)...(end + span * 0.01)
     }
 
+    /// The window's right edge that brings a moment into view: the one it has when it already does.
+    static func edge(for ts: Double, range: Range, sessionStart: Double, end: Double, edge: Double?) -> Double? {
+        range == .session || window(range, sessionStart: sessionStart, end: end, edge: edge).contains(ts) ? edge : ts + 60
+    }
+
+    /// The top lane an event is drawn in: its title, as a click on the mark names it.
+    static func lane(of e: ActivityEvent, in lanes: [AgentLane]) -> String {
+        lanes.first { l in l.allMarks.contains { $0.event.id == e.id } || l.allSpans.contains { $0.event.id == e.id } }?.title ?? e.name
+    }
+
     /// One prompt's stretch of the session: from it to the next prompt, the latest to now (`end` nil).
     struct PromptSpan: Equatable {
         var id: String

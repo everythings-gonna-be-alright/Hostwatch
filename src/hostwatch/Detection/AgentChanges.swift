@@ -145,6 +145,9 @@ struct LineDiff: Equatable, Sendable {
         var text: String
         /// Its number in the new file (in the old one for a removed line).
         var number: Int
+        /// The words that changed in it, and its code's colours: ranges in its UTF-8.
+        var marks: [Range<Int>] = []
+        var ink: [CodeInk.Span] = []
     }
 
     var lines: [Line] = []
@@ -155,8 +158,8 @@ struct LineDiff: Equatable, Sendable {
     static let context = 3
     static let lineLimit = 12_000
 
-    /// Nil for a file that isn't text or is too long to compare.
-    static func make(old: Data, new: Data) -> LineDiff? {
+    /// Nil for a file that isn't text or is too long to compare. `name` picks the colours.
+    static func make(old: Data, new: Data, name: String = "") -> LineDiff? {
         guard let a = lines(old), let b = lines(new), a.count <= lineLimit, b.count <= lineLimit else { return nil }
         // What is the same at both ends needs no comparing: most changes are small.
         var head = 0
@@ -178,6 +181,8 @@ struct LineDiff: Equatable, Sendable {
             else if j < b.count, fresh.contains(j) { all.append(Line(id: all.count, kind: .added, text: b[j], number: j + 1)); j += 1 }
             else { all.append(Line(id: all.count, kind: .same, text: j < b.count ? b[j] : "", number: j + 1)); i += 1; j += 1 }
         }
+        WordDiff.mark(&all)
+        ink(&all, CodeInk.language(of: name))
         var out = LineDiff(added: fresh.count, removed: gone.count)
         // Only what changed, with a few lines around it.
         var near = [Bool](repeating: false, count: all.count)
@@ -195,6 +200,24 @@ struct LineDiff: Equatable, Sendable {
             out.lines.append(Line(id: -all.count - 1, kind: .gap, text: "\(skipped) unchanged line\(skipped == 1 ? "" : "s")", number: 0))
         }
         return out
+    }
+
+    /// Colours every line, shown or not: a comment may open far above. The old file and the new one each keep their own
+    /// place, as a line in both is in either.
+    private static func ink(_ all: inout [Line], _ lang: CodeInk.Language?) {
+        guard let lang else { return }
+        var old = CodeInk.State(), new = CodeInk.State()
+        for i in all.indices {
+            switch all[i].kind {
+            case .removed: all[i].ink = CodeInk.spans(all[i].text, lang, state: &old)
+            case .added: all[i].ink = CodeInk.spans(all[i].text, lang, state: &new)
+            case .same:
+                let same = old == new
+                all[i].ink = CodeInk.spans(all[i].text, lang, state: &new)
+                if same { old = new } else { _ = CodeInk.spans(all[i].text, lang, state: &old) }
+            case .gap: break
+            }
+        }
     }
 
     private static func lines(_ data: Data) -> [String]? {

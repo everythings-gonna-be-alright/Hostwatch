@@ -8,6 +8,7 @@ struct AgentsOverview: View {
     let desk: AgentDesk
     @ObservedObject var pausing: AgentPause
     @ObservedObject var tokens: AgentTokens
+    let hero: Namespace.ID
     let pick: (AgentSession) -> Void
     @Environment(\.tabOnScreen) private var onScreen
 
@@ -61,10 +62,11 @@ struct AgentsOverview: View {
         return HStack(spacing: DS.Space.m) {
             Button { pick(s) } label: {
                 HStack(spacing: DS.Space.m) {
-                    AgentBadge(agent: s.agent, size: 24)
+                    AgentBadge(agent: s.agent, size: 24).matchedGeometryEffect(id: AgentHero.badge(s.id), in: hero)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: DS.Space.s) {
                             Text(s.topic).font(.callout.weight(.medium)).lineLimit(1)
+                                .matchedGeometryEffect(id: AgentHero.title(s.id), in: hero, properties: .position, anchor: .leading)
                             ActivityBadge(session: s, paused: paused)
                         }
                         Text(s.workplace.isEmpty ? s.agent.title : s.workplace).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
@@ -90,6 +92,7 @@ struct AgentsOverview: View {
             }
         }
         .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.s)
+        .background { Color.clear.matchedGeometryEffect(id: AgentHero.card(s.id), in: hero) }
     }
 
     private func tokenCell(_ s: AgentSession) -> some View {

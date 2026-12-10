@@ -13,6 +13,7 @@ struct AgentSessionHeader: View {
     let showEvents: () -> Void
     let desk: AgentDesk
     @ObservedObject var pausing: AgentPause
+    let hero: Namespace.ID
     @ObservedObject var state: AgentsState
 
     private var compact: Bool { state.compact && state.view == .trace }
@@ -21,6 +22,7 @@ struct AgentSessionHeader: View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             HStack(alignment: .center, spacing: DS.Space.m) {
                 AgentBadge(agent: session.agent, size: compact ? 20 : 28)
+                    .matchedGeometryEffect(id: AgentHero.badge(session.id), in: hero)
                 who.frame(minWidth: 300, maxWidth: .infinity, alignment: .leading).layoutPriority(-1)
                 // Whole with the sidebar folded, the views as icons beside it, all icons when it gets tighter still.
                 ViewThatFits(in: .horizontal) {
@@ -40,7 +42,11 @@ struct AgentSessionHeader: View {
             }
         }
         .padding(.horizontal, DS.Space.l).padding(.vertical, compact ? DS.Space.s : DS.Space.m)
-        .cardSurface(DS.Radius.card, tint: pausing.isPaused(session.id) ? DS.attention.opacity(0.10) : nil)
+        // The card alone grows out of the row: its controls would squeeze on the way.
+        .background {
+            Color.clear.cardSurface(DS.Radius.card, tint: pausing.isPaused(session.id) ? DS.attention.opacity(0.10) : nil)
+                .matchedGeometryEffect(id: AgentHero.card(session.id), in: hero)
+        }
         .accessibilityElement(children: .contain)
     }
 
@@ -51,6 +57,7 @@ struct AgentSessionHeader: View {
             : AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
         return layout {
             Text(session.topic).font(.headline).lineLimit(1).truncationMode(.tail)
+                .matchedGeometryEffect(id: AgentHero.title(session.id), in: hero, properties: .position, anchor: .leading)
             sentence.layoutPriority(1)
         }
     }
@@ -152,6 +159,13 @@ struct AgentSessionHeader: View {
     @ViewBuilder private func words(_ title: String, _ symbol: String, compact: Bool) -> some View {
         if compact { Image(systemName: symbol).frame(width: 14, height: 14).accessibilityLabel(title) } else { Label(title, systemImage: symbol) }
     }
+}
+
+/// What a session's row in All Sessions and its header share: one becomes the other.
+enum AgentHero {
+    static func badge(_ id: Int) -> String { "badge|\(id)" }
+    static func title(_ id: Int) -> String { "title|\(id)" }
+    static func card(_ id: Int) -> String { "card|\(id)" }
 }
 
 /// Behind Details: what you asked last, what it does now, and the session's facts.

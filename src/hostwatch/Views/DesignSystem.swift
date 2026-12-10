@@ -47,6 +47,18 @@ enum DS {
         static let empty = Font.system(size: 22, weight: .medium)
     }
 
+    /// Code in a difference. Away from red and green, which say removed and added there.
+    enum Code {
+        static func color(_ kind: CodeInk.Kind) -> Color {
+            switch kind {
+            case .keyword: .purple
+            case .string: .blue
+            case .number: .indigo
+            case .comment: .secondary
+            }
+        }
+    }
+
     /// Clear room around glass in a borderless window (questions, AI notices). Liquid Glass draws its edge past its
     /// shape: a window as tight as the card cut that edge into a hard rectangle, and macOS's window shadow traced it.
     static let floatingRoom: CGFloat = 14

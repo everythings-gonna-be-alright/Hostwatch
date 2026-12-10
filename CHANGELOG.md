@@ -34,6 +34,8 @@
 - **Needs a Look** – each agent session lists what to check: stories, sensitive reads, risky commands, writes outside the project. *Show in Trace*, *Block* or *Fine*.
 - **Agents answer in one sentence** – *Working for 12 min. 2 things need a look.* The facts wait behind ⓘ, and the header folds to one line as you read.
 - **Agents from the keyboard** – ⌥1 to ⌥4 switch views, ⌥⌘N goes to Needs a Look: ↑↓, ↩ open, Space preview, F fine, B block.
+- **What you pick stays picked** – across an agent's trace, timeline, graph and changes. A session opens out of its row in All Sessions.
+- **Clearer differences** – the exact words that changed stand out, and code has its colours.
 - **Undo for Fine and Block** – beside the list, or ⌘Z.
 - **Pause or stop an agent** – with everything it started. Resume goes on from the same point.
 - **What an agent changed** – files created, edited and deleted, outside the project first, with the difference.

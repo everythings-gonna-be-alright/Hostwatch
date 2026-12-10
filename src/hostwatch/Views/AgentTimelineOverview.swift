@@ -440,9 +440,7 @@ private struct NoteHover: ViewModifier {
                     return
                 }
                 guard let e = nearest(p) else { return }
-                state.traceFocus = e.id
-                state.traceOpen.insert("call|" + e.id)          // opened where it lands
-                state.view = .trace
+                state.show(entry: e.id)
             }
             .help(tools ? "Click to read it in the trace" : "Click a prompt to see only its time, a dot to read it in the trace")
     }

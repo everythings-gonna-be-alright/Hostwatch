@@ -162,3 +162,51 @@ import Testing
         #expect(store.entry(key)?.status == .suspicious)
     }
 }
+
+/// What you picked stays picked from view to view.
+@MainActor @Suite struct OnePickInEveryView {
+    let t0 = 1_800_000_000.0
+
+    private func e(_ kind: EventKind, pid: Int, ppid: Int = 200, target: String = "", args: String = "", extra: String = "r", host: String = "", at: Double) -> ActivityEvent {
+        var ev = ActivityEvent(kind: kind, time: "", pid: pid, ppid: ppid, name: "swift", proc: "/usr/bin/swift", target: target, extra: extra,
+                               parent: "", host: host, args: args)
+        ev.ts = at
+        return ev
+    }
+
+    @Test func aCallFindsItsBoxAndABoxItsCall() throws {
+        let run = e(.exec, pid: 200, ppid: 100, args: "/usr/bin/swift build", at: t0)
+        let write = e(.file, pid: 201, target: "/repo/.build/a.o", extra: "w", at: t0 + 2)
+        let site = e(.net, pid: 200, ppid: 100, target: "140.82.112.3:443", host: "api.github.com", at: t0 + 3)
+        let child = e(.exec, pid: 201, args: "/x/swift-frontend -c", at: t0 + 1)
+        let g = AgentGraph.build(AgentActivity.tree([run, child, write, site], agentPid: 100, mode: .process))
+        let command = try #require(g.commands.first?.id)
+        #expect(g.box(of: run) == command && g.box(of: child) == command)
+        #expect(g.box(of: write) == "f|/repo/.build" && g.box(of: site) == "n|github.com")
+        #expect(g.event(of: "f|/repo/.build")?.id == write.id && g.event(of: AgentGraph.agentID) == nil)
+        // A folder pushed off the screen by newer ones: the command that wrote there.
+        #expect(g.box(of: e(.file, pid: 201, target: "/elsewhere/b", at: t0)) == command)
+        let lanes = AgentTimeline.build([run, child, write, site], agentPid: 100)
+        #expect(AgentTimeline.lane(of: write, in: lanes) == lanes.first?.title)
+    }
+
+    @Test func theTimelineMovesOnlyWhenThePickIsOutOfView() {
+        func edge(_ ts: Double, _ edge: Double? = nil, _ range: AgentTimeline.Range = .five) -> Double? {
+            AgentTimeline.edge(for: ts, range: range, sessionStart: t0, end: t0 + 7_200, edge: edge)
+        }
+        #expect(edge(t0 + 7_100) == nil && edge(t0 + 3_000) == t0 + 3_060)
+        #expect(edge(t0 + 2_000, t0 + 2_100) == t0 + 2_100 && edge(t0 + 10, nil, .session) == nil)
+    }
+
+    /// A button that names its own place in the trace wins over an older pick, once.
+    @Test func aPlaceOfItsOwnWinsOnce() {
+        let state = AgentsState()
+        state.view = .graph
+        let seen = [e(.exec, pid: 1, at: t0), e(.exec, pid: 2, at: t0 + 1)]
+        state.show(inTrace: seen)
+        #expect(state.view == .trace && state.pinned?.id == seen[1].id)
+        #expect(state.takePlaced() && !state.takePlaced())
+        state.show(inTrace: seen)                                   // already there: nothing to hold back later
+        #expect(!state.takePlaced())
+    }
+}

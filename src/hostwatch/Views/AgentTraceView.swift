@@ -365,10 +365,10 @@ private struct UnexplainedStep: View {
                 }
                 if open {
                     TraceEventList(events: turn.unexplained, start: turn.start, limit: 60, project: project, actions: actions,
-                                   marked: focused ? state.traceMarked : [])
+                                   marked: focused ? state.traceMarked : [], state: state)
                 } else if !turn.unexplainedReasons.isEmpty {
                     // What needs a look shows without a click.
-                    TraceEventList(events: turn.unexplained, start: turn.start, limit: 5, project: project, actions: actions, onlyFlagged: true)
+                    TraceEventList(events: turn.unexplained, start: turn.start, limit: 5, project: project, actions: actions, onlyFlagged: true, state: state)
                 }
             }
         }
@@ -388,6 +388,7 @@ struct TraceEventList: View {
     var onlyFlagged = false
     /// What you clicked on the timeline: highlighted, and shown even past the limit.
     var marked: Set<UUID> = []
+    @ObservedObject var state: AgentsState
 
     var body: some View {
         let list = onlyFlagged ? events.filter { AgentActivity.flagReason($0, project: project) != nil } : events
@@ -418,17 +419,19 @@ struct TraceEventList: View {
         }
         .padding(.horizontal, 6).padding(.vertical, 3)
         .background {
-            if marked.contains(ev.id) { RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(DS.selectionFill) }
+            if marked.contains(ev.id) || state.pinned?.id == ev.id { RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(DS.selectionFill) }
         }
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { actions.askQuickly(ev) }
+        .simultaneousGesture(TapGesture().onEnded { state.pinned = ev })
         .contextMenu {
             Button("Ask AI…", systemImage: "sparkles") { actions.askAI(ev) }
             if ev.kind == .exec { Button("Launch Chain…") { actions.showLaunchChain(ev) } }
             Button("Watch Closely", systemImage: "binoculars") { actions.watch(ev) }
         }
-        .help(reason.map { "Worth a look: \($0). Double-click to ask AI" } ?? "Double-click to ask AI about it")
+        .help((reason.map { "Worth a look: \($0). " } ?? "") + "Click to keep it picked in every view, double-click to ask AI")
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(state.pinned?.id == ev.id ? .isSelected : [])
     }
 }
 

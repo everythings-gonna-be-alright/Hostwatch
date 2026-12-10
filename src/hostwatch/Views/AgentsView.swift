@@ -99,6 +99,10 @@ struct AgentsView: View {
     @ObservedObject var pausing: AgentPause
     /// The sessions' sidebar, or its rail: remembered between launches, and the menu's ⌃⌘S changes it too.
     @AppStorage(AgentsView.sidebarKey) private var sidebarShown = true
+    @Namespace private var hero
+    @Environment(\.accessibilityReduceMotion) private var still
+    /// A row of All Sessions growing into the session's header. Reduce Motion: it is just there.
+    private var grow: Animation? { still ? nil : .snappy(duration: 0.35) }
     /// The sidebar's order, kept between launches.
     @AppStorage("agentsSessionOrder") private var order = AgentSessionOrder.newest
     nonisolated static let sidebarKey = "agentsSidebar"
@@ -141,14 +145,18 @@ struct AgentsView: View {
             }
             if state.overview, !sessions.isEmpty {
                 AgentsOverview(sessions: ordered, traveling: traveling, transcriptPath: transcriptPath, desk: desk, pausing: pausing,
-                               tokens: desk.tokens) { s in
-                    pick(s)
-                    state.overview = false
+                               tokens: desk.tokens, hero: hero) { s in
+                    withAnimation(grow) {
+                        pick(s)
+                        state.overview = false
+                    }
                 }
+                .transition(.opacity)
             } else if let current {
                 SessionDetail(session: current, events: events(of: current), revision: revision,
                               traveling: traveling, search: search, actions: actions, showEvents: { showEvents(current) },
-                              state: state, transcript: state.transcript, desk: desk)
+                              state: state, transcript: state.transcript, desk: desk, hero: hero)
+                    .transition(.opacity)
             } else {
                 empty.frame(maxWidth: .infinity, maxHeight: .infinity).listCard()
             }
@@ -236,8 +244,11 @@ struct AgentsView: View {
 
     private func choose(_ id: Int?) {
         guard let id else { return }
-        state.overview = id == Self.all
-        if let s = ordered.first(where: { $0.id == id }) { pick(s) }
+        let turns = state.overview != (id == Self.all)
+        withAnimation(turns ? grow : nil) {
+            state.overview = id == Self.all
+            if let s = ordered.first(where: { $0.id == id }) { pick(s) }
+        }
     }
 
     /// Shows a session, each view starting fresh for it.

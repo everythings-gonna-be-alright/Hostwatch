@@ -194,12 +194,16 @@ enum AgentActivity {
         })
     }
 
+    static func place(_ e: ActivityEvent) -> String {
+        e.host.isEmpty ? (e.remoteHost ?? e.target) : (DomainRegistry.registrable(e.host) ?? e.host)
+    }
+
     /// Connections by where they went: the domain a name gave, else the address.
     private static func destinations(_ events: [ActivityEvent], id: String, flag: (ActivityEvent) -> String?) -> [AgentNode] {
         var out: [String: AgentNode] = [:]
         var ports: [String: Set<String>] = [:]
         for e in events {
-            let place = e.host.isEmpty ? (e.remoteHost ?? e.target) : (DomainRegistry.registrable(e.host) ?? e.host)
+            let place = place(e)
             var d = out[place] ?? AgentNode(id: "\(id)|n|\(place)", kind: .destination, title: place, count: 0,
                                             first: e.ts, last: e.ts)
             d.count += 1

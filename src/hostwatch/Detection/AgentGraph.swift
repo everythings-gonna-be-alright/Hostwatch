@@ -91,6 +91,25 @@ struct AgentGraph {
         Set(edges.filter { $0.from == id || $0.to == id }.flatMap { [$0.from, $0.to] } + [id])
     }
 
+    // MARK: What you picked, from one view to the next
+
+    /// The box on screen that stands for an event: its folder or destination, else the command that did it.
+    func box(of e: ActivityEvent) -> String? {
+        let place: Node? = switch e.kind {
+        case .exec: nil
+        case .file: folders.first { $0.id == "f|" + (e.target as NSString).deletingLastPathComponent }
+        case .net: destinations.first { n in n.parts.contains { p in p.title == AgentActivity.place(e) } }
+        }
+        // A command's box holds what it started too.
+        func ran(_ n: AgentNode) -> Bool { n.pids.contains(e.pid) || n.children.contains(where: ran) }
+        return place?.id ?? commands.first { $0.parts.contains(where: ran) }?.id
+    }
+
+    /// The latest event a box stands for, nil for the agent and a prompt.
+    func event(of id: String) -> ActivityEvent? {
+        node(id)?.parts.compactMap(\.event).max { ($0.ts, $0.seq) < ($1.ts, $1.seq) }
+    }
+
     // MARK: Building
 
     static func build(_ tree: [AgentNode], limit: Int = AgentGraph.limit) -> AgentGraph {

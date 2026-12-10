@@ -40,13 +40,28 @@ final class AgentsState: ObservableObject {
     /// A prompt to open in the trace (from the graph).
     @Published var traceTurn: String?
 
+    /// The trace was opened at a place of its own: what you picked before doesn't move it.
+    private var placed = false
+    func takePlaced() -> Bool { defer { placed = false }; return placed }
+
     func show(inTrace events: [ActivityEvent]) {
+        placed = view != .trace
+        if let e = events.max(by: { $0.ts < $1.ts }) { pinned = e }
         traceTarget = events
         traceJump += 1
         view = .trace
     }
 
+    /// A reply or a call of the conversation, by its id.
+    func show(entry id: String) {
+        placed = view != .trace
+        traceFocus = id
+        traceOpen.insert("call|" + id)          // opened where it lands
+        view = .trace
+    }
+
     func show(turn: String) {
+        placed = view != .trace
         traceTurn = turn
         traceJump += 1
         view = .trace
@@ -102,6 +117,8 @@ final class AgentsState: ObservableObject {
     /// The timeline narrowed to one prompt's stretch (a click on it), else nil for the span picked.
     @Published var promptSpan: AgentTimeline.PromptSpan?
     @Published var lanesOpen: Set<String> = []
+    /// What you picked, in whichever view: the timeline's clicked mark, the trace's clicked row, the graph's box and
+    /// the changed file all lead here, and each view opens on it (`SessionDetail.carry`).
     @Published var pinned: ActivityEvent?
     @Published var pinnedLane = ""
     /// Where you moved the timeline's right edge to, nil while it follows now.

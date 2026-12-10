@@ -502,6 +502,8 @@ shows a warning sign and a count while a session did something worth a look.
     description comes first (marked with a speech bubble). The rest are written by the local AI model in *Settings ▸
     AI* (marked with sparkles), a dozen at a time, secrets masked, and kept so a command is asked once. On by default
     with Apple's on-device model or a server on this Mac. With a server elsewhere, turn it on yourself.
+- **One pick in every view:** the call, box or file you click stays picked when you switch. Click a file's write in the
+  trace, and the timeline, the graph and *Changes* open on it.
 - **Ask AI…** in the header asks whether the session did anything risky. The AI reads the whole session: its
   commands, files written, files read by folder, connections and what was worth a look, secrets masked. For Claude
   Code it also reads the latest prompts and tool calls, to compare what the agent said with what the Mac saw.
@@ -567,6 +569,7 @@ An agent started in your home folder has no project, so nothing counts as outsid
 *Changes* lists the files the session created, edited or deleted, those outside the project first. Pick one to see the
 difference from the last commit before the session, so work it committed shows too.
 
+- **The exact words** that changed are darker than the rest of their line, and code has its colours.
 - **Folded below:** files git ignores, and files that are back as they were.
 - **Outside a git repository** there is no earlier version, so only new files show their text.
 - **Secrets are masked,** and nothing in the repository is run to make the comparison.
