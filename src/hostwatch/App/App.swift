@@ -109,6 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         toggleCollector: { [weak self] in self?.toggleCollector() },
         quit: { NSApp.terminate(nil) },
         askAI: { [weak self] event in self?.openAskAI(for: event) },
+        openComposer: { [weak self] in self?.openComposer() },
         quickAsk: { [weak self] event in self?.openQuickAsk(for: event) },
         askStory: { [weak self] story in self?.openAskAI(for: story) },
         askAgent: { [weak self] session, events, said in self?.openAskAI(forAgent: session, events: events, said: said) },
@@ -130,7 +131,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     /// The double-click's quick answer: one at a time, the next double-click takes its place.
     var quickAsk: (window: NSWindow, analysis: AIAnalysis)?
     /// The chat beside the main window's pages.
-    let assistant = Assistant()
+    let composer = PatternComposer()
+    lazy var assistant = Assistant(composer: composer)
+    var composerWindow: NSWindow?
     var assistantSwitch: AnyCancellable?
     lazy var assistantMenuItem = item("Assistant", #selector(toggleAssistant), key: "a", modifiers: [.command, .option])
     /// Watch Closely windows, by session id.

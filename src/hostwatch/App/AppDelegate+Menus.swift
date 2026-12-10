@@ -213,6 +213,7 @@ extension AppDelegate {
             item("Show Launch Chain", #selector(launchChainOfSelection), key: "l", modifiers: [.command, .option]),
             .separator(),
             markAs,
+            item("Pattern Composer…", #selector(openComposer), key: "p", modifiers: [.command, .shift]),
             item("Stop Watching…", #selector(excludeSelection)),
         ])
         submenu("Protection", protectionMenuItems())

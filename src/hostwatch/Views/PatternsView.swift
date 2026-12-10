@@ -356,6 +356,14 @@ struct PatternsView: View {
             .disabled(signatures.selection.isEmpty)
             .fixedSize()
             Spacer()
+            Button(action: actions.openComposer) {
+                if compact { Image(systemName: "checklist") } else { Label("Pattern Composer…", systemImage: "checklist") }
+            }
+            .buttonStyle(.glass).controlSize(.regular)
+            .fixedSize()
+            .help("Pattern Composer (⇧⌘P): say what work you do, and approve its new patterns together")
+            .accessibilityLabel("Pattern Composer")
+            .spotlight(.patternComposer, radius: .infinity, room: 0)
             ClassifyAllButton(classifier: classifier, signatures: signatures, shown: { [list] in
                 Set(list.rows.flatMap { $0.children ?? [$0] }.filter { !$0.isGroup }.map(\.entry.id))
             }, selected: { [signatures] in Set(signatures.keys(forSelection: signatures.selection)) },

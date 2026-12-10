@@ -197,7 +197,8 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AIGlowButton` | The one look for asking an AI: a glass capsule with a violet light inside, a circle with `iconOnly`. Pressed, it sinks and darkens with a violet edge, and `on` keeps it so while what it opens is open |
 | `AskBarFlight`, `FlightAnchor` | The ask bar closing into the toolbar's Ask and back: a clear window flies a glass capsule between two anchored views. Reduce Motion swaps them at once |
 | `spotlight(_:)`, `spotlit(_:)`, `SpotlightRow` | What the assistant points at: a comet and a violet wash round a control, a card or a table row, with `scrollsToSpotlight` on the list. A new control worth finding gets a case in `AssistantElement` |
-| `AssistantProposalView` | Patterns of your work to mark Safe: a ticked list, what is left for you and why, one prominent *Approve with Touch ID…*, then what happened in the same place with *Undo* |
+| `PatternComposerView` | Approving many things at once: the words or a kind, the list by program with ticks and what is left for you, then what happened with *Undo*. One prominent button in each |
+| `StepStrip` | A few steps that run one after another, side by side: done, working, waiting, stopped, skipped. Shown before the start, so you know what will happen |
 | `AssistantResultView` | What a lookup found: figures, a chart, filter chips, five rows and *Show All*, each row opens its page or asks about itself |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
 | `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |

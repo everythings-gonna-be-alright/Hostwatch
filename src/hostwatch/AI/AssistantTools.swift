@@ -6,7 +6,7 @@ import Foundation
 /// A page the assistant can open. The raw values are what the model writes.
 enum AssistantPlace: String, CaseIterable, Sendable {
     case events, runningNow = "running_now", agents
-    case patterns, needsYou = "needs_you", rules, decided
+    case patterns, needsYou = "needs_you", rules, decided, composer = "pattern_composer"
     case protection, protectedFiles = "protected_files", firewall, found, packages, decisionLog = "decision_log"
     case stories, network
     case settings, settingsNotifications = "settings_notifications", settingsHUD = "settings_hud"
@@ -21,6 +21,7 @@ enum AssistantPlace: String, CaseIterable, Sendable {
         case .needsYou: "Needs You"
         case .rules: "Rules"
         case .decided: "Decided Patterns"
+        case .composer: "Pattern Composer"
         case .protection: "Protection"
         case .protectedFiles: "Protected Files and Folders"
         case .firewall: "Network Firewall"
@@ -56,7 +57,7 @@ enum AssistantPlace: String, CaseIterable, Sendable {
     var starters: [String] {
         switch self {
         case .agents: ["What did my coding agents do today?", "Did an agent open files outside its project?", "Which sites did my agents connect to?"]
-        case .patterns, .needsYou, .rules, .decided:
+        case .patterns, .needsYou, .rules, .decided, .composer:
             ["Which new patterns should I look at first?", "What was marked dangerous, and why?", "Which rules do I have?"]
         case .stories: ["Which story should I look at first?", "Explain the newest story", "Did anything match a threat list?"]
         case .network: ["Which new domains were contacted, and by what?", "Who tried to connect to this Mac?", "Which devices are on my network?"]
@@ -203,7 +204,8 @@ enum AssistantTools {
     private static let proposing = "\n- \(propose): Finds undecided patterns of a kind of work the person says they do (iOS development, Docker, "
         + "video editing) and shows them a list to mark Safe. Use it only when the person asks to allow, trust or mark what that work does. Arguments: "
         + "purpose (a few words), terms (3 to 10 specific words from its paths, programs or hosts, such as CoreSimulator, Xcode, simctl). "
-        + "Hostwatch leaves out what is risky, and the person approves with Touch ID. You approve nothing: say what is on the list and what was left out."
+        + "Hostwatch leaves out what is risky, and the person reviews the list in Pattern Composer and approves with Touch ID. You approve nothing: say in a sentence or two what is on it and what was left out."
+        + " Don't repeat the list."
 
     /// The instructions every engine gets. `brief` fits a model with about 4,000 tokens in all.
     static func instructions(brief: Bool) -> String {
@@ -235,7 +237,7 @@ enum AssistantTools {
         - \(highlight): Opens the right page and lights up what you name, so the person sees it. Use it when they ask \
         to show, highlight, point at, select or find something on screen, or where a setting is. Arguments, one of: \
         processes (list of pids, with sort cpu, memory or disk when they were ranked), patterns (text to find in them), \
-        domains (list), stories (list of ids), agents (list of pids), device (address)\(brief ? "" : ", element (\(AssistantElement.allCases.map(\.rawValue).joined(separator: ", ")))").\(brief ? "\n- Marking the patterns of someone's work Safe needs Claude or the person's own server: say so when asked." : proposing)
+        domains (list), stories (list of ids), agents (list of pids), device (address)\(brief ? "" : ", element (\(AssistantElement.allCases.map(\.rawValue).joined(separator: ", ")))").\(brief ? "\n- To mark the patterns of someone's work Safe, open pattern_composer: the person says the work there and approves." : proposing)
         Times (since, until): "30m", "24h", "7d", "today", "yesterday" or an ISO date.
 
         Rules:

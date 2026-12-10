@@ -322,6 +322,59 @@ carry a badge, because only they wait for you.
 
 :::
 
+#### Pattern Composer
+
+New work brings many new patterns. Say what you do, check what Hostwatch found, and approve it together.
+
+- **Where:** *Pattern Composer…* in the Patterns toolbar, *Selection ▸ Pattern Composer…* (⇧⌘P), or the
+  [Assistant](#assistant).
+- **You do:** describe the work, check the list, confirm with Touch ID.
+- **Default:** nothing is marked until you approve it.
+
+::: details
+
+##### Approve the patterns of your work
+
+1. **Say what you do.** *I started iOS development and need simulators.* Or pick a kind of work. Each card counts its new
+   patterns.
+2. **Check the list.** The patterns are grouped by program. Untick what you don't want. Space ticks the selected rows.
+3. **Choose the second check,** or turn it off for a list you made yourself.
+4. **Press *Approve with Touch ID…*** and confirm it's you. Without Touch ID, macOS asks for your password.
+
+What passes is marked Safe as your decision, with the work in its note. *Undo* takes it back.
+
+##### Find the right patterns
+
+*Looking for* shows the names it searched. Remove one, or add the name of a tool you use. This needs no AI. *Find More
+with AI* asks your model for more names, and sends only your own words.
+
+##### What is checked
+
+| Step | What it does |
+|------|--------------|
+| **Rules** | Leaves risky patterns for you, each with the reason |
+| **You** | Touch ID, Apple Watch or your password |
+| **Second Check** | A fresh AI call looks for a trick or a pattern that is too wide. What it doubts stays New. One sign of a trick, and nothing is marked |
+| **Signatures** | Checks each program once more, right before marking |
+
+Each step after the first can only take patterns off the list.
+
+::: rules
+
+##### What it never approves
+
+- **Risky patterns:** high risk, sensitive places, wide patterns, and what shells and other run-anything tools do.
+- **Doubtful programs:** replaced, quarantined, with a broken signature, or that nobody vouches for.
+- **Anything from an open story.** Those are under *Left for You*, to decide one by one.
+- **What wasn't seen yet.** When the work brings more, find again.
+- **An AI's list without a second check.** It needs Claude or your server. The on-device model is too small for it.
+
+Closing the window stops a check, and nothing is marked.
+
+:::
+
+:::
+
 #### Code signing and risk
 
 Hostwatch checks who signed each program. Apple and trusted developers stay quiet, while unsigned, downloaded or tampered code stands out.
@@ -2385,21 +2438,8 @@ It only points. You press.
 
 ##### Mark the patterns of your work Safe
 
-New work brings many new patterns. Say what you do, in your own words: *I started iOS development and need simulators,
-mark them safe*.
-
-1. **Check the list.** The patterns it found are under the answer. Untick what you don't want. *Left for You* holds what
-   Hostwatch won't approve in a list, each with the reason.
-2. **Press *Approve with Touch ID…*** and confirm it's you. Without Touch ID, macOS asks for your password.
-3. **A second check looks for a trick.** A fresh AI call that hasn't seen the chat checks each pattern against what you
-   wrote. What it doubts stays New. One sign of a trick, and nothing is marked.
-
-The rest is marked Safe as your decision, with the work in its note. *Undo* takes it back.
-
-- **Never in a list:** high risk, sensitive places, wide patterns, and what shells and other run-anything tools do. Nor
-  anything from an open story, or a program that was replaced, is quarantined or that nobody vouches for.
-- **Only what was already seen.** When the work brings more, ask again.
-- **Needs Claude or your server.** The on-device model is too small for the second check.
+Say what you do: *I started iOS development and need simulators, mark them safe*. The assistant finds the patterns, and
+*Review in Pattern Composer…* opens [Pattern Composer](#pattern-composer), where you approve them. The assistant can't.
 
 ##### What you can do with an answer
 

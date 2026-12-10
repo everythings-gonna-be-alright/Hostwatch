@@ -5,6 +5,7 @@ import Foundation
 /// it can do: you press it.
 enum AssistantElement: String, CaseIterable, Sendable {
     case timeTravel = "time_travel", pause, hud, settings, ask
+    case patternComposer = "pattern_composer"
     case launchProtection = "launch_protection", fileProtection = "file_protection", networkProtection = "network_protection"
     case openAtLogin = "open_at_login", agentsInMenu = "agents_in_menu", collector, fullDiskAccess = "full_disk_access"
     case updates, urgentNotices = "urgent_notices", reset
@@ -20,6 +21,7 @@ enum AssistantElement: String, CaseIterable, Sendable {
     var place: AssistantPlace? {
         switch self {
         case .timeTravel, .pause, .hud, .settings, .ask: nil
+        case .patternComposer: .patterns
         case .launchProtection, .fileProtection, .networkProtection: .protection
         case .openAtLogin, .agentsInMenu, .collector, .fullDiskAccess, .updates, .urgentNotices, .reset: .settings
         case .notifications: .settingsNotifications
@@ -38,6 +40,7 @@ enum AssistantElement: String, CaseIterable, Sendable {
         case .hud: "HUD"
         case .settings: "Settings"
         case .ask: "Ask"
+        case .patternComposer: "Pattern Composer"
         case .launchProtection: "Launches"
         case .fileProtection: "Files"
         case .networkProtection: "Network"

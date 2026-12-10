@@ -31,6 +31,7 @@ The shortcuts you'll use most:
 | ⌘↩ | Ask AI about the selection |
 | ⌥⌘W | Watch the selected process closely |
 | ⌥⌘L | Show the launch chain |
+| ⇧⌘P | Pattern Composer |
 | ⇧⌘E | Export events |
 | ⌘, | Settings |
 
@@ -81,7 +82,7 @@ The app's menus are available while a Hostwatch window is open.
 | *Edit* | Undo, Redo, Cut, Copy, Paste, Select All, Find (⌘F) |
 | *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), Agent View (⌥1 to ⌥4, Go to Needs a Look ⌥⌘N), Assistant (⌥⌘A), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
 | *History* | Time Travel (⌥⌘T), Earlier (⌘[), Later (⌘]), Back to Now, Pause List (⌥⌘P), Clear List (⌘K) |
-| *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Stop Watching… |
+| *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Pattern Composer… (⇧⌘P), Stop Watching… |
 | *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Hold Suspicious Processes, Start/Stop Collector, Protection Overview |
 | *Window* | Hostwatch (⌘0), Held Processes |
 | *Help* | **Hostwatch Help** (these docs), Welcome Guide, Threat Model and Coverage, Collector Log, Full Disk Access Settings |

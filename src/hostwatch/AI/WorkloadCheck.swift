@@ -43,6 +43,19 @@ enum WorkloadCheck {
         """
     }
 
+    /// Names to look for, from a model that gets your words and nothing recorded on the Mac.
+    static let namesInstructions = """
+        A person says what work they do on their Mac. Name the programs, helper processes, folders, bundle ids and hosts that \
+        work uses on macOS, as they are written in paths and process names. Only specific names (CoreSimulator, simctl), \
+        never general ones (app, server, library). Reply with one JSON list of at most 12 strings and nothing else.
+        """
+    static func namesPrompt(_ words: String) -> String { "> " + TriagePrompt.line(EvidenceGatherer.redactSecrets(words)) }
+    static func names(_ raw: String) -> [String] {
+        let text = raw.components(separatedBy: "</think>").last ?? raw
+        guard let open = text.firstIndex(of: "["), let close = text.lastIndex(of: "]"), open < close else { return [] }
+        return (try? JSONSerialization.jsonObject(with: Data(text[open...close].utf8))) as? [String] ?? []
+    }
+
     struct Answer: Equatable {
         var trick: String?
         /// Numbers let through, from 1.

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Patterns of one kind of work ("iOS development, I need simulators"), proposed to be marked Safe together.
+/// Patterns of one kind of work ("iOS development, I need simulators"), to be marked Safe together.
 /// source: docs/adr/0037-workload-approval.md
 struct WorkloadProposal: Equatable, Sendable {
     struct Item: Equatable, Identifiable, Sendable {
@@ -63,9 +63,20 @@ enum WorkloadRules {
         return false
     }
 
-    static func matches(_ e: SignatureEntry, _ terms: [String]) -> Bool {
-        let texts = [e.process, e.pattern, e.exampleTarget, e.exampleProc, e.exampleHost ?? ""]
-        return terms.contains { t in texts.contains { matches($0, t) } }
+    static func matches(_ e: SignatureEntry, _ terms: [String]) -> Bool { Words(e).have(terms) }
+
+    /// What a pattern's words are, made once for any number of searches.
+    struct Words {
+        private let texts: [String], all: NSString
+        init(_ e: SignatureEntry) {
+            texts = [e.process, e.pattern, e.exampleTarget, e.exampleProc, e.exampleHost ?? ""]
+            all = NSString(string: texts.joined(separator: "\n"))
+        }
+        /// One plain search over everything first: nearly every pattern has none of the words, and Pattern Composer asks
+        /// for every kind of work at once.
+        func have(_ terms: [String]) -> Bool {
+            terms.contains { t in all.range(of: t, options: [.caseInsensitive, .literal]).length > 0 && texts.contains { WorkloadRules.matches($0, t) } }
+        }
     }
 
     struct Facts: Sendable {

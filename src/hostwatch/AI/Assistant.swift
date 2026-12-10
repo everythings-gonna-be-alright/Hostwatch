@@ -90,9 +90,11 @@ import Foundation
     var card: (AssistantTarget) -> Card? = { _ in nil }
     /// What you're looking at, told with each question.
     var scene: () -> String = { "" }
-    var workload = WorkloadHooks()
+    /// Where a list it proposes is reviewed and approved.
+    let composer: PatternComposer
     var lookup: @Sendable (AssistantCall) async -> Found = { await Assistant.look($0) }
-    var makeBrain: (AssistantEngine) -> AssistantBrain = { engine in
+    var makeBrain: (AssistantEngine) -> AssistantBrain = { Assistant.brain($0) }
+    static func brain(_ engine: AssistantEngine) -> AssistantBrain {
         switch engine {
         case .claude: ClaudeBrain()
         case .onDevice: OnDeviceBrain()
@@ -111,12 +113,11 @@ import Foundation
     private(set) var words: [String] = []
     /// The question is about a record a program wrote.
     private(set) var aboutRecord = false
-    var approving: Task<Void, Never>?
-    var wayBack: [Message.ID: () -> Void] = [:]
 
     private var off: AnyCancellable?
 
-    init(settings: AssistantSettings? = nil) {
+    init(settings: AssistantSettings? = nil, composer: PatternComposer? = nil) {
+        self.composer = composer ?? PatternComposer()
         self.settings = settings ?? .shared
         // Off means gone, wherever the switch was used: the chat, and Claude Code if it was running for it.
         off = self.settings.$enabled.removeDuplicates().sink { [weak self] on in if !on { self?.clear() } }
@@ -181,10 +182,9 @@ import Foundation
 
     func clear() {
         task?.cancel()
-        approving?.cancel()
         brain?.stop()
         brain = nil
-        turns = []; aside = ""; messages = []; held = nil; words = []; wayBack = [:]
+        turns = []; aside = ""; messages = []; held = nil; words = []
     }
 
     /// The engine you chose now. Another model, or another server, starts without the earlier conversation: what was
@@ -308,7 +308,7 @@ import Foundation
                     found = Found(text: "There is nothing like that to show now. Look it up first, or say what to look for.", failed: true)
                 }
             } else if proposes {
-                found = await propose(call, brain: brain?.identity ?? "")
+                found = await propose(call)
             } else if AssistantTools.allows(call.tool) {
                 found = await lookup(call)
             } else {

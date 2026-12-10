@@ -130,8 +130,9 @@ reading its replies: pure), `AssistantEngine.swift` (Claude, on-device, your ser
 figures: pure). `App/AppDelegate+Assistant.swift` opens its pages. `Spotlight.swift`
 is what it can point at and what is lit now, `AppDelegate+Spotlight.swift` shows it. `Views/AssistantBar.swift` is the field over every
 page and the toolbar's button, `AskBarSpace.swift` the room lists keep for it, `AskBarFlight.swift` the way between the two, `AssistantView.swift` the panel, `AssistantResultView.swift` a result you can work with.
-Marking the patterns of your work Safe (ADR 0037): `Patterns/Workload.swift` (what may be on the list: pure), `Assistant+Workload.swift` (the steps),
-`WorkloadCheck.swift` (the strict second check: pure), `AppDelegate+Workload.swift` (finding, Touch ID, marking), `Views/AssistantProposalView.swift`.
+Pattern Composer (ADR 0037): `PatternComposer.swift` (the steps), `Patterns/WorkKind.swift` (the kinds of work and their names: pure), `Patterns/Workload.swift`
+(what may be on the list: pure), `WorkloadCheck.swift` (the strict second check: pure), `Assistant+Workload.swift` (the assistant's proposal),
+`AppDelegate+Workload.swift` (the window, finding, Touch ID, marking), `Views/PatternComposerView.swift`.
 
 **`App/`** — `Main.swift` (entry point and command-line modes), `App.swift` (`AppDelegate`'s state and launch
 wiring), `AppDelegate+Features/Overlay/Menus/Windows.swift`, `Settings.swift`, `Updates.swift`, `LoginItem.swift`,

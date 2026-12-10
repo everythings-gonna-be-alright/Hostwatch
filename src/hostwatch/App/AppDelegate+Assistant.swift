@@ -66,6 +66,7 @@ extension AppDelegate {
         default: nil
         }
         if let pane { openSettings(pane); return place.title }
+        if place == .composer { openComposer(); return place.title }
         let page: RulesSegment? = switch place {
         case .patterns: .allPatterns
         case .needsYou: .needsYou

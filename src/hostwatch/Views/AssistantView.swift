@@ -222,7 +222,7 @@ private struct AssistantMessageView: View, @MainActor Equatable {      // an ans
                 }
             }
             if !working, let proposal = message.proposal {
-                AssistantProposalView(proposal: proposal, message: message.id, assistant: assistant)
+                AssistantProposalCard(proposal: proposal, composer: assistant.composer)
             }
             ForEach(message.cards) { card in
                 Button { open(card.target) } label: {

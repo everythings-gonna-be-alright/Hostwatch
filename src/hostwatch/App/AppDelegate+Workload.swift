@@ -1,12 +1,17 @@
 import AppKit
 import LocalAuthentication
+import SwiftUI
 
-/// A workload's patterns: found here, refused here by facts, marked here, and only after you proved it is you.
+/// Pattern Composer's side of the app: a workload's patterns are found here, refused here by facts, marked here, and only after you proved it is you.
 /// source: docs/adr/0037-workload-approval.md
 extension AppDelegate {
     func wireWorkload() {
-        assistant.workload = .init(
+        composer.hooks = .init(
             find: { [weak self] in await self?.findWorkload($0, terms: $1) ?? WorkloadProposal(purpose: $0) },
+            counts: { [weak self] in
+                guard let new = self?.undecided() else { return [:] }
+                return await Task.detached(priority: .userInitiated) { WorkKind.counts(new) }.value
+            },
             isItYou: { await AppDelegate.isItYou("mark \($0) \($0 == 1 ? "pattern" : "patterns") Safe") },
             refusals: { [weak self] keys in
                 guard let self else { return [:] }
@@ -16,12 +21,37 @@ extension AppDelegate {
                 for key in keys where self.signatures.entry(key) == nil || self.signatures.status(forKey: key) != .unclassified { out[key] = "it was decided meanwhile" }
                 return out
             },
-            mark: { [weak self] in self?.markWorkload($0, note: $1) ?? {} })
+            mark: { [weak self] in self?.markWorkload($0, note: $1) ?? {} },
+            show: { [weak self] in _ = self?.highlight(.patternKeys($0)) },
+            open: { [weak self] in self?.openComposer() })
     }
 
+    /// Patterns ▸ Pattern Composer… (⇧⌘P), the assistant's card, Selection in the menu bar. One window, kept with what is in it.
+    @objc func openComposer() {
+        composer.settle(assistant.settings)
+        if composer.stage == .describe { composer.count() }
+        let window = composerWindow ?? SecondaryWindow.make(title: "Pattern Composer", size: NSSize(width: 880, height: 700),
+                                                            minSize: NSSize(width: 720, height: 560)) { close in
+            PatternComposerView(composer: composer, close: close)
+        }
+        if composerWindow == nil {
+            composerWindow = window
+            // Closed while it works: nothing is marked behind your back.
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.composer.stop() }
+            }
+        }
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+    }
+
+    private func undecided() -> [SignatureEntry] { signatures.allEntries.filter { signatures.status(forKey: $0.id) == .unclassified } }
+
     private func findWorkload(_ purpose: String, terms: [String]) async -> WorkloadProposal {
-        let found = signatures.allEntries.filter { signatures.status(forKey: $0.id) == .unclassified && WorkloadRules.matches($0, terms) }
-            .sorted { ($0.count, $0.id) > ($1.count, $1.id) }
+        let new = undecided()
+        let found = await Task.detached(priority: .userInitiated) {
+            new.filter { WorkloadRules.matches($0, terms) }.sorted { ($0.count, $0.id) > ($1.count, $1.id) }
+        }.value
         let looked = Array(found.prefix(WorkloadRules.most * 3))
         var refused = await workloadRefusals(looked, contexts: [:])
         var out = WorkloadProposal(purpose: purpose)
@@ -85,7 +115,7 @@ extension AppDelegate {
     private func markWorkload(_ keys: [String], note: String) -> () -> Void {
         let was = keys.compactMap { signatures.entry($0) }.filter { signatures.status(forKey: $0.id) == .unclassified }
         signatures.set(.safe, keys: was.map(\.id), note: note)
-        return { [weak self] in for e in was { self?.signatures.takeBack(to: e, from: .safe, note: "taken back in the assistant") } }
+        return { [weak self] in for e in was { self?.signatures.takeBack(to: e, from: .safe, note: "taken back in Pattern Composer") } }
     }
 
     /// Touch ID, Apple Watch or your password, asked by macOS in its own window. No answer, or no way to ask, is no.

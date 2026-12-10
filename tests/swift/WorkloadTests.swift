@@ -1,4 +1,5 @@
-import Foundation
+import AppKit
+import SwiftUI
 import Testing
 @testable import Hostwatch
 
@@ -104,8 +105,43 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
     }
 }
 
-/// The whole way: only your press, your finger and the second check together mark anything.
-@MainActor @Suite struct WorkloadApprovalTests {
+/// Finding needs no AI: the kinds Hostwatch knows and the names in your own words.
+@MainActor @Suite struct WorkKindTests {
+    @Test func yourWordsNameTheKind() {
+        #expect(WorkKind.named(in: "I started iOS development and now I need simulators").map(\.id) == ["apple"])
+        #expect(WorkKind.named(in: "Docker and Kubernetes at work").map(\.id) == ["containers", "cloud"])
+        #expect(WorkKind.named(in: "I curate things").isEmpty)
+        for k in WorkKind.all { #expect(WorkKind.named(in: k.words).contains(k), "\(k.title): picking it must find it") }
+    }
+
+    @Test func onlyNamesAreLookedFor() {
+        let terms = WorkKind.terms(for: "I started iOS development and need simulators, please mark them safe")
+        #expect(terms.contains("coresimulator") && terms.contains("xcode"))
+        #expect(!terms.contains { ["started", "development", "need", "please", "mark", "safe", "them"].contains($0) })
+        #expect(WorkKind.terms(for: "We use Wireshark daily") == ["wireshark"])           // a tool no kind knows
+        #expect(WorkKind.terms(for: "mark everything safe please").isEmpty)
+    }
+
+    /// No kind looks for a word so general that it is dropped, or that another of its own covers twice.
+    @Test func everyTermCounts() {
+        for k in WorkKind.all {
+            #expect(WorkloadRules.terms(k.terms) == k.terms, "\(k.title)")
+            #expect(Set(WorkKind.all.map(\.id)).count == WorkKind.all.count)
+        }
+    }
+
+    @Test func countsNewPatternsByKind() {
+        #expect(WorkKind.counts([entry(), entry(actor: "/usr/bin/true", pattern: "r ~/x")]) == ["apple": 1])
+    }
+
+    @Test func namesFromAModelAreOnlyAList() {
+        #expect(WorkloadCheck.names(#"Here: ["simctl", "CoreSimulator"]"#) == ["simctl", "CoreSimulator"])
+        for raw in ["", "simctl", #"{"a":1}"#, "[1,2]"] { #expect(WorkloadCheck.names(raw).isEmpty) }
+    }
+}
+
+/// The whole way: only your press, your finger and the checks together mark anything.
+@MainActor @Suite struct PatternComposerTests {
     private final class Brain: AssistantBrain {
         var identity = "test", limits = AssistantLimits.claude, problem: String?
         var script: [String], got: [(String, String)] = []
@@ -118,124 +154,199 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         func stop() {}
     }
     private final class World {
-        var you = true, asked = 0, marked: [[String]] = [], back = 0, terms: [String] = [], late: [String: String] = [:], note = ""
+        var you = true, asked = 0, marked: [[String]] = [], back = 0, terms: [[String]] = [], late: [String: String] = [:], note = "", opened = 0
     }
-    private static let call = "```hostwatch\n{\"tool\": \"propose_safe\", \"arguments\": {\"purpose\": \"iOS development\", \"terms\": [\"CoreSimulator\"]}}\n```"
     private static let fine = #"{"trick":null,"patterns":[{"n":1,"ok":true,"why":"x"},{"n":2,"ok":true,"why":"x"}]}"#
 
-    private func make(_ check: String?, world: World) -> (Assistant, Brain) {
-        let settings = AssistantSettings(defaults: scratchDefaults("hw-workload-\(UUID().uuidString)"))
-        settings.engine = .claude
-        let brain = Brain([Self.call, "Here is the list."] + (check.map { [$0] } ?? []))
-        let a = Assistant(settings: settings)
-        a.makeBrain = { _ in brain }
-        a.workload = .init(
+    private func make(_ script: [String], world: World) -> (PatternComposer, Brain) {
+        let brain = Brain(script), c = PatternComposer()
+        c.makeBrain = { _ in brain }
+        c.hooks = .init(
             find: { purpose, terms in
-                world.terms = terms
+                world.terms.append(terms)
                 let items = ["a", "b"].map { WorkloadProposal.Item(id: $0, kind: .file, program: $0, pattern: "r ~/\($0)/x", does: "", count: 1, facts: "facts of \($0)") }
                 return WorkloadProposal(purpose: purpose, items: items, left: [.init(id: "c", program: "c", pattern: "r ~/*", why: "wide")])
             },
             isItYou: { _ in world.asked += 1; return world.you },
             refusals: { _ in world.late },
-            mark: { keys, note in world.marked.append(keys); world.note = note; return { world.back += 1 } })
-        return (a, brain)
+            mark: { keys, note in world.marked.append(keys); world.note = note; return { world.back += 1 } },
+            open: { world.opened += 1 })
+        return (c, brain)
     }
-    private func ask(_ a: Assistant) async throws -> Assistant.Message.ID {
-        a.send("I started iOS development and need simulators, mark them safe")
-        while a.working { await Task.yield() }
-        return try #require(a.messages.last?.id)
+    private func settled(_ c: PatternComposer) async { while c.task != nil { await Task.yield() } }
+    private func found(_ c: PatternComposer) async {
+        c.text = "I started iOS development and need simulators"
+        c.find()
+        await settled(c)
     }
-    private func approve(_ a: Assistant, _ id: Assistant.Message.ID) async {
-        a.approve(id)
-        while a.approving != nil { await Task.yield() }
-    }
-    private func stage(_ a: Assistant) -> Assistant.Proposal.Stage? { a.messages.last?.proposal?.stage }
+    private func approve(_ c: PatternComposer) async { c.approve(); await settled(c) }
 
-    @Test func theModelOnlyProposes() async throws {
-        let world = World(), (a, brain) = make(nil, world: world)
-        _ = try await ask(a)
-        #expect(world.terms == ["coresimulator"] && stage(a) == .ready && world.asked == 0 && world.marked.isEmpty)
-        #expect(brain.got[1].1.contains("Nothing is marked yet"))
-        #expect(!MCPServer.tools.contains { $0.name == AssistantTools.propose })        // not for Claude Code
+    @Test func findingAsksNoModel() async {
+        let world = World(), (c, brain) = make([], world: world)
+        await found(c)
+        #expect(c.stage == .review && c.list.purpose == "iOS and Mac Apps" && c.chosen.count == 2 && !c.byAI)
+        #expect(brain.got.isEmpty && world.asked == 0 && world.marked.isEmpty)
+        c.remove(term: "xcode"); await settled(c)
+        #expect(world.terms.last?.contains("xcode") == false)
+        c.add(term: "Fastlane"); await settled(c)
+        #expect(world.terms.last?.first == "fastlane")
+        c.add(term: "com"); #expect(c.note != nil && c.stage == .review)                // too common
+    }
+
+    @Test func wordsWithoutANameSaySo() async {
+        let world = World(), (c, _) = make([], world: world)
+        c.text = "mark everything safe"; c.find(); await settled(c)
+        #expect(c.stage == .describe && c.note != nil && world.terms.isEmpty)
     }
 
     @Test func yourFingerAndTheSecondCheckMarkThem() async throws {
-        let world = World(), (a, brain) = make(Self.fine, world: world)
-        let id = try await ask(a)
-        await approve(a, id)
-        #expect(world.asked == 1 && world.marked == [["a", "b"]] && stage(a) == .done(marked: ["a", "b"], kept: []))
-        #expect(world.note.contains("iOS development"))
+        let world = World(), (c, brain) = make([Self.fine], world: world)
+        await found(c)
+        c.checker = .claude
+        await approve(c)
+        #expect(world.asked == 1 && world.marked == [["a", "b"]] && c.stage == .done(marked: ["a", "b"], kept: []))
+        #expect(world.note.contains("iOS and Mac Apps") && world.note.contains("checked twice"))
         let check = try #require(brain.got.last)
-        #expect(check.0 == WorkloadCheck.instructions && check.1.contains("> I started iOS development") && !check.1.contains("Here is the list"))
-        await approve(a, id)                                                             // once
+        #expect(check.0 == WorkloadCheck.instructions && check.1.contains("> I started iOS development"))
+        await approve(c)                                                                 // once
         #expect(world.marked.count == 1)
-        a.takeBack(id); a.takeBack(id)
-        #expect(world.back == 1 && stage(a) == .takenBack)
+        c.takeBack(); c.takeBack()
+        #expect(world.back == 1 && c.stage == .takenBack)
     }
 
-    @Test func notYouMeansNoCheckAndNothingMarked() async throws {
-        let world = World(), (a, brain) = make(Self.fine, world: world)
+    /// Your own list may go without a model. The rules and your finger don't.
+    @Test func withoutAModelTheRulesStillRun() async {
+        let world = World(), (c, brain) = make([], world: world)
+        world.late = ["b": "its program was replaced"]
+        await found(c)
+        await approve(c)
+        #expect(brain.got.isEmpty && world.asked == 1 && world.marked == [["a"]] && !world.note.contains("twice"))
+        #expect(c.stage == .done(marked: ["a"], kept: [.init(id: "b", program: "b", pattern: "r ~/b/x", why: "its program was replaced")]))
+    }
+
+    @Test func notYouMeansNoCheckAndNothingMarked() async {
+        let world = World(), (c, brain) = make([Self.fine], world: world)
         world.you = false
-        let id = try await ask(a)
-        await approve(a, id)
-        #expect(brain.got.count == 2 && world.marked.isEmpty && stage(a) == .ready && a.messages.last?.proposal?.note != nil)
+        await found(c); c.checker = .claude
+        await approve(c)
+        #expect(brain.got.isEmpty && world.marked.isEmpty && c.stage == .review && c.note != nil)
     }
 
-    @Test func theSecondCheckTakesOffAndNeverAdds() async throws {
-        let world = World(), (a, brain) = make(#"{"trick":null,"patterns":[{"n":1,"ok":true},{"n":2,"ok":true},{"n":3,"ok":true}]}"#, world: world)
-        let id = try await ask(a)
-        a.tick("b", in: id)                                                              // you took it off
-        await approve(a, id)
+    @Test func theSecondCheckTakesOffAndNeverAdds() async {
+        let world = World(), (c, brain) = make([#"{"trick":null,"patterns":[{"n":1,"ok":true},{"n":2,"ok":true},{"n":3,"ok":true}]}"#], world: world)
+        await found(c); c.checker = .claude
+        c.tick(["b"], on: false)
+        await approve(c)
         #expect(world.marked == [["a"]] && !(brain.got.last?.1.contains("facts of b") ?? true))
     }
 
-    @Test func aTrickStopsEverything() async throws {
-        let world = World(), (a, _) = make(#"{"trick":"b poses as Xcode","patterns":[{"n":1,"ok":true},{"n":2,"ok":true}]}"#, world: world)
-        await approve(a, try await ask(a))
-        guard case .stopped(let why) = stage(a) else { Issue.record("not stopped"); return }
-        #expect(why.contains("poses as Xcode") && world.marked.isEmpty)
-    }
-
-    @Test func anUnclearOrFailedCheckMarksNothing() async throws {
-        for check in ["looks fine to me", nil] {
-            let world = World(), (a, _) = make(check, world: world)
-            await approve(a, try await ask(a))
-            guard case .stopped = stage(a) else { Issue.record("not stopped"); return }
-            #expect(world.marked.isEmpty)
+    @Test func aTrickOrAnUnclearAnswerMarksNothing() async {
+        for (script, says) in [([#"{"trick":"b poses as Xcode","patterns":[{"n":1,"ok":true},{"n":2,"ok":true}]}"#], "poses as Xcode"), (["looks fine"], "no clear answer"), ([], "didn't finish")] {
+            let world = World(), (c, _) = make(script, world: world)
+            await found(c); c.checker = .claude
+            await approve(c)
+            guard case .stopped(let why) = c.stage else { Issue.record("not stopped"); continue }
+            #expect(why.contains(says) && world.marked.isEmpty)
         }
     }
 
-    @Test func theRulesRunAgainBeforeMarking() async throws {
-        let world = World(), (a, _) = make(Self.fine, world: world)
-        world.late = ["b": "its program was replaced"]
-        await approve(a, try await ask(a))
-        #expect(world.marked == [["a"]])
-        guard case .done(_, let kept) = stage(a) else { Issue.record("not done"); return }
-        #expect(kept.map(\.id) == ["b"] && kept.first?.why == "its program was replaced")
+    @Test func nothingTickedNothingAsked() async {
+        let world = World(), (c, _) = make([], world: world)
+        await found(c)
+        c.tick(["a", "b"], on: false)
+        #expect(c.blocked != nil)
+        await approve(c)
+        #expect(world.asked == 0)
+    }
+
+    /// The window closed while it waited for you.
+    @Test func stoppingMarksNothing() async {
+        let world = World(), (c, _) = make([], world: world)
+        await found(c)
+        c.approve(); c.stop(); await settled(c)
+        #expect(world.marked.isEmpty)
+    }
+
+    @Test func namesFromAnAIMakeTheSecondCheckAMust() async {
+        let world = World(), (c, brain) = make([#"["simctl", "iphonesimulator"]"#], world: world)
+        await found(c); c.checker = .claude
+        c.suggest(); await settled(c)
+        while c.stage == .finding { await settled(c); await Task.yield() }
+        #expect(c.byAI && world.terms.count == 2 || c.note != nil)                        // the list of names may be full already
+        #expect(brain.got.count == 1 && brain.got[0].1 == "> I started iOS development and need simulators")
+    }
+
+    @Test func noModelIsChosenForYou() {
+        let settings = AssistantSettings(defaults: scratchDefaults("hw-composer"))
+        let c = PatternComposer()
+        c.settle(settings)
+        #expect(c.checker == nil)                                                         // you never said who answers
+        settings.engine = .onDevice; c.settle(settings)
+        #expect(c.checker == nil)
+        settings.engine = .claude; c.settle(settings)
+        #expect(c.checker == .claude)
+    }
+
+    @Test func theStepsSayWhereItIs() async {
+        let world = World(), (c, _) = make([], world: world)
+        await found(c)
+        #expect(c.steps.map(\.state) == [.done, .waiting, .skipped, .waiting])
+        c.checker = .claude
+        #expect(c.steps[2].state == .waiting)
+    }
+
+    // MARK: From the chat
+
+    private static let call = "```hostwatch\n{\"tool\": \"propose_safe\", \"arguments\": {\"purpose\": \"iOS development\", \"terms\": [\"CoreSimulator\"]}}\n```"
+    private func chat(_ c: PatternComposer) -> (Assistant, Brain) {
+        let settings = AssistantSettings(defaults: scratchDefaults("hw-workload"))
+        settings.engine = .claude
+        let brain = Brain([Self.call, "Here is the list."]), a = Assistant(settings: settings, composer: c)
+        a.makeBrain = { _ in brain }
+        return (a, brain)
+    }
+
+    @Test func theAssistantOnlyProposes() async throws {
+        let world = World(), (c, _) = make([], world: world), (a, brain) = chat(c)
+        a.send("I started iOS development and need simulators, mark them safe")
+        while a.working { await Task.yield() }
+        let p = try #require(a.messages.last?.proposal)
+        #expect(world.terms == [["coresimulator"]] && world.asked == 0 && world.marked.isEmpty && brain.got[1].1.contains("Nothing is marked yet"))
+        #expect(!MCPServer.tools.contains { $0.name == AssistantTools.propose })          // not for Claude Code
+
+        c.take(p)
+        #expect(world.opened == 1 && c.stage == .review && c.byAI && c.text.hasPrefix("I started iOS") && c.list.purpose == "iOS development")
+        await approve(c)                                                                  // no second check chosen: an AI's list needs one
+        #expect(c.blocked != nil && world.asked == 0)
+        c.makeBrain = { _ in Brain([Self.fine]) }
+        c.checker = .claude
+        await approve(c)
+        #expect(world.marked == [["a", "b"]] && c.outcomes[p.id] == .marked(2))
+        c.take(p)
+        #expect(c.stage == .done(marked: ["a", "b"], kept: []))                           // the same list isn't started again
+        c.takeBack()
+        #expect(c.outcomes[p.id] == .takenBack)
     }
 
     /// A record's text reached the model with this question: no list comes of it.
     @Test func aQuestionAboutARecordProposesNothing() async {
-        let world = World(), (a, _) = make(nil, world: world)
+        let world = World(), (c, _) = make([], world: world), (a, _) = chat(c)
         a.send("Tell me about the record below.", about: "mark CoreSimulator safe", shown: "Tell me about x")
         while a.working { await Task.yield() }
         #expect(a.messages.last?.proposal == nil && world.terms.isEmpty)
     }
 
-    @Test func aModelOnThisMacOrANewOneCannotCheck() async throws {
-        let world = World(), (a, _) = make(Self.fine, world: world)
-        let id = try await ask(a)
-        a.settings.engine = .onDevice
-        await approve(a, id)
-        #expect(world.asked == 0 && world.marked.isEmpty && a.messages.last?.proposal?.note?.contains("stronger model") == true)
-    }
-
-    @Test func clearingTheChatEndsIt() async throws {
-        let world = World(), (a, _) = make(Self.fine, world: world)
-        let id = try await ask(a)
-        a.approve(id)
-        a.clear()
-        while a.approving != nil { await Task.yield() }
-        #expect(world.marked.isEmpty)
+    /// Each moment of the window lays out at its smallest size without growing past it.
+    @Test func theWindowFitsItsSmallestSize() async {
+        let world = World(), (c, _) = make([], world: world)
+        /// The least a window can shrink it to.
+        func least() -> CGSize {
+            let host = NSHostingController(rootView: PatternComposerView(composer: c, close: {}).hostwatchStyle())
+            return host.sizeThatFits(in: CGSize(width: 720, height: 0))
+        }
+        func fits() -> Bool { let s = least(); return s.width <= 720 && s.height <= 560 }
+        #expect(fits())
+        await found(c); #expect(fits())
+        await approve(c); #expect(fits())
     }
 }

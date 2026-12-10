@@ -6,7 +6,7 @@
 
 - **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and changes nothing without you. *Settings ▸ AI* turns it off completely.
 - **Close the Ask field** – it flies into *Ask* in the toolbar, and back when you press it.
-- **Mark your work Safe** – say *I started iOS development and need simulators, mark them safe*. The assistant finds the patterns, you approve with Touch ID, and a strict second check looks for tricks first.
+- **Pattern Composer** (⇧⌘P, in Patterns) – say what work you do or pick a kind, and approve its new patterns together with Touch ID. Works without AI, with a strict second check for tricks if you want one. The assistant can prepare the list.
 - **"Highlight it"** – the assistant lights up processes, patterns, domains, stories, sessions, buttons and settings on their own pages.
 - **Top processes** – *show me the top 5 by CPU*, or by memory or disk, now or at any recorded time, in the assistant and MCP.
 - **Answers you can work with** – the assistant shows what it found as a list to filter, open and ask about, with figures and a chart.

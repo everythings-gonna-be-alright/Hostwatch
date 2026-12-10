@@ -10,6 +10,7 @@ struct HUDActions {
     var toggleCollector: () -> Void
     var quit: () -> Void
     var askAI: (ActivityEvent) -> Void
+    var openComposer: () -> Void = {}
     /// A double-click's question: a short answer in a small window, the full window one click away.
     var quickAsk: ((ActivityEvent) -> Void)? = nil
     var askStory: (Story) -> Void = { _ in }
