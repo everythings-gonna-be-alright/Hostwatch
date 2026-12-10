@@ -49,14 +49,14 @@ Each pattern has a status: **New / Safe / Suspicious / Dangerous**. It also reco
 Claude, auto or baseline) and a short reason.
 
 **Risk.** Each new pattern gets a local risk level, computed only from what is in the pattern. Some terms used below:
-an *interpreter* or *shell* runs other code (python, bash, node…), and a *LOLBin* is a built-in system tool that
-can also be misused (`curl`, `osascript`…).
+an *interpreter* or *shell* runs other code (python, bash, node…), and a *system tool* here is one that can also be
+misused (`curl`, `osascript`…).
 
 - **routine:** auto-marked **Safe** (source `auto`). It is never sent to Claude and never highlighted as NEW.
   Routine covers:
   - reads of system, app, cache and container files
   - scratch writes (temp, caches, containers, prefs)
-  - anything done by binaries on the sealed system volume, except LOLBins like `curl` and `osascript`
+  - anything done by binaries on the sealed system volume, except system tools like `curl` and `osascript`
   - launchd/xpcproxy starting system services (one pattern)
   - loopback traffic
   - an app touching its own data.
@@ -64,9 +64,13 @@ can also be misused (`curl`, `osascript`…).
   - access to a sensitive place by a non-owner
   - persistence writes
   - executables running from temp/Downloads/`/Users/Shared`/volumes
-  - GUI apps spawning shells/interpreters/LOLBins
-  - LOLBins talking to public IPs on unusual ports.
+  - an app that starts a shell, an interpreter or a system tool. Terminals, editors and AI agents are expected to
+  - a shell, an interpreter or a system tool connecting to a public address on an unusual port.
 - **normal:** everything else.
+
+**AI agents.** Claude Code starts a shell for every command, so that alone is no risk. It is known by Anthropic's
+signature, wherever it is installed, never by its name. Its commands share one pattern, *a command Claude Code ran*, and
+each program they start has its own. A command that hides or pipes what it runs (`curl … | sh`) keeps its own pattern.
 
 Most patterns turn out routine, so only a small share ever waits for you.
 
@@ -337,7 +341,7 @@ flag. Its signature is fully validated in the background, and checked again when
 - **Unsigned or ad-hoc code that is quarantined or runs from a download/temp folder** → high. Unsigned code
   elsewhere (Homebrew, your builds, bundled runtimes) is left to the path rules.
 - **Apple or a trusted developer** doing non-sensitive things → routine. Sensitive places, autostart writes and
-  spawning shells/LOLBins keep their rules.
+  starting shells and system tools keep their rules.
 - **Signature no longer matches the binary** (modified) → high.
 - **Binary replaced:** a known path whose signer changes in a way an update wouldn't explain → high, plus a Stories
   stage. That means signed → unsigned/ad-hoc, Apple → non-Apple, or a different Team ID.
@@ -723,7 +727,7 @@ process tree is one program and the processes it started.
 | Download | write into `~/Downloads`, `/Users/Shared` | 1 |
 | Quarantine removed | `xattr -d com.apple.quarantine …` or `xattr -c(r) …` (not `-p`/`-l`) | 3 |
 | Ran downloaded/temp file | exec from Downloads, temp, `/Users/Shared`, volumes | 2 |
-| App spawned shell | Slack/Office/a browser starting `sh`, `python`, `osascript` | 3 |
+| App started a shell | Slack/Office/a browser starting `sh`, `python`, `osascript` | 3 |
 | System tool | `curl`, `nc`, `osascript`, `base64`, `security`, `launchctl` … | 1 |
 | Encoded/piped command | `curl … \| sh`, `sh <(curl …)`, `base64 -d`, `osascript -e`, `python -c` code that runs something, goes online or calls a decoded name. Only where a shell would run it: a `\|` or `eval` inside quotes, a file name or a jq filter is data | 3 |
 | Autostart write | LaunchAgents/Daemons, login items, shell rc files | 4 |

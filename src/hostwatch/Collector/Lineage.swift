@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 // Who is behind a process, from kernel facts only, or nothing. source: docs/adr/0019-patterns-name-who-did-it.md
 // A pattern that names who did it carries your decisions for that origin, so a wrong name would hand one origin's
@@ -52,6 +53,26 @@ enum VerifiedAgent {
         guard let id, id.signed, !id.adhoc, !id.missing, id.valid != false else { return false }
         return all.contains { $0.team == id.teamID }
     }
+
+    /// The agent itself, wherever it is installed: its maker's certificate and identifier, checked up to Apple's root.
+    /// A team name alone can be written into a certificate anyone makes. Remembered until the file changes.
+    static func proven(_ path: String, signing: SigningCache = .shared) -> Bool {
+        guard signed(signing.identity(path)) else { return false }
+        let stamp = FileStamp(path)
+        if let hit = checked.get(path), hit.stamp == stamp { return hit.agent }
+        var code: SecStaticCode?
+        let agent = SecStaticCodeCreateWithPath(URL(fileURLWithPath: path) as CFURL, [], &code) == errSecSuccess && all.contains { a in
+            var requirement: SecRequirement?
+            let text = "anchor apple generic and identifier \"\(a.signing)\" and certificate leaf[subject.OU] = \"\(a.team)\""
+            guard let code, SecRequirementCreateWithString(text as CFString, [], &requirement) == errSecSuccess else { return false }
+            // The signature, not every page of a 200 MB program: `SigningCache` checks those in the background.
+            return SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSBasicValidateOnly), requirement) == errSecSuccess
+        }
+        checked.set(path, (stamp, agent))
+        return agent
+    }
+
+    private static let checked = MemoCache<String, (stamp: FileStamp, agent: Bool)>(limit: 500)
 }
 
 /// Every execution the collector has seen, and who is behind each. Thread-safe.

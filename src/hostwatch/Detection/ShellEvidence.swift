@@ -25,6 +25,7 @@ enum ShellEvidence {
         let rest = args[r.upperBound...]
         guard rest.first == "'" else { return String(rest.prefix { $0 != " " }) }
         let body = rest.dropFirst()
+        if body.last == "…" { return String(body.dropLast()) }                 // cut by the collector: its last quote is gone
         return String(body.lastIndex(of: "'").map { body[..<$0] } ?? body)
     }
 
@@ -35,6 +36,9 @@ enum ShellEvidence {
         if let read = withoutQuoted(text) {
             text = read.bare
             inner += read.evaluated
+        } else if let r = cutEval.firstMatch(in: text, range: whole(text)).flatMap({ Range($0.range(at: 1), in: text) }) {
+            // Cut inside `eval '…`: still fixed text, so its words are judged, not the eval.
+            text.replaceSubrange(r, with: ": ; ")
         }
         return risky.contains { matches($0, text) } || inner.contains { isRisky(script: $0, depth: depth + 1) }
     }
@@ -190,6 +194,7 @@ enum ShellEvidence {
 
     /// Where a command may begin.
     private static let commandStart = regex(#"(?:^|[;&|({\n]|\b(?:then|do|else)\s)\s*$"#)
+    private static let cutEval = regex(#"(?:^|[;&|({\n]|\b(?:then|do|else)\s)\s*(eval\s+')(?=[^']*(?:'[^']*'[^']*)*$)"#)
     private static let launchers = "sudo|env|timeout|gtimeout|nohup|nice|time|caffeinate|arch|stdbuf|xargs"
     private static let shellCommand = regex(#"^(?:(?:\S*/)?(?:"# + launchers + #")\s(?:[^']*?\s)?)?-?(?:\S*/)?(?:ba|z|da|k|tc|c|fi)?sh\s+"#
         + #"(?:[-+]\S+\s+(?:[a-z]+\s+)??)*?-[a-z]*c\s+(?:-[a-z]+\s+)*"#)

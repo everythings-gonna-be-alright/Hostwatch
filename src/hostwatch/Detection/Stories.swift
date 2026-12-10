@@ -147,7 +147,7 @@ final class StoryEngine: ObservableObject {
     /// Who signed what: the shared cache in the app, a scratch one in tests.
     let signing: SigningCache
     /// Signed by the maker of an agent Hostwatch knows (tests have no signed copy).
-    lazy var signedAgent: (String) -> Bool = { [signing] path in VerifiedAgent.signed(signing.identity(path)) }
+    lazy var signedAgent: (String) -> Bool = { [signing] path in VerifiedAgent.proven(path, signing: signing) }
 
     init(persistent: Bool = true, signing: SigningCache = .shared) {
         self.signing = signing

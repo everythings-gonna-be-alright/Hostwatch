@@ -118,7 +118,7 @@ used to compare security tools. This table maps the macOS techniques Hostwatch s
 | Technique | Coverage | How |
 |-----------|----------|-----|
 | [T1204.002](https://attack.mitre.org/techniques/T1204/002/) User Execution: Malicious File | Alerts, can stop | *Ran downloaded/temp file* and *Unsigned download ran* stages. A file known to malware lists is *Known malware*. Launches on Ask or Strict stop unknown launches. |
-| [T1059.004](https://attack.mitre.org/techniques/T1059/004/) Unix Shell | Alerts, can stop | *App spawned shell* (a browser or Office starting `sh`), *Encoded/piped command* (`curl … \| sh`). The Claude Code guard asks before `curl \| sh`. |
+| [T1059.004](https://attack.mitre.org/techniques/T1059/004/) Unix Shell | Alerts, can stop | *App started a shell* (a browser or Office starting `sh`), *Encoded/piped command* (`curl … \| sh`). The Claude Code guard asks before `curl \| sh`. |
 | [T1059.002](https://attack.mitre.org/techniques/T1059/002/) AppleScript | Alerts | `osascript` is a watched tool. `osascript -e` is an encoded command. |
 | [T1059.006](https://attack.mitre.org/techniques/T1059/006/) Python, [T1059.007](https://attack.mitre.org/techniques/T1059/007/) JavaScript | Flags, alerts | Interpreters are judged by the script they run, never trusted broadly. `python -c` code that runs something, goes online or calls a decoded name is an encoded command. |
 | [T1105](https://attack.mitre.org/techniques/T1105/) Ingress Tool Transfer | Alerts | *Download* stage (writes into Downloads, `/Users/Shared`), `curl` and `wget` are watched tools. |
