@@ -56,6 +56,17 @@ import Testing
     }
 }
 
+@Suite struct AgentsInTheMenuBar {
+    @Test func theyShowOnlyWhenYouTurnThemOn() throws {
+        let name = "agents-in-menu-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        #expect(!AgentsInMenuBar.isOn(defaults))
+        defaults.set(true, forKey: AgentsInMenuBar.key)
+        #expect(AgentsInMenuBar.isOn(defaults))
+    }
+}
+
 /// Needs a Look as an inbox: the keys, and taking things back.
 @MainActor @Suite struct NeedsALookInbox {
     @Test func theArrowsStopAtBothEnds() {

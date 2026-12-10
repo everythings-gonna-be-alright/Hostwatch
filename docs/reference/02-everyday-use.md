@@ -52,9 +52,9 @@ actions.
   - *Claude Code: N actions blocked today…*
   - *Learning this Mac · 14 h left · 812 learned*
   - *<version> Available…*
-- **Agents,** while some run: each with its state, how long, and what needs a look. *Done in 14 min, waiting for you
-  for 3 min · 1 thing needs a look.* Its submenu has *Open Session*, *Show Changes*, *Pause* and *Stop…*. Six show,
-  *All 9 Sessions…* opens the rest.
+- **Agents,** while some run and *Settings ▸ General ▸ Show agents in the menu bar menu* is on (off by default): each
+  with its state, how long, and what needs a look. *Done in 14 min, waiting for you for 3 min · 1 thing needs a look.*
+  Its submenu has *Open Session*, *Show Changes*, *Pause* and *Stop…*. Six show, *All 9 Sessions…* opens the rest.
 - **Actions:**
   - **Start Collector…** (shown when the collector is off)
   - **Open Hostwatch** (⌘O)

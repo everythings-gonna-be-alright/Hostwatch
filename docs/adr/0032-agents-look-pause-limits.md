@@ -35,7 +35,8 @@ included, isn't trusted here.
 
 5. **Working or waiting is read from the transcript's end**, which is read for each session's topic anyway. It says
    when you asked and whether the last reply ended the turn. Silence would be wrong: an agent thinks for minutes
-   without touching a file. There is no notification when an agent finishes: the menu bar and the sidebar say it.
+   without touching a file. There is no notification when an agent finishes: the sidebar says it, and the menu bar
+   when you turn it on.
 
 **Consequences.** The last stop is late: a command may have read the file. The limits window says so and shows which
 early stops are on. The agent's AI service passes *Only these sites* for the agent itself and not for its commands,

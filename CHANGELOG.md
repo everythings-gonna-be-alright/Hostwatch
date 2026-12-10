@@ -35,7 +35,7 @@
 - **An agent's command is judged by what came before it** – *downloaded install.sh with curl, then ran it*, *read SSH keys, then connected to x.com*.
 - **Agents answer in one sentence** – *Working for 12 min. 2 things need a look.* The facts wait behind ⓘ, and the header folds to one line as you read.
 - **Agents from the keyboard** – ⌥1 to ⌥4 switch views, ⌥⌘N goes to Needs a Look: ↑↓, ↩ open, Space preview, F fine, B block.
-- **Agents in the menu bar** – who works, who waits for you and what needs a look, with Pause and Stop right there.
+- **Agents in the menu bar** – who works, who waits for you and what needs a look, with Pause and Stop right there. Off by default: Settings ▸ General ▸ *Show agents in the menu bar menu*.
 - **What you pick stays picked** – across an agent's trace, timeline, graph and changes. A session opens out of its row in All Sessions.
 - **Clearer differences** – the exact words that changed stand out, and code has its colours.
 - **Undo for Fine and Block** – beside the list, or ⌘Z.

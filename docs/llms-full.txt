@@ -157,9 +157,9 @@ actions.
   - *Claude Code: N actions blocked today…*
   - *Learning this Mac · 14 h left · 812 learned*
   - *<version> Available…*
-- **Agents,** while some run: each with its state, how long, and what needs a look. *Done in 14 min, waiting for you
-  for 3 min · 1 thing needs a look.* Its submenu has *Open Session*, *Show Changes*, *Pause* and *Stop…*. Six show,
-  *All 9 Sessions…* opens the rest.
+- **Agents,** while some run and *Settings ▸ General ▸ Show agents in the menu bar menu* is on (off by default): each
+  with its state, how long, and what needs a look. *Done in 14 min, waiting for you for 3 min · 1 thing needs a look.*
+  Its submenu has *Open Session*, *Show Changes*, *Pause* and *Stop…*. Six show, *All 9 Sessions…* opens the rest.
 - **Actions:**
   - **Start Collector…** (shown when the collector is off)
   - **Open Hostwatch** (⌘O)
@@ -3142,12 +3142,14 @@ Open Settings with ⌘,. It has one pane per area. Every control is listed below
 
 ### Settings: General
 
-This pane covers startup, the collector, permissions, updates and resetting Hostwatch.
+This pane covers startup, agents in the menu bar, the collector, permissions, updates and resetting Hostwatch.
 
 - **Startup:** *Open Hostwatch at login* is off by default. It uses macOS's login item for the app, so Hostwatch is
   listed in System Settings ▸ General ▸ Login Items, where you can also remove it. If macOS asks for approval first,
   the setting says so, with **Open Login Items…**. Together with *Start collector when Hostwatch opens*, watching starts
   at login, with no password: the collector is a background service.
+- **Agents:** *Show agents in the menu bar menu* is off by default. When on, the
+  [menu](02-everyday-use.md#menu-bar-icon) lists each running agent, with *Pause* and *Stop…*.
 - **Collector:** the status, and *Start…* or *Remove…*. The collector runs as a **background service**. The pane
   also shows its log (`/var/log/hostwatch-collector.log`).
 - **The first start:** macOS asks for your password once. It lists the collector under System Settings ▸ General ▸

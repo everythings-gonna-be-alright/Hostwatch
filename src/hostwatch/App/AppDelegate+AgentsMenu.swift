@@ -1,5 +1,11 @@
 import AppKit
 
+/// Settings ▸ General ▸ Show agents in the menu bar menu. Off until you turn it on: they are in Events ▸ Agents anyway.
+enum AgentsInMenuBar {
+    static let key = "agentsInMenuBar"
+    static func isOn(_ defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: key) }
+}
+
 /// The agents in the menus: the running ones in the menu bar, and View ▸ Agent View, where the keys of Events ▸ Agents
 /// can be found.
 extension AppDelegate {
@@ -18,8 +24,9 @@ extension AppDelegate {
         return holder
     }
 
-    /// The running agents, in the menu bar: who works, who waits for you, what needs a look. Each opens to Pause and Stop.
+    /// The running agents, in the menu bar when you want them there: who works, who waits for you, what needs a look. Each opens to Pause and Stop.
     func addAgents(to menu: NSMenu) {
+        guard AgentsInMenuBar.isOn() else { return }
         let running = AgentSessionOrder.newest.sorted(sessions.shown)
         guard !running.isEmpty else { return }
         let now = Date()
