@@ -349,7 +349,7 @@ private struct HUDPane: View {
             Section {
                 Toggle("Show HUD", isOn: $model.overlayEnabled)
                 Toggle("Click-through", isOn: $model.overlayClickThrough)
-                Toggle("Show CPU, memory, network and disk", isOn: $model.overlayShowResources)
+                Toggle("Show CPU, memory, network and events per second", isOn: $model.overlayShowResources)
             } footer: {
                 Footnote("Toggle from anywhere with ⌃⌥⌘H. Turn off click-through to move it by its header, "
                          + "resize it from the left edge (width), the bottom edge (height) or the ◣ corner (both), "

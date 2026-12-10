@@ -5,6 +5,7 @@
 ### New
 
 - **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
+- **Events per second** – in the Events footer, the HUD and Time Travel, recorded every 5 seconds.
 
 ### Fixes
 

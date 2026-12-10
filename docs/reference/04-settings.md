@@ -48,7 +48,7 @@ The HUD is Hostwatch's on-screen overlay. This pane sets what it shows and how i
 
 - **Show HUD:** turns it on or off. It is off by default. Shortcut: ⌃⌥⌘H.
 - **Click-through:** off by default.
-- **Show CPU, memory, network and disk:** on by default.
+- **Show CPU, memory, network and events per second:** on by default.
 - **Background:** choose Glass, Clear Glass or Solid. Preview tiles show each one. With Reduce Transparency on, glass
   shows as Solid.
 - **Contrast:** goes from Lighter to Darker, at 0.45 by default. A warning appears below 0.25.

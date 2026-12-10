@@ -76,6 +76,8 @@ final class HUDModel: ObservableObject {
         didSet { SortMemory.save(eventOrder, key: "eventTableSort", columns: EventItem.sortColumns) }
     }
     private var nextSeq = 0
+    /// Every event since launch, for events per second. Nil while nothing can arrive: silence isn't a quiet Mac.
+    var eventsSeen: Int? { connected ? nextSeq : nil }
 
     /// Which patterns the overlay and event list show.
     @Published var signatureFilter: SignatureFilter {

@@ -202,6 +202,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                   self.activityWindow?.occlusionState.contains(.visible) == true else { return true }
             return self.model.requestProcesses()
         }
+        metrics.eventsSeen = { [weak self] in self?.model.eventsSeen }              // events per second
         metrics.heavyProvider = { [weak self] in self?.vitals.snapshot ?? [] }      // recorded for Time Travel
         model.onEvent = { [weak self] event in
             guard let self else { return }
