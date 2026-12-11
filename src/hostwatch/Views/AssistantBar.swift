@@ -6,7 +6,7 @@ import SwiftUI
 struct AssistantBar: View {
     @ObservedObject var assistant: Assistant
     @ObservedObject var panel: AssistantPanelState
-    let settings: AssistantSettings
+    @ObservedObject var settings: AssistantSettings
     @ObservedObject var flight: AskBarFlight
     let page: AssistantPlace
     @ObservedObject var voice: VoiceInput
@@ -16,7 +16,7 @@ struct AssistantBar: View {
     var body: some View {
         HStack(spacing: DS.Space.s) {
             Image(systemName: "sparkles").font(.title3).foregroundStyle(AIGlow.iconGradient).accessibilityHidden(true)
-            TextField("Ask about this Mac", text: $assistant.draft, prompt: Text("Ask about this Mac, or say what to open"))
+            TextField("Ask about this Mac", text: $assistant.draft, prompt: Text(settings.commandsOnly ? "Say what to open, filter or select" : "Ask about this Mac, or say what to open"))
                 .textFieldStyle(.plain)
                 .focused($typing)
                 .onSubmit { ask(nil) }
@@ -25,7 +25,7 @@ struct AssistantBar: View {
             } else if assistant.working {
                 Text("Looking…").font(.callout).foregroundStyle(.secondary)
             } else if assistant.draft.isEmpty {
-                if let first = page.starters.first {
+                if let first = settings.commandsOnly ? page.actions.first(where: { UICommand.parse($0, on: page) != nil }) : page.starters.first {
                     Button { ask(first) } label: {
                         Text(first).font(.callout).lineLimit(1)
                             .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.xs)

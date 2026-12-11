@@ -12,7 +12,7 @@ struct WelcomeContext {
     let model: HUDModel
 }
 
-/// The welcome guide: seven short pages on the first launch, and from Help ▸ Welcome Guide. Each page is one icon in
+/// The welcome guide: eight short pages on the first launch, and from Help ▸ Welcome Guide. Each page is one icon in
 /// its own colour, a title and a few lines, centred in the whole window over a soft wash of that colour. The Set Up
 /// pages hold the choices that matter on day one (the AI, startup, threat lists, updates, the HUD), applied at once.
 struct WelcomeGuideView: View {
@@ -95,7 +95,8 @@ struct WelcomeGuideView: View {
         case 2: DecidePage(theme: theme)
         case 3: LearningPage(baseline: context.baseline, theme: theme)
         case 4: WelcomeAIPage(classifier: context.classifier, claudeGuard: context.claudeGuard, theme: theme)
-        case 5: WelcomeSettingsPage(intel: context.intel, updates: context.updates, model: context.model, theme: theme)
+        case 5: WelcomeAssistantPage(theme: theme)
+        case 6: WelcomeSettingsPage(intel: context.intel, updates: context.updates, model: context.model, theme: theme)
         default: StartPage(theme: theme)
         }
     }

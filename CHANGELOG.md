@@ -8,6 +8,7 @@
 - **Speak to the assistant** (⌥⌘S) – in English, Ukrainian or Russian. Your voice becomes text on this Mac, in a program without network access. *Settings ▸ AI ▸ Voice* picks the languages, whether a pause sends, or turns it off.
 - **UI commands** – *Open the firewall*, *Filter by curl*, *Select Slack*: typed or said, done at once by Hostwatch, with no AI and no chat. The chat lists them as UI commands.
 - **Things to have done** – an empty chat offers UI commands and actions for the page beside its questions. The eraser clears the chat.
+- **Commands only** – keep the Ask field and the voice for UI commands, with no AI and nothing leaving the Mac. The welcome guide asks which you want: the AI assistant is recommended, not needed.
 - **Protect only the places you add** – in Protected Files and Folders, leave the built-in sensitive places out and protect only your own folders and files.
 - **Close the Ask field** – it flies into *Ask* in the toolbar, and back when you press it. In the chat, *Fold* puts it back in the field at the bottom, and × leaves only *Ask*.
 - **The assistant in the whole window** (⇧⌥⌘A) – for long answers. It goes back to the side when you open a page.

@@ -4,13 +4,16 @@ import Foundation
 /// The assistant's switch and its engine, shared by the panel and Settings ▸ AI.
 @MainActor final class AssistantSettings: ObservableObject {
     static let shared = AssistantSettings()
-    static let enabledKey = "assistantEnabled", engineKey = "assistantEngine", barKey = "assistantBar"
+    static let enabledKey = "assistantEnabled", engineKey = "assistantEngine", barKey = "assistantBar", commandsKey = "assistantCommandsOnly"
     private let defaults: UserDefaults
 
     /// On by default. Off takes it out of the app: no button, bar, menu item or shortcut.
     @Published var enabled: Bool { didSet { defaults.set(enabled, forKey: Self.enabledKey) } }
     /// The field over every page. Closed, the toolbar's Ask button stands for it.
     @Published var bar: Bool { didSet { defaults.set(bar, forKey: Self.barKey) } }
+    /// Commands only: pages, filters and selections by voice or typing, done by Hostwatch. No AI is asked and nothing
+    /// leaves the Mac, whatever engine is chosen.
+    @Published var commandsOnly: Bool { didSet { defaults.set(commandsOnly, forKey: Self.commandsKey) } }
     @Published var engine: AssistantEngine { didSet { defaults.set(engine.rawValue, forKey: Self.engineKey); chosen = true } }
     /// You said who answers. Until then a question waits: with Claude or a server elsewhere it leaves this Mac, and
     /// that is yours to say once, knowingly.
@@ -21,6 +24,7 @@ import Foundation
         let saved = defaults.object(forKey: Self.enabledKey) as? Bool
         enabled = saved ?? true
         bar = defaults.object(forKey: Self.barKey) as? Bool ?? true
+        commandsOnly = defaults.bool(forKey: Self.commandsKey)
         engine = defaults.string(forKey: Self.engineKey).flatMap(AssistantEngine.init) ?? .claude
         // Turned on before it was on by default: that screen asked who answers.
         chosen = defaults.string(forKey: Self.engineKey) != nil || saved == true
@@ -177,6 +181,11 @@ import Foundation
             messages.append(Message(kind: .command, text: question, steps: [Step(title: command.done(name), state: .done)]))
             return true
         }
+        if settings.commandsOnly {
+            messages.append(Message(kind: .question, text: shown ?? question))
+            messages.append(Message(kind: .note, text: Self.commandsOnlyNote))
+            return false
+        }
         guard settings.chosen else { held = Held(text: question, evidence: evidence, shown: shown); return false }
         held = nil
         let brain = currentBrain()
@@ -189,6 +198,9 @@ import Foundation
         task = Task { [weak self] in await self?.answer(question, about: evidence, with: brain) }
         return false
     }
+
+    static let commandsOnlyNote = "Commands only, so no AI answers this. Try “Open the firewall”, “Filter by curl” or “Select Slack”. "
+        + "Settings ▸ AI ▸ Assistant turns on answers."
 
     /// The page's name when it was done, nil when it couldn't be (then it is a question after all).
     private func run(_ command: UICommand) -> String? {

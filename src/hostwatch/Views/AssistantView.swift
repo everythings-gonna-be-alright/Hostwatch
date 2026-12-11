@@ -150,12 +150,15 @@ struct AssistantView: View {
 
     private var suggestions: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
-            Text("Ask about this Mac").foregroundStyle(.secondary)
-            ForEach(page.starters, id: \.self) { text in
-                Button(text) { assistant.send(text) }.buttonStyle(.glass).controlSize(.small)
+            if !settings.commandsOnly {
+                Text("Ask about this Mac").foregroundStyle(.secondary)
+                ForEach(page.starters, id: \.self) { text in
+                    Button(text) { assistant.send(text) }.buttonStyle(.glass).controlSize(.small)
+                }
             }
-            Text("Or have something done").foregroundStyle(.secondary).padding(.top, DS.Space.s)
-            ForEach(page.actions, id: \.self) { text in
+            Text(settings.commandsOnly ? "Say or type what to do" : "Or have something done").foregroundStyle(.secondary)
+                .padding(.top, settings.commandsOnly ? 0 : DS.Space.s)
+            ForEach(page.actions.filter { !settings.commandsOnly || UICommand.parse($0, on: page) != nil }, id: \.self) { text in
                 // A UI command is done here at once. The rest goes to the assistant, which may ask you to confirm.
                 let here = UICommand.parse(text, on: page) != nil
                 Button { assistant.send(text) } label: { Label(text, systemImage: here ? "cursorarrow.click.2" : "sparkles") }
@@ -208,7 +211,8 @@ private struct AssistantPrivacyLine: View {
     @ObservedObject var settings: AssistantSettings
 
     var body: some View {
-        Text(settings.engine.privacy(CustomAIConfig.address()) + " It can read and open pages. It changes nothing without you.")
+        Text(settings.commandsOnly ? "Commands only: Hostwatch opens, filters and selects on this Mac. No AI is asked and nothing leaves it."
+             : settings.engine.privacy(CustomAIConfig.address()) + " It can read and open pages. It changes nothing without you.")
             .font(.caption).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -389,7 +393,13 @@ struct AssistantSettingsSection: View {
     var body: some View {
         Section {
             Toggle("Assistant", isOn: $settings.enabled).spotlight(.assistant)
-            if settings.enabled { AssistantEnginePicker(settings: settings) }
+            if settings.enabled {
+                Picker("Answers", selection: $settings.commandsOnly) {
+                    Text("AI Assistant").tag(false)
+                    Text("Commands Only, No AI").tag(true)
+                }
+                if !settings.commandsOnly { AssistantEnginePicker(settings: settings) }
+            }
         } header: {
             Text("Assistant")
         } footer: {

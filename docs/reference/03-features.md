@@ -2445,6 +2445,11 @@ An empty chat offers some for the page you're on, beside questions to ask. The e
 Without a page named, they act on the page you're on. In the chat each one shows as a *UI Command*, so you can tell it from an answer.
 A longer or vaguer request, like *highlight what uses the most CPU*, goes to the assistant.
 
+##### Commands only, no AI
+
+*Settings ▸ AI ▸ Assistant ▸ Answers ▸ Commands Only* keeps the field and the voice for UI commands and asks no AI.
+Anything else gets a short note instead of an answer, and nothing leaves the Mac. The welcome guide offers the same choice.
+
 The field offers a question that fits the page. It stays in its place while the page scrolls under it, and the last rows
 of a list scroll clear of it.
 

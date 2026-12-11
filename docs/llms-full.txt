@@ -57,8 +57,9 @@ Optional. Two commands show that the file and the app are the real ones.
 
 ### The first day
 
-1. **A short welcome guide.** Five pages say what Hostwatch does, what each tab is for, how decisions work, what the
-   learning day is and how Protection starts. *Help ▸ Welcome Guide* opens it again.
+1. **A short welcome guide.** It says what Hostwatch does, what each tab is for, how decisions work and what the
+   learning day is. You choose who classifies, and how you talk to Hostwatch: the AI assistant (recommended, not
+   needed), commands only on this Mac, or neither. *Help ▸ Welcome Guide* opens it again.
 2. **Hostwatch learns by itself.** For a day it sorts what it sees, in waves at 5, 15 and 60 minutes, then every
    hour. The normal activity of apps signed by Apple, or by the developers of your installed apps, is marked Safe
    without asking you.
@@ -3236,6 +3237,11 @@ Type them or say them.
 An empty chat offers some for the page you're on, beside questions to ask. The eraser clears the chat.
 Without a page named, they act on the page you're on. In the chat each one shows as a *UI Command*, so you can tell it from an answer.
 A longer or vaguer request, like *highlight what uses the most CPU*, goes to the assistant.
+
+##### Commands only, no AI
+
+*Settings ▸ AI ▸ Assistant ▸ Answers ▸ Commands Only* keeps the field and the voice for UI commands and asks no AI.
+Anything else gets a short note instead of an answer, and nothing leaves the Mac. The welcome guide offers the same choice.
 
 The field offers a question that fits the page. It stays in its place while the page scrolls under it, and the last rows
 of a list scroll clear of it.
