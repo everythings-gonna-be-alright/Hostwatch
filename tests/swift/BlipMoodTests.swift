@@ -25,3 +25,22 @@ import Testing
         #expect(BlipMood.of(answer([row(.danger)], text: "All fine, nothing to see.")) == .alert)
     }
 }
+
+/// Blip's movement: a reaction plays and settles, small ones never float, Reduce Motion is still.
+@Suite struct BlipMotion {
+    @Test func aHopAndAWaveThenRest() {
+        let hop = Blip.motion(mood: .happy, t: 0, since: 0.25, floats: false)
+        #expect(hop.dy < -5 && hop.wave != 0)
+        #expect(Blip.motion(mood: .happy, t: 0, since: Blip.reaction + 0.1, floats: false) == .rest)
+    }
+
+    @Test func foundSomethingStartsThenSettles() {
+        #expect(Blip.motion(mood: .alert, t: 0, since: 0.05, floats: false).dx != 0)
+        #expect(Blip.motion(mood: .alert, t: 0, since: 2, floats: false) == .rest)
+    }
+
+    @Test func onlyTheLargeOnesFloat() {
+        #expect(Blip.motion(mood: .idle, t: 1, since: -1, floats: false) == .rest)
+        #expect(Blip.motion(mood: .idle, t: 1, since: -1, floats: true).dy != 0)
+    }
+}

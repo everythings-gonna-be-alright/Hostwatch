@@ -2418,6 +2418,8 @@ Blip, a small robot with a terminal for a face, stands for it. It blinks while i
 when an answer is done and lights its antenna when what it found holds something marked dangerous or worth a look. It sits in the chat's header, one Blip for the whole chat.
 That comes from Hostwatch's records, never from the model's words.
 
+It glances around now and then, hops and waves when an answer is done, and starts when it found something. With Reduce Motion it stays still.
+
 - **Where:** the field that floats over every page, *Chat* in the toolbar when you closed the field, *View ▸ Assistant* (⌥⌘A), or *Ask
   Hostwatch…* in the menu bar icon's menu.
 - **You do:** ask. The first time, you also choose who answers. Claude is recommended.
