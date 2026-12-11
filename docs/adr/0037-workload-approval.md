@@ -23,6 +23,11 @@ patterns off:
 What is left is marked Safe as your decision, with the purpose in the note and the decision log. *Undo* gives each
 back what it had, unless it was decided again.
 
+**Four screens, one window:** your work, choose, approve, done. The approving screen shows each program, its maker and
+what it may do before the button that starts the checks. What the rules leave to you is decided in the same window, one at a
+time, with the reason beside it. Safe asks for Touch ID for each. It is the decision Patterns always offered, no list
+takes part in it, and the assistant can't make it.
+
 **When the second check is optional.** For a list you made yourself, it is yours to turn off: Patterns lets you mark any
 selection Safe with no check at all, so this is stricter either way. Once an AI had a hand in the list, as the
 assistant's proposal or with *Find More with AI*, it is a must. No model is chosen for you unless you already talk to
@@ -46,5 +51,5 @@ gone for anyone who turned the assistant off.
 **Consequences.** A program signed by a real developer that fits the work and does one narrow thing can still get
 through. It is then Safe for that one thing. A swap, a story or a new behaviour brings it back, as with any Safe.
 
-**Measured.** Counting 5,000 patterns for 13 kinds of work took 39 s in a debug build. One plain search over a pattern's
+**Measured.** Counting 5,000 patterns for 13 kinds of work (14 now) took 39 s in a debug build. One plain search over a pattern's
 joined words first made it 1.4 s, off the main thread.

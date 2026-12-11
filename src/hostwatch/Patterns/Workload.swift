@@ -28,6 +28,19 @@ struct WorkloadProposal: Equatable, Sendable {
     var left: [Left] = []
     /// Matching patterns beyond what one list takes.
     var more = 0
+
+    struct Program: Identifiable { let id: String; let name: String; let signer: String; let items: [Item] }
+
+    /// By program, in the list's order. One name by two makers is two programs.
+    static func programs(_ items: [Item]) -> [Program] {
+        var order: [String] = []
+        let groups = Dictionary(grouping: items) { i in
+            let key = i.program + "\n" + i.signer
+            if !order.contains(key) { order.append(key) }
+            return key
+        }
+        return order.map { Program(id: $0, name: groups[$0]![0].program, signer: groups[$0]![0].signer, items: groups[$0]!) }
+    }
 }
 
 /// What may be on such a list, decided by facts and never by a model. Pure.

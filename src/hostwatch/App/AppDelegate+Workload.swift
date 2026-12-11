@@ -21,7 +21,11 @@ extension AppDelegate {
                 for key in keys where self.signatures.entry(key) == nil || self.signatures.status(forKey: key) != .unclassified { out[key] = "it was decided meanwhile" }
                 return out
             },
-            mark: { [weak self] in self?.markWorkload($0, note: $1) ?? {} },
+            mark: { [weak self] in self?.markWorkload($0, .safe, note: $1) ?? {} },
+            decide: { [weak self] key, status, note in
+                guard let self, self.signatures.entry(key) != nil, self.signatures.status(forKey: key) == .unclassified else { return nil }
+                return self.markWorkload([key], status, note: note)
+            },
             show: { [weak self] in _ = self?.highlight(.patternKeys($0)) },
             open: { [weak self] in self?.openComposer() })
     }
@@ -112,10 +116,10 @@ extension AppDelegate {
     }
 
     /// Recorded as yours, each in the decision log. The way back gives each what it had, unless it was decided again.
-    private func markWorkload(_ keys: [String], note: String) -> () -> Void {
+    private func markWorkload(_ keys: [String], _ status: SignatureStatus, note: String) -> () -> Void {
         let was = keys.compactMap { signatures.entry($0) }.filter { signatures.status(forKey: $0.id) == .unclassified }
-        signatures.set(.safe, keys: was.map(\.id), note: note)
-        return { [weak self] in for e in was { self?.signatures.takeBack(to: e, from: .safe, note: "taken back in Pattern Composer") } }
+        signatures.set(status, keys: was.map(\.id), note: note)
+        return { [weak self] in for e in was { self?.signatures.takeBack(to: e, from: status, note: "taken back in Pattern Composer") } }
     }
 
     /// Touch ID, Apple Watch or your password, asked by macOS in its own window. No answer, or no way to ask, is no.

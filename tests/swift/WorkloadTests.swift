@@ -110,6 +110,7 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
     @Test func yourWordsNameTheKind() {
         #expect(WorkKind.named(in: "I started iOS development and now I need simulators").map(\.id) == ["apple"])
         #expect(WorkKind.named(in: "Docker and Kubernetes at work").map(\.id) == ["containers", "cloud"])
+        #expect(WorkKind.named(in: "I work as a DevOps engineer").map(\.id) == ["devops"] && WorkKind.terms(for: "I work as a DevOps engineer").contains("kubectl"))
         #expect(WorkKind.named(in: "I curate things").isEmpty)
         for k in WorkKind.all { #expect(WorkKind.named(in: k.words).contains(k), "\(k.title): picking it must find it") }
     }
@@ -154,7 +155,7 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         func stop() {}
     }
     private final class World {
-        var you = true, asked = 0, marked: [[String]] = [], back = 0, terms: [[String]] = [], late: [String: String] = [:], note = "", opened = 0
+        var you = true, asked = 0, marked: [[String]] = [], back = 0, terms: [[String]] = [], late: [String: String] = [:], note = "", opened = 0, alone: [String: SignatureStatus] = [:]
     }
     private static let fine = #"{"trick":null,"patterns":[{"n":1,"ok":true,"why":"x"},{"n":2,"ok":true,"why":"x"}]}"#
 
@@ -170,6 +171,11 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
             isItYou: { _ in world.asked += 1; return world.you },
             refusals: { _ in world.late },
             mark: { keys, note in world.marked.append(keys); world.note = note; return { world.back += 1 } },
+            decide: { key, status, _ in
+                guard world.late[key] == nil else { return nil }
+                world.alone[key] = status
+                return { world.alone[key] = nil }
+            },
             open: { world.opened += 1 })
         return (c, brain)
     }
@@ -179,7 +185,7 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         c.find()
         await settled(c)
     }
-    private func approve(_ c: PatternComposer) async { c.approve(); await settled(c) }
+    private func approve(_ c: PatternComposer) async { c.next(); c.approve(); await settled(c) }
 
     @Test func findingAsksNoModel() async {
         let world = World(), (c, brain) = make([], world: world)
@@ -229,7 +235,7 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         world.you = false
         await found(c); c.checker = .claude
         await approve(c)
-        #expect(brain.got.isEmpty && world.marked.isEmpty && c.stage == .review && c.note != nil)
+        #expect(brain.got.isEmpty && world.marked.isEmpty && c.stage == .approve && c.note != nil)
     }
 
     @Test func theSecondCheckTakesOffAndNeverAdds() async {
@@ -263,7 +269,7 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
     @Test func stoppingMarksNothing() async {
         let world = World(), (c, _) = make([], world: world)
         await found(c)
-        c.approve(); c.stop(); await settled(c)
+        c.next(); c.approve(); c.stop(); await settled(c)
         #expect(world.marked.isEmpty)
     }
 
@@ -285,6 +291,42 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         #expect(c.checker == nil)
         settings.engine = .claude; c.settle(settings)
         #expect(c.checker == .claude)
+    }
+
+    /// The list, then the screen that says what you approve: only that one's button starts anything.
+    @Test func theListLeadsToApprovingIt() async {
+        let world = World(), (c, _) = make([], world: world)
+        await found(c)
+        c.approve(); await settled(c)
+        #expect(c.stage == .review && world.asked == 0 && c.screens.map(\.state) == [.done, .current, .waiting, .waiting])
+        c.next()
+        #expect(c.stage == .approve && c.screens[2].state == .current)
+        c.review(); c.tick(["a", "b"], on: false); c.next()
+        #expect(c.stage == .review)                                                       // nothing to approve
+        c.tick(["a"], on: true)
+        await approve(c)
+        #expect(world.marked == [["a"]] && c.screens.allSatisfy { $0.state == .done })
+    }
+
+    /// What no list may approve is decided in the window, one by one. Safe needs your finger.
+    @Test func whatIsLeftIsDecidedHere() async {
+        let world = World(), (c, _) = make([], world: world)
+        await found(c)
+        world.you = false
+        c.decide("c", .safe); await settled(c)
+        #expect(world.asked == 1 && world.alone.isEmpty && c.decided.isEmpty && c.note != nil)
+        world.you = true
+        c.decide("c", .safe); await settled(c)
+        #expect(world.alone == ["c": .safe] && c.decided == ["c": .safe] && world.marked.isEmpty)
+        c.undo("c")
+        #expect(world.alone.isEmpty && c.decided.isEmpty)
+        c.decide("c", .suspicious); await settled(c)
+        #expect(world.asked == 2 && c.decided == ["c": .suspicious])                      // raising asks nothing
+        c.undo("c"); world.late = ["c": "decided"]
+        c.decide("c", .safe); await settled(c)
+        #expect(c.decided.isEmpty && c.note == "It was decided meanwhile.")
+        world.late = [:]; c.decide("c", .safe); c.stop(); await settled(c)
+        #expect(world.alone.isEmpty && c.deciding == nil)                                 // closed while it waited
     }
 
     @Test func theStepsSayWhereItIs() async {
@@ -347,6 +389,7 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         func fits() -> Bool { let s = least(); return s.width <= 720 && s.height <= 560 }
         #expect(fits())
         await found(c); #expect(fits())
+        c.next(); #expect(fits())
         await approve(c); #expect(fits())
     }
 }

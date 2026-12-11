@@ -6,7 +6,7 @@ import Foundation
 /// source: docs/adr/0037-workload-approval.md
 @MainActor final class PatternComposer: ObservableObject {
     enum Stage: Equatable {
-        case describe, finding, review
+        case describe, finding, review, approve
         case confirming, checking, verifying
         case stopped(String)
         case done(marked: [String], kept: [WorkloadProposal.Left])
@@ -25,6 +25,8 @@ import Foundation
         var refusals: (_ keys: [String]) async -> [String: String] = { _ in [:] }
         /// Marks them Safe as your decision, and returns the way back.
         var mark: (_ keys: [String], _ note: String) -> (() -> Void) = { _, _ in {} }
+        /// Marks one pattern you decided by itself. The way back, or nil when it was decided meanwhile.
+        var decide: (_ key: String, _ status: SignatureStatus, _ note: String) -> (() -> Void)? = { _, _, _ in nil }
         var show: (_ keys: [String]) -> Void = { _ in }
         /// Brings the window up.
         var open: () -> Void = {}
@@ -50,6 +52,11 @@ import Foundation
     @Published private(set) var suggesting = false
     /// An AI had a hand in what is on the list: then the second check isn't optional.
     @Published private(set) var byAI = false
+    /// Left for you and decided here, one by one.
+    @Published private(set) var decided: [String: SignatureStatus] = [:]
+    /// The one waiting for you to confirm.
+    @Published private(set) var deciding: String?
+    private var undoes: [String: () -> Void] = [:]
     private var proposal: UUID?
 
     var hooks = Hooks()
@@ -110,7 +117,7 @@ import Foundation
         guard !stage.running else { return hooks.open() }
         if proposal != p.id {
             (list, text, terms, off, note) = (p.list, p.words.joined(separator: "\n"), p.terms, [], nil)
-            (byAI, proposal, wayBack) = (true, p.id, nil)
+            (byAI, proposal, wayBack, decided, undoes) = (true, p.id, nil, [:], [:])
             stage = .review
         }
         hooks.open()
@@ -119,6 +126,31 @@ import Foundation
     func tick(_ keys: [String], on: Bool) {
         guard stage == .review else { return }
         if on { off.subtract(keys) } else { off.formUnion(keys) }
+    }
+
+    /// From the list to what you are about to approve.
+    func next() { if stage == .review, deciding == nil, !chosen.isEmpty { stage = .approve; note = nil } }
+
+    /// One pattern no list may approve: yours to decide by itself, with the reason in front of you. Safe needs you to
+    /// confirm, as a whole list does.
+    func decide(_ id: String, _ status: SignatureStatus) {
+        guard !stage.running, deciding == nil, task == nil, decided[id] == nil else { return }
+        (deciding, note) = (id, nil)
+        task = Task { [weak self] in
+            let mayGo = status == .safe ? await self?.hooks.isItYou(1) ?? false : true
+            guard let self else { return }
+            (self.deciding, self.task) = (nil, nil)
+            guard !Task.isCancelled else { return }
+            guard mayGo else { self.note = "Not confirmed, so nothing was marked."; return }
+            guard let back = self.hooks.decide(id, status, "decided by you in Pattern Composer") else { self.note = "It was decided meanwhile."; return }
+            (self.decided[id], self.undoes[id]) = (status, back)
+        }
+    }
+
+    func undo(_ id: String) {
+        guard deciding == nil, let back = undoes.removeValue(forKey: id) else { return }
+        back()
+        decided[id] = nil
     }
 
     /// Back to the words, or from a result to the list.
@@ -143,7 +175,7 @@ import Foundation
     }
 
     func approve() {
-        guard stage == .review, blocked == nil else { return }
+        guard stage == .approve, blocked == nil else { return }
         let items = chosen, brain = checker.map(makeBrain)
         if let problem = brain?.problem { note = problem; return }
         (stage, note) = (.confirming, nil)
@@ -180,7 +212,7 @@ import Foundation
         let kinds = WorkKind.named(in: text)
         let purpose = byAI && !list.purpose.isEmpty ? list.purpose
             : kinds.isEmpty ? AssistantTools.plain(text, 60) : kinds.prefix(2).map(\.title).joined(separator: ", ")
-        (terms, note, wayBack) = (wanted, nil, nil)
+        (terms, note, wayBack, decided, undoes) = (wanted, nil, nil, [:], [:])
         guard !wanted.isEmpty else {
             (list, off) = (WorkloadProposal(purpose: purpose), [])
             stage = .describe
@@ -203,7 +235,7 @@ import Foundation
     private func decide(_ items: [WorkloadProposal.Item], _ brain: AssistantBrain?) async {
         func stop(_ why: String) { stage = .stopped(why + " Nothing was marked."); tell(.stopped) }
         guard await hooks.isItYou(items.count) else {
-            (stage, note) = (.review, "Not confirmed, so nothing was marked.")
+            (stage, note) = (.approve, "Not confirmed, so nothing was marked.")
             return
         }
         guard !Task.isCancelled else { return stop("Stopped.") }

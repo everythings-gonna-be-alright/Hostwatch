@@ -25,9 +25,12 @@ struct WorkKind: Identifiable, Equatable, Sendable {
               terms: ["docker", "orbstack", "colima", "podman", "containerd", "lima", "buildkit"], cues: ["docker", "container", "containers", "orbstack", "podman", "colima"]),
         .init(id: "vm", title: "Virtual Machines", symbol: "desktopcomputer", words: "I run virtual machines on this Mac.",
               terms: ["parallels", "vmware", "virtualbox", "utm", "qemu", "virtualization", "vagrant"], cues: ["vm", "vms", "virtual", "parallels", "vmware", "virtualbox", "utm"]),
+        .init(id: "devops", title: "DevOps", symbol: "arrow.triangle.2.circlepath", words: "I do DevOps: clusters, deployments and pipelines.",
+              terms: ["kubectl", "helm", "k9s", "argocd", "flux", "terraform", "ansible", "docker", "gitlab", "jenkins", "grafana", "prometheus"],
+              cues: ["devops", "sre", "gitops", "pipeline", "pipelines", "deployment", "deployments", "cluster", "clusters", "cicd"]),
         .init(id: "cloud", title: "Cloud and Infrastructure", symbol: "cloud", words: "I manage cloud infrastructure with Terraform and Kubernetes.",
               terms: ["terraform", "tofu", "kubectl", "helm", "k9s", "flux", "argocd", "awscli", "amazonaws", "gcloud", "ansible"],
-              cues: ["cloud", "terraform", "kubernetes", "k8s", "kubectl", "helm", "aws", "gcp", "azure", "devops", "infrastructure", "ansible"]),
+              cues: ["cloud", "terraform", "kubernetes", "k8s", "kubectl", "helm", "aws", "gcp", "azure", "infrastructure", "ansible"]),
         .init(id: "python", title: "Python and Data", symbol: "chart.xyaxis.line", words: "I write Python and work with data in notebooks.",
               terms: ["python", "pypi", "conda", "jupyter", "site-packages", "virtualenv", "poetry", "pythonhosted"], cues: ["python", "jupyter", "pandas", "conda", "notebook", "notebooks"]),
         .init(id: "systems", title: "Go, Rust and C++", symbol: "gearshape.2", words: "I build software in Go, Rust and C++.",
@@ -61,7 +64,7 @@ struct WorkKind: Identifiable, Equatable, Sendable {
         "work", "working", "works", "make", "mark", "marked", "safe", "allow", "trust", "please", "patterns", "pattern", "using", "used", "uses", "also", "some", "sometimes",
         "every", "day", "daily", "now", "new", "development", "developer", "develop", "building", "build", "builds", "software", "write", "writing", "code", "coding", "project",
         "projects", "computer", "machine", "everything", "related", "connected", "what", "when", "where", "which", "will", "would", "just", "then", "into", "onto", "about",
-        "apps", "website", "websites", "play", "edit", "manage", "run", "running", "because", "their", "there", "our", "your", "mine", "are", "was", "for", "can", "all", "any", "not"]
+        "apps", "engineer", "website", "websites", "play", "edit", "manage", "run", "running", "because", "their", "there", "our", "your", "mine", "are", "was", "for", "can", "all", "any", "not"]
 
     /// What to look for, without any AI: the names of the kinds you mean, and the words of your own that name something.
     static func terms(for text: String) -> [String] {

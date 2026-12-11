@@ -10,8 +10,8 @@ import SwiftUI
     let touchID = AppDelegate.hasTouchID       // asks a system service, so not on every redraw
 }
 
-/// Pattern Composer: say what work you do, see its new patterns by program, approve them together. One window, three
-/// moments: the words, the list, what happened. source: docs/adr/0037-workload-approval.md
+/// Pattern Composer: say what work you do, see its new patterns by program, approve them together. One window, four
+/// screens: the words, the list, approving it, what happened. source: docs/adr/0037-workload-approval.md
 struct PatternComposerView: View {
     @ObservedObject var composer: PatternComposer
     let close: () -> Void
@@ -20,12 +20,20 @@ struct PatternComposerView: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        Group {
-            switch composer.stage {
-            case .describe, .finding: describe
-            case .review, .confirming, .checking, .verifying: ComposerReview(composer: composer, state: state)
-            case .stopped, .done, .takenBack: ComposerResult(composer: composer, close: close)
+        VStack(spacing: 0) {
+            StepStrip(steps: composer.screens)
+                .padding(.horizontal, DS.Space.xl).padding(.vertical, DS.Space.m)
+                .frame(maxWidth: .infinity)
+            Divider()
+            Group {
+                switch composer.stage {
+                case .describe, .finding: describe
+                case .review: ComposerReview(composer: composer, state: state)
+                case .approve, .confirming, .checking, .verifying: ComposerApproval(composer: composer, touchID: state.touchID)
+                case .stopped, .done, .takenBack: ComposerResult(composer: composer, close: close)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(PageBackdrop(accent: AreaAccent.patterns))
@@ -128,13 +136,21 @@ private struct ComposerReview: View {
             terms
             bar
             Group {
-                if state.side == .approve { ComposerItems(composer: composer, state: state) } else { ComposerLeft(items: left, filtered: !state.filter.isEmpty) }
+                if state.side == .approve { ComposerItems(composer: composer, state: state) } else { ComposerLeft(composer: composer, items: left, filtered: !state.filter.isEmpty) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .listCard()
         }
         .padding(.horizontal, DS.Space.xl).padding(.top, DS.Space.l).padding(.bottom, DS.Space.m)
-        .safeAreaInset(edge: .bottom, spacing: 0) { ComposerApproveBar(composer: composer, touchID: state.touchID) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            let n = composer.chosen.count
+            ComposerBar(note: composer.note ?? "Nothing is marked yet. Next you see what you allow and how it is checked.") {
+                Button("Continue with \(n.formatted())") { composer.next() }
+                    .buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
+                    .disabled(n == 0 || composer.deciding != nil)
+                    .help(n == 0 ? "Tick at least one pattern." : "See what you approve before you do")
+            }
+        }
     }
 
     private var ready: Bool { composer.stage == .review }
@@ -191,7 +207,7 @@ private struct ComposerReview: View {
         HStack(spacing: DS.Space.s) {
             IconSegments(selection: $state.side, items: [
                 .init(value: .approve, title: "To Approve \(composer.list.items.count)", symbol: "checklist"),
-                .init(value: .left, title: "Left for You \(composer.list.left.count)", symbol: "person", help: "What Hostwatch won't approve in a list, each with the reason"),
+                .init(value: .left, title: "Left for You \(composer.list.left.count)", symbol: "person", help: "What Hostwatch won't approve in a list, each with the reason. Decide them here one by one."),
             ])
             TextField("Filter", text: $state.filter, prompt: Text("Filter")).textFieldStyle(.roundedBorder).frame(maxWidth: 200)
             Spacer(minLength: 0)
@@ -199,9 +215,6 @@ private struct ComposerReview: View {
                 let all = composer.off.isEmpty
                 Button(all ? "Untick All" : "Tick All") { composer.tick(composer.list.items.map(\.id), on: !all) }.disabled(!ready)
             }
-            let keys = state.side == .approve ? composer.list.items.map(\.id) : composer.list.left.map(\.id)
-            Button("Show in Patterns") { composer.hooks.show(keys) }.disabled(keys.isEmpty)
-                .help("See them in full, and decide one by one there")
         }
         .buttonStyle(.glass).controlSize(.small)
     }
@@ -212,18 +225,10 @@ private struct ComposerItems: View {
     @ObservedObject var composer: PatternComposer
     @ObservedObject var state: PatternComposerState
 
-    private struct Program: Identifiable { let id: String; let signer: String; let items: [WorkloadProposal.Item] }
-
-    private var programs: [Program] {
+    private var programs: [WorkloadProposal.Program] {
         let shown = state.filter.isEmpty ? composer.list.items
             : composer.list.items.filter { i in [i.program, i.pattern, i.does, i.signer].contains { $0.localizedCaseInsensitiveContains(state.filter) } }
-        var order: [String] = []
-        let groups = Dictionary(grouping: shown) { i in
-            let key = i.program + "\n" + i.signer                    // one name by two makers is two programs
-            if !order.contains(key) { order.append(key) }
-            return key
-        }
-        return order.map { key in Program(id: key, signer: groups[key]![0].signer, items: groups[key]!) }
+        return WorkloadProposal.programs(shown)
     }
 
     var body: some View {
@@ -243,7 +248,7 @@ private struct ComposerItems: View {
                     } header: {
                         Toggle(sources: p.items.map { ticked($0.id) }, isOn: \.self) {
                             HStack(spacing: DS.Space.s) {
-                                Text(p.items[0].program).font(.headline).foregroundStyle(.primary).lineLimit(1).truncationMode(.middle)
+                                Text(p.name).font(.headline).foregroundStyle(.primary).lineLimit(1).truncationMode(.middle)
                                 if !p.signer.isEmpty { Text(p.signer).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                                 CountCapsule(count: p.items.count, noun: "pattern")
                             }
@@ -284,102 +289,31 @@ private struct ComposerItems: View {
         }
         .padding(.vertical, 2)
         .help(item.pattern)
-    }
-}
-
-/// What no list may approve, each with the reason.
-private struct ComposerLeft: View {
-    let items: [WorkloadProposal.Left]
-    var filtered = false
-
-    var body: some View {
-        if items.isEmpty {
-            ContentUnavailableView(filtered ? "Nothing Matches" : "Nothing Left Over", systemImage: "person",
-                                   description: Text(filtered ? "Change the filter to see the others." : "Everything found may be approved together."))
-        } else {
-            List(items) { i in
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(i.program).lineLimit(1).truncationMode(.middle)
-                    Text(i.pattern).font(DS.Face.data).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                    Label(i.why.prefix(1).uppercased() + i.why.dropFirst(), systemImage: "exclamationmark.triangle")
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.vertical, 2)
-                .help(i.pattern)
-                .accessibilityElement(children: .combine)
-            }
-            .listStyle(.inset).scrollContentBackground(.hidden)
-        }
-    }
-}
-
-// MARK: Approving
-
-/// The steps, who looks for a trick, and the one button that starts it.
-private struct ComposerApproveBar: View {
-    @ObservedObject var composer: PatternComposer
-    let touchID: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.m) {
-            StepStrip(steps: composer.steps)
-            HStack(alignment: .center, spacing: DS.Space.m) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Picker("Second check", selection: $composer.checker) {
-                        Text("Claude (Recommended)").tag(AssistantEngine?.some(.claude))
-                        Text(AssistantEngine.server.title).tag(AssistantEngine?.some(.server))
-                        if !composer.byAI { Text("None").tag(AssistantEngine?.none) }
-                    }
-                    .fixedSize().disabled(composer.stage != .review)
-                    .help("A fresh AI call that looks for a trick or a pattern that is too wide. It can only take patterns off.")
-                    Text(line).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: DS.Space.m)
-                if composer.stage.running {
-                    Button("Stop") { composer.stop() }.buttonStyle(.glass).controlSize(.large).disabled(composer.stage == .confirming)
-                } else {
-                    let n = composer.chosen.count
-                    Button { composer.approve() } label: {
-                        Label("Approve \(n.formatted()) with \(touchID ? "Touch ID" : "Password")…", systemImage: touchID ? "touchid" : "lock")
-                    }
-                    .buttonStyle(.glassProminent).controlSize(.large)
-                    .disabled(composer.blocked != nil)
-                    .help(composer.blocked ?? "Confirm it's you. What passes the checks is marked Safe.")
-                }
-            }
-        }
-        .padding(.horizontal, DS.Space.xl).padding(.vertical, DS.Space.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
-    }
-
-    private var line: String {
-        switch composer.stage {
-        case .confirming: return "Waiting for you to confirm…"
-        case .checking: return "Looking for a trick or a pattern that is too wide. It can take a minute."
-        case .verifying: return "Checking each program's signature…"
-        default: break
-        }
-        if let note = composer.note { return note }
-        if composer.byAI, composer.checker == nil { return "An AI helped with this list, so choose who checks it." }
-        guard let checker = composer.checker else { return "Hostwatch's own rules still check each one. Nothing leaves this Mac." }
-        let config = CustomAIConfig.address()
-        return checker == .server && config.isLocal ? "Your server runs on this Mac. Nothing leaves it."
-            : "Your words and these patterns go to \(checker == .server ? config.host : "Anthropic"), secrets masked."
+        .contextMenu { Button("Show in Patterns") { composer.hooks.show([item.id]) } }
     }
 }
 
 extension PatternComposer {
-    /// Where it is now, for the strip over the Approve button.
+    static let secondCheck = "Second check"
+
+    /// The four screens, for the strip on top.
+    var screens: [StepStrip.Step] {
+        let now = switch stage { case .describe, .finding: 0; case .review: 1; case .approve, .confirming, .checking, .verifying: 2; case .stopped: 2; case .done, .takenBack: 4 }
+        let stopped = if case .stopped = stage { true } else { false }
+        return [("Your Work", "text.bubble"), ("Choose", "checklist"), ("Approve", "touchid"), ("Done", "checkmark.seal")].enumerated().map { i, s in
+            .init(title: s.0, symbol: s.1, state: i < now ? .done : i > now ? .waiting : stopped ? .failed : .current)
+        }
+    }
+
+    /// The checks an approval goes through, and where it is now.
     var steps: [StepStrip.Step] {
         func state(_ n: Int, _ now: Int) -> StepStrip.Step.State { n < now ? .done : n == now ? .working : .waiting }
         let now = switch stage { case .confirming: 1; case .checking: 2; case .verifying: 3; default: 0 }
         return [
-            .init(title: "Rules", symbol: "checklist", state: .done, help: "Risky, wide and sensitive patterns are already left for you"),
-            .init(title: "You", symbol: "touchid", state: now == 0 ? .waiting : state(1, now), help: "Touch ID or your password"),
-            .init(title: "Second Check", symbol: "eye", state: checker == nil ? .skipped : now == 0 ? .waiting : state(2, now), help: "A strict AI call looks for a trick"),
-            .init(title: "Signatures", symbol: "signature", state: now == 0 ? .waiting : state(3, now), help: "Each program is checked once more, then marked"),
+            .init(title: "Rules", symbol: "checklist", state: .done, help: "Risky, wide and sensitive patterns are already left for you."),
+            .init(title: "You", symbol: "touchid", state: now == 0 ? .waiting : state(1, now), help: "Touch ID, Apple Watch or your password."),
+            .init(title: Self.secondCheck, symbol: "eye", state: checker == nil ? .skipped : now == 0 ? .waiting : state(2, now), help: "A strict AI call looks for a trick. It can only take patterns off."),
+            .init(title: "Signatures", symbol: "signature", state: now == 0 ? .waiting : state(3, now), help: "Each program is checked once more, right before it is marked."),
         ]
     }
 }
@@ -391,32 +325,41 @@ private struct ComposerResult: View {
     let close: () -> Void
 
     var body: some View {
-        VStack(spacing: DS.Space.l) {
-            switch composer.stage {
-            case .done(let marked, let kept) where marked.isEmpty:
-                head("exclamationmark.triangle.fill", DS.attention, "Nothing Was Marked", "No pattern passed the checks. They stay New, and you can decide them one by one.")
-                reasons(kept)
-                actions { Button("Back to the List") { composer.review() }; show(kept.map(\.id)) }
-            case .done(let marked, let kept):
-                head("checkmark.circle.fill", .green, marked.count == 1 ? "1 Pattern Is Safe" : "\(marked.count.formatted()) Patterns Are Safe",
-                     "For \(composer.list.purpose). They're in the decision log as yours.")
-                reasons(kept)
-                actions {
-                    Button("Undo") { composer.takeBack() }.help("Make them New again")
-                    show(marked)
-                    Button("Compose Another") { composer.startOver() }
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: DS.Space.l) {
+                    switch composer.stage {
+                    case .done(let marked, let kept) where marked.isEmpty:
+                        head("exclamationmark.triangle.fill", DS.attention, "Nothing Was Marked", "No pattern passed the checks. They stay New. Decide them here one by one if you know them.")
+                        reasons(kept)
+                    case .done(let marked, let kept):
+                        head("checkmark.circle.fill", .green, marked.count == 1 ? "1 Pattern Is Safe" : "\(marked.count.formatted()) Patterns Are Safe",
+                             "For \(composer.list.purpose). They're in the decision log as yours.")
+                        ComposerPrograms(items: composer.list.items.filter { marked.contains($0.id) })
+                        reasons(kept)
+                    case .takenBack: head("arrow.uturn.backward.circle.fill", .secondary, "Taken Back", "The patterns are New again.")
+                    case .stopped(let why): head("exclamationmark.triangle.fill", DS.attention, "Stopped", why)
+                    default: EmptyView()
+                    }
                 }
-            case .takenBack:
-                head("arrow.uturn.backward.circle.fill", .secondary, "Taken Back", "The patterns are New again.")
-                actions { Button("Back to the List") { composer.review() }; Button("Compose Another") { composer.startOver() } }
-            case .stopped(let why):
-                head("exclamationmark.triangle.fill", DS.attention, "Stopped", why)
-                actions { Button("Back to the List") { composer.review() }; show(composer.chosen.map(\.id)) }
-            default: EmptyView()
+                .padding(DS.Space.xl)
+                .frame(maxWidth: 700)
+                .frame(maxWidth: .infinity)
             }
+            ComposerBar(note: composer.note ?? "") {
+                switch composer.stage {
+                case .done(let marked, _) where !marked.isEmpty:
+                    Button("Undo") { composer.takeBack() }.help("Make them New again")
+                    Button("Compose Another") { composer.startOver() }
+                case .takenBack:
+                    Button("Back to the List") { composer.review() }
+                    Button("Compose Another") { composer.startOver() }
+                default: Button("Back to the List") { composer.review() }
+                }
+                Button("Done", action: close).buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
+            }
+            .buttonStyle(.glass)
         }
-        .padding(DS.Space.xl)
-        .frame(maxWidth: 620, maxHeight: .infinity)
     }
 
     private func head(_ symbol: String, _ tint: Color, _ title: String, _ text: String) -> some View {
@@ -432,21 +375,9 @@ private struct ComposerResult: View {
         if !kept.isEmpty {
             VStack(alignment: .leading, spacing: DS.Space.s) {
                 Text(kept.count == 1 ? "1 Stays New" : "\(kept.count.formatted()) Stay New").font(.headline)
-                ComposerLeft(items: kept).frame(minHeight: 120, maxHeight: 280).listCard()
+                ComposerLeft(composer: composer, items: kept).frame(height: min(CGFloat(kept.count) * 72 + 24, 280)).listCard()
             }
         }
-    }
-
-    private func actions<C: View>(@ViewBuilder _ content: () -> C) -> some View {
-        HStack(spacing: DS.Space.s) {
-            content()
-            Button("Done", action: close).buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
-        }
-        .buttonStyle(.glass)
-    }
-
-    private func show(_ keys: [String]) -> some View {
-        Button("Show in Patterns") { composer.hooks.show(keys) }.disabled(keys.isEmpty)
     }
 }
 
