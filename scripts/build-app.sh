@@ -81,6 +81,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
+# The assistant's speech to text: a GPL program of its own inside the app (voice/README.md, ADR 0038). It has the microphone,
+# the app never does. Needs Rust. Without it a local build goes on without a microphone button, a release stops.
+VOICE="$APP/Contents/Library/Helpers/Hostwatch Voice.app"
+if ./scripts/build-voice.sh "$APP/Contents/Library/Helpers"; then :
+elif [ "${RELEASE:-0}" = 1 ]; then echo "error: a release needs Hostwatch Voice" >&2; exit 1
+else rm -rf "$VOICE"; echo "Note: built without Hostwatch Voice, so the assistant has no microphone button."; fi
+
 # Signing: a "Developer ID Application" certificate in the keychain is used automatically (releases are then
 # notarized by package.sh); CODESIGN_IDENTITY picks another one, CODESIGN_IDENTITY=- forces ad-hoc. A stable identity
 # also keeps the Full Disk Access grant across rebuilds (ad-hoc signatures change every time).
@@ -93,6 +100,11 @@ fi
 # Notarization needs Apple's secure timestamp (RELEASE=1, set by package.sh); local builds skip the network call.
 TIMESTAMP="--timestamp=none"
 if [ "${RELEASE:-0}" = 1 ]; then TIMESTAMP="--timestamp"; fi
+# Inside out: the helper first, with its sandbox and the microphone and nothing else.
+if [ -d "$VOICE" ]; then
+  IDENTITY="${CODESIGN_IDENTITY:--}"; [ "${DEMO:-0}" = 1 ] && IDENTITY="-"
+  codesign --force --options runtime $TIMESTAMP --entitlements voice/voice.entitlements --sign "$IDENTITY" "$VOICE"
+fi
 if [ -n "${CODESIGN_IDENTITY:-}" ] && [ "$CODESIGN_IDENTITY" != "-" ] && [ "${DEMO:-0}" != 1 ]; then
   # The collector as a background service (SMAppService daemon): registered once, approved once, started by launchd
   # as root from then on. Only a Developer ID build may ship it; the signature covers the plist.

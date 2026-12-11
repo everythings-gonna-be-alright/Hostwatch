@@ -80,6 +80,7 @@ extension AppDelegate {
         addAgents(to: menu)
 
         menu.addItem(item("Open Hostwatch", #selector(openWindowed), key: "o", symbol: "macwindow"))
+        if assistant.settings.enabled { menu.addItem(item("Ask Hostwatch…", #selector(askHostwatch), symbol: "sparkles")) }
         // Doors into the window, without counters: 1,068 New patterns or 161 new domains aren't tasks (the tabs show
         // what needs you).
         menu.addItem(item("Stories", #selector(openStories), symbol: "point.3.connected.trianglepath.dotted"))
@@ -185,6 +186,9 @@ extension AppDelegate {
             item("Running Now", #selector(toggleRunningNow), key: "r", modifiers: [.command, .option]),
             item("Agents", #selector(toggleAgents), key: "g", modifiers: [.command, .option]),
             agentViewMenuItem(),
+            assistantMenuItem,
+            fullAssistantMenuItem,
+            speakMenuItem,
             show,
             .separator(),
             item("Show HUD", #selector(toggleOverlay), key: "h", modifiers: [.control, .option, .command]),
@@ -211,6 +215,7 @@ extension AppDelegate {
             item("Show Launch Chain", #selector(launchChainOfSelection), key: "l", modifiers: [.command, .option]),
             .separator(),
             markAs,
+            item("Pattern Composer…", #selector(openComposer), key: "p", modifiers: [.command, .shift]),
             item("Stop Watching…", #selector(excludeSelection)),
         ])
         submenu("Protection", protectionMenuItems())
@@ -282,6 +287,10 @@ extension AppDelegate {
             mi.state = running.showing && model.windowTab == 0 ? .on : .off
         case #selector(toggleAgents):
             mi.state = running.agentsShowing && model.windowTab == 0 ? .on : .off
+        case #selector(toggleAssistant):
+            mi.state = assistant.panel.shown && activityWindow?.isVisible == true ? .on : .off
+        case #selector(toggleFullAssistant):
+            mi.state = assistant.panel.shown && assistant.panel.full && activityWindow?.isVisible == true ? .on : .off
         case #selector(togglePause):
             mi.title = model.paused ? "Resume List" : "Pause List"
         case #selector(toggleCollector):

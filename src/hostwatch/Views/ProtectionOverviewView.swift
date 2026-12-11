@@ -462,6 +462,7 @@ private struct AreaCard: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            .spotlight(area == .launches ? .launchProtection : .fileProtection)
             Text(explanation).font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 34, alignment: .topLeading)
@@ -521,6 +522,7 @@ private struct FirewallCard: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            .spotlight(.networkProtection)
             Text(explanation).font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minHeight: 34, alignment: .topLeading)

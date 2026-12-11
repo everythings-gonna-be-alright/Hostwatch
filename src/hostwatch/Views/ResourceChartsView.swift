@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Running Now's charts: CPU, memory and network over the last minutes, as three glass cards above the list. Each
 /// stacks the ten programs that used the most and Other, as soft gradient areas. Click a program in a legend to see
-/// only it, in every card, and click it again for all. Hovering doesn't float a tooltip over the plot: the card's
-/// own number, time and legend show that moment, as Stocks does. The time window glides between samples rather
+/// only it, in every card, and click it again for all. Under the pointer a small readout names the program there, its
+/// value and its peak, and the card's own number, time and legend show that moment. The time window glides between samples rather
 /// than jumping at each one. In Time Travel they show the minutes up to the playhead, from history.
 struct ResourceCharts: View {
     @ObservedObject var metrics: MetricsStore
@@ -137,7 +137,7 @@ struct ResourceCharts: View {
                                  scale: { peak, _ in min(100, ResourceCardModel.nice(peak, steps: [1, 2, 5, 10, 25, 50, 100])) },
                                  format: { "\(Int($0.rounded()))%" }, detail: "of \(Self.cores) cores",
                                  interval: glide(MetricsStore.interval), cadence: max(MetricsStore.interval, bucket),
-                                 empty: empty, window: window, version: version)
+                                 empty: empty, full: [ChartMark(value: 100, words: "all \(Self.cores) cores")], percent: true, window: window, version: version)
     }
 
     private func memory(_ samples: [MetricSample], _ window: TimeInterval, _ version: Int) -> ResourceCardModel {
@@ -149,7 +149,8 @@ struct ResourceCharts: View {
                                  scale: { peak, stacked in stacked ? Self.physical : ResourceCardModel.nice(peak) }, format: Self.bytes,
                                  detail: "of \(Self.bytes(Self.physical))" + pressure, interval: glide(MetricsStore.interval),
                                  cadence: max(MetricsStore.interval, bucket), empty: empty,
-                                 note: "Programs share memory, so they can add up to more than is used.", window: window, version: version)
+                                 note: "Programs share memory, so they can add up to more than is used.",
+                                 full: [ChartMark(value: Self.physical, words: "all of it")], window: window, version: version)
     }
 
     /// Received above the line and sent below it, the same programs in the same colours on both sides: chosen by
@@ -285,6 +286,8 @@ struct ResourceLine {
     private(set) var sentRuns: [[ResourcePoint]] = []
     private(set) var peak = 0.0
     private(set) var sentPeak = 0.0
+    private(set) var peakAt: Date?
+    private(set) var sentPeakAt: Date?
 
     init(name: String, color: Color, points: [ResourcePoint], sent: [ResourcePoint] = []) {
         self.name = name; self.color = color; self.points = points; self.sent = sent
@@ -294,8 +297,9 @@ struct ResourceLine {
     mutating func prepare(cadence: TimeInterval) {
         runs = Self.split(points, limit: cadence * 2.5)
         sentRuns = Self.split(sent, limit: cadence * 2.5)
-        peak = points.map(\.value).max() ?? 0
-        sentPeak = sent.map(\.value).max() ?? 0
+        let most = points.max { $0.value < $1.value }, mostSent = sent.max { $0.value < $1.value }
+        (peak, peakAt) = (most?.value ?? 0, most?.date)
+        (sentPeak, sentPeakAt) = (mostSent?.value ?? 0, mostSent?.date)
     }
 
     private static func split(_ points: [ResourcePoint], limit: TimeInterval) -> [[ResourcePoint]] {
@@ -343,20 +347,33 @@ struct ResourceCardModel {
     /// The highest stack (or single program) above and below the line.
     let stackPeak: Double
     let stackSentPeak: Double
+    let stackPeakAt: Date?
+    let stackSentPeakAt: Date?
+    /// Values that mean something, named on the scale: 100% is one core, or all of them.
+    let full: [ChartMark]
+    /// Shown in percent: the scale then counts in hundreds.
+    let percent: Bool
+    let window: TimeInterval
 
     init(title: String, symbol: String, tint: Color, lines: [ResourceLine], scale: @escaping (Double, Bool) -> Double,
          format: @escaping (Double) -> String, detail: String, interval: TimeInterval, cadence: TimeInterval,
-         empty: String, note: String? = nil, mirrored: Bool = false, window: TimeInterval, version: Int) {
+         empty: String, note: String? = nil, mirrored: Bool = false, full: [ChartMark] = [], percent: Bool = false, window: TimeInterval, version: Int) {
         self.title = title; self.symbol = symbol; self.tint = tint; self.scale = scale; self.format = format
         self.detail = detail; self.interval = interval; self.cadence = cadence; self.empty = empty; self.note = note
-        self.mirrored = mirrored; self.version = version
+        self.mirrored = mirrored; self.version = version; self.full = full; self.percent = percent; self.window = window
         self.lines = lines.map { var l = $0; l.prepare(cadence: cadence); return l }
         let all = lines.flatMap { $0.points.map(\.date) }
         dates = Array(Set(all)).sorted()
         let last = dates.last ?? Date()
         gaps = ResourceGaps.find(dates, from: last.addingTimeInterval(-window - interval), cadence: cadence)
-        stackPeak = Self.peak(lines.map(\.points))
-        stackSentPeak = Self.peak(lines.map(\.sent))
+        (stackPeak, stackPeakAt) = Self.peak(lines.map(\.points))
+        (stackSentPeak, stackSentPeakAt) = Self.peak(lines.map(\.sent))
+    }
+
+    /// A moment as the chart's length calls for it: seconds, minutes, or the day too.
+    func time(_ d: Date) -> String {
+        window <= 1_800 ? d.formatted(date: .omitted, time: .standard) : window <= 86_400 ? d.formatted(date: .omitted, time: .shortened)
+            : d.formatted(.dateTime.month(.abbreviated).day().hour().minute())
     }
 
     var last: Date? { dates.last }
@@ -371,13 +388,11 @@ struct ResourceCardModel {
     }
 
     /// The highest point, or the highest stack (the lines summed at each moment).
-    private static func peak(_ series: [[ResourcePoint]]) -> Double {
+    private static func peak(_ series: [[ResourcePoint]]) -> (Double, Date?) {
         var sums: [Date: Double] = [:]
-        var single = 0.0
-        for points in series {
-            for p in points { sums[p.date, default: 0] += p.value; single = Swift.max(single, p.value) }
-        }
-        return Swift.max(single, sums.values.max() ?? 0)
+        for points in series { for p in points { sums[p.date, default: 0] += p.value } }
+        let top = sums.max { ($0.value, $1.key) < ($1.value, $0.key) }
+        return (top?.value ?? 0, top?.key)
     }
 
     /// A round top for the scale at or above `peak`: 1, 2 or 5 times a power of ten, or the first of `steps`.
@@ -426,10 +441,10 @@ private struct ResourceCard: View {
         return max(model.scale(peak, stacked), 0.001)
     }
 
-    private var moment: Date? { hover.selected.flatMap(model.nearestDate) }
     private var isEmpty: Bool { model.dates.count < 2 }
 
     var body: some View {
+        let reading = model.reading(hover.selected, level: hover.level, lines: lines, top: top), moment = reading?.moment
         let at = moment ?? model.last
         let value = lines.reduce(0) { $0 + (at.map($1.value(at:)) ?? 0) }
         let sentValue = lines.reduce(0) { $0 + (at.map($1.sentValue(at:)) ?? 0) }
@@ -447,9 +462,9 @@ private struct ResourceCard: View {
                 .font(.system(size: 24, weight: .semibold, design: .rounded)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .contentTransition(.numericText())
-            Text(focused.map { "\($0.name) only" } ?? model.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            plot.frame(height: 100).opacity(missing ? 0.4 : 1)
-            legend(at)
+            Text(words).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            plot(reading).frame(height: 120).opacity(missing ? 0.4 : 1)
+            legend(at, pointed: reading?.name)
             if missing, let program = focus.program {
                 Text("\(program) isn't among the busiest ten here.").font(.caption2).foregroundStyle(.tertiary)
             } else if let note = model.note, focused == nil {
@@ -463,12 +478,20 @@ private struct ResourceCard: View {
         .accessibilityLabel("\(model.title), \(headline), \(model.detail)")
     }
 
-    @ViewBuilder private var plot: some View {
+    /// Under the number: whose it is, and the highest it was.
+    private var words: String {
+        func peak(_ v: Double, _ at: Date?) -> String { at.map { "peak \(model.format(v)) at \(model.time($0))" } ?? "" }
+        let parts = focused.map { ["\($0.name) only", $0.sentPeak > $0.peak ? peak($0.sentPeak, $0.sentPeakAt) : peak($0.peak, $0.peakAt)] }
+            ?? (model.mirrored ? [model.detail] : [model.detail, peak(model.stackPeak, model.stackPeakAt)])
+        return parts.filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
+    @ViewBuilder private func plot(_ reading: ChartReading?) -> some View {
         if isEmpty {
             Text(model.empty).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         } else {
-            sliding
+            sliding(reading)
         }
     }
 
@@ -476,7 +499,7 @@ private struct ResourceCard: View {
     /// and moved left over exactly that interval: when the next sample comes, the picture is redrawn one interval on
     /// and put back, which shows the very same view, so nothing jumps. Animating the chart's own scale instead
     /// redrew every mark on the way, and the old and new shapes blended into a ghost on every other update.
-    private var sliding: some View {
+    private func sliding(_ reading: ChartReading?) -> some View {
         let end = model.last ?? Date()
         let lead = model.interval
         let top = top
@@ -496,15 +519,9 @@ private struct ResourceCard: View {
                 .offset(x: -extra * slide.progress)
         }
         .clipped()
-        .overlay { hoverLine(start: start, end: shown, lead: lead) }
-        .overlay(alignment: .topTrailing) {
-            // The scale's top, small and in the corner: every card the same, no axis eating the plot's width.
-            Text(model.format(top)).font(.caption2.weight(.medium)).monospacedDigit().foregroundStyle(.tertiary)
-                .padding(.horizontal, 6).padding(.vertical, 2)
-                .background(.ultraThinMaterial, in: Capsule())
-                .padding(4)
-                .allowsHitTesting(false)
-        }
+        // What is visible: the drawn span, less the part the slide has moved past.
+        .modifier(ChartReadout(model: model, lines: lines, top: top, from: start.addingTimeInterval(lead * Double(slide.progress)),
+                               span: max(window + lead * (1 - Double(slide.progress)), 1), reading: reading, hover: hover))
         .onChange(of: end, initial: true) { old, new in
             var still = Transaction()
             still.disablesAnimations = true
@@ -519,38 +536,10 @@ private struct ResourceCard: View {
         }
     }
 
-    /// The hovered moment as a thin line over the plot (and a dot on a program shown alone): drawn here, not in the
-    /// chart, so moving the pointer never lays out the chart's marks again.
-    @ViewBuilder private func hoverLine(start: Date, end: Date, lead: TimeInterval) -> some View {
-        if let moment {
-            GeometryReader { geo in
-                // What's visible: the drawn span, less the part the slide has moved past.
-                let from = start.addingTimeInterval(lead * Double(slide.progress))
-                let span = max(end.timeIntervalSince(from), 1)
-                let x = CGFloat(moment.timeIntervalSince(from) / span) * geo.size.width
-                let plotHeight = geo.size.height - ResourcePlot.axisHeight
-                Rectangle().fill(Color.primary.opacity(0.35))
-                    .frame(width: 1, height: plotHeight)
-                    .position(x: x, y: plotHeight / 2)
-                if let line = focused {
-                    let zero = model.mirrored ? plotHeight / 2 : plotHeight
-                    let scale = model.mirrored ? plotHeight / 2 : plotHeight
-                    let up = CGFloat(line.value(at: moment) / top) * scale
-                    Circle().fill(line.color).frame(width: 7, height: 7).position(x: x, y: zero - up)
-                    if model.mirrored {
-                        let down = CGFloat(line.sentValue(at: moment) / top) * scale
-                        Circle().fill(line.color).frame(width: 7, height: 7).position(x: x, y: zero + down)
-                    }
-                }
-            }
-            .allowsHitTesting(false)
-        }
-    }
-
     /// The programs, two to a row, by name or biggest first (as chosen) and Other last: a colour, the name, the value.
     /// Three rows show, the rest scroll, so ten programs don't stretch the card. A click shows that program alone in
     /// every card, another click shows them all again.
-    private func legend(_ at: Date?) -> some View {
+    private func legend(_ at: Date?, pointed: String?) -> some View {
         let valued = model.lines.map { line in (line: line, value: at.map(line.total(at:)) ?? 0) }
         let programs = valued.filter { $0.line.name != ResourceSeries.other }
         // By name by default: an order that holds still while the values change, so a program stays where you found it.
@@ -577,7 +566,7 @@ private struct ResourceCard: View {
                     .padding(.horizontal, 6)
                     .padding(.vertical, 1)
                     .background {
-                        if chosen { Capsule().fill(item.line.color.opacity(0.2)) }
+                        if chosen || pointed == item.line.name { Capsule().fill(item.line.color.opacity(0.2)) }
                     }
                     .contentShape(Capsule())
                     .opacity(dimmed ? 0.45 : 1)

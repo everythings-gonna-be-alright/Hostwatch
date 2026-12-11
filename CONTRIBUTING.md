@@ -41,7 +41,8 @@ The test run replays that file, so the false story can't come back and the attac
 
 ## Set up
 
-You need macOS 26 and the Xcode 26 Command Line Tools.
+You need macOS 26 and the Xcode 26 Command Line Tools. Rust (rustup) too, for the assistant's microphone: without it the
+app builds without that button.
 
 ```bash
 git clone https://github.com/everythings-gonna-be-alright/Hostwatch.git

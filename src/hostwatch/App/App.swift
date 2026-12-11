@@ -109,6 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         toggleCollector: { [weak self] in self?.toggleCollector() },
         quit: { NSApp.terminate(nil) },
         askAI: { [weak self] event in self?.openAskAI(for: event) },
+        openComposer: { [weak self] in self?.openComposer() },
         quickAsk: { [weak self] event in self?.openQuickAsk(for: event) },
         askStory: { [weak self] story in self?.openAskAI(for: story) },
         askAgent: { [weak self] session, events, said in self?.openAskAI(forAgent: session, events: events, said: said) },
@@ -129,6 +130,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     var askWindows: [NSWindow] = []
     /// The double-click's quick answer: one at a time, the next double-click takes its place.
     var quickAsk: (window: NSWindow, analysis: AIAnalysis)?
+    /// The chat beside the main window's pages.
+    let composer = PatternComposer()
+    lazy var assistant = Assistant(composer: composer)
+    var composerWindow: NSWindow?
+    var assistantSwitch: AnyCancellable?, assistantGivesWay: AnyCancellable?, voiceStops: AnyCancellable?, voiceSwitch: AnyCancellable?
+    lazy var assistantMenuItem = item("Assistant", #selector(toggleAssistant), key: "a", modifiers: [.command, .option])
+    lazy var speakMenuItem = item("Speak to Assistant", #selector(speakToAssistant), key: "s", modifiers: [.command, .option])
+    lazy var fullAssistantMenuItem = item("Assistant in Full Window", #selector(toggleFullAssistant), key: "a", modifiers: [.command, .option, .shift])
     /// Watch Closely windows, by session id.
     var watches: [String: (session: WatchSession, window: NSWindow)] = [:]
     /// Learns this Mac's normal behaviour in waves after the first launch (a fresh pattern store).
@@ -182,6 +191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             self?.networkMap.apply(m)
             if let traffic = m.traffic { self?.metrics.receiveTraffic(traffic) }   // Running Now's network by program
         }
+        wireAssistant()
         networkMap.onAlert = { [weak self] alert in self?.raiseNetworkStory(alert) }
         networkState.map = networkMap
         networkMap.announced = { [bonjour] ip in bonjour.byAddress[ip] }

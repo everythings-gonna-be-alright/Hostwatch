@@ -11,6 +11,8 @@ icon, the HUD, the window, Running Now, Agents and Time Travel.
 - **[Running Now](#running-now).** Every process running at this moment, like Activity Monitor.
 - **[Agents](#agents).** What each coding agent was asked, thought and did, and what the Mac saw it do.
 - **[Time Travel](#time-travel).** Go back to any recorded moment and see what happened.
+- **[Assistant](03-features.md#assistant).** The field that floats over every page. Ask about this Mac in your own words, or say
+  what to open.
 - **[Right-click a row](#right-click-a-row).** Ask AI, see who started it, mark it or hide it.
 
 The shortcuts you'll use most:
@@ -21,6 +23,8 @@ The shortcuts you'll use most:
 | ⌘1 to ⌘5 | Events, Patterns, Protection, Stories, Network |
 | ⌥⌘R | Running Now |
 | ⌥⌘G | Agents |
+| ⌥⌘A | Assistant. ⇧⌥⌘A fills the window with it. |
+| ⌥⌘S | Speak to the assistant. Again to stop and keep the words. |
 | ⌥⌘T | Time Travel. ⌘[ and ⌘] step earlier and later. |
 | ⌥⌘P | Pause the list |
 | ⌘K | Clear the list |
@@ -28,6 +32,7 @@ The shortcuts you'll use most:
 | ⌘↩ | Ask AI about the selection |
 | ⌥⌘W | Watch the selected process closely |
 | ⌥⌘L | Show the launch chain |
+| ⇧⌘P | Pattern Composer |
 | ⇧⌘E | Export events |
 | ⌘, | Settings |
 
@@ -58,6 +63,7 @@ actions.
 - **Actions:**
   - **Start Collector…** (shown when the collector is off)
   - **Open Hostwatch** (⌘O)
+  - **Ask Hostwatch…**, the [assistant](03-features.md#assistant), unless it is off
   - **Stories**, **Patterns**, **Rules** and **Network**, which open those tabs (no counters: the tabs badge what
     needs you).
   - **Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow**, or **Resume Protection** while paused. Hostwatch
@@ -75,9 +81,9 @@ The app's menus are available while a Hostwatch window is open.
 |------|----------|
 | *File* | Export Events… (⇧⌘E: the list, or the selected events, as JSON lines), Close Window (⌘W) |
 | *Edit* | Undo, Redo, Cut, Copy, Paste, Select All, Find (⌘F) |
-| *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), Agent View (⌥1 to ⌥4, Go to Needs a Look ⌥⌘N), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
+| *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), Agent View (⌥1 to ⌥4, Go to Needs a Look ⌥⌘N), Assistant (⌥⌘A), Assistant in Full Window (⇧⌥⌘A), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
 | *History* | Time Travel (⌥⌘T), Earlier (⌘[), Later (⌘]), Back to Now, Pause List (⌥⌘P), Clear List (⌘K) |
-| *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Stop Watching… |
+| *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Pattern Composer… (⇧⌘P), Stop Watching… |
 | *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Hold Suspicious Processes, Start/Stop Collector, Protection Overview |
 | *Window* | Hostwatch (⌘0), Held Processes |
 | *Help* | **Hostwatch Help** (these docs), Welcome Guide, Threat Model and Coverage, Collector Log, Full Disk Access Settings |
@@ -221,7 +227,10 @@ the app, so Google Chrome is one program. The legend lists them by name (**A–Z
 order changes only the legend. Click a program to see only it, in all three charts, and click it again (or **Only …**
 above the charts) to see them all.
 
-Hover a chart to read a moment: the card's number and legend show it. Network shows what each program received above
+Each chart has its scale in it, and a ring on its highest point. CPU counts all cores as 100%.
+Point at a colour to see that program: its use at that moment, and its peak with the time. The card's number and legend show the moment too.
+
+Network shows what each program received above
 the line and what it sent below it. Network by program needs the collector. A time with no data, such as Hostwatch not
 running or the collector restarting, is a grey hatched band, never a curve drawn across it. Memory by program can add
 up to more than is used, because programs share memory. Click **Resources** to fold the charts away.

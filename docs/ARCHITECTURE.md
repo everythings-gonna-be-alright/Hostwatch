@@ -120,9 +120,23 @@ decision you made, with its time: answers, marks, rules, modes).
 registration and status), `CollectorLauncher.swift`, `CollectorSocket.swift`, `UpdateRestart.swift` (when the service restarts as an updated app:
 only once the new app is whole and signed, pure).
 
+**`voice/`** (outside the app's sources, GPL) — *Hostwatch Voice*, the sandboxed program that turns speech into text (ADR 0038). `AI/VoiceInput.swift` starts it and reads its lines, `AI/VoiceCopy.swift` keeps the checked copy it runs from.
+
 **`AI/`** — `AskAI.swift` / `AskAIView.swift` (the Ask AI window), `QuickAskView.swift` (a double-click's quick answer), `CommandExplainer.swift` (an agent's commands in
-plain words: its own, else the local model's), `MCPServer.swift`, `MCPAccess.swift` (read-only
-MCP for Claude Code), `ClaudeUsage.swift` (tokens and cost).
+plain words: its own, else the local model's), `ClaudeUsage.swift` (tokens and cost).
+Read-only MCP (ADR 0036): `MCPServer.swift` (the protocol), `MCPTools.swift` (the tools and the shape of their answers),
+`MCPServer+Answers.swift`, `+Processes`, `+Top`, `+Protection` and `+History` (what they answer), `MCPResources.swift` (resources
+and prompts), `MCPApp.swift` (the page other hosts draw results with), `MCPAccess.swift` (the token).
+The assistant (ADR 0035): `Assistant.swift` (the conversation and its loop), `AssistantTools.swift` (what it may do, and
+reading its replies: pure), `AssistantEngine.swift` (Claude, on-device, your server), `AssistantResult.swift` (a lookup's data as rows and
+figures: pure). `App/AppDelegate+Assistant.swift` opens its pages. `Spotlight.swift`
+is what it can point at and what is lit now, `AppDelegate+Spotlight.swift` shows it. `Views/AssistantBar.swift` is the field over every
+page and the toolbar's button, `AskBarSpace.swift` the room lists keep for it, `AskBarFlight.swift` the way between the two, `AssistantView.swift` the panel, `AssistantResultView.swift` a result you can work with.
+Pattern Composer (ADR 0037): `PatternComposer.swift` (the steps), `Patterns/WorkKind.swift` (the kinds of work and their names: pure), `Patterns/Workload.swift`
+(what may be on the list: pure), `WorkloadCheck.swift` (the strict second check: pure), `Assistant+Workload.swift` (the assistant's proposal),
+`AppDelegate+Workload.swift` (the window, finding, Touch ID, marking), `Views/PatternComposerView.swift`.
+Quitting from the chat (ADR 0039): `Detection/ProcessQuit.swift` (what is never offered: pure), `Assistant+Quit.swift` (the card's steps),
+`AppDelegate+Quit.swift` (Touch ID, ending, the log), `Views/AssistantQuitCard.swift`.
 
 **`App/`** — `Main.swift` (entry point and command-line modes), `App.swift` (`AppDelegate`'s state and launch
 wiring), `AppDelegate+Features/Overlay/Menus/Windows.swift`, `Settings.swift`, `Updates.swift`, `LoginItem.swift`,

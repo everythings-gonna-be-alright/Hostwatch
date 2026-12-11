@@ -11,6 +11,7 @@ struct AgentsOverview: View {
     let hero: Namespace.ID
     let pick: (AgentSession) -> Void
     @Environment(\.tabOnScreen) private var onScreen
+    @ObservedObject private var light = Spotlight.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -19,11 +20,13 @@ struct AgentsOverview: View {
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(sessions) { s in
-                        row(s)
+                        row(s).spotlit(light.lights(agent: s.id), room: -DS.Space.xs)
                         Divider().padding(.leading, DS.Space.l + 36)
                     }
                 }
             }
+            .clearsAskBar()
+            .scrollsToSpotlight(sessions.first { light.lights(agent: $0.id) }.map { AnyHashable($0.id) })
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .listCard()

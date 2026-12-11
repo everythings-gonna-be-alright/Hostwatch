@@ -6,7 +6,9 @@ What Hostwatch keeps and where, what leaves your Mac, how it protects itself, an
 
 Hostwatch keeps what it learns on your Mac. Nothing is sent anywhere, with these exceptions:
 
-- **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac.
+- **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac. With the assistant,
+  that is your questions and what it looks up to answer them. Nothing is sent before you ask and say who answers.
+  Your voice never leaves: speech becomes text on this Mac, in a program without network access, and no sound is kept.
 - **Update check:** a daily anonymous check, if it is on.
 - **Urgent notices:** every 3 hours an anonymous request to GitHub for a notice from Hostwatch's developer, if it is on.
   A notice is plain text signed with the developer's key. Anything else is ignored.
@@ -35,6 +37,7 @@ Here is where everything lives:
 | `…/Hostwatch/intel/` | threat lists, `state.json`, `hits.json` |
 | `…/Hostwatch/packages/` | malicious-package lists (one per language), the lockfiles checked, what was found and stopped (sealed). `quarantine/`: package folders Strict moved out of your projects, as they were |
 | `…/Hostwatch/ask-claude/` | the empty working folder Claude runs in |
+| `…/Hostwatch/Hostwatch Voice.app` | the program that turns speech into text, copied from the app the first time you speak and checked before each start |
 | `/var/log/hostwatch-collector.log` | the collector service's log (root-owned, readable) |
 | `~/Library/Logs/Hostwatch/` | `agent.log` (the collector's log when it was started with an admin password prompt instead of as a background service) and the `History` folder (by default): `activity-*` events, `metrics-*` resource samples, `processes-*` process lists |
 | `~/Library/Preferences/tech.hostwatch.app.plist` | settings and what isn't watched (plain) |
@@ -138,7 +141,7 @@ history**. So Hostwatch masks secrets first, with one set of rules. It masks:
 History shows a masked secret as `***`. AI prompts show `[REDACTED]`.
 
 - **Nothing unmasked goes to an AI:** every prompt is masked again right before it's sent, whatever built it. This
-  covers Ask AI, pattern suggestions, rule proposals and domain details, on-device or Claude. MCP output is masked
+  covers Ask AI, the assistant, pattern suggestions, rule proposals and domain details, on-device or Claude. MCP output is masked
   too.
 - **Unnamed keys too, for the AI:** a long random-looking word that no rule names, such as a key passed as a plain
   argument, is masked as well. Hashes, IDs, paths and names stay, and so does base64 that decodes to text, since an
@@ -220,3 +223,6 @@ Hostwatch is free and its source code is public. Like most free software, it com
 Simply put: we put a lot of care into Hostwatch, but if something goes wrong on your Mac, we can't take
 responsibility for it. The [licence](https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/LICENSE)
 says the same in legal words.
+
+*Hostwatch Voice*, the program that turns speech into text, has a licence of its own, the GPL 3.0. Its source and what it
+is made of are in the [voice folder](https://github.com/everythings-gonna-be-alright/Hostwatch/tree/main/voice).

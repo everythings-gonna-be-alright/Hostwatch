@@ -286,11 +286,24 @@ struct PatternsView: View {
     /// The first version of the bar that fits the window. Its controls keep their size, so a bar wider than the window
     /// made the whole page wider: the sidebar went off the left edge, the columns off the right.
     private func toolbar(count: Int) -> some View {
-        ViewThatFits(in: .horizontal) {
-            bar(count: count, compact: false)
-            bar(count: count, compact: true)                      // no captions, icons for the grouping and marking
-            ScrollView(.horizontal, showsIndicators: false) { bar(count: count, compact: true) }
+        HStack(spacing: 0) {
+            ViewThatFits(in: .horizontal) {
+                bar(count: count, compact: false)
+                bar(count: count, compact: true)                      // no captions, icons for the grouping and marking
+                ScrollView(.horizontal, showsIndicators: false) { bar(count: count, compact: true) }
+            }
+            composerButton
         }
+    }
+
+    /// The page's main action: outside the bar, so it keeps its name at every width.
+    private var composerButton: some View {
+        Button(action: actions.openComposer) { Label("Pattern Composer", systemImage: "checklist").labelStyle(.titleAndIcon).padding(.horizontal, DS.Space.xs) }
+            .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.large)
+            .fixedSize()
+            .help("Say what work you do, and approve its new patterns together (⇧⌘P)")
+            .spotlight(.patternComposer, radius: .infinity, room: 0)
+            .padding(.trailing, DS.Space.m)
     }
 
     private func bar(count: Int, compact: Bool) -> some View {

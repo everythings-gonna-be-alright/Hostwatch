@@ -263,6 +263,7 @@ struct RunningProcessesView: View {
     /// CPU, memory and network charts above the list (live only).
     var charts: AnyView? = nil
     @StateObject private var groups = GroupExpansion()
+    @ObservedObject private var light = Spotlight.shared
 
     var body: some View {
         let q = search.trimmingCharacters(in: .whitespaces).lowercased()
@@ -278,9 +279,11 @@ struct RunningProcessesView: View {
                 // placeholder's height and floats in the middle.
                 placeholder.frame(maxWidth: .infinity, maxHeight: .infinity).listCard()
             } else {
-                table(rows, launchEvent).listCard()
+                table(rows, launchEvent).clearsAskBar()
+                    .scrollsToSpotlight(rows.lazy.flatMap { $0.children ?? [$0] }.first { light.lights(process: $0.pid) }.map { AnyHashable($0.id) })
+                    .listCard()
                 if running.showInfo, let row = running.selected {
-                    detail(row, launchEvent).listCard().transition(.move(edge: .bottom).combined(with: .opacity))
+                    detail(row, launchEvent).listCard().liftsAskBar().transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             if !running.rows.isEmpty, !(running.showInfo && running.selected != nil) { footer(rows) }
@@ -320,7 +323,7 @@ struct RunningProcessesView: View {
                     .help(row.info.path)
                 }
                 }
-                .background(RowBand(content: row.isGroup ? AnyView(RunningRow.band(row)) : nil))
+                .background(SpotlightRow(content: row.isGroup ? AnyView(RunningRow.band(row)) : nil) { !row.isGroup && $0.lights(process: row.pid) })
                 }
                 .font(.system(size: 12))
             }

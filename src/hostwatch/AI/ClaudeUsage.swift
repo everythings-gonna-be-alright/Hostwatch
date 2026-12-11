@@ -26,12 +26,13 @@ struct ClaudeRun: Sendable, Equatable {
 /// Kept in the app's preferences, per feature.
 @MainActor final class ClaudeUsage: ObservableObject {
     enum Feature: String, Codable, CaseIterable, Sendable {
-        case ask, classify, rules
+        case ask, classify, rules, assistant
         var title: String {
             switch self {
             case .ask: "Ask AI"
             case .classify: "Classifying patterns"
             case .rules: "Suggest Rules"
+            case .assistant: "Assistant"
             }
         }
     }

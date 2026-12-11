@@ -1,0 +1,418 @@
+import SwiftUI
+
+/// Puts the assistant into the window: its question field floating over every page, and its panel at the trailing edge, beside
+/// the page when both fit, over it in a smaller window. The page itself never gets smaller than the size every page
+/// is made for. Turned off in Settings, nothing of it is here.
+struct AssistantDock: ViewModifier {
+    let assistant: Assistant
+    @ObservedObject var panel: AssistantPanelState
+    @ObservedObject var settings: AssistantSettings
+    @ObservedObject var flight: AskBarFlight
+    /// The page on screen, for what is worth asking there.
+    let page: AssistantPlace
+    @Environment(\.accessibilityReduceMotion) private var still
+    static let width: CGFloat = 400
+
+    func body(content: Content) -> some View {
+        let beside = ActivityWindowView.minSize.width + Self.width
+        let open = settings.enabled && panel.shown, full = open && panel.full, bar = settings.enabled && settings.bar && !panel.shown
+        content
+            // Still there under a chat that covers it, as hidden tabs are: coming back costs no new layout.
+            .allowsHitTesting(!full).accessibilityHidden(full)
+            .padding(.trailing, open && panel.beside ? Self.width : 0)
+            .environment(\.askBarRoom, bar ? AskBarSpace.room : 0)
+            .onPreferenceChange(AskBarLift.self) { [panel] lift in
+                MainActor.assumeIsolated {
+                    if lift > panel.lift { panel.giveWay() }              // Time Travel's timeline came up: it would be under the chat
+                    if panel.lift != lift { panel.lift = lift }
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if bar {
+                    AssistantBar(assistant: assistant, panel: panel, settings: settings, flight: flight, page: page, voice: assistant.voice)
+                        .padding(.bottom, AskBarSpace.gap + panel.lift)
+                        .animation(still ? nil : .smooth(duration: 0.25), value: panel.lift)
+                        .opacity(flight.flying ? 0 : 1)
+                        .transition(.opacity)
+                }
+            }
+            .overlay(alignment: .trailing) {
+                if open {
+                    AssistantView(assistant: assistant, settings: settings, panel: panel, page: page)
+                        .frame(maxWidth: full ? .infinity : Self.width - DS.Space.m, maxHeight: .infinity)
+                        // A page of its own: the window's ground, no glass over nothing.
+                        .background {
+                            if full { Color(nsColor: .windowBackgroundColor).overlay(PageBackdrop(accent: Color(nsColor: AIWorkingGlow.violet))) }
+                        }
+                        .glassEffect(full ? .identity : .regular, in: RoundedRectangle(cornerRadius: full ? 0 : DS.Radius.section, style: .continuous))
+                        .padding(.vertical, full ? 0 : DS.Space.m).padding(.trailing, full ? 0 : DS.Space.m)
+                        .transition(still ? .opacity : .move(edge: .trailing).combined(with: .opacity))
+                }
+            }
+            .animation(.snappy(duration: 0.22), value: open)
+            .animation(still ? nil : .smooth(duration: 0.28), value: full)
+            .onGeometryChange(for: Bool.self) { $0.size.width >= beside } action: { panel.beside = $0 }
+            .onGeometryChange(for: Bool.self) { $0.size.width >= ToolbarSearchField.roomyWindow } action: { panel.roomy = $0 }
+    }
+}
+
+struct AssistantView: View {
+    /// Lines longer than this are hard to read, however wide the window.
+    static let column: CGFloat = 760
+    @ObservedObject var assistant: Assistant
+    @ObservedObject var settings: AssistantSettings
+    @ObservedObject var panel: AssistantPanelState
+    let page: AssistantPlace
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            conversation
+            composer
+        }
+        .onAppear { typing = true }
+        .onChange(of: panel.focus) { typing = true }
+        // One step back at a time: to the side first, then away.
+        .onExitCommand { if assistant.voice.on { assistant.unspeak() } else if panel.full { panel.full = false } else { panel.shown = false } }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Assistant")
+    }
+
+    private var header: some View {
+        HStack(spacing: DS.Space.s) {
+            Image(systemName: "sparkles").foregroundStyle(AIGlow.iconGradient).accessibilityHidden(true)
+            Text("Assistant").font(.headline)
+            Spacer()
+            Menu {
+                Picker("Model", selection: $settings.engine) {
+                    ForEach(AssistantEngine.allCases, id: \.self) { e in
+                        Label(e == .claude ? "Claude (Recommended)" : e.title, systemImage: e.symbol).tag(e)
+                    }
+                }
+                .pickerStyle(.inline)
+                Divider()
+                Button("AI Settings…") { _ = assistant.open(.place(.settingsAI, search: "")) }
+            } label: { Label(settings.engine.title, systemImage: settings.engine.symbol) }
+                .fixedSize()
+                .disabled(assistant.working)
+                .help("Who answers")
+            Button { assistant.clear(); typing = true } label: { Image(systemName: "square.and.pencil") }
+                .disabled(assistant.messages.isEmpty)
+                .help("New chat. This one isn't kept.")
+                .accessibilityLabel("New chat")
+            Button { panel.full.toggle(); typing = true } label: {
+                Image(systemName: panel.full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+            }
+                .help(panel.full ? "Back to the side (⇧⌥⌘A)" : "Fill the window (⇧⌥⌘A)")
+                .accessibilityLabel(panel.full ? "Back to the side" : "Fill the window")
+            // Fold keeps the field at the bottom to go on from. Close leaves only Ask in the toolbar.
+            Button { fold(bar: true) } label: { Image(systemName: "chevron.down") }
+                .help("Fold into the field at the bottom (⌥⌘A). The chat stays until you quit.")
+                .accessibilityLabel("Fold")
+            Button { fold(bar: false) } label: { Image(systemName: "xmark") }
+                .help("Close. Ask in the toolbar brings it back, the chat stays until you quit.")
+                .accessibilityLabel("Close")
+        }
+        .buttonStyle(.borderless)
+        .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.m)
+    }
+
+    private func fold(bar: Bool) {
+        panel.full = false
+        panel.shown = false
+        settings.bar = bar
+    }
+
+    private var conversation: some View {
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(alignment: .leading, spacing: DS.Space.l) {
+                    if assistant.messages.isEmpty, assistant.held == nil { suggestions }
+                    ForEach(assistant.messages) { message in
+                        let last = message.id == assistant.messages.last?.id
+                        AssistantMessageView(message: message, working: assistant.working && last, busy: assistant.working, last: last, assistant: assistant)
+                            .equatable()
+                    }
+                    if let held = assistant.held { AssistantChoice(question: held.shown ?? held.text) { assistant.choose($0) } }
+                    Color.clear.frame(height: 1).id("end")
+                }
+                .padding(.horizontal, DS.Space.l)
+                .frame(maxWidth: panel.full ? Self.column : .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            // New words, not a result you unfold: the list stays where you read.
+            .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count, $0.proposal == nil ? 0 : 1, $0.quit == nil ? 0 : 1] }) { scroll.scrollTo("end", anchor: .bottom) }
+            .onChange(of: assistant.held) { scroll.scrollTo("end", anchor: .bottom) }
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    private var suggestions: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            Text("Ask about this Mac, or say what to open.").foregroundStyle(.secondary)
+            ForEach(page.starters + ["Open the firewall"], id: \.self) { text in
+                Button(text) { assistant.send(text) }.buttonStyle(.glass).controlSize(.small)
+            }
+        }
+        .padding(.top, DS.Space.s)
+    }
+
+    private var composer: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            HStack(alignment: .bottom, spacing: DS.Space.s) {
+                TextField("Question", text: $assistant.draft, prompt: Text("Ask about this Mac"), axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .lineLimit(1...6)
+                    .focused($typing)
+                    .onSubmit { assistant.send() }
+                    .padding(.vertical, DS.Space.xs)
+                VoiceButton(assistant: assistant, voice: assistant.voice)
+                if assistant.working {
+                    Button { assistant.stop() } label: { Image(systemName: "stop.fill") }
+                        .buttonStyle(.glass).help("Stop").accessibilityLabel("Stop")
+                } else {
+                    AIGlowButton(title: "Send", systemImage: "arrow.up", iconOnly: true, lit: true) { assistant.send() }
+                        .disabled(assistant.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .help("Send (↩)")
+                }
+            }
+            .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+            .background(DS.insetFill, in: RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
+            .overlay { if assistant.working { AIWorkingGlow(cornerRadius: DS.Radius.inset).allowsHitTesting(false) } }
+            AssistantVoiceLine(assistant: assistant, voice: assistant.voice)
+            AssistantPrivacyLine(settings: settings)
+        }
+        .padding(DS.Space.l)
+        .frame(maxWidth: panel.full ? Self.column : .infinity)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+private struct AssistantVoiceLine: View {
+    @ObservedObject var assistant: Assistant
+    @ObservedObject var voice: VoiceInput
+    var body: some View { VoiceLine(voice: voice, empty: assistant.draft.isEmpty) }
+}
+
+/// Where what you ask goes, in view all the time.
+private struct AssistantPrivacyLine: View {
+    @ObservedObject var settings: AssistantSettings
+
+    var body: some View {
+        Text(settings.engine.privacy(CustomAIConfig.address()) + " It can read and open pages. It changes nothing without you.")
+            .font(.caption).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct AssistantMessageView: View, @MainActor Equatable {      // an answer being written redraws itself, not the ones above
+    let message: Assistant.Message
+    let working: Bool
+    let busy: Bool
+    let last: Bool
+    let assistant: Assistant
+
+    static func == (a: Self, b: Self) -> Bool { a.message == b.message && a.working == b.working && a.busy == b.busy && a.last == b.last }
+    private func open(_ target: AssistantTarget) { _ = assistant.open(target) }
+
+    var body: some View {
+        switch message.kind {
+        case .question:
+            Text(message.text)
+                .textSelection(.enabled)
+                .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+                .background(DS.selectionFill, in: RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.leading, DS.Space.xl * 2)
+                .accessibilityLabel("You asked: \(message.text)")
+        case .note:
+            Text(message.text).font(.caption).foregroundStyle(.secondary)
+        case .answer:
+            answer
+        case .command:
+            UICommandLine(said: message.text, done: message.steps.first?.title ?? "")
+        }
+    }
+
+    private var answer: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            ForEach(message.steps) { step in
+                stepLine(step)
+            }
+            if !message.text.isEmpty {
+                Text(AssistantText.styled(message.text))
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if working, message.steps.allSatisfy({ $0.state != .running }) {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.mini)
+                    Text("Thinking…").font(.caption).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if let problem = message.problem {
+                Label(problem, systemImage: "exclamationmark.circle").font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !working {
+                ForEach(message.steps.filter(\.open)) { step in
+                    if let result = step.result {
+                        AssistantResultView(result: result, busy: busy, open: open, ask: { assistant.ask(about: $0) }, quit: { assistant.askToQuit([$0], in: message.id) },
+                                            range: { assistant.show(step.id, since: $0) }, loading: step.loading)
+                    }
+                }
+            }
+            if !working, let proposal = message.proposal {
+                AssistantProposalCard(proposal: proposal, composer: assistant.composer)
+            }
+            if !working, let quit = message.quit {
+                AssistantQuitCard(quit: quit, touchID: AssistantQuitCard.hasTouchID, go: { assistant.quit(message.id, force: $0) },
+                                  dismiss: { assistant.dismissQuit(message.id) })
+            }
+            ForEach(message.cards) { card in
+                Button { open(card.target) } label: {
+                    HStack(spacing: DS.Space.s) {
+                        Image(systemName: card.symbol).foregroundStyle(.secondary).frame(width: 18)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(card.title).lineLimit(1)
+                            Text(card.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").font(DS.Face.mark).foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+                    .background(DS.insetFill, in: RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Open \(card.title)")
+                .accessibilityLabel("Open \(card.title), \(card.detail)")
+            }
+            if last, !busy, let next = message.steps.last(where: \.open)?.result?.next, !next.isEmpty {
+                ForEach(next, id: \.self) { text in
+                    Button(text) { assistant.send(text) }.buttonStyle(.glass).controlSize(.small)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// What was looked up. With something to show, it is a button that unfolds it.
+    @ViewBuilder private func stepLine(_ step: Assistant.Step) -> some View {
+        let line = HStack(spacing: 6) {
+            switch step.state {
+            case .running: ProgressView().controlSize(.mini)
+            case .done: Image(systemName: "checkmark").font(DS.Face.mark)
+            case .failed: Image(systemName: "xmark").font(DS.Face.mark)
+            }
+            Text(step.title).lineLimit(2)
+            if step.result?.isEmpty == false, !working {
+                Image(systemName: "chevron.right").font(DS.Face.mark).rotationEffect(.degrees(step.open ? 90 : 0))
+            }
+        }
+        .font(.caption).foregroundStyle(.secondary)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(step.state == .running ? "Working" : step.state == .failed ? "Didn't work" : "Done")
+        if step.result?.isEmpty == false, !working {
+            Button { withAnimation(.snappy(duration: 0.2)) { assistant.toggle(step, in: message) } } label: { line }
+                .buttonStyle(.plain)
+                .help(step.open ? "Hide what it found" : "Show what it found")
+        } else {
+            line
+        }
+    }
+}
+
+/// Asked once, with the first question: who answers it, and what leaves this Mac with each.
+private struct AssistantChoice: View {
+    let question: String
+    let choose: (AssistantEngine) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.m) {
+            Text("Who should answer?").font(.headline)
+            Text("“\(question)” waits for your choice. You're asked once, and can change it above.")
+                .foregroundStyle(.secondary).lineLimit(4).fixedSize(horizontal: false, vertical: true)
+            ForEach(AssistantEngine.allCases, id: \.self) { e in
+                VStack(alignment: .leading, spacing: DS.Space.xs) {
+                    let words = Label(e == .claude ? "Claude (Recommended)" : e.title, systemImage: e.symbol)
+                    if e == .claude {
+                        Button { choose(e) } label: { words }.buttonStyle(.glassProminent)
+                    } else {
+                        Button { choose(e) } label: { words }.buttonStyle(.glass)
+                    }
+                    Text(e.help + " " + e.privacy(CustomAIConfig.address())).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(DS.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(DS.insetFill, in: RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
+    }
+}
+
+/// The three engines, Claude first and recommended, each with what it is good for.
+struct AssistantEnginePicker: View {
+    @ObservedObject var settings: AssistantSettings
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            Picker("Who answers", selection: $settings.engine) {
+                ForEach(AssistantEngine.allCases, id: \.self) { e in
+                    Text(e == .claude ? "Claude (recommended)" : e.title).tag(e)
+                }
+            }
+            .pickerStyle(.radioGroup)
+            Text(settings.engine.help + " " + settings.engine.privacy(CustomAIConfig.address())
+                 + (settings.engine == .server ? " Set its address in Settings ▸ AI." : ""))
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// Settings ▸ AI ▸ Assistant.
+struct AssistantSettingsSection: View {
+    @ObservedObject private var settings = AssistantSettings.shared
+
+    var body: some View {
+        Section {
+            Toggle("Assistant", isOn: $settings.enabled).spotlight(.assistant)
+            if settings.enabled { AssistantEnginePicker(settings: settings) }
+        } header: {
+            Text("Assistant")
+        } footer: {
+            Footnote("Ask about this Mac in the field over every page or with ⌥⌘A. It reads what Hostwatch recorded and opens pages. It can "
+                     + "propose patterns of your work to mark Safe, which only you approve. It can't change settings or run anything, and chats aren't saved. Off removes it from the app.")
+        }
+    }
+}
+
+/// A UI command in the chat: what you said, what Hostwatch did, and that no AI was asked for it.
+struct UICommandLine: View {
+    let said: String
+    let done: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: DS.Space.s) {
+            Image(systemName: "cursorarrow.click.2").foregroundStyle(.secondary).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(done).font(.callout.weight(.medium))
+                Text("“\(said)”").font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            }
+            Spacer(minLength: DS.Space.s)
+            Text("UI Command")
+                .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(DS.insetFill, in: Capsule())
+                .help("Done by Hostwatch on this Mac. No AI was asked.")
+        }
+        .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+        .overlay(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("UI command: \(said). \(done). No AI was asked.")
+    }
+}

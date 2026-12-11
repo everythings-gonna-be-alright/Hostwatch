@@ -57,6 +57,7 @@ struct AgentTraceView: View {
                     } action: { _, compact in
                         if state.compact != compact { state.compact = compact }
                     }
+                    .clearsAskBar()
                     .onChange(of: state.traceFocus) { _, id in if let id { bring(id, proxy) } }
                     .onChange(of: state.traceJump) { _, _ in land(proxy) }
                     .onAppear {

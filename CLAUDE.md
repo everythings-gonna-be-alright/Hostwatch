@@ -69,6 +69,10 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   (one signed text file from the same repository, ADR 0027), the firewall relay's self-check,
   the package age check you turned on (a package name to its public registry, ADR 0024),
   and the network map's Bonjour questions, which stay on the local network (ADR 0017).
+- **The app has no entitlements, ever.** What needs one is a program of its own inside the bundle: the collector
+  (Endpoint Security, ADR 0018) and *Hostwatch Voice* (the microphone, ADR 0038). `voice/` is GPL: the app shares no code
+  with it, only lines of JSON, and it never gets network access. It runs from a checked copy outside the app (`VoiceCopy`):
+  macOS counts a program inside an app as the app, and refuses it what the app isn't entitled to.
 - **Every file is sealed through `Vault.shared`** (`read`/`write`/`appendLine`/`lines`, history blocks as records):
   never `Data(contentsOf:)` or `write(to:)` a Hostwatch data file directly. A store's periodic save encodes and writes
   through `DiskWriter`, off the main thread (`sync: true` only at quit). Tests get an in-memory key; the real

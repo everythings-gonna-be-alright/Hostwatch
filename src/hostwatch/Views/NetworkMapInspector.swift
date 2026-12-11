@@ -29,6 +29,7 @@ struct NetworkMapInspector: View {
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .clearsAskBar()
         .cardSurface(18)
     }
 

@@ -127,6 +127,15 @@ struct ProtectionChart: View {
 /// The hovered bucket (no @State macro with the command line tools).
 final class ChartHover: ObservableObject {
     @Published var selected: Date?
+    /// The pointer's height in a resource chart, -1 to 1 of its top. In steps: a move inside one redraws nothing.
+    @Published private(set) var level: Double?
+    /// The chart's own height, to work that out.
+    var height: CGFloat = 0
+
+    func set(_ new: Double?) {
+        let step = new.map { ($0 * 100).rounded() / 100 }
+        if step != level { level = step }
+    }
 }
 
 /// The chart for VoiceOver's Audio Graphs: both series over the buckets, on the shared scale.

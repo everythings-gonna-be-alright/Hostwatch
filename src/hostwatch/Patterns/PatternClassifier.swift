@@ -57,9 +57,24 @@ final class PatternClassifier: ObservableObject {
         self.injectedModel = localModel
         autoClassify = UserDefaults.standard.bool(forKey: "autoClassifyPatterns")
         engine = AIEngine.load()
-        timer = Timer.scheduledTimer(withTimeInterval: 90, repeats: true) { [weak self] _ in
+        scheduleAutomatic()
+    }
+
+    /// Automatic suggestions are calls nobody asked for, on your Claude plan or key: one look every ten minutes, at a
+    /// random extra one to three minutes, so they never come as a steady beat.
+    nonisolated static let automaticEvery: TimeInterval = 600
+    nonisolated static let automaticJitter: ClosedRange<TimeInterval> = 60...180
+    nonisolated static func automaticDelay(jitter: TimeInterval = .random(in: automaticJitter)) -> TimeInterval {
+        automaticEvery + min(max(jitter, automaticJitter.lowerBound), automaticJitter.upperBound)
+    }
+
+    private func scheduleAutomatic() {
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: Self.automaticDelay(), repeats: false) { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, self.autoClassify, !self.running else { return }
+                guard let self else { return }
+                self.scheduleAutomatic()
+                guard self.autoClassify, !self.running else { return }
                 // Let new patterns settle for a minute so each batch is meaningful.
                 let ready = self.store.unclassifiedForReview(limit: self.batchSize + self.leftForYou.count)
                     .filter { Date().timeIntervalSince($0.firstSeen) > 60 && !self.leftForYou.contains($0.id) }

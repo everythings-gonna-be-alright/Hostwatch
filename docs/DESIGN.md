@@ -144,6 +144,8 @@ them.
 | `DS.Radius.hero` | 22 | `AreaHero` |
 | `DS.Radius.notice` | 26 | A notice floating over other apps (the AI check) |
 | `DS.floatingRoom` | 14 | Clear room around glass in a borderless window (questions, AI notices), with no window shadow |
+| `DS.toolbarButton` | 36 | A toolbar button that brings its own glass: as large as the system's beside it |
+| `AskBarSpace` | 40, 36 | The ask bar's height and its distance from the window's bottom. A page's list wears `clearsAskBar()`, what docks at the bottom `liftsAskBar()` |
 | `DS.Face.data` / `dataLarge` | 11 / 12 monospaced | A path, command or address in a row / the one a panel is about |
 | `DS.Face.mark` / `dot` / `empty` | 9 / 7 / 22 | A chevron or warning beside text / a state dot / an empty page's symbol |
 | `DS.insetFill` | 6% black in light, 4.5% white in dark | A quiet panel inside a card |
@@ -191,6 +193,16 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
 | `QuickAskView` | A double-click's quick answer: a small window by the pointer, the verdict card, *Open Full Answer…* |
+| `AssistantDock` | The assistant in the window: its field floating over the page, fixed to the window, its panel beside the page when both fit, over it as glass when not. Filling the window it is a page: no glass, text in a 760-point column, and it gives way when you go to a page |
+| `VoiceButton`, `VoiceLine` | The microphone beside a question field: pushed in while it listens, with a ring that follows the voice, and the line that says so or why it can't |
+| `AIGlowButton` | The one look for asking an AI: a glass capsule with a violet light inside, a circle with `iconOnly`. Pressed, it sinks and darkens with a violet edge, and `on` keeps it so while what it opens is open |
+| `AskBarFlight`, `FlightAnchor` | The ask bar closing into the toolbar's Ask and back: a clear window flies a glass capsule between two anchored views. Reduce Motion swaps them at once |
+| `spotlight(_:)`, `spotlit(_:)`, `SpotlightRow` | What the assistant points at: a comet and a violet wash round a control, a card or a table row, with `scrollsToSpotlight` on the list. A new control worth finding gets a case in `AssistantElement` |
+| `PatternComposerView` | Approving many things at once: the words or a kind, the list by program with ticks and what is left for you, what you are about to approve and how it is checked, then what happened with *Undo*. A `StepStrip` on top says where you are, a `ComposerBar` at the bottom has the one prominent button |
+| `StepStrip` | A few steps that run one after another, side by side: done, where you are, working, waiting, stopped, skipped. `StepStrip.Mark` draws one in a list. Shown before the start, so you know what will happen |
+| `AssistantResultView` | What a lookup found: figures, a chart, filter chips, five rows and *Show All*, each row opens its page or asks about itself |
+| `AssistantQuitCard` | Something the assistant asks you to end: macOS's facts, what stays and why, one button that asks for Touch ID, and *Force Quit* only for what stayed |
+| `ChartReadout` | Over every resource chart: the scale in words with what 100% is, the peak as a ring on the line with its words above the chart (never over the lines), and under the pointer the moment, the program there, its value and its peak |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
 | `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |
 
@@ -218,7 +230,8 @@ it never sets its own `.controlSize`. A small button next to a regular switch si
 - **A window beside it** (Ask AI, Watch Closely, a story, a domain, a launch chain) is made with
   `SecondaryWindow.make`. The page runs under a clear title bar, the title shows over a blur that fades out
   downwards (`titleBarBlur()`), and the window opens over a full-screen Hostwatch. Without the blur, a page scrolled
-  up ran into the traffic lights and the title.
+  up ran into the traffic lights and the title. Its size is its own: content scrolls inside it and never grows it, it opens no
+  larger than the screen, and `minSize` is the least the page works at.
 - **A small fixed window** (Full Disk Access, Welcome, an update) has no title bar content of its own: its hero runs to
   the top edge, it moves by its background, and its title stays for the Window menu.
 - `DesignRules` fails the gate on a resizable window with a clear title bar made by hand.

@@ -167,6 +167,7 @@ struct NetworkView: View {
     @ObservedObject var firewall: FirewallMonitor
     @ObservedObject var signatures: SignatureStore
     @ObservedObject var state: NetworkViewState
+    @ObservedObject private var light = Spotlight.shared
     let search: String
     /// The coding-agent session that reached a destination, by name (nil: none).
     var sessionTag: (String) -> String? = { _ in nil }
@@ -425,6 +426,8 @@ struct NetworkView: View {
             TableColumn("") { row in actions(row) }
                 .width(min: 110, ideal: 130, max: 160)
         }
+        .clearsAskBar()
+        .scrollsToSpotlight(rows.first { !$0.isConnection && light.lights(domain: $0.destination) }.map { AnyHashable($0.id) })
         .font(.system(size: 12))                        // words and program names in SF Pro, hosts monospaced below
         .contextMenu(forSelectionType: String.self) { ids in
             menu(ids, rows: rows)
@@ -452,6 +455,7 @@ struct NetworkView: View {
                         .help("A coding-agent session connected here: \(name)")
                 }
             }
+            .spotlit(light.lights(domain: row.destination), radius: DS.Radius.chip, room: 3)
         }
     }
 

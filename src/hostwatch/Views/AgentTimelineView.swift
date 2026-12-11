@@ -213,6 +213,7 @@ struct AgentTimelineView: View {
                     }
                 }
             }
+            .clearsAskBar()
             .frame(maxHeight: .infinity)
             .gesture(MagnifyGesture().onEnded { g in
                 withAnimation(.snappy(duration: 0.25)) {

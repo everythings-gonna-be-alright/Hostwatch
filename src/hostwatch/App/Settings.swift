@@ -164,7 +164,7 @@ struct Pane<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         if let height {
-            Form { content }.formStyle(.grouped).frame(height: height)
+            SpotlightForm { Form { content }.formStyle(.grouped) }.frame(height: height)
         } else {
             Form { content }.formStyle(.grouped).scrollDisabled(true)
         }
@@ -192,7 +192,7 @@ private struct GeneralPane: View {
     var body: some View {
         Pane(height: 640) {        // long since the service and encryption rows: scrolls like Detection and AI
             Section {
-                Toggle("Open Hostwatch at login", isOn: Binding(get: { loginItem.isOn }, set: { loginItem.set($0) }))
+                Toggle("Open Hostwatch at login", isOn: Binding(get: { loginItem.isOn }, set: { loginItem.set($0) })).spotlight(.openAtLogin)
                 if loginItem.needsApproval {
                     LabeledContent("Waiting for your approval") {
                         Button("Open Login Items…") { loginItem.openLoginItems() }
@@ -208,7 +208,7 @@ private struct GeneralPane: View {
                          + "where you can also remove it.")
             }
             Section {
-                Toggle("Show agents in the menu bar menu", isOn: $ui.agentsInMenuBar)
+                Toggle("Show agents in the menu bar menu", isOn: $ui.agentsInMenuBar).spotlight(.agentsInMenu)
             } header: {
                 Text("Agents")
             } footer: {
@@ -225,7 +225,7 @@ private struct GeneralPane: View {
                                 .disabled(collector.state == .starting && !collector.usesDaemon)
                         }
                     }
-                }
+                }.spotlight(.collector)
                 Toggle(collector.usesDaemon ? "Register the collector when Hostwatch opens" : "Start collector when Hostwatch opens",
                        isOn: $collector.startAtLaunch)
                 LabeledContent("Log") { Button("Show Collector Log") { collector.openLog() } }
@@ -245,7 +245,7 @@ private struct GeneralPane: View {
                             .foregroundStyle(fullDiskAccess ? .green : .orange)
                         Button("Open Settings…") { Collector.openFullDiskAccessSettings() }
                     }
-                }
+                }.spotlight(.fullDiskAccess)
                 LabeledContent("Data on disk") {
                     let v = Vault.shared
                     Label(v.isSealed ? "Encrypted, key in the \(v.backend.rawValue)" : "Not encrypted",
@@ -270,8 +270,8 @@ private struct GeneralPane: View {
                         }
                     }
                 }
-                Toggle("Check for updates automatically", isOn: $updates.automatic)
-                Toggle("Show urgent security notices", isOn: $notices.enabled)
+                Toggle("Check for updates automatically", isOn: $updates.automatic).spotlight(.updates)
+                Toggle("Show urgent security notices", isOn: $notices.enabled).spotlight(.urgentNotices)
             } header: {
                 Text("Updates")
             } footer: {
@@ -282,7 +282,7 @@ private struct GeneralPane: View {
             Section {
                 LabeledContent("Start over") {
                     Button("Reset Hostwatch…") { ui.resetPlan = ResetPlan(); ui.showReset = true }
-                }
+                }.spotlight(.reset)
             } header: {
                 Text("Reset")
             } footer: {
@@ -357,8 +357,8 @@ private struct HUDPane: View {
     var body: some View {
         Pane {
             Section {
-                Toggle("Show HUD", isOn: $model.overlayEnabled)
-                Toggle("Click-through", isOn: $model.overlayClickThrough)
+                Toggle("Show HUD", isOn: $model.overlayEnabled).spotlight(.showHUD)
+                Toggle("Click-through", isOn: $model.overlayClickThrough).spotlight(.hudClickThrough)
                 Toggle("Show CPU, memory, network and events per second", isOn: $model.overlayShowResources)
             } footer: {
                 Footnote("Toggle from anywhere with ⌃⌥⌘H. Turn off click-through to move it by its header, "
@@ -395,7 +395,7 @@ private struct HUDPane: View {
                 }
                 Picker("Text size", selection: $model.overlayScale) {
                     ForEach(HUDModel.scaleOptions, id: \.1) { Text($0.0).tag($0.1) }
-                }
+                }.spotlight(.hudTextSize)
                 LabeledContent("Size and position") { Button("Reset", action: reset) }
             } header: {
                 Text("Appearance")
@@ -421,7 +421,7 @@ private struct DetectionPane: View {
         let _ = ui.refresh
         Pane(height: 640) {
             Section {
-                Toggle("Hold suspicious processes", isOn: $hold.enabled)
+                Toggle("Hold suspicious processes", isOn: $hold.enabled).spotlight(.hold)
                 Picker("If you don't answer in \(Int(hold.timeout)) s", selection: $hold.timeoutAction) {
                     ForEach(HoldTimeoutAction.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
@@ -435,7 +435,7 @@ private struct DetectionPane: View {
                          + "processes continue.")
             }
             Section {
-                Toggle("Trust new apps from developers you trust", isOn: $ui.baselineAutoRules)
+                Toggle("Trust new apps from developers you trust", isOn: $ui.baselineAutoRules).spotlight(.trustDevelopers)
             } header: {
                 Text("Baseline")
             } footer: {
@@ -445,7 +445,7 @@ private struct DetectionPane: View {
                          + "trusted. A rule you delete isn't made again by itself.")
             }
             Section {
-                Toggle("Highlight heavy processes in Events", isOn: $ui.heavyHighlight)
+                Toggle("Highlight heavy processes in Events", isOn: $ui.heavyHighlight).spotlight(.heavyProcesses)
                 Picker("CPU (average over 30 s)", selection: $ui.heavyCPU) {
                     Text("25% of a core").tag(25.0); Text("50% of a core").tag(50.0)
                     Text("1 full core").tag(100.0); Text("2 cores").tag(200.0)
@@ -489,7 +489,7 @@ private struct DetectionPane: View {
                             Button("Learn This Mac Again") { baseline.learnAgain(); ui.refresh += 1 }
                         }
                     }
-                }
+                }.spotlight(.learningDay)
                 LabeledContent("Domain learning") {
                     HStack {
                         Text(domains.isLearning
@@ -535,7 +535,7 @@ private struct AIPane: View {
                 Picker("Engine", selection: $classifier.engine) {
                     ForEach(AIEngine.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                .pickerStyle(.radioGroup)
+                .pickerStyle(.radioGroup).spotlight(.aiEngine)
                 LabeledContent("Local model") {
                     Label(status.label, systemImage: status.isReady ? "checkmark.circle.fill" : "exclamationmark.circle")
                         .foregroundStyle(status.isReady ? .green : .orange)
@@ -546,17 +546,19 @@ private struct AIPane: View {
             } footer: {
                 Footnote(classifier.engine.help)
             }
+            AssistantSettingsSection()
+            VoiceSettingsSection()
             AIModelSettings()
             Section {
-                Toggle("Suggest for new patterns automatically", isOn: $classifier.autoClassify)
+                Toggle("Suggest for new patterns automatically", isOn: $classifier.autoClassify).spotlight(.aiSuggestions)
                 Toggle("Accept AI suggestions without asking", isOn: Binding(
                     get: { signatures.autoAcceptAI },
-                    set: { signatures.autoAcceptAI = $0; ui.refresh += 1 }))
+                    set: { signatures.autoAcceptAI = $0; ui.refresh += 1 })).spotlight(.acceptAI)
             } header: {
                 Text("Suggestions")
             } footer: {
-                Footnote("AI suggests a status for new patterns. You accept it in Patterns ▸ Needs You. Every 90 s it "
-                         + "looks at up to 40 new patterns (seen for over a minute). Accepting by itself skips "
+                Footnote("AI suggests a status for new patterns. You accept it in Patterns ▸ Needs You. Every ten minutes "
+                         + "or so it looks at up to 40 new patterns (seen for over a minute). Accepting by itself skips "
                          + "high-risk patterns. By itself, no AI marks Safe a high-risk pattern, or what a shell, interpreter or "
                          + "other run-anything tool launches, connects to or writes (their reads of your own project "
                          + "folders excepted). Classify with AI ▸ Apply the Verdicts is your decision and applies them.")
@@ -566,7 +568,7 @@ private struct AIPane: View {
             Section {
                 Toggle("Allow Claude Code to read Hostwatch data (MCP)", isOn: Binding(
                     get: { ui.mcpEnabled },
-                    set: { on in on ? newToken() : disableMCP() }))
+                    set: { on in on ? newToken() : disableMCP() })).spotlight(.mcpAccess)
                 if let command = ui.mcpCommand {
                     Text(command)
                         .font(.system(size: 11, design: .monospaced))
@@ -687,7 +689,7 @@ private struct HistoryPane: View {
     var body: some View {
         Pane {
             Section {
-                Toggle("Record activity history", isOn: $history.enabled)
+                Toggle("Record activity history", isOn: $history.enabled).spotlight(.recordHistory)
                 Toggle("Leave out of history what isn't watched", isOn: $history.applyExclusions)
                 Picker("Maximum size", selection: Binding(
                     get: { history.maxBytes },
@@ -698,7 +700,7 @@ private struct HistoryPane: View {
                     }
                     Divider()
                     Text("Custom…").tag(Int64(-1))
-                }
+                }.spotlight(.historySize)
             } footer: {
                 Footnote("Exclusions off: record everything the collector sees. Oldest files are removed past the "
                          + "maximum size. " + history.statusText)
@@ -713,7 +715,7 @@ private struct HistoryPane: View {
                     Button("Change…", action: changeLocation)
                     Button("Show in Finder") { history.revealInFinder() }
                     Spacer()
-                    Button("Clear History…", role: .destructive, action: clear)
+                    Button("Clear History…", role: .destructive, action: clear).spotlight(.clearHistory)
                 }
             }
         }
@@ -730,7 +732,7 @@ private struct ThreatSections: View {
         let _ = intel.revision
         Group {
             Section {
-                Toggle("Check against known threats", isOn: $intel.enabled)
+                Toggle("Check against known threats", isOn: $intel.enabled).spotlight(.knownThreats)
                 ForEach([ThreatIntel.Feed.hagezi, .feodo]) { feed in feedRow(feed) }
                 keyedListsRow
                 LabeledContent("Lists") {
@@ -749,7 +751,7 @@ private struct ThreatSections: View {
                          + "is a Dangerous story by itself, a HaGeZi or address-only match needs one more sign.")
             }
             Section {
-                Toggle("Watch for exploited macOS vulnerabilities", isOn: $intel.vulnerabilitiesEnabled)
+                Toggle("Watch for exploited macOS vulnerabilities", isOn: $intel.vulnerabilitiesEnabled).spotlight(.vulnerabilities)
                 feedRow(.kev)
                 LabeledContent("This Mac") {
                     Text(intel.pendingUpdate.map { "\(intel.osVersion) · \($0) is waiting" } ?? intel.osVersion)
@@ -887,7 +889,7 @@ private struct AICheckSettingSection: View {
 
     var body: some View {
         Section {
-            Toggle("Check new launches, file access and connections with AI first", isOn: $on)
+            Toggle("Check new launches, file access and connections with AI first", isOn: $on).spotlight(.aiCheck)
             Picker("Notices while the AI checks", selection: $style) {
                 ForEach(AINoticePreference.Style.allCases, id: \.self) { Text($0.title).tag($0.rawValue) }
             }

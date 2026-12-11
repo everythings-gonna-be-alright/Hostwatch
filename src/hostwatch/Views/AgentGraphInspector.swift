@@ -30,6 +30,7 @@ struct AgentGraphInspector: View {
             .padding(.bottom, DS.Space.hero)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .clearsAskBar()
     }
 
     // MARK: The agent

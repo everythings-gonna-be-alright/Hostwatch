@@ -1,0 +1,132 @@
+import Foundation
+
+/// Patterns of one kind of work ("iOS development, I need simulators"), to be marked Safe together.
+/// source: docs/adr/0037-workload-approval.md
+struct WorkloadProposal: Equatable, Sendable {
+    struct Item: Equatable, Identifiable, Sendable {
+        var id: String               // the pattern's key
+        var kind: EventKind
+        var program: String
+        var pattern: String
+        var does: String
+        /// Who signed the program, in one word.
+        var signer = ""
+        var count: Int
+        /// The pattern with Hostwatch's own facts about it, for the second check.
+        var facts: String
+    }
+    struct Left: Equatable, Identifiable, Sendable {
+        var id: String
+        var program: String
+        var pattern: String
+        var why: String
+    }
+
+    var purpose: String
+    var items: [Item] = []
+    /// Matched, but only you may decide it, one by one.
+    var left: [Left] = []
+    /// Matching patterns beyond what one list takes.
+    var more = 0
+
+    struct Program: Identifiable { let id: String; let name: String; let signer: String; let items: [Item] }
+
+    /// By program, in the list's order. One name by two makers is two programs.
+    static func programs(_ items: [Item]) -> [Program] {
+        var order: [String] = []
+        let groups = Dictionary(grouping: items) { i in
+            let key = i.program + "\n" + i.signer
+            if !order.contains(key) { order.append(key) }
+            return key
+        }
+        return order.map { Program(id: $0, name: groups[$0]![0].program, signer: groups[$0]![0].signer, items: groups[$0]!) }
+    }
+}
+
+/// What may be on such a list, decided by facts and never by a model. Pure.
+enum WorkloadRules {
+    static let most = 60, mostTerms = 12
+
+    /// Words that are in every path or host and would pull in all there is.
+    private static let everywhere: Set<String> = ["app", "apps", "apple", "com", "org", "net", "www", "usr", "bin", "sbin", "lib", "library", "system", "users",
+                                                  "user", "home", "macos", "contents", "applications", "application", "support", "frameworks", "private", "var",
+                                                  "tmp", "tcp", "udp", "http", "https", "internet", "services", "service", "versions", "resources", "documents",
+                                                  "file", "files", "data", "caches", "opt", "local", "etc", "the", "and"]
+
+    static func terms(_ raw: [String]) -> [String] {
+        var seen: [String] = []
+        for t in raw.prefix(40) {
+            let word = AssistantTools.plain(t, 60).lowercased()
+            guard Glob.literalCount(word) >= 3, !word.contains("*"), !everywhere.contains(word.trimmingCharacters(in: .punctuationCharacters)),
+                  !seen.contains(word) else { continue }
+            seen.append(word)
+        }
+        return Array(seen.prefix(mostTerms))
+    }
+
+    /// The term as a word of its own: "ios" is in "com.apple.ios" and "iOSSupport", not in "helios".
+    static func matches(_ text: String, _ term: String) -> Bool {
+        var from = text.startIndex
+        while let r = text.range(of: term, options: .caseInsensitive, range: from..<text.endIndex) {
+            if r.lowerBound == text.startIndex { return true }
+            let before = text[text.index(before: r.lowerBound)], first = text[r.lowerBound]
+            if !before.isLetter || before.isLowercase && first.isUppercase { return true }
+            from = text.index(after: r.lowerBound)
+        }
+        return false
+    }
+
+    static func matches(_ e: SignatureEntry, _ terms: [String]) -> Bool { Words(e).have(terms) }
+
+    /// What a pattern's words are, made once for any number of searches.
+    struct Words {
+        private let texts: [String], all: NSString
+        init(_ e: SignatureEntry) {
+            texts = [e.process, e.pattern, e.exampleTarget, e.exampleProc, e.exampleHost ?? ""]
+            all = NSString(string: texts.joined(separator: "\n"))
+        }
+        /// One plain search over everything first: nearly every pattern has none of the words, and Pattern Composer asks
+        /// for every kind of work at once.
+        func have(_ terms: [String]) -> Bool {
+            terms.contains { t in all.range(of: t, options: [.caseInsensitive, .literal]).length > 0 && texts.contains { WorkloadRules.matches($0, t) } }
+        }
+    }
+
+    struct Facts: Sendable {
+        var code: CodeOrigin
+        /// What launches it, for a launch pattern.
+        var starter: CodeOrigin?
+        var replaced: String?
+        var inStory = false
+        var warnings: [String] = []
+        var now = Date()
+    }
+
+    /// Why this pattern can't be approved in a list, or nil. Stricter than what an AI may do alone (`aiSafeRefusal`):
+    /// here one press decides many, and nobody reads each as closely.
+    static func refusal(_ e: SignatureEntry, _ f: Facts) -> String? {
+        if let why = e.reopened { return "it came back to you: \(why)" }
+        if f.inStory { return "an open story is about it" }
+        if let why = f.replaced { return "its program was replaced: \(why)" }
+        let subject = SignatureStore.subjectPath(e), name = (subject as NSString).lastPathComponent
+        if !SignatureBuilder.isSealedSystem(subject) {
+            guard !subject.isEmpty, let id = f.code.identity, !id.missing else { return "its program isn't there to check" }
+            if let why = doubt(f.code, name) { return why }
+        }
+        // A planted program that starts the real tool: the tool's own signature would hide it.
+        if e.kind == .exec, let starter = f.starter, !SignatureBuilder.isSealedSystem(e.exampleParent),
+           let why = doubt(starter, (e.exampleParent as NSString).lastPathComponent) { return "what starts it: \(why)" }
+        if let place = ProtectionPolicy.label(of: e.pattern) { return "it touches a sensitive place: \(place)" }
+        if e.kind == .file, SignatureBuilder.isTooWide(filePattern: e.pattern) { return "it covers a whole area" }
+        if e.kind == .net, (e.pattern.contains("internet:") || e.pattern.contains(".*.*:")) { return "it covers any address on the internet" }
+        if e.pattern == "*" || Glob.literalCount(e.pattern) < 4 || e.process.contains("*") && Glob.literalCount(e.process) < 4 { return "it covers too much" }
+        return SignatureBuilder.aiSafeRefusal(e, code: { _ in f.code }, now: f.now) ?? f.warnings.first
+    }
+
+    private static func doubt(_ code: CodeOrigin, _ name: String) -> String? {
+        guard let id = code.identity, !id.missing else { return nil }
+        if id.valid == false { return "\(name)'s signature is broken" }
+        if id.quarantined { return "\(name) was downloaded and never cleared" }
+        return id.untrustedCode && !code.homebrew && !code.builtHere ? "nothing says who made \(name)" : nil
+    }
+}
