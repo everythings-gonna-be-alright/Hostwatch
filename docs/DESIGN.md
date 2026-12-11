@@ -192,6 +192,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AgentChangesView` | Files beside their difference: a tile for created, edited or deleted, green and red lines with the changed words darker (`WordDiff`) and code in colour (`CodeInk`), unchanged stretches as one row |
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
+| `BlipView`, `BlipMood` | The assistant's companion: idle, thinking, found something, done. One Canvas, moving every frame only while thinking, a blink on a timer when `lively`, still with Reduce Motion. Its mood comes from the records' tones, never the model's words |
 | `AssistantAbilitiesView` | Beside the full-window chat: all the assistant can do from `AssistantAbilities`, in groups, each with an example chip to press |
 | `QuickAskView` | A double-click's quick answer: a small window by the pointer, the verdict card, *Open Full Answer…* |
 | `AssistantDock` | The assistant in the window: its field floating over the page, fixed to the window, its panel beside the page when both fit, over it as glass when not. Filling the window it is a page: no glass, text in a 760-point column, and it gives way when you go to a page |

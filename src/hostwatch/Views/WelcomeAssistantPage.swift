@@ -18,9 +18,14 @@ struct WelcomeAssistantPage: View {
     }
 
     var body: some View {
-        WelcomeLayout(theme: theme, title: "Ask, or just say what to do",
+        WelcomeLayout(theme: theme, title: "Meet Blip, your assistant",
                       subtitle: "Recommended by Hostwatch for the best experience, but not needed. Settings ▸ AI changes it any time.") {
-            WelcomeGlowHero(symbol: "bubble.left.and.text.bubble.right", theme: theme)
+            ZStack {
+                Circle().fill(RadialGradient(colors: [theme.top.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 85))
+                    .frame(width: 170, height: 170)
+                BlipView(mood: .happy, size: 124, lively: true)
+            }
+            .accessibilityHidden(true)
         } content: {
             HStack(alignment: .top, spacing: 10) {
                 card(.assistant, "sparkles", .purple, "AI Assistant",

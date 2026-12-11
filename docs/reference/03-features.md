@@ -2414,6 +2414,10 @@ then runs.
 Ask about this Mac in your own words. It looks things up in what Hostwatch recorded, explains them, shows what it found
 and opens the right page.
 
+Blip, a small robot with a terminal for a face, stands for it. It blinks while it waits, types while it looks, smiles
+when an answer is done and lights its antenna when what it found holds something marked dangerous or worth a look.
+That comes from Hostwatch's records, never from the model's words.
+
 - **Where:** the field that floats over every page, *Chat* in the toolbar when you closed the field, *View ▸ Assistant* (⌥⌘A), or *Ask
   Hostwatch…* in the menu bar icon's menu.
 - **You do:** ask. The first time, you also choose who answers. Claude is recommended.

@@ -90,7 +90,7 @@ struct AssistantView: View {
 
     private var header: some View {
         HStack(spacing: DS.Space.s) {
-            Image(systemName: "sparkles").foregroundStyle(AIGlow.iconGradient).accessibilityHidden(true)
+            BlipView(mood: BlipMood.of(assistant.messages.last, working: assistant.working), size: 24, lively: true)
             Text("Assistant").font(.headline)
             Spacer()
             Menu {
@@ -159,6 +159,17 @@ struct AssistantView: View {
 
     private var suggestions: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
+            HStack(spacing: DS.Space.m) {
+                BlipView(mood: .idle, size: 56, lively: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Hi, I'm Blip").font(.headline)
+                    Text(settings.commandsOnly ? "I open, filter and select on this Mac. Say or type what to do."
+                         : "I look things up in what Hostwatch recorded on this Mac, and open what I find.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .padding(.bottom, DS.Space.s)
             if !settings.commandsOnly {
                 Text("Ask about this Mac").foregroundStyle(.secondary)
                 ForEach(page.starters, id: \.self) { text in
@@ -251,7 +262,11 @@ private struct AssistantMessageView: View, @MainActor Equatable {      // an ans
         case .note:
             Text(message.text).font(.caption).foregroundStyle(.secondary)
         case .answer:
-            answer
+            // Blip beside each answer, in the mood of that answer: looking, done, or done with something to look at.
+            HStack(alignment: .top, spacing: DS.Space.s) {
+                BlipView(mood: BlipMood.of(message, working: working), size: 26, lively: last)
+                answer.frame(maxWidth: .infinity, alignment: .leading)
+            }
         case .command:
             UICommandLine(said: message.text, done: message.steps.first?.title ?? "")
         }
