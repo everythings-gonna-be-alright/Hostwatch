@@ -298,9 +298,11 @@ struct PatternsView: View {
 
     /// The page's main action: outside the bar, so it keeps its name at every width.
     private var composerButton: some View {
-        // As high as Mark Selected in the bar beside it: large stood taller than the whole bar.
-        Button(action: actions.openComposer) { Label("Pattern Composer", systemImage: "checklist").labelStyle(.titleAndIcon) }
-            .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.regular)
+        // The bar's small size, in the page's own colour: regular blue stood out larger than anything else on the page.
+        Button(action: actions.openComposer) {
+            Label("Pattern Composer", systemImage: "checklist").labelStyle(.titleAndIcon).fontWeight(.semibold)
+        }
+            .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.small).tint(AreaAccent.patterns)
             .fixedSize()
             .help("Say what work you do, and approve its new patterns together (⇧⌘P)")
             .spotlight(.patternComposer, radius: .infinity, room: 0)

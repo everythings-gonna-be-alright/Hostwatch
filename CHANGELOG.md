@@ -74,7 +74,7 @@
 ### Fixes
 
 - **Pattern Composer** – a kind of work adds its words to yours instead of replacing them, and every kind you name is searched, not only the first.
-- **Pattern Composer** – after you approve, its progress shows at the top of the page, not under the list. Patterns and the composer are purple instead of pink.
+- **Pattern Composer** – after you approve, its progress shows at the top of the page, not under the list. Patterns and the composer are purple instead of pink, and its button is smaller.
 - **Chart scales beside the chart** – *100% · all 11 cores* and the other labels are in a column at the right, no longer on the data. The peak is said once.
 - **A stopped Pattern Composer offers a way on** – leave out what the second check stopped on, change your words, or mark a doubted pattern Safe yourself with Touch ID. A *Leave out:* line keeps it off.
 - **Pattern Composer's button fits its bar** – it stood taller than the Patterns toolbar.
