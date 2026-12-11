@@ -14,6 +14,8 @@ struct WorkloadProposal: Equatable, Sendable {
         var count: Int
         /// The pattern with Hostwatch's own facts about it, for the second check.
         var facts: String
+        /// The program's path: what a "Leave out:" line names.
+        var path = ""
     }
     struct Left: Equatable, Identifiable, Sendable {
         var id: String
@@ -46,6 +48,35 @@ struct WorkloadProposal: Equatable, Sendable {
 /// What may be on such a list, decided by facts and never by a model. Pure.
 enum WorkloadRules {
     static let most = 60, mostTerms = 12
+
+    // MARK: Leave out
+
+    static let leaveOut = "Leave out:"
+
+    /// Your words without their "Leave out:" lines, and what those lines name. The lines keep a program off the list
+    /// however it was found, so a second check that stopped on it doesn't stop again.
+    static func leftOut(_ text: String) -> (words: String, out: [String]) {
+        var words: [Substring] = [], out: [String] = []
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.lowercased().hasPrefix(leaveOut.lowercased()) {
+                let name = t.dropFirst(leaveOut.count).trimmingCharacters(in: .whitespaces)
+                if !name.isEmpty { out.append(name) }
+            } else { words.append(line) }
+        }
+        return (words.joined(separator: "\n"), out)
+    }
+
+    /// Named by a "Leave out:" line: its path or its name holds the words, in any case.
+    static func isLeftOut(_ item: WorkloadProposal.Item, _ out: [String]) -> Bool {
+        out.contains { o in [item.path, item.program].contains { !$0.isEmpty && $0.localizedCaseInsensitiveContains(o) } }
+    }
+
+    /// The lines that leave these programs out, by path when it is known: a bare name could be another program's too.
+    static func leaveOutLines(_ items: [WorkloadProposal.Item]) -> [String] {
+        var seen = Set<String>()
+        return items.map { $0.path.isEmpty ? $0.program : $0.path }.filter { seen.insert($0).inserted }.map { "\(leaveOut) \($0)" }
+    }
 
     /// Words that are in every path or host and would pull in all there is.
     private static let everywhere: Set<String> = ["app", "apps", "apple", "com", "org", "net", "www", "usr", "bin", "sbin", "lib", "library", "system", "users",

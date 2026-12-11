@@ -363,6 +363,10 @@ with AI* asks your model for more names, and sends only your own words.
 
 Each step after the first can only take patterns off the list.
 
+When the second check stops on a program, *Leave Them Out* makes the list again without it. A line *Leave out:* with
+its path goes into your words, so it stays off next time. *Change Your Words* lets you say the work more exactly. Either
+way you approve again, and the second check runs again.
+
 ::: rules
 
 ##### What it never approves

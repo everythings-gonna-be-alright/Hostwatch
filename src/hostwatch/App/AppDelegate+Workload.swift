@@ -68,7 +68,7 @@ extension AppDelegate {
             let path = SignatureStore.subjectPath(e)
             return .init(id: e.id, kind: e.kind, program: displayProcessName(e.process), pattern: e.pattern, does: RuleText.does(kind: e.kind, pattern: e.pattern),
                          signer: SignatureBuilder.isSealedSystem(path) ? "Apple" : SigningCache.shared.identity(path)?.label ?? "",
-                         count: e.count, facts: TriagePrompt.pattern(e, context: contexts[e.id]))
+                         count: e.count, facts: TriagePrompt.pattern(e, context: contexts[e.id]), path: path)
         }
         out.left = looked.compactMap { e in
             refused[e.id].map { .init(id: e.id, program: displayProcessName(e.process), pattern: e.pattern, why: $0) }

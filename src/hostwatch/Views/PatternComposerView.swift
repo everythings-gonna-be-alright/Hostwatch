@@ -338,7 +338,17 @@ private struct ComposerResult: View {
                         ComposerPrograms(items: composer.list.items.filter { marked.contains($0.id) })
                         reasons(kept)
                     case .takenBack: head("arrow.uturn.backward.circle.fill", .secondary, "Taken Back", "The patterns are New again.")
-                    case .stopped(let why): head("exclamationmark.triangle.fill", DS.attention, "Stopped", why)
+                    case .stopped(let why):
+                        head("exclamationmark.triangle.fill", DS.attention, "Stopped", why)
+                        if !composer.suspects.isEmpty {
+                            VStack(alignment: .leading, spacing: DS.Space.s) {
+                                Text("What It Stopped On").font(.headline)
+                                Text("Leave these out and the list is made again without them. A line in your words keeps them off next time. "
+                                     + "Or change your words to say the work more exactly.")
+                                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                ComposerPrograms(items: composer.suspects)
+                            }
+                        }
                     default: EmptyView()
                     }
                 }
@@ -354,9 +364,19 @@ private struct ComposerResult: View {
                 case .takenBack:
                     Button("Back to the List") { composer.review() }
                     Button("Compose Another") { composer.startOver() }
+                case .stopped:
+                    Button("Back to the List") { composer.review() }
+                    Button("Change Your Words") { composer.edit() }.help("Say the work more exactly, then find again")
                 default: Button("Back to the List") { composer.review() }
                 }
-                Button("Done", action: close).buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
+                if case .stopped = composer.stage, !composer.suspects.isEmpty {
+                    Button("Done", action: close)
+                    Button(composer.suspects.count == 1 ? "Leave It Out" : "Leave Them Out") { composer.leaveOutSuspects() }
+                        .buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
+                        .help("Make the list again without what the second check stopped on")
+                } else {
+                    Button("Done", action: close).buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
+                }
             }
             .buttonStyle(.glass)
         }

@@ -56,6 +56,8 @@ import Foundation
     @Published private(set) var decided: [String: SignatureStatus] = [:]
     /// The one waiting for you to confirm.
     @Published private(set) var deciding: String?
+    /// What the second check stopped on, when it said which: yours to leave out and go on.
+    @Published private(set) var suspects: [WorkloadProposal.Item] = []
     private var undoes: [String: () -> Void] = [:]
     private var proposal: UUID?
 
@@ -97,7 +99,7 @@ import Foundation
     func find() {
         guard canFind else { return }
         byAI = false; proposal = nil
-        look(for: WorkKind.terms(for: text))
+        look(for: WorkKind.terms(for: WorkloadRules.leftOut(text).words))
     }
 
     func remove(term: String) {
@@ -153,12 +155,21 @@ import Foundation
         decided[id] = nil
     }
 
+    /// The second check stopped on some programs: they are left out with a line in your words, and the list is made
+    /// again without them. Approving it asks you and the second check once more.
+    func leaveOutSuspects() {
+        guard case .stopped = stage, !suspects.isEmpty else { return }
+        let lines = WorkloadRules.leaveOutLines(suspects).filter { !text.contains($0) }
+        text = ([text.trimmingCharacters(in: .whitespacesAndNewlines)] + lines).joined(separator: "\n")
+        look(for: terms)
+    }
+
     /// Back to the words, or from a result to the list.
     func edit() { if !stage.running { stage = .describe; note = nil; count() } }
     func review() { if !stage.running { stage = .review; note = nil } }
     func startOver() {
         guard !stage.running else { return }
-        (text, list, terms, off, note, wayBack, byAI, proposal) = ("", WorkloadProposal(purpose: ""), [], [], nil, nil, false, nil)
+        (text, list, terms, off, note, wayBack, byAI, proposal, suspects) = ("", WorkloadProposal(purpose: ""), [], [], nil, nil, false, nil, [])
         edit()
     }
     func stop() {
@@ -189,11 +200,11 @@ import Foundation
     /// Asks the checker for names this work uses, which your words alone may not give. It gets only your words.
     func suggest() {
         guard stage == .review, !suggesting, let checker else { return }
-        let brain = makeBrain(checker), words = text
+        let brain = makeBrain(checker), words = text, asked = WorkloadRules.leftOut(text).words
         if let problem = brain.problem { note = problem; return }
         suggesting = true
         task = Task { [weak self] in
-            let raw = try? await brain.reply([AssistantTurn(role: .user, text: WorkloadCheck.namesPrompt(words), isQuestion: true)], instructions: WorkloadCheck.namesInstructions) { _ in }
+            let raw = try? await brain.reply([AssistantTurn(role: .user, text: WorkloadCheck.namesPrompt(asked), isQuestion: true)], instructions: WorkloadCheck.namesInstructions) { _ in }
             brain.stop()
             guard let self else { return }
             self.suggesting = false
@@ -209,10 +220,10 @@ import Foundation
     // MARK: The steps
 
     private func look(for wanted: [String]) {
-        let kinds = WorkKind.named(in: text)
+        let kinds = WorkKind.named(in: WorkloadRules.leftOut(text).words), out = WorkloadRules.leftOut(text).out
         let purpose = byAI && !list.purpose.isEmpty ? list.purpose
-            : kinds.isEmpty ? AssistantTools.plain(text, 60) : kinds.prefix(2).map(\.title).joined(separator: ", ")
-        (terms, note, wayBack, decided, undoes) = (wanted, nil, nil, [:], [:])
+            : kinds.isEmpty ? AssistantTools.plain(WorkloadRules.leftOut(text).words, 60) : kinds.prefix(2).map(\.title).joined(separator: ", ")
+        (terms, note, wayBack, decided, undoes, suspects) = (wanted, nil, nil, [:], [:], [])
         guard !wanted.isEmpty else {
             (list, off) = (WorkloadProposal(purpose: purpose), [])
             stage = .describe
@@ -222,7 +233,8 @@ import Foundation
         stage = .finding
         task?.cancel()
         task = Task { [weak self] in
-            guard let found = await self?.hooks.find(purpose, wanted), !Task.isCancelled, let self else { return }
+            guard var found = await self?.hooks.find(purpose, wanted), !Task.isCancelled, let self else { return }
+            found.items.removeAll { WorkloadRules.isLeftOut($0, out) }
             self.list = found
             self.off.formIntersection(found.items.map(\.id))
             self.stage = .review
@@ -253,7 +265,10 @@ import Foundation
                 return stop(error is CancellationError || Task.isCancelled ? "Stopped." : "The second check didn't finish: \(error.localizedDescription)")
             }
             guard let answer else { return stop("The second check gave no clear answer.") }
-            if let trick = answer.trick { return stop("The second check found a possible trick: \(trick)") }
+            if let trick = answer.trick {
+                suspects = answer.suspects.sorted().compactMap { items.indices.contains($0 - 1) ? items[$0 - 1] : nil }
+                return stop("The second check found a possible trick: \(trick)")
+            }
             passed = []
             for (n, item) in items.enumerated() {
                 if answer.passed.contains(n + 1) { passed.append(item) } else { keep(item, answer.why[n + 1].flatMap { $0.isEmpty ? nil : $0 } ?? "the second check didn't pass it") }

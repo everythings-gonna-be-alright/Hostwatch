@@ -256,6 +256,30 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         }
     }
 
+    /// Stopped on a program: leave it out and the list comes back without it, with a line in your words that keeps it off.
+    @Test func whatTheCheckStoppedOnCanBeLeftOut() async {
+        let world = World(), (c, _) = make([#"{"trick":"b poses as Xcode","suspects":[2],"patterns":[{"n":1,"ok":true},{"n":2,"ok":false}]}"#], world: world)
+        await found(c); c.checker = .claude
+        await approve(c)
+        #expect(c.suspects.map(\.id) == ["b"] && world.marked.isEmpty)
+        c.leaveOutSuspects(); await settled(c)
+        #expect(c.stage == .review && c.list.items.map(\.id) == ["a"] && c.text.hasSuffix("\nLeave out: b") && c.suspects.isEmpty)
+        #expect(world.terms.count == 2 && world.terms[0] == world.terms[1])          // the same names, not "Leave out"
+        c.find(); await settled(c)
+        #expect(c.list.items.map(\.id) == ["a"])                                    // the line keeps it off
+    }
+
+    @Test func leaveOutLinesAreReadApart() {
+        let (words, out) = WorkloadRules.leftOut("I build iOS apps\nleave out: /Applications/Grok Build.app/Contents/MacOS/Cursor Helper\nLeave out:")
+        #expect(words == "I build iOS apps" && out == ["/Applications/Grok Build.app/Contents/MacOS/Cursor Helper"])
+        let real = WorkloadProposal.Item(id: "x", kind: .exec, program: "Cursor Helper", pattern: "", does: "", count: 1, facts: "", path: "/Applications/Cursor.app/Contents/MacOS/Cursor Helper")
+        let fake = WorkloadProposal.Item(id: "y", kind: .exec, program: "Cursor Helper", pattern: "", does: "", count: 1, facts: "", path: "/Applications/Grok Build.app/Contents/MacOS/Cursor Helper")
+        #expect(!WorkloadRules.isLeftOut(real, out) && WorkloadRules.isLeftOut(fake, out))
+        #expect(WorkloadRules.leaveOutLines([fake, fake, real]).count == 2)
+        // Said without numbers, it is about those it didn't let through.
+        #expect(WorkloadCheck.read(#"{"trick":"odd","patterns":[{"n":1,"ok":true},{"n":2,"ok":false}]}"#, count: 2)?.suspects == [2])
+    }
+
     @Test func nothingTickedNothingAsked() async {
         let world = World(), (c, _) = make([], world: world)
         await found(c)

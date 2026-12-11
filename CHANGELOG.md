@@ -70,6 +70,7 @@
 
 ### Fixes
 
+- **A stopped Pattern Composer offers a way on** – leave out what the second check stopped on, or change your words. A *Leave out:* line keeps it off.
 - **Pattern Composer's button fits its bar** – it stood taller than the Patterns toolbar.
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
 - **The send button is round** – an icon alone sits in a true circle, not an oval.
