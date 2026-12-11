@@ -3208,7 +3208,7 @@ Ask about this Mac in your own words. It looks things up in what Hostwatch recor
 and opens the right page.
 
 Blip, a small robot with a terminal for a face, stands for it. It blinks while it waits, types while it looks, smiles
-when an answer is done and lights its antenna when what it found holds something marked dangerous or worth a look.
+when an answer is done and lights its antenna when what it found holds something marked dangerous or worth a look. It sits in the chat's header, one Blip for the whole chat.
 That comes from Hostwatch's records, never from the model's words.
 
 - **Where:** the field that floats over every page, *Chat* in the toolbar when you closed the field, *View ▸ Assistant* (⌥⌘A), or *Ask

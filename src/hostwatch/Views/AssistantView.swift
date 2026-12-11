@@ -262,11 +262,8 @@ private struct AssistantMessageView: View, @MainActor Equatable {      // an ans
         case .note:
             Text(message.text).font(.caption).foregroundStyle(.secondary)
         case .answer:
-            // Blip beside each answer, in the mood of that answer: looking, done, or done with something to look at.
-            HStack(alignment: .top, spacing: DS.Space.s) {
-                BlipView(mood: BlipMood.of(message, working: working), size: 26, lively: last)
-                answer.frame(maxWidth: .infinity, alignment: .leading)
-            }
+            // No Blip here: one in the header, in the latest message's mood, is enough (a face per answer crowded it).
+            answer.frame(maxWidth: .infinity, alignment: .leading)
         case .command:
             UICommandLine(said: message.text, done: message.steps.first?.title ?? "")
         }
