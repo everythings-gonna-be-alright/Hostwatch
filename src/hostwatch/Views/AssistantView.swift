@@ -46,11 +46,20 @@ struct AssistantDock: ViewModifier {
                         }
                         .glassEffect(full ? .identity : .regular, in: RoundedRectangle(cornerRadius: full ? 0 : DS.Radius.section, style: .continuous))
                         .padding(.vertical, full ? 0 : DS.Space.m).padding(.trailing, full ? 0 : DS.Space.m)
+                        // Growing to the whole window in one step, then settling in: animating the width laid out
+                        // the conversation, its charts and the abilities column again on every frame, and it stuttered.
+                        .keyframeAnimator(initialValue: 1.0, trigger: still ? false : full) { view, settled in
+                            view.opacity(0.4 + 0.6 * settled).scaleEffect(0.985 + 0.015 * settled, anchor: .trailing)
+                        } keyframes: { _ in
+                            KeyframeTrack(\.self) {
+                                LinearKeyframe(0, duration: 0)
+                                SpringKeyframe(1, duration: 0.24, spring: .smooth)
+                            }
+                        }
                         .transition(still ? .opacity : .move(edge: .trailing).combined(with: .opacity))
                 }
             }
             .animation(.snappy(duration: 0.22), value: open)
-            .animation(still ? nil : .smooth(duration: 0.28), value: full)
             .onGeometryChange(for: Bool.self) { $0.size.width >= beside } action: { panel.beside = $0 }
             .onGeometryChange(for: Bool.self) { $0.size.width >= ToolbarSearchField.roomyWindow } action: { panel.roomy = $0 }
     }
