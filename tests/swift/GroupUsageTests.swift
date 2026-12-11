@@ -75,7 +75,7 @@ import Testing
         #expect(r.rows[0].group == "Slack" && r.page == .highlight(.processes([7], by: "memory")) && r.total == 40 && !r.isEmpty)
         #expect(try result(cut: true).chart == nil)                                   // values that fit no time aren't drawn
         let cpu = chart.model("cpu", version: 1), memory = chart.model("memory", version: 2)
-        #expect(cpu.stackPeak == 41 && cpu.format(cpu.scale(41, true)) == "50%" && cpu.lines[1].color == memory.lines[1].color)
+        #expect(cpu.stackPeak == 41 && cpu.format(cpu.scale(41, true)) == "100%" && cpu.lines[1].color == memory.lines[1].color)
         #expect(memory.format(memory.scale(1.7 * 1_073_741_824, true)) == "2 GB")
         #expect(ResourcePlot.minutes(600) == 2 && ResourcePlot.minutes(1_800) == 5 && ResourcePlot.minutes(3_600) == 15 && ResourcePlot.minutes(86_400) == 240 && ResourcePlot.minutes(604_800) == 1_440)
     }

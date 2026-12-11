@@ -2453,11 +2453,24 @@ Ask for the use of an app or a group of programs, and the answer has a chart. An
 - **One app** is split into its parts, such as Chrome's renderers. **Several programs** get a colour each. **None named** shows
   the busiest apps.
 - **CPU, Memory, Disk** switch what it shows. The menu beside them draws the last hour, 6 hours, 24 hours or 7 days.
-- **Point at it** for the numbers of that moment. Click a name to see it alone, and again for all.
+- **The scale** is in the chart. The stronger line is 100%, one core. A higher one is all cores, when the use gets that far.
+- **Point at a colour** for that program: its use at that moment, and its peak with the time. Above them it is all together.
+- **The ring** marks the highest point. Click a name to see one alone, and again for all.
 - **Under it** are the processes, to filter, open or ask about.
 
 Hostwatch draws it from the process lists it records once a minute. The model only says what to show, and another range asks no
 model. A process that starts and ends between two lists isn't counted.
+
+##### Quit a process
+
+Say *close Chrome* or *quit what uses the most CPU*, or press the cross on a running process. A card shows the
+processes with their number and path.
+
+1. **Press *Quit with Touch ID…*** and confirm. Without Touch ID, macOS asks for your password.
+2. **An app may ask to save,** as with its own Quit.
+3. **If it stays open,** *Force Quit* ends it after you confirm again. What isn't saved is lost.
+
+Hostwatch, parts of macOS and what runs as another user or the system stay, and the card says why. What you quit is in the decision log.
 
 ##### Have it shown
 
@@ -2483,7 +2496,7 @@ Under the words is what it found, as a list you can work with:
 - **Filter:** by kind or state with the buttons above the rows, or by typing.
 - **Open:** a row opens its process, story, domain, pattern or session. The arrow opens the page that shows all of it.
 - **Ask on:** the sparkle on a row asks about that one. Buttons below suggest what to ask next.
-- **See it over time:** a followed process shows its CPU or memory. Point at the line for a value.
+- **See it over time:** a followed process shows its CPU or memory, with its peak. Point at the line for a value.
 
 Each lookup is a line above the answer. Click it to show or hide what it found. *Stop* ends an answer, the pencil
 starts a new chat.
@@ -2508,7 +2521,8 @@ Turn off *Settings ▸ AI ▸ Assistant*. The field, the button, the menu items 
 ##### What it can't do
 
 - **It changes nothing without you:** no setting, block or allow, and it can't delete or run anything. Hostwatch has no
-  such tool for it, so nothing it reads can talk it into one. It can propose patterns to mark Safe, and only you approve them.
+  such tool for it, so nothing it reads can talk it into one. It can propose patterns to mark Safe and processes to quit. Only you
+  approve them.
 - **What it reads is evidence:** a file name or command line may be written to trick an AI. The answer can still be
   wrong, so check the events behind it before you act.
 - **No links in answers.** Lists and cards are drawn by Hostwatch from its own records, not from the model's words.

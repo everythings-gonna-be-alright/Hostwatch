@@ -84,6 +84,8 @@ import Foundation
         var cards: [Card] = []
         /// Patterns of your work to mark Safe, waiting for you.
         var proposal: Proposal?
+        /// Processes to quit, waiting for you.
+        var quit: Quit?
         var problem: String?
     }
     struct Found: Sendable { var text: String; var failed = false; var result: AssistantResult? }
@@ -107,6 +109,7 @@ import Foundation
     var scene: () -> String = { "" }
     /// Where a list it proposes is reviewed and approved.
     let composer: PatternComposer
+    var quitting = QuitHooks()
     var lookup: @Sendable (AssistantCall) async -> Found = { await Assistant.look($0) }
     var makeBrain: (AssistantEngine) -> AssistantBrain = { Assistant.brain($0) }
     static func brain(_ engine: AssistantEngine) -> AssistantBrain {
@@ -298,6 +301,11 @@ import Foundation
         return rows.filter { steps[$0].round == steps[last].round }.suffix(AssistantReply.maxResults)
     }
 
+    /// This chat had the number in a result or a question, as a number of its own.
+    func wasRead(number: Int) -> Bool {
+        turns.contains { $0.role == .user && $0.text.split { !$0.isNumber }.contains(Substring(String(number))) }
+    }
+
     private func opening(_ question: String) -> String {
         let scene = scene()
         return "\(aside)(Now: \(Date().formatted(date: .complete, time: .shortened)).\(scene.isEmpty ? "" : " " + scene))\n\nThe person asks:\n\(question)"
@@ -309,7 +317,7 @@ import Foundation
         round += 1
         for call in calls {
             guard !Task.isCancelled else { break }
-            let shows = AssistantTools.shows(call.tool), proposes = call.tool == AssistantTools.propose
+            let shows = AssistantTools.shows(call.tool), proposes = AssistantTools.asks(call.tool)
             if !shows, !proposes { looked += 1 }
             let step = Step(title: call.words, number: shows || proposes ? 0 : looked, round: round, call: call)
             update { $0.steps.append(step) }
@@ -326,7 +334,7 @@ import Foundation
                     found = Found(text: "There is nothing like that to show now. Look it up first, or say what to look for.", failed: true)
                 }
             } else if proposes {
-                found = await propose(call)
+                found = call.tool == AssistantTools.quit ? proposeQuit(call) : await propose(call)
             } else if AssistantTools.allows(call.tool) {
                 found = await lookup(call)
             } else {

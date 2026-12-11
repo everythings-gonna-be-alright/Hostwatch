@@ -20,7 +20,8 @@ struct UsageCard: View {
         let model = models[by == "memory" ? 1 : by == "disk" ? 2 : 0]
         let focused = model.lines.count > 1 ? state.only.flatMap { n in model.lines.first { $0.name == n } } : nil
         let lines = focused.map { [$0] } ?? model.lines
-        let moment = hover.selected.flatMap(model.nearestDate)
+        let top = max(model.scale(focused?.peak ?? model.stackPeak, focused == nil), 0.001)
+        let reading = model.reading(hover.selected, level: hover.level, lines: lines, top: top), moment = reading?.moment
         let totals = usage.times.map { t in lines.reduce(0) { $0 + $1.value(at: t) } }
         VStack(alignment: .leading, spacing: DS.Space.s) {
             HStack(spacing: DS.Space.s) {
@@ -34,14 +35,14 @@ struct UsageCard: View {
             }
             .controlSize(.small)
             facts(model, totals, moment)
-            plot(model, lines, focused)
-                .frame(height: 140)
+            plot(model, lines, focused, top, reading)
+                .frame(height: 170)
                 .opacity(loading ? 0.5 : 1)
                 .accessibilityElement()
                 .accessibilityLabel("\(model.title) over time, \(focused?.name ?? "all together")")
                 .accessibilityValue("Average \(model.format(Self.average(totals))), highest \(model.format(totals.max() ?? 0))")
                 .accessibilityChartDescriptor(UsageDescriptor(model: model, lines: lines, times: usage.times))
-            if model.lines.count > 1 { legend(model, moment ?? usage.times.last) }
+            if model.lines.count > 1 { legend(model, moment ?? usage.times.last, pointed: reading?.name) }
             Text(note(model)).font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -88,33 +89,16 @@ struct UsageCard: View {
             : d.formatted(.dateTime.month(.abbreviated).day().hour().minute())
     }
 
-    private func plot(_ model: ResourceCardModel, _ lines: [ResourceLine], _ focused: ResourceLine?) -> some View {
-        let top = max(model.scale(focused?.peak ?? model.stackPeak, focused == nil), 0.001)
+    private func plot(_ model: ResourceCardModel, _ lines: [ResourceLine], _ focused: ResourceLine?, _ top: Double, _ reading: ChartReading?) -> some View {
         let span = max(usage.until.timeIntervalSince(usage.since), 1)
         return ResourcePlot(model: model, lines: lines, stacked: focused == nil, top: top, start: usage.since, end: usage.until, window: span,
                             focused: focused?.name, hover: hover)
             .equatable()
-            .overlay {
-                // Drawn here, not in the chart: moving the pointer never lays out its marks again.
-                if let moment = hover.selected.flatMap(model.nearestDate) {
-                    GeometryReader { geo in
-                        let height = geo.size.height - ResourcePlot.axisHeight
-                        Rectangle().fill(Color.primary.opacity(0.35)).frame(width: 1, height: height)
-                            .position(x: CGFloat(moment.timeIntervalSince(usage.since) / span) * geo.size.width, y: height / 2)
-                    }
-                    .allowsHitTesting(false)
-                }
-            }
-            .overlay(alignment: .topTrailing) {
-                Text(model.format(top)).font(.caption2).monospacedDigit().foregroundStyle(.secondary)
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(.background.opacity(0.7), in: Capsule())
-                    .padding(4).allowsHitTesting(false)
-            }
+            .modifier(ChartReadout(model: model, lines: lines, top: top, from: usage.since, span: span, reading: reading, hover: hover))
     }
 
     /// Each program's colour, name and value at the moment shown. A click draws it alone.
-    private func legend(_ model: ResourceCardModel, _ at: Date?) -> some View {
+    private func legend(_ model: ResourceCardModel, _ at: Date?, pointed: String?) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: DS.Space.s)], alignment: .leading, spacing: 2) {
             ForEach(model.lines, id: \.name) { line in
                 let on = state.only == line.name
@@ -126,13 +110,13 @@ struct UsageCard: View {
                         Text(model.format(at.map(line.value(at:)) ?? 0)).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
                     }
                     .padding(.horizontal, 6).padding(.vertical, 3)
-                    .background(on ? DS.selectionFill : .clear, in: Capsule())
+                    .background(on || pointed == line.name ? DS.selectionFill : .clear, in: Capsule())
                     .contentShape(Capsule())
                     .opacity(state.only == nil || on ? 1 : 0.5)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
-                .help(on ? "Show all together" : "Show only \(line.name)")
+                .help((on ? "Show all together" : "Show only \(line.name)") + (line.peakAt.map { ". Peak \(model.format(line.peak)) at \(model.time($0))" } ?? ""))
             }
         }
         .font(.caption)
@@ -140,7 +124,7 @@ struct UsageCard: View {
 
     private func note(_ model: ResourceCardModel) -> String {
         let minutes = Int(usage.step / 60)
-        return [by == "cpu" ? "100% is one core, this Mac has \(usage.cores)." : by == "memory" ? "Programs share memory, so the sum can be more than is used." : "Bytes written to disk.",
+        return [by == "cpu" ? "100% is one core, \(usage.cores * 100)% is all \(usage.cores) of this Mac." : by == "memory" ? "Programs share memory, so the sum can be more than is used." : "Bytes written to disk.",
                 minutes > 1 ? "Each point is the average of \(minutes) minutes." : nil,
                 model.gaps.isEmpty ? nil : "Striped: nothing was recorded."].compactMap { $0 }.joined(separator: " ")
     }
@@ -162,9 +146,19 @@ extension AssistantResult.Usage {
         }
         let window = (times.last ?? until).timeIntervalSince(since)
         return ResourceCardModel(title: by == "memory" ? "Memory" : by == "disk" ? "Disk" : "CPU", symbol: "chart.xyaxis.line", tint: ResourcePalette.cpu, lines: drawn,
-                                 scale: { peak, _ in by == "cpu" ? ResourceCardModel.nice(peak) : Self.niceBytes(peak) },
+                                 scale: { peak, _ in by == "cpu" ? Self.nicePercent(peak) : Self.niceBytes(peak) },
                                  format: { by == "cpu" ? "\(Int($0.rounded()))%" : ResourceCharts.bytes($0) + (by == "disk" ? "/s" : "") },
-                                 detail: "", interval: 0, cadence: step, empty: "", window: window, version: version)
+                                 detail: "", interval: 0, cadence: step, empty: "", full: by == "cpu" ? Self.full(cores) : [], percent: by == "cpu", window: window, version: version)
+    }
+
+    /// Where one core and the whole Mac are.
+    static func full(_ cores: Int) -> [ChartMark] {
+        [ChartMark(value: 100, words: "one core")] + (cores > 1 ? [ChartMark(value: Double(cores) * 100, words: "all \(cores) cores")] : [])
+    }
+
+    /// The scale's top in percent of one core. From a quarter of a core on, 100% is always on the chart.
+    static func nicePercent(_ peak: Double) -> Double {
+        ResourceCardModel.nice(peak, steps: [1, 2, 5, 10, 25, 100, 200, 300, 400, 500, 600, 800, 1_000, 1_200, 1_600, 2_000, 2_400, 3_200, 6_400])
     }
 
     /// A round top in the units shown: 2 GB, not 1.86 GB.

@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 
 /// What a lookup found, to work with: filter it, open a row where it lives, ask about one. Hostwatch draws it from
@@ -9,6 +8,8 @@ struct AssistantResultView: View {
     let busy: Bool
     let open: (AssistantTarget) -> Void
     let ask: (AssistantResult.Row) -> Void
+    /// Puts a card to quit this process under the answer.
+    var quit: ((Int) -> Void)?
     /// Draws the same chart for another stretch of time ("6h"). `loading`: that is being read.
     var range: ((String) -> Void)?
     var loading = false
@@ -31,7 +32,7 @@ struct AssistantResultView: View {
             if !result.rows.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(state.all ? found : Array(found.prefix(Self.first))) { row in
-                        AssistantResultRow(row: row, busy: busy, open: open, ask: ask)
+                        AssistantResultRow(row: row, busy: busy, open: open, ask: ask, quit: quit)
                     }
                 }
                 if found.isEmpty { Text("Nothing matches.").font(.caption).foregroundStyle(.secondary) }
@@ -113,7 +114,6 @@ struct AssistantResultView: View {
     @Published var text = ""
     @Published var all = false
     @Published var memory = false
-    @Published var at: Date?
 }
 
 private extension AssistantResult.Tone {
@@ -141,6 +141,7 @@ private struct AssistantResultRow: View {
     let busy: Bool
     let open: (AssistantTarget) -> Void
     let ask: (AssistantResult.Row) -> Void
+    let quit: ((Int) -> Void)?
 
     var body: some View {
         HStack(spacing: DS.Space.s) {
@@ -173,10 +174,16 @@ private struct AssistantResultRow: View {
             Button { ask(row) } label: { Image(systemName: "sparkles").font(.caption) }
                 .buttonStyle(.borderless).disabled(busy)
                 .help("Ask about this").accessibilityLabel("Ask about \(row.title)")
+            if let pid = row.live, let quit {
+                Button { quit(pid) } label: { Image(systemName: "xmark.circle").font(.caption) }
+                    .buttonStyle(.borderless).disabled(busy)
+                    .help("Quit… You confirm first.").accessibilityLabel("Quit \(row.title)")
+            }
         }
         .contextMenu {
             if let t = row.target { Button("Open") { open(t) } }
             Button("Ask About This") { ask(row) }.disabled(busy)
+            if let pid = row.live, let quit { Button("Quit…") { quit(pid) }.disabled(busy) }
             Divider()
             Button("Copy") {
                 NSPasteboard.general.clearContents()
@@ -191,41 +198,44 @@ private struct AssistantResultRow: View {
     }
 }
 
-/// A process's CPU or memory over its life, with the value under the pointer.
+/// A process's CPU or memory over its life: the same chart and readout as a group's, with one line.
 private struct AssistantUsageChart: View {
     let points: [AssistantResult.Point]
     @StateObject private var state = AssistantResultState()
+    @StateObject private var hover = ChartHover()
+    @StateObject private var cache = ResourceChartsCache()
 
-    private func value(_ p: AssistantResult.Point) -> Double { state.memory ? p.memory : p.cpu }
-    private func words(_ v: Double) -> String {
-        state.memory ? ByteCountFormatter.string(fromByteCount: Int64(v), countStyle: .memory) : String(format: "%.0f%%", v)
+    private static let cores = ProcessInfo.processInfo.activeProcessorCount
+
+    private func model(memory: Bool, version: Int) -> ResourceCardModel {
+        let first = points.first?.date ?? Date(), last = points.last?.date ?? first
+        let steps = zip(points, points.dropFirst()).map { $1.date.timeIntervalSince($0.date) }.sorted()
+        let line = ResourceLine(name: memory ? "Memory" : "CPU", color: memory ? ResourcePalette.memory : ResourcePalette.cpu,
+                                points: points.map { ResourcePoint(date: $0.date, series: "", value: memory ? $0.memory : $0.cpu) })
+        return ResourceCardModel(title: line.name, symbol: "chart.xyaxis.line", tint: line.color, lines: [line],
+                                 scale: { peak, _ in memory ? AssistantResult.Usage.niceBytes(peak) : AssistantResult.Usage.nicePercent(peak) },
+                                 format: { memory ? ResourceCharts.bytes($0) : "\(Int($0.rounded()))%" }, detail: "", interval: 0,
+                                 cadence: max(steps.isEmpty ? 60 : steps[steps.count / 2], 60), empty: "", full: memory ? [] : AssistantResult.Usage.full(Self.cores),
+                                 percent: !memory, window: last.timeIntervalSince(first), version: version)
     }
 
     var body: some View {
-        let at = state.at.flatMap { t in points.min { abs($0.date.timeIntervalSince(t)) < abs($1.date.timeIntervalSince(t)) } }
-        let peak = points.map(value).max() ?? 0
+        let models = cache.models(key: "\(points.count)|\(points.last?.date.timeIntervalSince1970 ?? 0)") { v in
+            [model(memory: false, version: v * 2), model(memory: true, version: v * 2 + 1)]
+        }
+        let m = models[state.memory ? 1 : 0], top = max(m.scale(m.stackPeak, false), 0.001)
+        let start = points.first?.date ?? Date(), end = points.last?.date ?? start, span = max(end.timeIntervalSince(start), 1)
         VStack(alignment: .leading, spacing: DS.Space.xs) {
-            HStack {
-                Picker("Show", selection: $state.memory) { Text("CPU").tag(false); Text("Memory").tag(true) }
-                    .pickerStyle(.segmented).labelsHidden().controlSize(.small).fixedSize()
-                Spacer(minLength: 0)
-                Text(at.map { "\(words(value($0))) at \($0.date.formatted(date: .omitted, time: .shortened))" } ?? "Peak \(words(peak))")
-                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
-            }
-            Chart {
-                ForEach(points) { p in
-                    AreaMark(x: .value("Time", p.date), y: .value("Use", value(p)))
-                        .foregroundStyle(LinearGradient(colors: [.purple.opacity(0.35), .purple.opacity(0.03)], startPoint: .top, endPoint: .bottom))
-                    LineMark(x: .value("Time", p.date), y: .value("Use", value(p))).foregroundStyle(.purple)
-                }
-                if let at { RuleMark(x: .value("Time", at.date)).foregroundStyle(.secondary) }
-            }
-            .chartYAxis(.hidden)
-            .chartYScale(domain: 0...max(peak, 0.001))
-            .chartXSelection(value: $state.at)
-            .frame(height: 70)
-            .accessibilityLabel(state.memory ? "Memory over time" : "CPU over time")
-            .accessibilityValue("Peak \(words(peak))")
+            Picker("Show", selection: $state.memory) { Text("CPU").tag(false); Text("Memory").tag(true) }
+                .pickerStyle(.segmented).labelsHidden().controlSize(.small).fixedSize()
+            ResourcePlot(model: m, lines: m.lines, stacked: false, top: top, start: start, end: end, window: span, focused: m.title, hover: hover)
+                .equatable()
+                .modifier(ChartReadout(model: m, lines: m.lines, top: top, from: start, span: span,
+                                       reading: m.reading(hover.selected, level: hover.level, lines: m.lines, top: top), hover: hover))
+                .frame(height: 120)
+                .accessibilityElement()
+                .accessibilityLabel("\(m.title) over time")
+                .accessibilityValue("Peak \(m.format(m.stackPeak))")
         }
     }
 }

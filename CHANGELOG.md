@@ -12,6 +12,8 @@
 - **"Highlight it"** – the assistant lights up processes, patterns, domains, stories, sessions, buttons and settings on their own pages.
 - **Top processes** – *show me the top 5 by CPU*, or by memory or disk, now or at any recorded time, in the assistant and MCP.
 - **Use as a chart** – *show Chrome's CPU usage*, *compare Chrome and Slack by memory*: an interactive chart in the answer, for an hour up to a week.
+- **Charts that say more** – the scale with 100% marked, the peak, and the program under the pointer with its own peak. In Running Now too.
+- **Quit from the chat** – *close Chrome* shows a card, and Touch ID closes it. Never Hostwatch or parts of macOS.
 - **Answers you can work with** – the assistant shows what it found as a list to filter, open and ask about, with figures and a chart.
 - **A better MCP server** – protection, decisions, network devices, rules and threat matches, ready questions, and results drawn in apps with MCP Apps. Speaks MCP 2026-07-28 and earlier.
 - **Quick AI answers** – a double-click asks at once in a small window by the pointer: the verdict in a few lines, *Open Full Answer…* for the rest.
@@ -62,9 +64,9 @@
 
 ### Fixes
 
-- **Windows fit the screen** – a long list scrolls inside Pattern Composer, Ask AI and the other windows. It could push the bottom buttons off the screen.
 - **A long agent session shows at once** – its latest steps first, the rest in under a second instead of four or more. Going back to one is instant.
 - **Agents sort by who works** – *Working First* replaces *Running First*, which looked the same as *Newest First*.
+- **Windows fit the screen** – a long list scrolls inside Pattern Composer, Ask AI and the other windows. It could push the bottom buttons off the screen.
 - **A prompt with hundreds of tool calls opens at once** – only the steps on screen are drawn. Opening its session froze the window for 2 to 4 seconds.
 - **An agent you stop with Esc is waiting** – it read as *Working* until your next prompt, and the stop showed as a prompt of yours.
 - **An agent that thinks isn't idle** – the sidebar, All Sessions and the menu bar now go by the transcript too, not only the session on screen.

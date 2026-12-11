@@ -132,7 +132,7 @@ struct AssistantView: View {
                 .frame(maxWidth: .infinity)
             }
             // New words, not a result you unfold: the list stays where you read.
-            .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count, $0.proposal == nil ? 0 : 1] }) { scroll.scrollTo("end", anchor: .bottom) }
+            .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count, $0.proposal == nil ? 0 : 1, $0.quit == nil ? 0 : 1] }) { scroll.scrollTo("end", anchor: .bottom) }
             .onChange(of: assistant.held) { scroll.scrollTo("end", anchor: .bottom) }
         }
         .frame(maxHeight: .infinity)
@@ -246,13 +246,17 @@ private struct AssistantMessageView: View, @MainActor Equatable {      // an ans
             if !working {
                 ForEach(message.steps.filter(\.open)) { step in
                     if let result = step.result {
-                        AssistantResultView(result: result, busy: busy, open: open, ask: { assistant.ask(about: $0) },
+                        AssistantResultView(result: result, busy: busy, open: open, ask: { assistant.ask(about: $0) }, quit: { assistant.askToQuit([$0], in: message.id) },
                                             range: { assistant.show(step.id, since: $0) }, loading: step.loading)
                     }
                 }
             }
             if !working, let proposal = message.proposal {
                 AssistantProposalCard(proposal: proposal, composer: assistant.composer)
+            }
+            if !working, let quit = message.quit {
+                AssistantQuitCard(quit: quit, touchID: AssistantQuitCard.hasTouchID, go: { assistant.quit(message.id, force: $0) },
+                                  dismiss: { assistant.dismissQuit(message.id) })
             }
             ForEach(message.cards) { card in
                 Button { open(card.target) } label: {

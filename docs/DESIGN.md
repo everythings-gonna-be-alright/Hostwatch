@@ -201,6 +201,8 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `PatternComposerView` | Approving many things at once: the words or a kind, the list by program with ticks and what is left for you, what you are about to approve and how it is checked, then what happened with *Undo*. A `StepStrip` on top says where you are, a `ComposerBar` at the bottom has the one prominent button |
 | `StepStrip` | A few steps that run one after another, side by side: done, where you are, working, waiting, stopped, skipped. `StepStrip.Mark` draws one in a list. Shown before the start, so you know what will happen |
 | `AssistantResultView` | What a lookup found: figures, a chart, filter chips, five rows and *Show All*, each row opens its page or asks about itself |
+| `AssistantQuitCard` | Something the assistant asks you to end: macOS's facts, what stays and why, one button that asks for Touch ID, and *Force Quit* only for what stayed |
+| `ChartReadout` | Over every resource chart: the scale in words with what 100% is, the peak marked, and under the pointer the moment, the program there, its value and its peak |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
 | `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |
 

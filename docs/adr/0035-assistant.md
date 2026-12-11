@@ -11,7 +11,7 @@ protection off. Instructions in a prompt ask a model not to obey. They don't sto
    servers and no settings, and a question never reaches it as a slash command.
 2. **The list of what it may do is code** (`AssistantTools`): the MCP server's read-only lookups by name, and
    `open`, which shows a page, and `highlight`, which lights a row or a control on its page. A tool added to the MCP server isn't the assistant's until someone writes it there,
-   and a test holds the list. `propose_safe` puts a list in front of you (ADR 0037). Nothing decides, blocks, allows, deletes, runs, or changes a setting.
+   and a test holds the list. `propose_safe` puts a list in front of you (ADR 0037), `quit_processes` processes to quit (ADR 0039). Nothing decides, blocks, allows, deletes, runs, or changes a setting.
 3. **What comes back is framed** by a mark made after the text was read, so a result can't pretend to end early or to
    be you speaking. Every result is masked, then masked again on the way out.
 4. **Answers can't lead you away.** Links are dropped. A card's words come from Hostwatch's records, and its id must

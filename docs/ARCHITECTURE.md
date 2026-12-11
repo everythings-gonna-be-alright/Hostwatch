@@ -135,6 +135,8 @@ page and the toolbar's button, `AskBarSpace.swift` the room lists keep for it, `
 Pattern Composer (ADR 0037): `PatternComposer.swift` (the steps), `Patterns/WorkKind.swift` (the kinds of work and their names: pure), `Patterns/Workload.swift`
 (what may be on the list: pure), `WorkloadCheck.swift` (the strict second check: pure), `Assistant+Workload.swift` (the assistant's proposal),
 `AppDelegate+Workload.swift` (the window, finding, Touch ID, marking), `Views/PatternComposerView.swift`.
+Quitting from the chat (ADR 0039): `Detection/ProcessQuit.swift` (what is never offered: pure), `Assistant+Quit.swift` (the card's steps),
+`AppDelegate+Quit.swift` (Touch ID, ending, the log), `Views/AssistantQuitCard.swift`.
 
 **`App/`** — `Main.swift` (entry point and command-line modes), `App.swift` (`AppDelegate`'s state and launch
 wiring), `AppDelegate+Features/Overlay/Menus/Windows.swift`, `Settings.swift`, `Updates.swift`, `LoginItem.swift`,

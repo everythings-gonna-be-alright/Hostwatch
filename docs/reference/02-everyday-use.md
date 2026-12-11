@@ -227,7 +227,10 @@ the app, so Google Chrome is one program. The legend lists them by name (**A–Z
 order changes only the legend. Click a program to see only it, in all three charts, and click it again (or **Only …**
 above the charts) to see them all.
 
-Hover a chart to read a moment: the card's number and legend show it. Network shows what each program received above
+Each chart has its scale in it, and a ring on its highest point. CPU counts all cores as 100%.
+Point at a colour to see that program: its use at that moment, and its peak with the time. The card's number and legend show the moment too.
+
+Network shows what each program received above
 the line and what it sent below it. Network by program needs the collector. A time with no data, such as Hostwatch not
 running or the collector restarting, is a grey hatched band, never a curve drawn across it. Memory by program can add
 up to more than is used, because programs share memory. Click **Resources** to fold the charts away.

@@ -2,13 +2,14 @@ import AppKit
 import Combine
 
 /// The assistant's side of the app: what it can open, the cards it can offer, and what you're looking at. Nothing
-/// here changes a setting or a decision, and nothing may be added that does (ADR 0035). `+Workload` marks, after you.
+/// here changes a setting or a decision, and nothing may be added that does (ADR 0035). `+Workload` marks and `+Quit` ends processes, after you.
 extension AppDelegate {
     func wireAssistant() {
         assistant.open = { [weak self] in self?.openForAssistant($0) }
         assistant.card = { [weak self] in self?.assistantCard($0) }
         assistant.scene = { [weak self] in self?.assistantScene() ?? "" }
         wireWorkload()
+        wireQuit()
         // Off takes its menu item along, and with it ⌥⌘A (a hidden item's shortcut does nothing).
         assistantSwitch = assistant.settings.$enabled.sink { [weak self] on in
             self?.assistantMenuItem.isHidden = !on

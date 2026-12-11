@@ -90,7 +90,7 @@ struct ResourcePlot: View, @MainActor Equatable {      // compared where it is d
             }
         }
         .chartYAxis {
-            AxisMarks(values: model.mirrored ? [-top, 0, top] : [0, top / 2, top]) { _ in
+            AxisMarks(values: [0] + model.marks(top).map(\.value)) { _ in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3])).foregroundStyle(.quaternary)
             }
         }

@@ -22,6 +22,8 @@ struct AssistantResult: Equatable, Sendable {
         /// What the filter above the rows sorts by: "Network", "Dangerous".
         var group = ""
         var target: AssistantTarget?
+        /// A process that runs: it can be quit from its row.
+        var live: Int?
         /// The record as it was read, for a question about it. Evidence, never the person's words.
         var record = ""
     }
@@ -207,7 +209,7 @@ extension AssistantResult {
         facts.append(f.text("command").isEmpty ? f.text("path") : f.text("command"))
         return Row(symbol: "gearshape.2", title: f.text("name", 60), detail: facts.joined(separator: " · "), date: f.date("started"),
                    badge: f.flag("running") ? Badge(text: "Running") : nil, group: f.flag("running") ? "Running" : "Ended",
-                   target: target("process", String(f.int("pid"))), record: f.record)
+                   target: target("process", String(f.int("pid"))), live: f.flag("running") ? f.int("pid") : nil, record: f.record)
     }
 
     private static func heavy(_ f: Fields, by: String) -> Row {
@@ -217,7 +219,8 @@ extension AssistantResult {
         default: f.o["cpu_percent"] != nil ? String(format: "%.0f%%", f.double("cpu_percent")) : String(format: "%.0f s", f.double("cpu_seconds"))
         }
         return Row(symbol: "gearshape.2", title: f.text("name", 60), detail: f.text("command").isEmpty ? f.text("path") : f.text("command"), figure: figure,
-                   target: f.flag("running") ? .highlight(.processes([f.int("pid")], by: by)) : target("process", String(f.int("pid"))), record: f.record)
+                   target: f.flag("running") ? .highlight(.processes([f.int("pid")], by: by)) : target("process", String(f.int("pid"))),
+                   live: f.flag("running") ? f.int("pid") : nil, record: f.record)
     }
 
     private static func use(_ f: Fields) -> AssistantResult {
