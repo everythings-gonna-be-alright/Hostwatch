@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 /// What Hostwatch Voice writes, a line at a time (voice/README.md).
@@ -46,14 +47,36 @@ struct VoiceHelper: Sendable {
     /// macOS said no to the microphone: the way out is System Settings.
     @Published private(set) var denied = false
 
+    let settings: VoiceSettings
     /// This build has the helper.
-    var available = VoiceInput.helper() != nil
-    var launch: (@escaping @Sendable (String) -> Void, @escaping @Sendable () -> Void) -> VoiceHelper? = { VoiceInput.start(line: $0, ended: $1) }
+    private var hasHelper = VoiceInput.helper() != nil
+    /// The helper is here and you didn't turn voice off. Tests set it.
+    var available: Bool {
+        get { hasHelper && settings.enabled }
+        set { hasHelper = newValue }
+    }
+    lazy var launch: (@escaping @Sendable (String) -> Void, @escaping @Sendable () -> Void) -> VoiceHelper? = { [settings] in
+        VoiceInput.start(languages: settings.argument, line: $0, ended: $1)
+    }
     /// The words so far, then all of them. `send`: you finished speaking, so they go.
     var heard: (String) -> Void = { _ in }
     var finished: (_ text: String, _ send: Bool) -> Void = { _, _ in }
-    /// Silence after a finished sentence before it goes: long enough to add another.
-    var pause: Duration = .milliseconds(1_200)
+    /// Silence after a finished sentence before it goes: long enough to add another. Settings choose it, tests fix it.
+    var pause: Duration {
+        get { fixedPause ?? .milliseconds(Int(settings.pause * 1_000)) }
+        set { fixedPause = newValue }
+    }
+    private var fixedPause: Duration?
+    private var watch: AnyCancellable?
+
+    init(settings: VoiceSettings = .shared) {
+        self.settings = settings
+        // Its button and menu item follow the switch, and off stops listening at once.
+        watch = settings.objectWillChange.sink { [weak self] in
+            self?.objectWillChange.send()
+            DispatchQueue.main.async { MainActor.assumeIsolated { if self?.settings.enabled == false { self?.cancel() } } }
+        }
+    }
 
     private var running: VoiceHelper?
     /// Lines of a helper that was let go are nobody's.
@@ -104,6 +127,7 @@ struct VoiceHelper: Sendable {
             heard(words)
         case .turn:
             waiting?.cancel()
+            guard settings.sendAfterPause else { return }
             waiting = Task { [weak self, pause] in
                 try? await Task.sleep(for: pause)
                 guard !Task.isCancelled, let self, self.state == .listening else { return }
@@ -138,15 +162,13 @@ struct VoiceHelper: Sendable {
 // MARK: - The helper
 
 extension VoiceInput {
-    nonisolated static let languages = "en,uk,ru"
-
     /// The helper this build carries. Never run from there (VoiceCopy).
     nonisolated static func helper(in app: URL = AppPaths.outerApp) -> URL? {
         let helper = app.appendingPathComponent("Contents/Library/Helpers/" + VoiceCopy.name, isDirectory: true)
         return FileManager.default.isExecutableFile(atPath: helper.appendingPathComponent(VoiceCopy.program).path) ? helper : nil
     }
 
-    nonisolated static func start(line: @escaping @Sendable (String) -> Void, ended: @escaping @Sendable () -> Void) -> VoiceHelper? {
+    nonisolated static func start(languages: String, line: @escaping @Sendable (String) -> Void, ended: @escaping @Sendable () -> Void) -> VoiceHelper? {
         guard let original = helper() else { return nil }
         // One queue for the pipe and the pid: neither is used before the helper runs or after it was given back.
         let life = DispatchQueue(label: "hostwatch.voice", qos: .userInitiated)

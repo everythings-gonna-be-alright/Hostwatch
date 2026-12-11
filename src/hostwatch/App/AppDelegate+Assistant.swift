@@ -14,8 +14,12 @@ extension AppDelegate {
         assistantSwitch = assistant.settings.$enabled.sink { [weak self] on in
             self?.assistantMenuItem.isHidden = !on
             self?.fullAssistantMenuItem.isHidden = !on
-            self?.speakMenuItem.isHidden = !on || self?.assistant.voice.available != true
             if !on { self?.assistant.panel.shown = false }
+        }
+        // ⌥⌘S only while both the assistant and voice are on (Settings ▸ AI), in a build with the helper.
+        let helper = VoiceInput.helper() != nil
+        voiceSwitch = assistant.settings.$enabled.combineLatest(assistant.voice.settings.$enabled).sink { [weak self] on, voice in
+            self?.speakMenuItem.isHidden = !(on && voice && helper)
         }
         // Never listening with nothing on screen that says so.
         let center = NotificationCenter.default

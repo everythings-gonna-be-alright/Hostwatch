@@ -98,7 +98,7 @@ import Foundation
     @Published private(set) var held: Held?
     let settings: AssistantSettings
     let panel = AssistantPanelState()
-    let voice = VoiceInput()
+    let voice: VoiceInput
     /// What speaking last put into the field.
     var spoken = ""
 
@@ -134,8 +134,9 @@ import Foundation
 
     private var off: AnyCancellable?
 
-    init(settings: AssistantSettings? = nil, composer: PatternComposer? = nil) {
+    init(settings: AssistantSettings? = nil, composer: PatternComposer? = nil, voice: VoiceInput? = nil) {
         self.composer = composer ?? PatternComposer()
+        self.voice = voice ?? VoiceInput()
         self.settings = settings ?? .shared
         // Off means gone, wherever the switch was used: the chat, and Claude Code if it was running for it.
         off = self.settings.$enabled.removeDuplicates().sink { [weak self] on in if !on { self?.clear() } }

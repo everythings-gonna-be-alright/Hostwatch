@@ -17,10 +17,10 @@ import Testing
         func stop() {}
     }
 
-    private func make() -> (Assistant, Helper, Brain) {
+    private func make(voice: VoiceSettings = VoiceSettings(defaults: scratchDefaults("hw-voice-\(UUID().uuidString)"))) -> (Assistant, Helper, Brain) {
         let settings = AssistantSettings(defaults: scratchDefaults("hw-voice-\(UUID().uuidString)"))
         settings.engine = .claude
-        let a = Assistant(settings: settings), h = Helper(), b = Brain()
+        let a = Assistant(settings: settings, voice: VoiceInput(settings: voice)), h = Helper(), b = Brain()
         a.makeBrain = { _ in b }
         a.open = { _ in "a page" }
         a.voice.available = true
@@ -181,5 +181,44 @@ import Testing
         let file = CodebaseStructure.sources.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("voice/voice.entitlements")
         let o = try #require(PropertyListSerialization.propertyList(from: Data(contentsOf: file), format: nil) as? [String: Bool])
         #expect(o == ["com.apple.security.app-sandbox": true, "com.apple.security.device.audio-input": true])
+    }
+
+    // MARK: Settings
+
+    @Test func settingsKeepAtLeastOneLanguage() {
+        let v = VoiceSettings(defaults: scratchDefaults("hw-voice-\(UUID().uuidString)"))
+        #expect(v.enabled && v.sendAfterPause && v.pause == 1.2 && v.argument == "en,uk,ru")
+        v.set(.ru, false); v.set(.en, false)
+        #expect(v.argument == "uk" && v.spoken == "Ukrainian")
+        v.set(.uk, false)
+        #expect(v.argument == "uk")
+        v.set(.en, true)
+        #expect(v.spoken == "English or Ukrainian")
+        #expect(VoiceSettings.read(["xx", "ru", "en"]) == [.en, .ru] && VoiceSettings.read([]) == VoiceLanguage.allCases)
+    }
+
+    /// Send after a pause off: a pause sends nothing, it listens until you stop it.
+    @Test func withoutSendAfterAPauseItKeepsListening() async {
+        let v = VoiceSettings(defaults: scratchDefaults("hw-voice-\(UUID().uuidString)"))
+        v.sendAfterPause = false
+        let (a, h, b) = make(voice: v)
+        a.speak()
+        await say(h, #"{"event":"listening"}"#, #"{"event":"text","done":"What ran today?","open":""}"#, #"{"event":"turn"}"#)
+        try? await Task.sleep(for: .milliseconds(60))
+        #expect(h.stops == 0 && a.voice.state == .listening)
+        a.speak()
+        await say(h, #"{"event":"final","text":"What ran today?"}"#)
+        #expect(h.stops == 1 && a.draft == "What ran today?" && b.got.isEmpty && !a.voice.on)
+    }
+
+    /// Off takes the microphone away, and stops one that listens.
+    @Test func turningVoiceOffStopsListening() async {
+        let v = VoiceSettings(defaults: scratchDefaults("hw-voice-\(UUID().uuidString)"))
+        let (a, h, _) = make(voice: v)
+        a.speak()
+        await say(h, #"{"event":"listening"}"#)
+        v.enabled = false
+        await until { !a.voice.on }
+        #expect(!a.voice.available && h.kills == 1 && !a.voice.on)
     }
 }

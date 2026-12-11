@@ -420,3 +420,14 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         #expect(SecondaryWindow.fitting(size, least: least, screen: nil) == size)
     }
 }
+
+/// An icon alone is a circle, whatever its symbol's shape: the tall arrow drew an oval.
+@MainActor @Suite struct IconButtonShapeTests {
+    @Test func anIconButtonIsAsWideAsItIsHigh() {
+        for (symbol, size) in [("arrow.up", ControlSize.regular), ("arrow.up", .small), ("sparkles", .regular), ("xmark", .small)] {
+            let host = NSHostingView(rootView: AIGlowButton(title: "Send", systemImage: symbol, iconOnly: true, lit: true) {}.controlSize(size))
+            let fit = host.fittingSize
+            #expect(fit.width == fit.height && fit.width >= 24, "\(symbol) \(size): \(fit)")
+        }
+    }
+}

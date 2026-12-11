@@ -2446,6 +2446,12 @@ and keeps no sound. The text then goes where a typed question goes.
 
 If you said no, turn on *Hostwatch Voice* in *System Settings ▸ Privacy & Security ▸ Microphone*.
 
+*Settings ▸ AI ▸ Voice* sets it up:
+
+- **Speak to the assistant** off takes the microphone, its menu item and ⌥⌘S out of the app.
+- **Languages:** the ones it listens for. At least one stays on.
+- **Send after a pause** and how long that pause is. Off, it listens until you press the microphone again, and you send the words yourself.
+
 ##### See use as a chart
 
 Ask for the use of an app or a group of programs, and the answer has a chart. An app's helpers count as the app.

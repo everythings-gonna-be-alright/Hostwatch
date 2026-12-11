@@ -27,7 +27,7 @@ struct VoiceButton: View {
             .buttonStyle(.plain)
             .animation(still ? nil : .easeOut(duration: 0.12), value: voice.level)
             .disabled(assistant.working || voice.state == .finishing)
-            .help(on ? "Stop, and keep the words (⌥⌘S). Esc drops them." : "Speak your question (⌥⌘S). English, Ukrainian or Russian, on this Mac.")
+            .help(on ? "Stop, and keep the words (⌥⌘S). Esc drops them." : "Speak your question (⌥⌘S). \(voice.settings.spoken), on this Mac.")
             .accessibilityLabel(on ? "Stop listening" : "Speak")
             .accessibilityValue(voice.state == .listening ? "Listening" : "")
         }
@@ -52,7 +52,7 @@ struct VoiceLine: View {
             }
             .font(.callout).foregroundStyle(.secondary)
         } else if voice.state == .listening {
-            Text(empty ? "Listening…" : "Sent when you stop").font(.callout).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+            Text(empty ? "Listening…" : voice.settings.sendAfterPause ? "Sent when you stop" : "Press the microphone when you finish").font(.callout).foregroundStyle(.secondary).lineLimit(1).fixedSize()
         }
     }
 }

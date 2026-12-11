@@ -5,7 +5,7 @@
 ### New
 
 - **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and changes nothing without you. *Settings ▸ AI* turns it off completely.
-- **Speak to the assistant** (⌥⌘S) – in English, Ukrainian or Russian. Your voice becomes text on this Mac, in a program without network access.
+- **Speak to the assistant** (⌥⌘S) – in English, Ukrainian or Russian. Your voice becomes text on this Mac, in a program without network access. *Settings ▸ AI ▸ Voice* picks the languages, whether a pause sends, or turns it off.
 - **Close the Ask field** – it flies into *Ask* in the toolbar, and back when you press it.
 - **The assistant in the whole window** (⇧⌥⌘A) – for long answers. It goes back to the side when you open a page.
 - **Pattern Composer** (⇧⌘P, in Patterns) – say what work you do or pick a kind, and approve its new patterns together with Touch ID. Four screens in one window, from your work to what was marked. Works without AI, with a strict second check for tricks if you want one. The assistant can prepare the list.
@@ -68,6 +68,7 @@
 
 ### Fixes
 
+- **The send button is round** – an icon alone sits in a true circle, not an oval.
 - **A long agent session shows at once** – its latest steps first, the rest in under a second instead of four or more. Going back to one is instant.
 - **Agents sort by who works** – *Working First* replaces *Running First*, which looked the same as *Newest First*.
 - **Windows fit the screen** – a long list scrolls inside Pattern Composer, Ask AI and the other windows. It could push the bottom buttons off the screen.

@@ -134,7 +134,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     let composer = PatternComposer()
     lazy var assistant = Assistant(composer: composer)
     var composerWindow: NSWindow?
-    var assistantSwitch: AnyCancellable?, assistantGivesWay: AnyCancellable?, voiceStops: AnyCancellable?
+    var assistantSwitch: AnyCancellable?, assistantGivesWay: AnyCancellable?, voiceStops: AnyCancellable?, voiceSwitch: AnyCancellable?
     lazy var assistantMenuItem = item("Assistant", #selector(toggleAssistant), key: "a", modifiers: [.command, .option])
     lazy var speakMenuItem = item("Speak to Assistant", #selector(speakToAssistant), key: "s", modifiers: [.command, .option])
     lazy var fullAssistantMenuItem = item("Assistant in Full Window", #selector(toggleFullAssistant), key: "a", modifiers: [.command, .option, .shift])

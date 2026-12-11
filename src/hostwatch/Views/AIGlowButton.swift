@@ -58,13 +58,15 @@ private struct AIGlowButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = enabled && configuration.isPressed
+        let round = side ?? (size == .small || size == .mini ? 24 : 30)
         let strength: Double = !enabled ? 0 : pressed ? 0.7 : on ? 0.5 : hovered || lit ? 0.34 : 0.12
         configuration.label
             .font(size == .small || size == .mini ? .callout : .body)
             .imageScale(side == nil ? .medium : .large)
-            .padding(.horizontal, side != nil ? (iconOnly ? 0 : 13) : iconOnly ? (size == .small || size == .mini ? 5 : 7) : size == .small || size == .mini ? 11 : 14)
-            .padding(.vertical, side != nil ? 0 : size == .small || size == .mini ? 4 : 6)
-            .frame(width: iconOnly ? side : nil, height: side)
+            .padding(.horizontal, side != nil || iconOnly ? 0 : size == .small || size == .mini ? 11 : 14)
+            .padding(.vertical, side != nil || iconOnly ? 0 : size == .small || size == .mini ? 4 : 6)
+            // An icon alone sits in a true circle: padding round a tall arrow made an oval.
+            .frame(width: iconOnly ? round : nil, height: iconOnly ? round : side)
             .background {
                 AIGlow(strength: strength, moving: hovered || pressed).clipShape(Capsule())
             }
