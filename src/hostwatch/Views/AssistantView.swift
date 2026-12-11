@@ -106,12 +106,22 @@ struct AssistantView: View {
             }
                 .help(panel.full ? "Back to the side (⇧⌥⌘A)" : "Fill the window (⇧⌥⌘A)")
                 .accessibilityLabel(panel.full ? "Back to the side" : "Fill the window")
-            Button { panel.shown = false } label: { Image(systemName: "xmark") }
-                .help("Close (⌥⌘A). The chat stays until you quit.")
+            // Fold keeps the field at the bottom to go on from. Close leaves only Ask in the toolbar.
+            Button { fold(bar: true) } label: { Image(systemName: "chevron.down") }
+                .help("Fold into the field at the bottom (⌥⌘A). The chat stays until you quit.")
+                .accessibilityLabel("Fold")
+            Button { fold(bar: false) } label: { Image(systemName: "xmark") }
+                .help("Close. Ask in the toolbar brings it back, the chat stays until you quit.")
                 .accessibilityLabel("Close")
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.m)
+    }
+
+    private func fold(bar: Bool) {
+        panel.full = false
+        panel.shown = false
+        settings.bar = bar
     }
 
     private var conversation: some View {
