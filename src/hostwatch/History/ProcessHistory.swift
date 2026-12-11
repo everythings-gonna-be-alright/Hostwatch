@@ -122,6 +122,14 @@ struct ProcessHistory: Sendable {
             before = lines[i].key ? nil : (alive, lines[i - 1].t)
             apply(lines[i], to: &alive)
         }
+        // A keyframe repeats the whole list but the minute before still counts: without it every CPU % of the newest
+        // moment was unknown once an hour, and the top list came out empty.
+        if lines[end].key, end > 0, lines[end].t - lines[end - 1].t <= maxAge,
+           let earlier = lines[..<end].lastIndex(where: \.key) {
+            var previous: [Int: RunningProcessInfo] = [:]
+            for i in earlier..<end { apply(lines[i], to: &previous) }
+            before = (previous, lines[end - 1].t)
+        }
         let at = lines[end].t
         var out: [RunningProcessInfo] = []
         if end + 1 < lines.count, lines[end + 1].t - at <= maxAge, lines[end + 1].t > at {
