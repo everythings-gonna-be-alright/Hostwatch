@@ -19,20 +19,35 @@ struct AIGlowButton: View {
     @StateObject private var hover = AIGlowHover()
     @Environment(\.isEnabled) private var enabled
 
-    var body: some View {
+    @Environment(\.controlSize) private var size
+
+    /// Send's role: an icon alone that stays lit, at the size of the field beside it.
+    private var sends: Bool { iconOnly && lit && side == nil }
+
+    @ViewBuilder var body: some View {
+        if sends {
+            button.buttonStyle(SendStyle(side: size == .small || size == .mini ? 24 : 28, hovered: hover.on && enabled))
+                .onHover { inside in withAnimation(.easeOut(duration: 0.18)) { hover.on = inside } }
+        } else {
+            button.buttonStyle(AIGlowButtonStyle(hovered: hover.on && enabled, lit: lit, on: on, iconOnly: iconOnly, side: side))
+                .onHover { inside in withAnimation(.easeOut(duration: 0.25)) { hover.on = inside } }
+        }
+    }
+
+    private var button: some View {
         Button(action: action) {
             Label {
                 if !iconOnly { Text(title).lineLimit(1).fixedSize() }          // "Ask Again" wrapped to two lines in a full bar
             } icon: {
                 Image(systemName: systemImage)
-                    .foregroundStyle(enabled ? AnyShapeStyle(AIGlow.iconGradient) : AnyShapeStyle(.secondary))
+                    .fontWeight(sends ? .semibold : nil)
+                    .foregroundStyle(sends ? (enabled ? AnyShapeStyle(Color.white) : AnyShapeStyle(.tertiary))
+                                     : enabled ? AnyShapeStyle(AIGlow.iconGradient) : AnyShapeStyle(.secondary))
             }
         }
         .labelStyle(AIGlowLabel(iconOnly: iconOnly))
         .accessibilityLabel(title)
         .accessibilityAddTraits(on ? .isSelected : [])
-        .buttonStyle(AIGlowButtonStyle(hovered: hover.on && enabled, lit: lit, on: on, iconOnly: iconOnly, side: side))
-        .onHover { inside in withAnimation(.easeOut(duration: 0.25)) { hover.on = inside } }
     }
 }
 
@@ -82,6 +97,35 @@ private struct AIGlowButtonStyle: ButtonStyle {
             .opacity(enabled ? 1 : 0.55)
             .animation(.easeOut(duration: pressed ? 0.06 : 0.22), value: pressed)
             .contentShape(Capsule())
+    }
+}
+
+/// Send: solid in the AI's colours with a white arrow when there is something to send, a faint circle when there
+/// isn't. Glass at half strength read as a grey blob beside the field.
+private struct SendStyle: ButtonStyle {
+    let side: CGFloat
+    let hovered: Bool
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = enabled && configuration.isPressed
+        configuration.label
+            .font(side < 28 ? .callout : .body)
+            .frame(width: side, height: side)
+            .background {
+                if enabled {
+                    Circle().fill(AIGlow.iconGradient)
+                        .brightness(pressed ? -0.12 : hovered ? 0.06 : 0)
+                        .shadow(color: AIGlow.colors[0].opacity(hovered ? 0.45 : 0.25), radius: hovered ? 6 : 3)
+                } else {
+                    Circle().fill(Color.primary.opacity(0.07))
+                }
+            }
+            .scaleEffect(pressed && !still ? 0.92 : 1)
+            .animation(.easeOut(duration: pressed ? 0.06 : 0.18), value: pressed)
+            .animation(.easeOut(duration: 0.18), value: enabled)
+            .contentShape(Circle())
     }
 }
 
