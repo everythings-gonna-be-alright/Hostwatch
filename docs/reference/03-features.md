@@ -2462,6 +2462,9 @@ the toolbar. Either way the chat stays until you quit.
 The arrows in the field and in the chat fill the window with the chat (⇧⌥⌘A). Press them again, or Esc, to put it back
 at the side. Going to a page does that too, so you see what you opened.
 
+Filling the window, the chat lists all it can do at the right: UI commands, what it can look up and what it can have
+done. Each has an example. Press one to try it.
+
 ##### Speak instead of typing
 
 Press the microphone beside the question, or ⌥⌘S, and talk. The words appear as you speak.

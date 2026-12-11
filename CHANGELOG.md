@@ -4,6 +4,7 @@
 
 ### New
 
+- **What the assistant can do** – the full-window chat lists it at the right: UI commands, every lookup and action, each with an example to press.
 - **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and changes nothing without you. *Settings ▸ AI* turns it off completely.
 - **Speak to the assistant** (⌥⌘S) – in English, Ukrainian or Russian. Your voice becomes text on this Mac, in a program without network access. *Settings ▸ AI ▸ Voice* picks the languages, whether a pause sends, or turns it off.
 - **UI commands** – *Open the firewall*, *Filter by curl*, *Select Slack*: typed or said, done at once by Hostwatch, with no AI and no chat. The chat lists them as UI commands.

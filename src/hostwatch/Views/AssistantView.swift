@@ -68,8 +68,17 @@ struct AssistantView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            conversation
-            composer
+            HStack(spacing: 0) {
+                VStack(spacing: 0) {
+                    conversation
+                    composer
+                }
+                // Filling the window, the room beside the conversation says what it can do.
+                if panel.full {
+                    Divider()
+                    AssistantAbilitiesView(assistant: assistant, settings: settings)
+                }
+            }
         }
         .onAppear { typing = true }
         .onChange(of: panel.focus) { typing = true }
