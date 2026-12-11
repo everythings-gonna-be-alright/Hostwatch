@@ -114,6 +114,13 @@ import Testing
             a.panel.full = true; spin(gap)
             a.panel.full = false; spin(gap)
         }
+        // Back at the side, it is drawn: a fade once left it blank there.
+        a.panel.full = false; spin(0.6)
+        let v = window.contentView!, side = NSRect(x: v.bounds.maxX - 360, y: 0, width: 340, height: v.bounds.height)
+        let rep = v.bitmapImageRepForCachingDisplay(in: side)!
+        v.cacheDisplay(in: side, to: rep)
+        let colours = Set((0..<40).flatMap { x in (0..<40).map { y in rep.colorAt(x: x * rep.pixelsWide / 40, y: y * rep.pixelsHigh / 40) } })
+        #expect(colours.count > 3)
         a.panel.show(full: true); spin(0.2)
         a.panel.shown = false; spin(0.4)
         #expect(!a.panel.shown)

@@ -46,17 +46,9 @@ struct AssistantDock: ViewModifier {
                         }
                         .glassEffect(full ? .identity : .regular, in: RoundedRectangle(cornerRadius: full ? 0 : DS.Radius.section, style: .continuous))
                         .padding(.vertical, full ? 0 : DS.Space.m).padding(.trailing, full ? 0 : DS.Space.m)
-                        // Growing to the whole window in one step, then fading in: animating the width laid out the
-                        // conversation, its charts and the abilities column again on every frame, and it stuttered.
-                        // Opacity only: a scale gave the text field's AppKit view a non-finite transform, and AppKit aborts.
-                        .keyframeAnimator(initialValue: 1.0, trigger: still ? false : full) { view, settled in
-                            view.opacity(0.4 + 0.6 * settled)
-                        } keyframes: { _ in
-                            KeyframeTrack(\.self) {
-                                LinearKeyframe(0, duration: 0)
-                                SpringKeyframe(1, duration: 0.24, spring: .smooth)
-                            }
-                        }
+                        // Side and whole window switch in one step: animating the width laid out the conversation
+                        // again every frame (it stuttered), a settle-in scale crashed AppKit, and a keyframe fade left
+                        // the side panel blank. Tests draw it after each switch.
                         .transition(still ? .opacity : .move(edge: .trailing).combined(with: .opacity))
                 }
             }
