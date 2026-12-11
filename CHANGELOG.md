@@ -62,6 +62,7 @@
 
 ### Fixes
 
+- **Windows fit the screen** – a long list scrolls inside Pattern Composer, Ask AI and the other windows. It could push the bottom buttons off the screen.
 - **A long agent session shows at once** – its latest steps first, the rest in under a second instead of four or more. Going back to one is instant.
 - **Agents sort by who works** – *Working First* replaces *Running First*, which looked the same as *Newest First*.
 - **A prompt with hundreds of tool calls opens at once** – only the steps on screen are drawn. Opening its session froze the window for 2 to 4 seconds.

@@ -228,7 +228,8 @@ it never sets its own `.controlSize`. A small button next to a regular switch si
 - **A window beside it** (Ask AI, Watch Closely, a story, a domain, a launch chain) is made with
   `SecondaryWindow.make`. The page runs under a clear title bar, the title shows over a blur that fades out
   downwards (`titleBarBlur()`), and the window opens over a full-screen Hostwatch. Without the blur, a page scrolled
-  up ran into the traffic lights and the title.
+  up ran into the traffic lights and the title. Its size is its own: content scrolls inside it and never grows it, it opens no
+  larger than the screen, and `minSize` is the least the page works at.
 - **A small fixed window** (Full Disk Access, Welcome, an update) has no title bar content of its own: its hero runs to
   the top edge, it moves by its background, and its title stays for the Window menu.
 - `DesignRules` fails the gate on a resizable window with a clear title bar made by hand.

@@ -219,16 +219,31 @@ enum SecondaryWindow {
                                     content: (_ close: @escaping () -> Void) -> Content) -> NSWindow {
         var style: NSWindow.StyleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         if miniaturizable { style.insert(.miniaturizable) }
+        let least = minSize ?? NSSize(width: min(size.width, 680), height: min(size.height, 640))
+        let size = fitting(size, least: least, screen: NSScreen.main?.visibleFrame.size)
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: style, backing: .buffered, defer: false)
         window.title = title                                // always set: the Window menu lists it
         window.titlebarAppearsTransparent = true
         window.titleVisibility = showsTitle ? .visible : .hidden
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
-        if let minSize { window.contentMinSize = minSize }
         let close: () -> Void = { [weak window] in window?.close() }
-        window.contentView = NSHostingView(rootView: content(close).titleBarBlur().hostwatchStyle())
+        let host = NSHostingView(rootView: content(close).titleBarBlur().hostwatchStyle())
+        // The window's size is its own. SwiftUI would set the least height from text wrapped as narrow as it goes, and
+        // macOS would push the window past the screen, its bottom buttons with it.
+        host.sizingOptions = []
+        window.contentView = host
+        // As constraints: the hosting view resets the window's contentMinSize.
+        NSLayoutConstraint.activate([host.widthAnchor.constraint(greaterThanOrEqualToConstant: least.width),
+                                     host.heightAnchor.constraint(greaterThanOrEqualToConstant: least.height)])
         window.center()
         return window
+    }
+
+    /// The size asked for, or what the screen has room for.
+    static func fitting(_ size: NSSize, least: NSSize, screen: NSSize?) -> NSSize {
+        guard let screen else { return size }
+        return NSSize(width: max(min(size.width, screen.width - DS.Space.xl * 2), least.width),
+                      height: max(min(size.height, screen.height - DS.Space.xl * 2), least.height))
     }
 }

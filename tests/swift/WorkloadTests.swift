@@ -392,4 +392,31 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         c.next(); #expect(fits())
         await approve(c); #expect(fits())
     }
+
+    /// A long list scrolls inside the window. It once pushed the window past the screen, its buttons with it.
+    @Test func aLongListNeverGrowsTheWindow() async {
+        let world = World(), (c, _) = make([], world: world)
+        c.hooks.find = { purpose, _ in
+            let items = (0..<60).map { WorkloadProposal.Item(id: "\($0)", kind: .file, program: "program \($0 / 2)", pattern: "r ~/\($0)/x", does: "Reads a folder", count: 1, facts: "") }
+            let left = (0..<60).map { WorkloadProposal.Left(id: "l\($0)", program: "p\($0)", pattern: "r ~/\($0)", why: String(repeating: "covers more than one thing, ", count: 8)) }
+            return WorkloadProposal(purpose: purpose, items: items, left: left)
+        }
+        let size = NSSize(width: 880, height: 700)
+        let least = NSSize(width: 720, height: 560)
+        let window = SecondaryWindow.make(title: "t", size: size, minSize: least) { PatternComposerView(composer: c, close: $0) }
+        func look(_ at: String) async {
+            for _ in 0..<15 { window.layoutIfNeeded(); window.displayIfNeeded(); try? await Task.sleep(for: .milliseconds(30)) }
+            #expect(window.frame.size == size, "\(at): \(window.frame.size)")
+        }
+        await look("words")
+        await found(c); await look("list")
+        c.next(); await look("approve")
+        c.approve(); await settled(c); await look("done")
+        window.setContentSize(NSSize(width: 300, height: 200)); window.layoutIfNeeded()
+        #expect(window.frame.size == least, "\(window.frame.size)")
+        // A small screen: no larger than its room, and no smaller than the window works at.
+        #expect(SecondaryWindow.fitting(NSSize(width: 820, height: 860), least: least, screen: NSSize(width: 1147, height: 690)) == NSSize(width: 820, height: 650))
+        #expect(SecondaryWindow.fitting(size, least: least, screen: NSSize(width: 800, height: 400)) == NSSize(width: 760, height: 560))
+        #expect(SecondaryWindow.fitting(size, least: least, screen: nil) == size)
+    }
 }
