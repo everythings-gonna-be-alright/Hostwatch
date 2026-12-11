@@ -78,6 +78,38 @@ import Testing
         #expect(r.from.minY > r.to.minY)            // it flies up
     }
 
+    /// The whole window is for reading. Any way to a page puts the chat back at its side, and never opens one.
+    @Test func aFullChatGivesWayToAPage() {
+        let panel = AssistantPanelState()
+        panel.giveWay()
+        #expect(!panel.shown && !panel.full)
+        panel.show(full: true)
+        #expect(panel.shown && panel.full && panel.focus == 1)
+        panel.giveWay()
+        #expect(panel.shown && !panel.full)
+        panel.show(full: true); panel.shown = false
+        panel.giveWay()
+        #expect(panel.full)                         // closed: its size is kept for the next time
+    }
+
+    private struct Dock: View {
+        let assistant: Assistant
+        var body: some View {
+            Color.clear.frame(minWidth: 1240, minHeight: 720)
+                .modifier(AssistantDock(assistant: assistant, panel: assistant.panel, settings: assistant.settings, flight: AskBarFlight(), page: .events))
+        }
+    }
+
+    /// Filling the window or at its side, the chat never makes the window's least size larger.
+    @Test func theChatFitsTheSmallestWindow() {
+        let a = Assistant(settings: settings())
+        for full in [false, true] {
+            a.panel.show(full: full)
+            let size = NSHostingController(rootView: Dock(assistant: a)).sizeThatFits(in: CGSize(width: 0, height: 0))
+            #expect(size == CGSize(width: 1240, height: 720))
+        }
+    }
+
     private struct Bar: View {
         let assistant: Assistant, settings: AssistantSettings, roomy: Bool
         var body: some View {

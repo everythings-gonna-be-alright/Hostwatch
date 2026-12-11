@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 
 /// The assistant's side of the app: what it can open, the cards it can offer, and what you're looking at. Nothing
 /// here changes a setting or a decision, and nothing may be added that does (ADR 0035). `+Workload` marks, after you.
@@ -11,8 +12,13 @@ extension AppDelegate {
         // Off takes its menu item along, and with it ⌥⌘A (a hidden item's shortcut does nothing).
         assistantSwitch = assistant.settings.$enabled.sink { [weak self] on in
             self?.assistantMenuItem.isHidden = !on
+            self?.fullAssistantMenuItem.isHidden = !on
             if !on { self?.assistant.panel.shown = false }
         }
+        // Going to a page, by a tab, a menu, a search or the assistant itself, shows that page. Said again counts too.
+        assistantGivesWay = Publishers.Merge3(model.$windowTab.dropFirst().map { _ in }, model.$searchText.dropFirst().filter { !$0.isEmpty }.map { _ in },
+                                              signatures.$search.dropFirst().filter { !$0.isEmpty }.map { _ in })
+            .sink { [weak self] in self?.assistant.panel.giveWay() }
     }
 
     /// View ▸ Assistant (⌥⌘A).
@@ -23,6 +29,15 @@ extension AppDelegate {
         openActivityWindow(fullScreen: false)
         panel.shown = true
         panel.focus += 1
+    }
+
+    /// View ▸ Assistant in Full Window (⇧⌥⌘A): the whole window, or back to the side.
+    @objc func toggleFullAssistant() {
+        guard assistant.settings.enabled else { return }
+        let panel = assistant.panel
+        let back = panel.shown && panel.full && activityWindow?.isKeyWindow == true
+        openActivityWindow(fullScreen: false)
+        panel.show(full: !back)
     }
 
     /// The menu bar's Ask Hostwatch…: always opens, never closes.

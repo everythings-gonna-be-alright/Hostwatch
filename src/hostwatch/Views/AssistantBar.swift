@@ -40,6 +40,12 @@ struct AssistantBar: View {
             if !assistant.draft.isEmpty {
                 AIGlowButton(title: "Ask", systemImage: "arrow.up", iconOnly: true, lit: true) { ask(nil) }.controlSize(.small).help("Ask (↩)")
             }
+            Button { panel.show(full: true) } label: {
+                Image(systemName: "arrow.up.left.and.arrow.down.right").font(.callout).foregroundStyle(.secondary).frame(width: 24, height: 24).contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help("Open the assistant in the whole window (⇧⌥⌘A)")
+            .accessibilityLabel("Open in the whole window")
             Button { flight.close(settings) } label: {
                 Image(systemName: "xmark").font(.callout).foregroundStyle(.secondary).frame(width: 24, height: 24).contentShape(Circle())
             }

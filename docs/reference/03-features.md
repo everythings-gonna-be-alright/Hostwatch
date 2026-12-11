@@ -2424,6 +2424,9 @@ of a list scroll clear of it.
 The × closes the field: it flies into *Ask* in the toolbar, and stays there after a restart. Press *Ask* to bring it
 back. While the chat is open, *Ask* looks pushed in and closes it.
 
+The arrows in the field and in the chat fill the window with the chat (⇧⌥⌘A). Press them again, or Esc, to put it back
+at the side. Going to a page does that too, so you see what you opened.
+
 ##### Have it shown
 
 Say *highlight them*, *select those patterns* or *where do I turn off history?* The right page opens, a search or filter

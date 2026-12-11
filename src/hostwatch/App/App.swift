@@ -134,8 +134,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     let composer = PatternComposer()
     lazy var assistant = Assistant(composer: composer)
     var composerWindow: NSWindow?
-    var assistantSwitch: AnyCancellable?
+    var assistantSwitch: AnyCancellable?, assistantGivesWay: AnyCancellable?
     lazy var assistantMenuItem = item("Assistant", #selector(toggleAssistant), key: "a", modifiers: [.command, .option])
+    lazy var fullAssistantMenuItem = item("Assistant in Full Window", #selector(toggleFullAssistant), key: "a", modifiers: [.command, .option, .shift])
     /// Watch Closely windows, by session id.
     var watches: [String: (session: WatchSession, window: NSWindow)] = [:]
     /// Learns this Mac's normal behaviour in waves after the first launch (a fresh pattern store).

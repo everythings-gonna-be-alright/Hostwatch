@@ -30,6 +30,8 @@ import Foundation
 /// Whether the panel shows, apart from the conversation: the window follows this one, not every word of an answer.
 @MainActor final class AssistantPanelState: ObservableObject {
     @Published var shown = false
+    /// Over the whole page, under the toolbar, instead of at its side.
+    @Published var full = false
     /// The window is wide enough to set the panel beside the page instead of over it.
     @Published var beside = false
     /// The toolbar has room for a search field at its full width. Below it, an ideal one dropped off the toolbar.
@@ -38,6 +40,13 @@ import Foundation
     @Published var lift: CGFloat = 0
     /// Moved to put the cursor in the question field.
     @Published var focus = 0
+
+    func show(full: Bool) {
+        (self.full, shown) = (full, true)
+        focus += 1
+    }
+    /// You or the assistant went to a page: it shows, and the chat goes to its side.
+    func giveWay() { if shown, full { full = false } }
 }
 
 /// The conversation: your questions, what was looked up, the answers. Kept in memory only, gone when you clear it or quit.

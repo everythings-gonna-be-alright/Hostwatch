@@ -15,12 +15,17 @@ struct AssistantDock: ViewModifier {
 
     func body(content: Content) -> some View {
         let beside = ActivityWindowView.minSize.width + Self.width
-        let open = settings.enabled && panel.shown, bar = settings.enabled && settings.bar && !panel.shown
+        let open = settings.enabled && panel.shown, full = open && panel.full, bar = settings.enabled && settings.bar && !panel.shown
         content
+            // Still there under a chat that covers it, as hidden tabs are: coming back costs no new layout.
+            .allowsHitTesting(!full).accessibilityHidden(full)
             .padding(.trailing, open && panel.beside ? Self.width : 0)
             .environment(\.askBarRoom, bar ? AskBarSpace.room : 0)
             .onPreferenceChange(AskBarLift.self) { [panel] lift in
-                MainActor.assumeIsolated { if panel.lift != lift { panel.lift = lift } }
+                MainActor.assumeIsolated {
+                    if lift > panel.lift { panel.giveWay() }              // Time Travel's timeline came up: it would be under the chat
+                    if panel.lift != lift { panel.lift = lift }
+                }
             }
             .overlay(alignment: .bottom) {
                 if bar {
@@ -34,19 +39,26 @@ struct AssistantDock: ViewModifier {
             .overlay(alignment: .trailing) {
                 if open {
                     AssistantView(assistant: assistant, settings: settings, panel: panel, page: page)
-                        .frame(width: Self.width - DS.Space.m)
-                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.section, style: .continuous))
-                        .padding(.vertical, DS.Space.m).padding(.trailing, DS.Space.m)
+                        .frame(maxWidth: full ? .infinity : Self.width - DS.Space.m, maxHeight: .infinity)
+                        // A page of its own: the window's ground, no glass over nothing.
+                        .background {
+                            if full { Color(nsColor: .windowBackgroundColor).overlay(PageBackdrop(accent: Color(nsColor: AIWorkingGlow.violet))) }
+                        }
+                        .glassEffect(full ? .identity : .regular, in: RoundedRectangle(cornerRadius: full ? 0 : DS.Radius.section, style: .continuous))
+                        .padding(.vertical, full ? 0 : DS.Space.m).padding(.trailing, full ? 0 : DS.Space.m)
                         .transition(still ? .opacity : .move(edge: .trailing).combined(with: .opacity))
                 }
             }
             .animation(.snappy(duration: 0.22), value: open)
+            .animation(still ? nil : .smooth(duration: 0.28), value: full)
             .onGeometryChange(for: Bool.self) { $0.size.width >= beside } action: { panel.beside = $0 }
             .onGeometryChange(for: Bool.self) { $0.size.width >= ToolbarSearchField.roomyWindow } action: { panel.roomy = $0 }
     }
 }
 
 struct AssistantView: View {
+    /// Lines longer than this are hard to read, however wide the window.
+    static let column: CGFloat = 760
     @ObservedObject var assistant: Assistant
     @ObservedObject var settings: AssistantSettings
     @ObservedObject var panel: AssistantPanelState
@@ -61,7 +73,8 @@ struct AssistantView: View {
         }
         .onAppear { typing = true }
         .onChange(of: panel.focus) { typing = true }
-        .onExitCommand { panel.shown = false }
+        // One step back at a time: to the side first, then away.
+        .onExitCommand { if panel.full { panel.full = false } else { panel.shown = false } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Assistant")
     }
@@ -88,6 +101,11 @@ struct AssistantView: View {
                 .disabled(assistant.messages.isEmpty)
                 .help("New chat. This one isn't kept.")
                 .accessibilityLabel("New chat")
+            Button { panel.full.toggle(); typing = true } label: {
+                Image(systemName: panel.full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+            }
+                .help(panel.full ? "Back to the side (⇧⌥⌘A)" : "Fill the window (⇧⌥⌘A)")
+                .accessibilityLabel(panel.full ? "Back to the side" : "Fill the window")
             Button { panel.shown = false } label: { Image(systemName: "xmark") }
                 .help("Close (⌥⌘A). The chat stays until you quit.")
                 .accessibilityLabel("Close")
@@ -110,7 +128,8 @@ struct AssistantView: View {
                     Color.clear.frame(height: 1).id("end")
                 }
                 .padding(.horizontal, DS.Space.l)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: panel.full ? Self.column : .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
             // New words, not a result you unfold: the list stays where you read.
             .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count, $0.proposal == nil ? 0 : 1] }) { scroll.scrollTo("end", anchor: .bottom) }
@@ -153,6 +172,8 @@ struct AssistantView: View {
             AssistantPrivacyLine(settings: settings)
         }
         .padding(DS.Space.l)
+        .frame(maxWidth: panel.full ? Self.column : .infinity)
+        .frame(maxWidth: .infinity)
     }
 }
 

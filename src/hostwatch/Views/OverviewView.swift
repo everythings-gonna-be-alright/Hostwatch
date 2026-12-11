@@ -33,6 +33,8 @@ struct WindowTabBar: View {
                     Button {
                         // The bar first: its new highlight is drawn before the window builds the new tab, which takes
                         // a moment and used to hold the pressed tab still on screen.
+                        // The page you are on, pressed: said again, so an assistant that covers it gives way.
+                        if tab.id == selection, shown.id == nil { selection = tab.id; return }
                         guard tab.id != selection, shown.id != tab.id else { return }
                         // No glide: the lens moves at once (a sliding lens drew the eye on every switch).
                         shown.id = tab.id
