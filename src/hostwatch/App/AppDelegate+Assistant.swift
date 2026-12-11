@@ -8,6 +8,8 @@ extension AppDelegate {
         assistant.open = { [weak self] in self?.openForAssistant($0) }
         assistant.card = { [weak self] in self?.assistantCard($0) }
         assistant.scene = { [weak self] in self?.assistantScene() ?? "" }
+        assistant.page = { [weak self] in self?.assistantPage() ?? .events }
+        assistant.select = { [weak self] in self?.selectForAssistant($0, $1) }
         wireWorkload()
         wireQuit()
         // Off takes its menu item along, and with it ⌥⌘A (a hidden item's shortcut does nothing).
@@ -161,6 +163,43 @@ extension AppDelegate {
     }
 
     /// The page on screen and the rows selected in it, so "is this dangerous?" has a this.
+    /// The page the window shows, as the assistant names pages.
+    private func assistantPage() -> AssistantPlace {
+        switch model.windowTab {
+        case 1: .patterns
+        case 2: .stories
+        case 3: .network
+        case 4: .protection
+        default: running.agentsShowing ? .agents : running.showing ? .runningNow : .events
+        }
+    }
+
+    /// "Select curl": what is named lights up on its page, found by Hostwatch in its own records. A button or setting
+    /// named by its title lights up wherever it is.
+    func selectForAssistant(_ place: AssistantPlace, _ text: String) -> String? {
+        let q = text.lowercased()
+        let bare = q.split(separator: " ").filter { !["button", "switch", "setting", "toggle"].contains($0) }.joined(separator: " ")
+        if let element = AssistantElement.allCases.first(where: { $0.title.lowercased() == bare }) { return highlight(.element(element)) }
+        let most = AssistantHighlight.most
+        switch place {
+        case .events, .runningNow:
+            let shown = running.rows.flatMap { [$0] + ($0.children ?? []) }.map(\.info)
+            let pids = shown.isEmpty ? KernelProcess.all().filter { $0.name.lowercased().contains(q) }.map { Int($0.pid) }
+                : shown.filter { $0.name.lowercased().contains(q) }.map(\.pid)
+            return highlight(.processes(Array(Set(pids)).sorted().prefix(most).map { $0 }, by: ""))
+        case .patterns, .needsYou, .rules, .decided:
+            return highlight(.patterns(search: text))
+        case .network:
+            return highlight(.domains(domains.records.keys.filter { $0.contains(q) }.sorted().prefix(most).map { $0 }))
+        case .stories:
+            return highlight(.stories(stories.stories.filter { $0.title.lowercased().contains(q) }.prefix(most).map { $0.id.uuidString.lowercased() }))
+        case .agents:
+            return highlight(.agents(sessions.sessions.filter { "\($0.topic) \($0.name)".lowercased().contains(q) }.prefix(most).map(\.id)))
+        default:
+            return nil
+        }
+    }
+
     private func assistantScene() -> String {
         guard activityWindow?.isVisible == true else { return "" }
         let page = switch model.windowTab {

@@ -220,6 +220,8 @@ private struct AssistantMessageView: View, @MainActor Equatable {      // an ans
             Text(message.text).font(.caption).foregroundStyle(.secondary)
         case .answer:
             answer
+        case .command:
+            UICommandLine(said: message.text, done: message.steps.first?.title ?? "")
         }
     }
 
@@ -376,5 +378,31 @@ struct AssistantSettingsSection: View {
             Footnote("Ask about this Mac in the field over every page or with ⌥⌘A. It reads what Hostwatch recorded and opens pages. It can "
                      + "propose patterns of your work to mark Safe, which only you approve. It can't change settings or run anything, and chats aren't saved. Off removes it from the app.")
         }
+    }
+}
+
+/// A UI command in the chat: what you said, what Hostwatch did, and that no AI was asked for it.
+struct UICommandLine: View {
+    let said: String
+    let done: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: DS.Space.s) {
+            Image(systemName: "cursorarrow.click.2").foregroundStyle(.secondary).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(done).font(.callout.weight(.medium))
+                Text("“\(said)”").font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            }
+            Spacer(minLength: DS.Space.s)
+            Text("UI Command")
+                .font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(DS.insetFill, in: Capsule())
+                .help("Done by Hostwatch on this Mac. No AI was asked.")
+        }
+        .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+        .overlay(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("UI command: \(said). \(done). No AI was asked.")
     }
 }

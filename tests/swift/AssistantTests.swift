@@ -59,9 +59,9 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         a.makeBrain = { made.append($0); return brain }
         a.open = { _ in "x" }
         await ask(a, "open the firewall")                                       // needs no model
-        #expect(a.held == nil && a.messages.count == 2)
+        #expect(a.held == nil && a.messages.map(\.kind) == [.command])
         await ask(a, "what ran?")
-        #expect(a.held?.text == "what ran?" && made.isEmpty && a.messages.count == 2)
+        #expect(a.held?.text == "what ran?" && made.isEmpty && a.messages.count == 1)
         a.choose(.onDevice)
         while a.working { await Task.yield() }
         #expect(made == [.onDevice] && a.held == nil && a.messages.last!.text == "hello")
@@ -164,6 +164,25 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         #expect(opened == [.place(.firewall, search: ""), .place(.stories, search: ""), .place(.settingsAI, search: ""), .place(.firewall, search: "")])
         #expect(brain.got.isEmpty)
         for q in ["open", "open the story about curl", "what did the firewall block?", "show events of curl"] { #expect(AssistantPlace.asked(q) == nil) }
+    }
+
+    /// A UI command is done by Hostwatch, shown in the chat as one, and no model hears of it.
+    @Test func uiCommandsSkipTheModel() async throws {
+        let brain = ScriptedBrain(["Nothing by that name."])
+        let a = assistant(brain)
+        var opened: [AssistantTarget] = [], picked: [String] = []
+        a.open = { opened.append($0); return "Network" }
+        a.page = { .network }
+        a.select = { place, text in picked.append("\(place.rawValue):\(text)"); return text == "nowhere.example" ? nil : "1 domain" }
+        #expect(a.send("filter by apple.com"))
+        #expect(a.send("select apple.com"))
+        #expect(opened == [.place(.network, search: "apple.com")] && picked == ["network:apple.com"])
+        #expect(a.messages.map(\.kind) == [.command, .command] && a.messages[0].steps.first?.title == "Filtered Network by “apple.com”")
+        #expect(a.messages[1].text == "select apple.com" && brain.got.isEmpty)
+        // Nothing there by that name: it is a question after all.
+        #expect(!a.send("select nowhere.example"))
+        for _ in 0..<200 where a.working { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(brain.got.count == 1 && a.messages.last?.kind == .answer)
     }
 
     /// A chart for another range is read again without a model. One that can't be read keeps what was there.

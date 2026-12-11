@@ -21,9 +21,8 @@ extension Assistant {
             guard let self, self.draft == self.spoken else { return }
             if !words.isEmpty { self.draft = whole(words) }
             guard send else { self.panel.focus += 1; return }
-            // Opening a page is its own answer, any other needs the chat.
-            if AssistantPlace.asked(self.draft) == nil { self.panel.shown = true }
-            self.send()
+            // A UI command is its own answer, done on the page. Any other needs the chat.
+            if !self.send() { self.panel.shown = true }
         }
         voice.start()
     }

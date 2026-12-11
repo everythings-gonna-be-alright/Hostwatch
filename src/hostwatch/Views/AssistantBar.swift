@@ -76,13 +76,11 @@ struct AssistantBar: View {
         .accessibilityLabel("Assistant")
     }
 
-    /// The answer needs the panel. Opening a page doesn't: the page itself is the answer.
+    /// The answer needs the panel. A UI command doesn't: the page itself is the answer.
     private func ask(_ text: String?) {
         let words = text ?? assistant.draft
         guard !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return open() }
-        let onlyOpens = AssistantPlace.asked(words) != nil
-        assistant.send(text)
-        if !onlyOpens { open() }
+        if !assistant.send(text) { open() }
     }
 
     private func open() { panel.shown = true; panel.focus += 1 }

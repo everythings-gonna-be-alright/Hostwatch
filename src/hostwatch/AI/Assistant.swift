@@ -76,7 +76,8 @@ import Foundation
         var id: AssistantTarget { target }
     }
     struct Message: Identifiable, Equatable {
-        enum Kind { case question, answer, note }
+        /// `command`: a UI command Hostwatch carried out by itself, no model asked (UICommand).
+        enum Kind { case question, answer, note, command }
         let id = UUID()
         var kind: Kind
         var text = ""
@@ -107,6 +108,10 @@ import Foundation
     var card: (AssistantTarget) -> Card? = { _ in nil }
     /// What you're looking at, told with each question.
     var scene: () -> String = { "" }
+    /// The page the window shows, for "filter curl" without a page named.
+    var page: () -> AssistantPlace = { .events }
+    /// Lights up what is named on a page, by name. Nil when nothing there matches.
+    var select: (AssistantPlace, String) -> String? = { _, _ in nil }
     /// Where a list it proposes is reviewed and approved.
     let composer: PatternComposer
     var quitting = QuitHooks()
@@ -161,26 +166,37 @@ import Foundation
 
     /// `evidence`: a record the question is about. It goes along framed, never as your words: a program wrote it.
     /// `shown`: how the question reads in the chat when it names something a program wrote, which the model gets only framed.
-    func send(_ text: String? = nil, about evidence: String? = nil, shown: String? = nil) {
+    /// Asks, or carries out a UI command by itself. True when it was a command: the chat isn't needed for it.
+    @discardableResult
+    func send(_ text: String? = nil, about evidence: String? = nil, shown: String? = nil) -> Bool {
         let question = String((text ?? draft).trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.questionLimit))
-        guard settings.enabled, !working, !question.isEmpty else { return }
+        guard settings.enabled, !working, !question.isEmpty else { return false }
         voice.cancel()
         if text == nil { draft = "" }
-        if let place = AssistantPlace.asked(question), let name = open(.place(place, search: "")) {
-            messages.append(Message(kind: .question, text: question))
-            messages.append(Message(kind: .answer, steps: [Step(title: "Opened \(name)", state: .done)]))
-            return
+        if evidence == nil, let command = UICommand.parse(question, on: page()), let name = run(command) {
+            messages.append(Message(kind: .command, text: question, steps: [Step(title: command.done(name), state: .done)]))
+            return true
         }
-        guard settings.chosen else { held = Held(text: question, evidence: evidence, shown: shown); return }
+        guard settings.chosen else { held = Held(text: question, evidence: evidence, shown: shown); return false }
         held = nil
         let brain = currentBrain()
         aboutRecord = evidence != nil
         if evidence == nil { words = (words + [question]).suffix(6) }
         messages.append(Message(kind: .question, text: shown ?? question))
         messages.append(Message(kind: .answer))
-        if let problem = brain.problem { return update { $0.problem = problem } }
+        if let problem = brain.problem { update { $0.problem = problem }; return false }
         working = true
         task = Task { [weak self] in await self?.answer(question, about: evidence, with: brain) }
+        return false
+    }
+
+    /// The page's name when it was done, nil when it couldn't be (then it is a question after all).
+    private func run(_ command: UICommand) -> String? {
+        switch command {
+        case .open(let place): open(.place(place, search: ""))
+        case .filter(let place, let text): open(.place(place, search: text))
+        case .select(let place, let text): select(place, text)
+        }
     }
 
     /// Who answers, said once. The question that waited is asked.

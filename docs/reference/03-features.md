@@ -2423,6 +2423,20 @@ and opens the right page.
   events.
 - **Where things are:** *Open the firewall* opens it at once, without a model.
 
+It answers in the language you asked in.
+
+##### UI commands
+
+Short commands are done at once by Hostwatch itself. No AI is asked, nothing leaves the Mac, and the chat stays closed.
+Type them or say them.
+
+- **Open a page:** *Open the firewall*, *Network*, *Settings AI*.
+- **Filter its list:** *Filter by curl*, *Search the network for apple.com*, *Show only Chrome*. *Clear the filter* undoes it.
+- **Light something up:** *Select Slack*, *Highlight apple.com on the network page*, *Highlight the pause button*.
+
+Without a page named, they act on the page you're on. In the chat each one shows as a *UI Command*, so you can tell it from an answer.
+A longer or vaguer request, like *highlight what uses the most CPU*, goes to the assistant.
+
 The field offers a question that fits the page. It stays in its place while the page scrolls under it, and the last rows
 of a list scroll clear of it.
 

@@ -264,6 +264,7 @@ enum AssistantTools {
         To show use as a chart (an app, a group of programs, a comparison), call process_usage: Hostwatch draws it, \
         and the person can switch to memory, disk or another range there.
 
+        Answer in the language of the person's latest question, whatever language the results, earlier answers or this Mac are in. \
         Answer in plain language, the point first, in a few short sentences or bullets. No links, no tables. \
         To give the person something to click, end with cards on a line of their own, at most four: \
         [[story:ID]] [[domain:NAME]] [[process:PID]] [[agent:PID]] [[place:PLACE]]
