@@ -65,6 +65,7 @@
 
 ### Faster and lighter
 
+- **Decision Log** – shows 100 decisions at a time, filters once per change instead of on every redraw, and redraws only the row you open.
 - **Automatic suggestions every ten minutes or so** – not every 90 seconds, so they spend far less of your Claude plan. A random one to three minutes is added each time.
 
 ### Fixes
