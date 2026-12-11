@@ -269,6 +269,18 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         #expect(c.list.items.map(\.id) == ["a"])                                    // the line keeps it off
     }
 
+    /// The check's doubt is yours to overrule, one pattern at a time, with Touch ID. Then it isn't left out.
+    @Test func aDoubtedPatternIsYoursToMarkWithTouchID() async {
+        let world = World(), (c, _) = make([#"{"trick":"b poses as Xcode","suspects":[2],"patterns":[{"n":1,"ok":true},{"n":2,"ok":false,"why":"unknown signer"}]}"#], world: world)
+        await found(c); c.checker = .claude
+        await approve(c)
+        #expect(c.doubted.map(\.why) == ["unknown signer"] && world.asked == 1)
+        c.decide("b", .safe); await settled(c)
+        #expect(world.asked == 2 && world.alone["b"] == .safe && c.decided["b"] == .safe)
+        c.leaveOutSuspects(); await settled(c)
+        #expect(!c.text.contains("Leave out"))
+    }
+
     @Test func leaveOutLinesAreReadApart() {
         let (words, out) = WorkloadRules.leftOut("I build iOS apps\nleave out: /Applications/Grok Build.app/Contents/MacOS/Cursor Helper\nLeave out:")
         #expect(words == "I build iOS apps" && out == ["/Applications/Grok Build.app/Contents/MacOS/Cursor Helper"])

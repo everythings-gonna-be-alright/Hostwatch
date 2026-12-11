@@ -58,6 +58,12 @@ import Foundation
     @Published private(set) var deciding: String?
     /// What the second check stopped on, when it said which: yours to leave out and go on.
     @Published private(set) var suspects: [WorkloadProposal.Item] = []
+    /// The same, as the list you decide one by one: the check's doubt is yours to overrule, with Touch ID, pattern by
+    /// pattern, recorded as your decision.
+    var doubted: [WorkloadProposal.Left] {
+        suspects.map { .init(id: $0.id, program: $0.program, pattern: $0.pattern, why: concerns[$0.id] ?? "the second check doubts it") }
+    }
+    private var concerns: [String: String] = [:]
     private var undoes: [String: () -> Void] = [:]
     private var proposal: UUID?
 
@@ -159,7 +165,8 @@ import Foundation
     /// again without them. Approving it asks you and the second check once more.
     func leaveOutSuspects() {
         guard case .stopped = stage, !suspects.isEmpty else { return }
-        let lines = WorkloadRules.leaveOutLines(suspects).filter { !text.contains($0) }
+        // One you marked yourself is decided, not left out.
+        let lines = WorkloadRules.leaveOutLines(suspects.filter { decided[$0.id] == nil }).filter { !text.contains($0) }
         text = ([text.trimmingCharacters(in: .whitespacesAndNewlines)] + lines).joined(separator: "\n")
         look(for: terms)
     }
@@ -267,6 +274,9 @@ import Foundation
             guard let answer else { return stop("The second check gave no clear answer.") }
             if let trick = answer.trick {
                 suspects = answer.suspects.sorted().compactMap { items.indices.contains($0 - 1) ? items[$0 - 1] : nil }
+                concerns = Dictionary(answer.suspects.compactMap { n in
+                    items.indices.contains(n - 1) ? answer.why[n].flatMap { $0.isEmpty ? nil : (items[n - 1].id, $0) } : nil
+                }, uniquingKeysWith: { a, _ in a })
                 return stop("The second check found a possible trick: \(trick)")
             }
             passed = []

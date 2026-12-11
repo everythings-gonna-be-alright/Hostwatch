@@ -72,7 +72,7 @@
 ### Fixes
 
 - **Chart scales beside the chart** – *100% · all 11 cores* and the other labels are in a column at the right, no longer on the data. The peak is said once.
-- **A stopped Pattern Composer offers a way on** – leave out what the second check stopped on, or change your words. A *Leave out:* line keeps it off.
+- **A stopped Pattern Composer offers a way on** – leave out what the second check stopped on, change your words, or mark a doubted pattern Safe yourself with Touch ID. A *Leave out:* line keeps it off.
 - **Pattern Composer's button fits its bar** – it stood taller than the Patterns toolbar.
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
 - **The send button is round** – an icon alone sits in a true circle, not an oval.

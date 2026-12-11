@@ -344,9 +344,10 @@ private struct ComposerResult: View {
                             VStack(alignment: .leading, spacing: DS.Space.s) {
                                 Text("What It Stopped On").font(.headline)
                                 Text("Leave these out and the list is made again without them. A line in your words keeps them off next time. "
-                                     + "Or change your words to say the work more exactly.")
+                                     + "Or change your words to say the work more exactly. If you know one is yours, mark it Safe yourself, with Touch ID.")
                                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                                ComposerPrograms(items: composer.suspects)
+                                ComposerLeft(composer: composer, items: composer.doubted)
+                                    .frame(height: min(CGFloat(composer.doubted.count) * 72 + 24, 280)).listCard()
                             }
                         }
                     default: EmptyView()
