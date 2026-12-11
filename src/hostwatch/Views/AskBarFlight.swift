@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The ask bar closes into the toolbar's Ask button and opens out of it, one or the other on screen, never both.
+/// The ask bar closes into the toolbar's Chat button and opens out of it, one or the other on screen, never both.
 /// The toolbar is drawn outside the window's content, so nothing in the page can move into it: a glass capsule in a
 /// clear window of its own flies between the two for a moment, and takes no clicks.
 @MainActor final class AskBarFlight: ObservableObject {
@@ -85,7 +85,7 @@ import SwiftUI
     }
 }
 
-/// The bar turning into the button, or back: its words fade while it shrinks, "Ask" appears at the end.
+/// The bar turning into the button, or back: its words fade while it shrinks, "Chat" appears at the end.
 private struct FlyingAskBar: View {
     let from: CGRect
     let to: CGRect
@@ -105,7 +105,7 @@ private struct FlyingAskBar: View {
             .opacity(isBar ? 1 : 0)
             HStack(spacing: 6) {
                 Image(systemName: "sparkles").imageScale(.large).foregroundStyle(AIGlow.iconGradient)
-                Text("Ask").fixedSize()
+                Text("Chat").fixedSize()
             }
             .opacity(isBar ? 0 : 1)
         }

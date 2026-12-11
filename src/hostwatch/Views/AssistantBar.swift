@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The assistant's question field: the one place to ask or to say where to go. It floats over every page as glass,
 /// fixed to the window (`AskBarSpace` keeps rows reachable under it), and gives way to the panel once that is open.
-/// Closed, it goes into the toolbar's Ask button.
+/// Closed, it goes into the toolbar's Chat button.
 struct AssistantBar: View {
     @ObservedObject var assistant: Assistant
     @ObservedObject var panel: AssistantPanelState
@@ -97,12 +97,12 @@ struct AssistantToolbarButton: View {
 
     var body: some View {
         let here = (panel.shown || !settings.bar) && !flight.flying
-        AIGlowButton(title: "Ask", on: panel.shown, side: DS.toolbarButton) {
+        AIGlowButton(title: "Chat", on: panel.shown, side: DS.toolbarButton) {
             if panel.shown { panel.shown = false } else { flight.open(settings) }
         }
         .background(FlightAnchor { flight.button = $0 })
         .overlay { if assistant.working { AIWorkingGlow(cornerRadius: .infinity).allowsHitTesting(false) } }
-        .help(panel.shown ? "Close the assistant (⌥⌘A)" : "Ask about this Mac and open pages")
+        .help(panel.shown ? "Close the assistant (⌥⌘A)" : "Open the chat: ask about this Mac and open pages (⌥⌘A)")
         .spotlight(.ask, radius: .infinity, room: 0)
         .accessibilityLabel("Assistant")
         .accessibilityValue(assistant.working ? "Working" : panel.shown ? "Open" : "Closed")

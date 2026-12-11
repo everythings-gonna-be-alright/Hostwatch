@@ -39,7 +39,7 @@ enum AssistantElement: String, CaseIterable, Sendable {
         case .pause: "Pause"
         case .hud: "HUD"
         case .settings: "Settings"
-        case .ask: "Ask"
+        case .ask: "Chat"
         case .patternComposer: "Pattern Composer"
         case .launchProtection: "Launches"
         case .fileProtection: "Files"

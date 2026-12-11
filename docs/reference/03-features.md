@@ -2414,7 +2414,7 @@ then runs.
 Ask about this Mac in your own words. It looks things up in what Hostwatch recorded, explains them, shows what it found
 and opens the right page.
 
-- **Where:** the field that floats over every page, *Ask* in the toolbar when you closed the field, *View ▸ Assistant* (⌥⌘A), or *Ask
+- **Where:** the field that floats over every page, *Chat* in the toolbar when you closed the field, *View ▸ Assistant* (⌥⌘A), or *Ask
   Hostwatch…* in the menu bar icon's menu.
 - **You do:** ask. The first time, you also choose who answers. Claude is recommended.
 - **Default:** on. Nothing is sent until you ask.
@@ -2453,10 +2453,10 @@ Anything else gets a short note instead of an answer, and nothing leaves the Mac
 The field offers a question that fits the page. It stays in its place while the page scrolls under it, and the last rows
 of a list scroll clear of it.
 
-The × closes the field: it flies into *Ask* in the toolbar, and stays there after a restart. Press *Ask* to bring it
-back. While the chat is open, *Ask* looks pushed in and closes it.
+The × closes the field: it flies into *Chat* in the toolbar, and stays there after a restart. Press *Chat* to bring it
+back. While the chat is open, *Chat* looks pushed in and closes it.
 
-In the chat, the chevron folds it into the field at the bottom, to go on from there. Its × closes both and leaves *Ask* in
+In the chat, the chevron folds it into the field at the bottom, to go on from there. Its × closes both and leaves *Chat* in
 the toolbar. Either way the chat stays until you quit.
 
 The arrows in the field and in the chat fill the window with the chat (⇧⌥⌘A). Press them again, or Esc, to put it back

@@ -48,7 +48,7 @@ import Testing
 
     /// The toolbar's Ask button says what it is, as high as HUD and Settings beside it.
     @Test func theToolbarButtonIsTheToolbarsHeight() {
-        func size(_ iconOnly: Bool) -> CGSize { NSHostingView(rootView: AIGlowButton(title: "Ask", iconOnly: iconOnly, side: DS.toolbarButton) {}).fittingSize }
+        func size(_ iconOnly: Bool) -> CGSize { NSHostingView(rootView: AIGlowButton(title: "Chat", iconOnly: iconOnly, side: DS.toolbarButton) {}).fittingSize }
         #expect(size(false).height == 36 && size(false).width > 60 && size(false).width < 90)
         #expect(size(true) == CGSize(width: 36, height: 36))
     }

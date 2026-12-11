@@ -9,7 +9,7 @@ import Foundation
 
     /// On by default. Off takes it out of the app: no button, bar, menu item or shortcut.
     @Published var enabled: Bool { didSet { defaults.set(enabled, forKey: Self.enabledKey) } }
-    /// The field over every page. Closed, the toolbar's Ask button stands for it.
+    /// The field over every page. Closed, the toolbar's Chat button stands for it.
     @Published var bar: Bool { didSet { defaults.set(bar, forKey: Self.barKey) } }
     /// Commands only: pages, filters and selections by voice or typing, done by Hostwatch. No AI is asked and nothing
     /// leaves the Mac, whatever engine is chosen.
