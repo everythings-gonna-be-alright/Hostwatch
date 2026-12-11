@@ -75,7 +75,7 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
     /// The list is written out here too: a tool that changes something can't slip in with the MCP server's next one.
     @Test func onlyTheseLookupsAndAllReadOnly() {
         #expect(AssistantTools.lookups == ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story", "list_domains",
-                                           "process_tree", "find_processes", "top_processes", "trace_process", "agent_sessions", "signing_info",
+                                           "process_tree", "find_processes", "top_processes", "process_usage", "trace_process", "agent_sessions", "signing_info",
                                            "protection_findings", "decision_log", "network_devices", "list_rules", "threat_hits"])
         let readOnly = Set(MCPServer.tools.filter { ($0.definition(app: false)["annotations"] as? [String: Any])?["readOnlyHint"] as? Bool == true }.map(\.name))
         #expect(Set(AssistantTools.lookups).isSubset(of: readOnly))
@@ -164,6 +164,25 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         #expect(opened == [.place(.firewall, search: ""), .place(.stories, search: ""), .place(.settingsAI, search: ""), .place(.firewall, search: "")])
         #expect(brain.got.isEmpty)
         for q in ["open", "open the story about curl", "what did the firewall block?", "show events of curl"] { #expect(AssistantPlace.asked(q) == nil) }
+    }
+
+    /// A chart for another range is read again without a model. One that can't be read keeps what was there.
+    @Test func anotherRangeAsksNoModel() async throws {
+        let brain = ScriptedBrain([block(#"{"tool": "process_usage", "arguments": {"programs": "Chrome", "until": "1h"}}"#), "Here."])
+        let a = assistant(brain)
+        a.lookup = { c in
+            let since = c.values["since"] as? String ?? ""
+            return since == "7d" ? .init(text: "", failed: true) : .init(text: "x", result: AssistantResult(title: "\(c.arguments)"))
+        }
+        await ask(a, "chrome's cpu usage")
+        let step = try #require(a.messages.last?.steps.first)
+        for since in ["7d", "6h"] {
+            a.show(step.id, since: since)
+            while a.messages.last!.steps[0].loading { await Task.yield() }
+            let title = a.messages.last!.steps[0].result?.title
+            #expect(title == (since == "7d" ? #"{"programs":"Chrome","until":"1h"}"# : #"{"programs":"Chrome","since":"6h"}"#))
+        }
+        #expect(brain.got.count == 2 && Assistant.basics("Show the CPU usage of Chrome")[1].tool == "process_usage")
     }
 
     @Test func aSmallModelStartsWithTheOverview() async {

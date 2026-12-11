@@ -64,6 +64,9 @@ import Foundation
         var result: AssistantResult?
         /// Whether that is open.
         var open = false
+        /// What was asked, to ask it again for another time.
+        var call: AssistantCall?
+        var loading = false
     }
     struct Card: Identifiable, Equatable {
         var target: AssistantTarget
@@ -142,6 +145,7 @@ import Foundation
         func about(_ words: String...) -> Bool { words.contains { q.contains($0) } }
         let second = about("domain", "network", "connect", "website", "internet") ? AssistantCall(tool: "list_domains", arguments: #"{"limit":8,"only_new":true}"#)
             : about("agent", "claude", "cursor", "codex", "gemini") ? AssistantCall(tool: "agent_sessions")
+            : about("chart", "graph", "usage", "over time") ? AssistantCall(tool: "process_usage", arguments: about("memory", "ram") ? #"{"by":"memory"}"# : about("disk") ? #"{"by":"disk"}"# : "{}")
             : about("cpu", "memory", "ram", "slow", "fan", "disk") ? AssistantCall(tool: "top_processes", arguments: about("memory", "ram") ? #"{"by":"memory"}"# : about("disk") ? #"{"by":"disk"}"# : "{}")
             : about("pattern") ? AssistantCall(tool: "search_patterns", arguments: #"{"limit":6,"status":"new"}"#)
             : AssistantCall(tool: "list_stories")
@@ -302,7 +306,7 @@ import Foundation
             guard !Task.isCancelled else { break }
             let shows = AssistantTools.shows(call.tool), proposes = call.tool == AssistantTools.propose
             if !shows, !proposes { looked += 1 }
-            let step = Step(title: call.words, number: shows || proposes ? 0 : looked, round: round)
+            let step = Step(title: call.words, number: shows || proposes ? 0 : looked, round: round, call: call)
             update { $0.steps.append(step) }
             let found: Found
             if shows {
@@ -333,6 +337,27 @@ import Foundation
             results.append((step.number > 0 ? "Result \(step.number). " : "") + Self.framed(call.tool, found.text, limit: limit))
         }
         return (results.joined(separator: "\n\n"), onlyOpened)
+    }
+
+    /// The chart under an answer for another stretch of time. You asked by a click, so no model hears of it.
+    func show(_ id: UUID, since: String) {
+        func change(_ body: (inout Step) -> Void) {
+            for m in messages.indices { if let i = messages[m].steps.firstIndex(where: { $0.id == id }) { body(&messages[m].steps[i]) } }
+        }
+        guard let step = messages.lazy.flatMap(\.steps).first(where: { $0.id == id }), !step.loading, let was = step.call else { return }
+        var values = was.values
+        values["since"] = since
+        values["until"] = nil
+        guard let json = try? JSONSerialization.data(withJSONObject: values, options: [.sortedKeys]) else { return }
+        let call = AssistantCall(tool: was.tool, arguments: String(decoding: json, as: UTF8.self))
+        change { $0.loading = true }
+        Task { [weak self] in
+            guard let found = await self?.lookup(call), self != nil else { return }
+            change { s in
+                s.loading = false
+                if let r = found.result { (s.result, s.call) = (r, call) }
+            }
+        }
     }
 
     private func retitle(_ step: Step, _ title: String) {

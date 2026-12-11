@@ -117,7 +117,7 @@ import Testing
         let list = try #require(server.handle(#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#))
         let tools = try #require((try JSONSerialization.jsonObject(with: Data(list.utf8)) as? [String: Any])?["result"] as? [String: Any])
         let defs = try #require(tools["tools"] as? [[String: Any]])
-        #expect(defs.count == 17)
+        #expect(defs.count == 18)
         #expect(defs.allSatisfy { (($0["annotations"] as? [String: Any])?["readOnlyHint"] as? Bool) == true })
         // Everything a client loads into its context up front stays small: instructions and the tool list, without the
         // output schemas (a client checks answers against those, its model never sees them).
@@ -209,6 +209,19 @@ import Testing
         #expect(range.text.contains("1. 70.0 s of CPU  100  Slack") && !range.text.contains("2. "))
         #expect(!(try call("top_processes", ["since": "2h"])).text.contains("abc123"))  // secrets masked
         #expect(try call("top_processes", ["at": "10d"]).isError)
+    }
+
+    /// "Show Slack's CPU usage": the whole app over time, as numbers to say and lines to draw.
+    @Test func usageAddsUpAProgramOverTime() throws {
+        let slack = try call("process_usage", ["programs": "slack"])
+        #expect(!slack.isError && slack.text.contains("slack between") && slack.text.contains("1 processes, 1 running now"), "\(slack.text)")
+        #expect(slack.text.contains("Together: average 1.7% CPU, highest 1.7% CPU"))
+        let data = try #require(server.callTool("process_usage", ["programs": ["Slack", "sh"], "since": "65m", "by": "memory"])["structuredContent"] as? [String: Any])
+        let series = try #require(data["series"] as? [[String: Any]]), times = try #require(data["times"] as? [String])
+        #expect(series.map { $0["name"] as? String } == ["Slack", "sh"] && times.count > 25 && times.count <= GroupUsage.mostPoints + 1)
+        #expect(series.allSatisfy { ($0["cpu_percent"] as? [Any])?.count == times.count } && data["truncated"] == nil)
+        #expect(try call("process_usage", ["programs": "nothing-like-it"]).isError && call("process_usage", ["since": "30d"]).isError)
+        #expect(!(try call("process_usage", ["since": "2h"])).text.contains("abc123"))
     }
 
     @Test func traceAProcessAndItsTree() throws {

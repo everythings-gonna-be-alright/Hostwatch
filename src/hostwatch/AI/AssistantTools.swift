@@ -156,6 +156,7 @@ struct AssistantCall: Equatable, Sendable {
         case "process_tree": return "Read the process tree of \(value("pid"))"
         case "find_processes": return about("Searched processes")
         case "top_processes": return "Ranked processes by \(["memory", "disk"].contains(value("by")) ? value("by") : "CPU")"
+        case "process_usage": return value("programs").isEmpty ? "Added up use by app" : "Added up the use of \(value("programs"))"
         case "trace_process": return "Followed process \(value("pid"))"
         case "agent_sessions": return "Listed the agent sessions"
         case "signing_info": return "Checked a signature"
@@ -182,10 +183,10 @@ enum AssistantTools {
     /// The lookups, by name. A list of its own on purpose: a tool added to the MCP server later, one that changes
     /// something above all, isn't the assistant's until it is written here.
     static let lookups: [String] = ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story",
-                                    "list_domains", "process_tree", "find_processes", "top_processes", "trace_process", "agent_sessions", "signing_info",
+                                    "list_domains", "process_tree", "find_processes", "top_processes", "process_usage", "trace_process", "agent_sessions", "signing_info",
                                     "protection_findings", "decision_log", "network_devices", "list_rules", "threat_hits"]
     /// What a small model with little room is told about. It may still ask for the others.
-    static let essentials: Set<String> = ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story", "list_domains", "top_processes"]
+    static let essentials: Set<String> = ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story", "list_domains", "top_processes", "process_usage"]
 
     static func allows(_ name: String) -> Bool { shows(name) || name == propose || lookups.contains(name) }
 
@@ -248,7 +249,9 @@ enum AssistantTools {
         - Say only what the results show. If they show nothing, say that.
 
         Under your answer Hostwatch shows the rows of your last lookup, to filter and open. To show others instead, \
-        write [[result:N]] with their result's number. So don't repeat rows in words: say what matters in them.
+        write [[result:N]] with their result's number. So don't repeat rows in words: say what matters in them. \
+        To show use as a chart (an app, a group of programs, a comparison), call process_usage: Hostwatch draws it, \
+        and the person can switch to memory, disk or another range there.
 
         Answer in plain language, the point first, in a few short sentences or bullets. No links, no tables. \
         To give the person something to click, end with cards on a line of their own, at most four: \

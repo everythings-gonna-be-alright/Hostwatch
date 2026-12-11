@@ -91,7 +91,7 @@ import Testing
     nonisolated(unsafe) static let calls: [(String, [String: Any])] = [   // constant
         ("hostwatch_overview", [:]), ("search_events", [:]), ("search_patterns", [:]), ("list_stories", [:]), ("get_story", ["id": "1"]),
         ("list_domains", [:]), ("process_tree", ["pid": 301]), ("find_processes", [:]), ("top_processes", [:]), ("top_processes", ["since": "2h", "by": "disk"]),
-        ("trace_process", ["pid": 301]), ("agent_sessions", [:]),
+        ("process_usage", [:]), ("trace_process", ["pid": 301]), ("agent_sessions", [:]),
         ("signing_info", ["path": "/bin/ls"]), ("signing_info", ["path": "/nowhere/x"]), ("protection_findings", [:]), ("decision_log", [:]),
         ("network_devices", [:]), ("list_rules", [:]), ("threat_hits", [:]),
     ]

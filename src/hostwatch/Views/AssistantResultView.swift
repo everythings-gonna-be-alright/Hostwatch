@@ -9,6 +9,9 @@ struct AssistantResultView: View {
     let busy: Bool
     let open: (AssistantTarget) -> Void
     let ask: (AssistantResult.Row) -> Void
+    /// Draws the same chart for another stretch of time ("6h"). `loading`: that is being read.
+    var range: ((String) -> Void)?
+    var loading = false
     @StateObject private var state = AssistantResultState()
 
     static let first = 5
@@ -19,6 +22,7 @@ struct AssistantResultView: View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             header
             if !result.figures.isEmpty { figures }
+            if let chart = result.chart { UsageCard(usage: chart, loading: loading, range: range) }
             if result.usage.count > 1 { AssistantUsageChart(points: result.usage) }
             if !groups.isEmpty { groupChips(groups) }
             if result.rows.count > 8 {

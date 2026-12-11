@@ -37,7 +37,7 @@ import Testing
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let data = MCPDataSource(support: dir, history: dir)
-        for tool in AssistantTools.lookups where !["get_story", "trace_process", "top_processes"].contains(tool) {      // need a record
+        for tool in AssistantTools.lookups where !["get_story", "trace_process", "top_processes", "process_usage"].contains(tool) {      // need a record
             let args = ["process_tree": #"{"pid": 1}"#, "signing_info": #"{"path": "/bin/ls"}"#][tool] ?? "{}"
             #expect(await Assistant.look(.init(tool: tool, arguments: args), data: data).result != nil, "\(tool)")
         }

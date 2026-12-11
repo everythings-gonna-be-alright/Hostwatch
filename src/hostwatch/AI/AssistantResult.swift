@@ -41,18 +41,33 @@ struct AssistantResult: Equatable, Sendable {
         var id: Date { date }
     }
 
+    /// The use of an app or a group of programs over time: one line each, drawn stacked.
+    struct Usage: Equatable, Sendable {
+        struct Line: Equatable, Sendable {
+            var name: String
+            var cpu: [Double], memory: [Double], disk: [Double]          // one for each of `times`
+        }
+        var by: String                       // shown first: "cpu", "memory" or "disk"
+        var since: Date, until: Date
+        var step: TimeInterval
+        var cores: Int
+        var times: [Date]
+        var lines: [Line]
+    }
+
     var title: String
     var figures: [Figure] = []
     var rows: [Row] = []
     /// How many there are in all, when the rows are only the first of them.
     var total: Int?
     var usage: [Point] = []
+    var chart: Usage?
     /// The page that shows all of it.
     var page: AssistantTarget?
     /// Questions that come next, in Hostwatch's words.
     var next: [String] = []
 
-    var isEmpty: Bool { rows.isEmpty && figures.isEmpty }
+    var isEmpty: Bool { rows.isEmpty && figures.isEmpty && chart == nil }
     /// The filter's choices, in the order they appear. One group is nothing to choose from.
     var groups: [(name: String, count: Int)] {
         var order: [String] = [], counts: [String: Int] = [:]
@@ -109,6 +124,7 @@ extension AssistantResult {
             let by = f.text("by", 10), found = f.list("processes"), live = found.filter { $0.flag("running") }.map { $0.int("pid") }
             self.init(title: by == "memory" ? "Most memory" : by == "disk" ? "Most written to disk" : "Most CPU", rows: found.map { Self.heavy($0, by: by) },
                       page: live.isEmpty ? nil : .highlight(.processes(live, by: by)), next: ["Is this normal for these programs?"])
+        case "process_usage": self = Self.use(f)
         case "trace_process": self = Self.trace(f)
         case "agent_sessions":
             self.init(title: "Agent sessions", rows: f.list("agents").map(Self.agent), page: .place(.agents, search: ""), next: ["Did any of them do something unusual?"])
@@ -202,6 +218,26 @@ extension AssistantResult {
         }
         return Row(symbol: "gearshape.2", title: f.text("name", 60), detail: f.text("command").isEmpty ? f.text("path") : f.text("command"), figure: figure,
                    target: f.flag("running") ? .highlight(.processes([f.int("pid")], by: by)) : target("process", String(f.int("pid"))), record: f.record)
+    }
+
+    private static func use(_ f: Fields) -> AssistantResult {
+        let by = f.text("by", 10), found = f.list("processes"), live = found.filter { $0.flag("running") }.map { $0.int("pid") }
+        let times = (f.o["times"] as? [String] ?? []).compactMap { Fields(o: ["t": $0]).date("t") }
+        func numbers(_ s: Fields, _ key: String) -> [Double] { (s.o[key] as? [NSNumber] ?? []).map(\.doubleValue) }
+        let lines = f.list("series").map {
+            Usage.Line(name: $0.text("name", 60), cpu: numbers($0, "cpu_percent"), memory: numbers($0, "memory_bytes"), disk: numbers($0, "written_bytes_per_second"))
+        }
+        // A list that was cut to fit would put values at the wrong time: then the rows alone.
+        let whole = !times.isEmpty && !lines.isEmpty && lines.allSatisfy { [$0.cpu, $0.memory, $0.disk].allSatisfy { $0.count == times.count } }
+        var out = AssistantResult(title: f.text("title", 120), rows: found.map { p in
+            var row = heavy(p, by: by)
+            row.group = p.text("series", 60)
+            return row
+        }, total: f.int("total"), page: live.isEmpty ? nil : .highlight(.processes(live, by: by)), next: ["Is this normal for these programs?"])
+        if whole, let since = f.date("since"), let until = f.date("until"), since < until {
+            out.chart = Usage(by: by, since: since, until: until, step: max(60, f.double("step_seconds")), cores: max(1, f.int("cores")), times: times, lines: lines)
+        }
+        return out
     }
 
     private static func trace(_ f: Fields) -> AssistantResult {

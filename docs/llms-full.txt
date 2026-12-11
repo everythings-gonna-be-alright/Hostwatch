@@ -3202,6 +3202,7 @@ and opens the right page.
 
 - **What happened:** *What needs a look today? Which new domains were contacted, and by what? What did my agents do?*
 - **What uses the most:** *Show me the top 5 processes by CPU. What used the most memory at 15:00?*
+- **How much an app uses:** *Show Chrome's CPU usage. Compare Chrome and Slack by memory today.* See [the chart](#see-use-as-a-chart).
 - **What you see:** select events and ask *Is this dangerous?* It knows the page you're on and up to three selected
   events.
 - **Where things are:** *Open the firewall* opens it at once, without a model.
@@ -3214,6 +3215,19 @@ back. While the chat is open, *Ask* looks pushed in and closes it.
 
 The arrows in the field and in the chat fill the window with the chat (⇧⌥⌘A). Press them again, or Esc, to put it back
 at the side. Going to a page does that too, so you see what you opened.
+
+##### See use as a chart
+
+Ask for the use of an app or a group of programs, and the answer has a chart. An app's helpers count as the app.
+
+- **One app** is split into its parts, such as Chrome's renderers. **Several programs** get a colour each. **None named** shows
+  the busiest apps.
+- **CPU, Memory, Disk** switch what it shows. The menu beside them draws the last hour, 6 hours, 24 hours or 7 days.
+- **Point at it** for the numbers of that moment. Click a name to see it alone, and again for all.
+- **Under it** are the processes, to filter, open or ask about.
+
+Hostwatch draws it from the process lists it records once a minute. The model only says what to show, and another range asks no
+model. A process that starts and ends between two lists isn't counted.
 
 ##### Have it shown
 
@@ -3315,6 +3329,7 @@ Access is off by default.
 | `find_processes` | processes that ran in a time range (`query`: name, path, command line, user or pid, and `since`/`until`): start, end or still running, CPU time, peak memory, bytes written, user, parent, command line. Processes that lived under a minute are included |
 | `agent_sessions` | coding-agent sessions Hostwatch follows or followed in the last 30 minutes: pid, project, start and end, launches, file opens, connections, new patterns. `trace_process` with the pid shows what one did |
 | `top_processes` | the processes that use the most, `by` `cpu` (default), `memory` or `disk`, largest first, `limit` (default 5): now, at a moment (`at`), or added up over a range (`since`/`until`) |
+| `process_usage` | CPU, memory and disk use over time, added up for an app with its helpers or for a group: `programs` (names or pids, separated by commas), `by`, `since`/`until` (default the last hour, at most 7 days). One line per part, program or app, the average and the highest, and the processes behind them |
 | `trace_process` | one process's life (`pid`, `at` to pick the run when a pid was reused, and `children`): ancestors, child tree, CPU/memory/disk use over its life, what it (and its tree) ran, opened and connected to, and a timeline. For a process running for days, children and activity cover its last 6 h. A huge tree is followed for its first 200 descendants |
 | `signing_info` | signer, Team ID, ad-hoc, quarantine, Apple, trusted, replaced-at-path, full validity check |
 | `protection_findings` | launches and protected-file opens that were stopped, would be stopped or ask: program, pattern, reason, how often (`stopped`: only what was really stopped) |

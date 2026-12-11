@@ -83,7 +83,8 @@ struct MCPTool {
                 }
                 args[key] = b
             default:
-                guard let s = value as? String ?? (Self.isFlag(value) ? nil : (value as? NSNumber)?.stringValue) else {
+                // A model may write a list where the names are one text: ["Chrome", "Slack"].
+                guard let s = value as? String ?? (value as? [String])?.joined(separator: ", ") ?? (Self.isFlag(value) ? nil : (value as? NSNumber)?.stringValue) else {
                     throw MCPServer.ToolError("\(key) must be text.")
                 }
                 if let allowed = p["enum"] as? [String], !allowed.contains(s) {
@@ -199,6 +200,16 @@ extension MCPServer {
                              "since": ["type": "string", "description": "Start of a range, to add up what each process used in it: \"1h\", \"today\" or an ISO 8601 date."],
                              "until": until],
                 output: .of(["by": .one(["cpu", "memory", "disk"]), "at": .date, "since?": .date, "processes": .list(.heavy), "truncated?": .flag])),
+        MCPTool(name: "process_usage", title: "Usage over time",
+                description: "CPU, memory and disk use over time, added up for an app with its helpers, or for a group of programs, and drawn as a chart. Use it for \"show Chrome's CPU usage\", \"compare Chrome and Slack\", \"memory of my builds today\".",
+                properties: ["programs": ["type": "string", "description": "App or program names, or pids, separated by commas (max 8). One is split into its parts, several get a line each, none means the busiest apps."],
+                             "by": ["type": "string", "enum": ["cpu", "memory", "disk"], "description": "What to show first. Default cpu."],
+                             "since": ["type": "string", "description": "Start of the range (max 7 days). Default 1h."], "until": until],
+                output: .of(["title": .text, "by": .one(["cpu", "memory", "disk"]), "since": .date, "until": .date, "step_seconds": .whole, "cores": .whole,
+                             "times": .list(.date), "series": .list(.of(["name": .text, "cpu_percent": .list(.number), "memory_bytes": .list(.whole),
+                                                                         "written_bytes_per_second": .list(.whole)])),
+                             "total": .whole, "processes": .list(.of(["pid": .whole, "name": .text, "path": .text, "command": .text, "series": .text, "running": .flag,
+                                                                     "cpu_seconds": .number, "memory_bytes": .whole, "written_bytes": .whole])), "truncated?": .flag])),
         MCPTool(name: "trace_process", title: "Trace process",
                 description: "One process's life: ancestors, child tree, CPU/memory/disk use over time, what it ran, opened and connected to (summary and timeline). A reused pid is told apart by `at`.",
                 properties: ["pid": ["type": "integer", "description": "Process id."],

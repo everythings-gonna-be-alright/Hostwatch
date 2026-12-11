@@ -238,7 +238,8 @@ private struct AssistantMessageView: View, @MainActor Equatable {      // an ans
             if !working {
                 ForEach(message.steps.filter(\.open)) { step in
                     if let result = step.result {
-                        AssistantResultView(result: result, busy: busy, open: open) { assistant.ask(about: $0) }
+                        AssistantResultView(result: result, busy: busy, open: open, ask: { assistant.ask(about: $0) },
+                                            range: { assistant.show(step.id, since: $0) }, loading: step.loading)
                     }
                 }
             }

@@ -10,6 +10,7 @@
 - **Pattern Composer** (⇧⌘P, in Patterns) – say what work you do or pick a kind, and approve its new patterns together with Touch ID. Works without AI, with a strict second check for tricks if you want one. The assistant can prepare the list.
 - **"Highlight it"** – the assistant lights up processes, patterns, domains, stories, sessions, buttons and settings on their own pages.
 - **Top processes** – *show me the top 5 by CPU*, or by memory or disk, now or at any recorded time, in the assistant and MCP.
+- **Use as a chart** – *show Chrome's CPU usage*, *compare Chrome and Slack by memory*: an interactive chart in the answer, for an hour up to a week.
 - **Answers you can work with** – the assistant shows what it found as a list to filter, open and ask about, with figures and a chart.
 - **A better MCP server** – protection, decisions, network devices, rules and threat matches, ready questions, and results drawn in apps with MCP Apps. Speaks MCP 2026-07-28 and earlier.
 - **Quick AI answers** – a double-click asks at once in a small window by the pointer: the verdict in a few lines, *Open Full Answer…* for the rest.

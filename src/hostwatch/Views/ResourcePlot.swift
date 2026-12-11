@@ -24,6 +24,13 @@ struct ResourcePlot: View, @MainActor Equatable {      // compared where it is d
             && a.start == b.start && a.end == b.end && a.window == b.window && a.focused == b.focused
     }
 
+    /// Minutes between two time labels: about six of them, whatever the window.
+    static func minutes(_ window: TimeInterval) -> Int {
+        if window <= 300 { return 1 }
+        if window <= 600 { return 2 }
+        return [5, 15, 30, 60, 120, 240, 360, 720, 1_440].first { Double($0) * 60 * 7 >= window } ?? 2_880
+    }
+
     private func sentGradient(_ c: Color) -> LinearGradient {
         LinearGradient(colors: stacked ? [c.opacity(0.5), c.opacity(0.85)] : [c.opacity(0.03), c.opacity(0.45)],
                        startPoint: .top, endPoint: .bottom)
@@ -35,7 +42,7 @@ struct ResourcePlot: View, @MainActor Equatable {      // compared where it is d
     }
 
     var body: some View {
-        let step = window <= 300 ? 1 : window <= 600 ? 2 : 5
+        let step = Self.minutes(window)
         let gaps = model.gaps
         Chart {
             ForEach(lines, id: \.name) { line in
@@ -79,7 +86,7 @@ struct ResourcePlot: View, @MainActor Equatable {      // compared where it is d
         .chartXAxis {
             AxisMarks(values: .stride(by: .minute, count: step)) { _ in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3])).foregroundStyle(.quaternary)
-                AxisValueLabel(format: .dateTime.hour().minute()).foregroundStyle(Color.secondary)
+                AxisValueLabel(format: window > 2 * 86_400 ? .dateTime.month(.abbreviated).day() : .dateTime.hour().minute()).foregroundStyle(Color.secondary)
             }
         }
         .chartYAxis {

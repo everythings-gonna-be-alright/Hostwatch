@@ -112,9 +112,9 @@ enum MCPApp {
         return box;
       }
 
-      function line(points, key, title) {
-        const ns = "http://www.w3.org/2000/svg", top = Math.max(...points.map(p => p[key]), 1e-9), svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "polyline");
-        const peak = title + ", peak " + (key.endsWith("_bytes") ? size(top) : top.toFixed(1) + "%");
+      function line(points, key, title, scale) {
+        const ns = "http://www.w3.org/2000/svg", high = Math.max(...points.map(p => p[key]), 0), top = scale || high || 1e-9, svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "polyline");
+        const peak = title + ", peak " + (key.endsWith("_second") ? size(high) + "/s" : key.endsWith("_bytes") ? size(high) : high.toFixed(1) + "%");
         svg.setAttribute("viewBox", "0 0 300 56"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", peak);
         path.setAttribute("points", points.map((p, i) => (i / Math.max(1, points.length - 1) * 300).toFixed(1) + "," + (54 - p[key] / top * 50).toFixed(1)).join(" "));
         path.setAttribute("fill", "none"); path.setAttribute("stroke", "#8b5cf6"); path.setAttribute("stroke-width", "1.5"); path.setAttribute("vector-effect", "non-scaling-stroke");
@@ -139,6 +139,12 @@ enum MCPApp {
         let lists = 0;
         for (const [k, v] of Object.entries(data)) if (Array.isArray(v) && v.length) {
           if (k === "usage") { if (v.length > 1) root.append(line(v, "cpu_percent", "CPU"), line(v, "memory_bytes", "Memory")); continue; }
+          if (k === "times") continue;
+          if (k === "series") {
+            const key = { memory: "memory_bytes", disk: "written_bytes_per_second" }[data.by] || "cpu_percent", top = Math.max(...v.flatMap(s => s[key] || []), 1e-9);
+            for (const s of v) if ((s[key] || []).length > 1) root.append(line(s[key].map(n => ({ [key]: n })), key, s.name, top));
+            continue;
+          }
           lists++;
           root.append(typeof v[0] === "object" ? list(label(k), v) : el("p", "q", label(k) + ": " + v.join(", ")));
         }
