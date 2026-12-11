@@ -46,10 +46,11 @@ struct AssistantDock: ViewModifier {
                         }
                         .glassEffect(full ? .identity : .regular, in: RoundedRectangle(cornerRadius: full ? 0 : DS.Radius.section, style: .continuous))
                         .padding(.vertical, full ? 0 : DS.Space.m).padding(.trailing, full ? 0 : DS.Space.m)
-                        // Growing to the whole window in one step, then settling in: animating the width laid out
-                        // the conversation, its charts and the abilities column again on every frame, and it stuttered.
+                        // Growing to the whole window in one step, then fading in: animating the width laid out the
+                        // conversation, its charts and the abilities column again on every frame, and it stuttered.
+                        // Opacity only: a scale gave the text field's AppKit view a non-finite transform, and AppKit aborts.
                         .keyframeAnimator(initialValue: 1.0, trigger: still ? false : full) { view, settled in
-                            view.opacity(0.4 + 0.6 * settled).scaleEffect(0.985 + 0.015 * settled, anchor: .trailing)
+                            view.opacity(0.4 + 0.6 * settled)
                         } keyframes: { _ in
                             KeyframeTrack(\.self) {
                                 LinearKeyframe(0, duration: 0)

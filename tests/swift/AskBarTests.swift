@@ -100,6 +100,25 @@ import Testing
         }
     }
 
+    /// Back and forth between the side and the whole window, on screen, while it settles in: nothing breaks.
+    @Test func theChatGoesFullAndBackOnScreen() {
+        let a = Assistant(settings: settings())
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1400, height: 800), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentViewController = NSHostingController(rootView: Dock(assistant: a))
+        window.orderFront(nil)
+        defer { window.orderOut(nil) }
+        func spin(_ s: Double) { let end = Date().addingTimeInterval(s); while Date() < end { window.layoutIfNeeded(); RunLoop.main.run(until: Date().addingTimeInterval(0.016)) } }
+        a.panel.show(full: false); spin(0.4)
+        for gap in [0.5, 0.1, 0.03, 0.5] {
+            a.panel.full = true; spin(gap)
+            a.panel.full = false; spin(gap)
+        }
+        a.panel.show(full: true); spin(0.2)
+        a.panel.shown = false; spin(0.4)
+        #expect(!a.panel.shown)
+    }
+
     /// Filling the window or at its side, the chat never makes the window's least size larger.
     @Test func theChatFitsTheSmallestWindow() {
         let a = Assistant(settings: settings())
