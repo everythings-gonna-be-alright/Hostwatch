@@ -66,6 +66,31 @@ struct ChartReadout: ViewModifier {
     static let width: CGFloat = 200
 
     func body(content: Content) -> some View {
+        // The peak's words sit above the chart, never on its lines. Always there, so the chart never moves.
+        VStack(alignment: .leading, spacing: 3) {
+            peakLine
+            plotted(content)
+        }
+    }
+
+    private var peakValue: (value: Double, at: Date?) {
+        let alone = lines.count == 1 ? lines[0] : nil
+        return (alone?.peak ?? model.stackPeak, alone?.peakAt ?? model.stackPeakAt)
+    }
+
+    private var peakLine: some View {
+        let (value, at) = peakValue
+        return HStack(spacing: 4) {
+            Circle().strokeBorder(Color.primary, lineWidth: 1.5).frame(width: 7, height: 7)
+            Text("Peak \(model.format(value))" + (at.map { " at \(model.time($0))" } ?? ""))
+        }
+        .font(.caption2.weight(.medium)).monospacedDigit().lineLimit(1)
+        .frame(maxWidth: .infinity, minHeight: 14, alignment: .trailing)
+        .opacity(value > 0 ? 1 : 0)
+        .accessibilityHidden(value <= 0)
+    }
+
+    private func plotted(_ content: Content) -> some View {
         content
             .overlay {
                 GeometryReader { geo in
@@ -102,18 +127,13 @@ struct ChartReadout: ViewModifier {
         }
     }
 
-    /// The highest point, marked while the pointer is elsewhere.
+    /// The highest point, a ring while the pointer is elsewhere. Its words are in the line above the chart.
     @ViewBuilder private func peak(_ x: (Date) -> CGFloat, _ y: (Double) -> CGFloat, _ width: CGFloat) -> some View {
-        let alone = lines.count == 1 ? lines[0] : nil
-        let value = alone?.peak ?? model.stackPeak, at = (alone?.peakAt ?? model.stackPeakAt).map(x) ?? -1
+        let (value, when) = peakValue
+        let at = when.map(x) ?? -1
         if value > 0, at >= 0, at <= width {
-            let right = at > width / 2
             Circle().strokeBorder(Color.primary, lineWidth: 1.5).background(Circle().fill(.background)).frame(width: 7, height: 7)
                 .offset(x: at - 3.5, y: y(value) - 3.5)
-            Text("Peak \(model.format(value))")
-                .font(.caption2.weight(.medium)).monospacedDigit().lineLimit(1)
-                .padding(.horizontal, 5).frame(width: 96, height: 14, alignment: right ? .trailing : .leading)
-                .offset(x: right ? at - 102 : at + 6, y: max(y(value) - 7, 0))
         }
     }
 
