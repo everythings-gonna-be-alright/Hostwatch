@@ -26,6 +26,14 @@ struct AssistantResult: Equatable, Sendable {
         var live: Int?
         /// The record as it was read, for a question about it. Evidence, never the person's words.
         var record = ""
+        /// What the row opens to show, from the record: label, value, and whether the value is data (monospaced).
+        var facts: [Fact] = []
+    }
+
+    struct Fact: Equatable, Sendable {
+        var label: String
+        var value: String
+        var data = false
     }
 
     struct Figure: Equatable, Identifiable, Sendable {
@@ -90,7 +98,7 @@ struct AssistantResult: Equatable, Sendable {
 
 extension AssistantResult {
     /// One record, read as text that shows on one honest line whatever a program put into it.
-    private struct Fields {
+    struct Fields {
         let o: [String: Any]
         func text(_ key: String, _ limit: Int = 300) -> String { AssistantTools.plain(o[key] as? String ?? "", limit) }
         func int(_ key: String) -> Int { (o[key] as? NSNumber)?.intValue ?? 0 }
@@ -161,7 +169,23 @@ extension AssistantResult {
         let cpu = (f.o["cpu_percent"] as? NSNumber)?.doubleValue
         return Row(symbol: kind?.symbol ?? "circle", title: f.text("process", 60), detail: f.text("detail"), date: date,
                    badge: cpu.map { Badge(text: String(format: $0 < 10 ? "%.1f%% CPU" : "%.0f%% CPU", $0), tone: $0 >= 80 ? .attention : .quiet) },
-                   group: kind?.title ?? "", target: date.map(AssistantTarget.moment) ?? target("process", String(f.int("pid"))), record: f.record)
+                   group: kind?.title ?? "", target: date.map(AssistantTarget.moment) ?? target("process", String(f.int("pid"))), record: f.record,
+                   facts: eventFacts(f, kind: kind, date: date, cpu: cpu))
+    }
+
+    /// An event in full, in the words of the Events page: when to the second, what, who, its parent, where it went.
+    static func eventFacts(_ f: Fields, kind: EventKind?, date: Date?, cpu: Double?) -> [Fact] {
+        let what = switch kind { case .exec: "Started"; case .net: "Connected to"; case .file: "Opened"; default: "Did" }
+        var out: [Fact] = []
+        if let date { out.append(Fact(label: "When", value: date.formatted(date: .abbreviated, time: .standard))) }
+        out.append(Fact(label: what, value: f.text("detail", 600), data: true))
+        if !f.text("host").isEmpty { out.append(Fact(label: "Host", value: f.text("host", 253), data: true)) }
+        out.append(Fact(label: "Process", value: "\(f.text("process", 120)) (\(f.int("pid")))"))
+        if !f.text("path").isEmpty { out.append(Fact(label: "Path", value: f.text("path", 400), data: true)) }
+        if f.int("parent_pid") > 0 { out.append(Fact(label: "Parent", value: String(f.int("parent_pid")))) }
+        if let cpu { out.append(Fact(label: "CPU then", value: String(format: "%.1f%% of one core", cpu))) }
+        if f.flag("inferred") { out.append(Fact(label: "Note", value: "Inferred: the system didn't report it directly")) }
+        return out
     }
 
     private static func status(_ word: String) -> Badge {

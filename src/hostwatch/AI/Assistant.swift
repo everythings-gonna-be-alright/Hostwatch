@@ -337,7 +337,7 @@ import Foundation
 
     private func opening(_ question: String) -> String {
         let scene = scene()
-        return "\(aside)(Now: \(Date().formatted(date: .complete, time: .shortened)).\(scene.isEmpty ? "" : " " + scene))\n\nThe person asks:\n\(question)"
+        return "\(aside)(Now: \(Date().formatted(date: .complete, time: .shortened)), this Mac's time zone \(TimeZone.current.identifier).\(scene.isEmpty ? "" : " " + scene))\n\nThe person asks:\n\(question)"
     }
 
     /// Runs what the model asked for, in order. The second value: everything was opening pages, and it worked.

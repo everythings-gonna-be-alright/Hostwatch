@@ -140,7 +140,7 @@ extension MCPShape {
 extension MCPServer {
     // The descriptions are constants built once, never changed, read by the one request loop.
     nonisolated(unsafe) static let since: [String: Any] = ["type": "string",   // constant
-        "description": "Start of the time range: relative (\"30m\", \"24h\", \"7d\"), \"today\", \"yesterday\" or an ISO 8601 date. Default 24h."]
+        "description": "Start: \"30m\", \"7d\", \"today\", \"yesterday\", local \"14:00\" or \"yesterday 9:30\", or ISO 8601. Default 24h."]
     nonisolated(unsafe) static let until: [String: Any] = ["type": "string", "description": "End of the time range (same formats). Default now."]   // constant
     nonisolated(unsafe) static let limit: [String: Any] = ["type": "integer", "description": "Maximum results (default 50, max 300)."]   // constant
 

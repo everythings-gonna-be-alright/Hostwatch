@@ -35,6 +35,10 @@ import Testing
             "series": [["name": "node (7)", "cpu_percent": [80, 92.4], "memory_bytes": [1, 2], "written_bytes_per_second": [0, 0]]]]
         let r = try #require(AssistantResult(tool: "search_events", data: JSONSerialization.data(withJSONObject: data)))
         #expect(r.rows[0].badge == .init(text: "92% CPU", tone: .attention) && r.rows[1].badge == nil)
+        // Opened, a row says it all, from the record: to the second, the command, the process and its parent, the CPU then.
+        #expect(r.rows[0].facts.map(\.label) == ["When", "Started", "Process", "Path", "Parent", "CPU then"])
+        #expect(r.rows[0].facts[1] == .init(label: "Started", value: "node a.js", data: true) && r.rows[0].facts[2].value == "node (7)")
+        #expect(r.rows[1].facts.map(\.label).contains("Connected to"))
         if case .moment(let at) = r.rows[0].target { #expect(at == r.rows[0].date) } else { Issue.record("not Time Travel") }
         let chart = try #require(r.chart)
         #expect(chart.by == "cpu" && chart.lines.map(\.name) == ["node (7)"] && chart.times.count == 2 && chart.until > chart.since)

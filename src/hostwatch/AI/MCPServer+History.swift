@@ -5,16 +5,9 @@ extension MCPServer {
     // MARK: Time
 
     func parseTime(_ text: String?, default fallback: Date?) throws -> Date? {
-        guard let raw = text?.trimmingCharacters(in: .whitespaces).lowercased(), !raw.isEmpty else { return fallback }
-        let cal = Calendar.current
-        if raw == "today" { return cal.startOfDay(for: now()) }
-        if raw == "yesterday" { return cal.date(byAdding: .day, value: -1, to: cal.startOfDay(for: now())) }
-        if let unit = raw.last, let n = Double(raw.dropLast()), "smhdw".contains(unit) {
-            let seconds: Double = ["s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604_800][unit]!
-            return now().addingTimeInterval(-n * seconds)
-        }
-        for f in Self.isoFormatters { if let d = f.date(from: text!.trimmingCharacters(in: .whitespaces)) { return d } }
-        throw ToolError("Cannot read the time \"\(text!)\". Use 30m, 24h, 7d, today, yesterday or an ISO 8601 date.")
+        guard let text, !text.trimmingCharacters(in: .whitespaces).isEmpty else { return fallback }
+        if let d = TimeText.read(text, now: now()) { return d }
+        throw ToolError("Cannot read the time \"\(text)\". Use 30m, 24h, 7d, today, yesterday, 14:00, yesterday 9:30, 2026-12-11 14:00 or ISO 8601.")
     }
 
     // ISO8601DateFormatter is thread-safe (Apple's documentation); these are set up once and only read.

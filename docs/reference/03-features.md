@@ -2429,6 +2429,9 @@ and opens the right page.
 - **Events at a moment, with their CPU:** *What did node run this morning, and how much CPU did it use?* Each event shows
   its process's CPU at that moment, and a chart shows the busiest of their processes. Press an event to see it in Time
   Travel. *Take me back to 10 am* opens Time Travel there.
+- **What happened in a time range:** *What ran between 2 and 3 pm? What connected to the internet yesterday 9:30 to 10?*
+  Times are this Mac's. The ⓘ on an event shows it in full: the second it happened, the command, the process and its
+  parent, where it connected.
 - **What you see:** select events and ask *Is this dangerous?* It knows the page you're on and up to three selected
   events.
 - **Where things are:** *Open the firewall* opens it at once, without a model.
@@ -2607,7 +2610,7 @@ Access is off by default.
 | Tool | What it returns |
 |------|-----------------|
 | `hostwatch_overview` | collector state, pattern counts by status (new high-risk too), open stories, new domains, history span and size, AI engine |
-| `search_events` | recorded events newest first: `query` (text in name/path/target/host/command line, `~` = home, case-insensitive for the usual spellings), `kind`, `pid`, `since`/`until` (`30m`, `24h`, `7d`, `today`, `yesterday`, ISO 8601, default last 24 h), `limit` (≤ 300). Each event has `cpu_percent`, its process's CPU at that moment, when it ran across two minute lists. `series` charts the busiest five of their processes |
+| `search_events` | recorded events newest first: `query` (text in name/path/target/host/command line, `~` = home, case-insensitive for the usual spellings), `kind`, `pid`, `since`/`until` (`30m`, `24h`, `7d`, `today`, `yesterday`, local `14:00` or `yesterday 9:30`, ISO 8601, default last 24 h), `limit` (≤ 300). Each event has `cpu_percent`, its process's CPU at that moment, when it ran across two minute lists. `series` charts the busiest five of their processes |
 | `search_patterns` | patterns with status/risk/count/first/last/who decided: `query`, `status` (new/safe/suspicious/dangerous/flagged), `risk`, `kind`, `sort` |
 | `list_stories`, `get_story` | stories (numbered newest first) and one story's full timeline (`id` = number or id prefix) |
 | `list_domains` | domain inventory: `only_new`, `query`, `limit` |

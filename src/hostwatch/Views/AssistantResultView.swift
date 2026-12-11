@@ -32,7 +32,9 @@ struct AssistantResultView: View {
             if !result.rows.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(state.all ? found : Array(found.prefix(Self.first))) { row in
-                        AssistantResultRow(row: row, busy: busy, open: open, ask: ask, quit: quit)
+                        AssistantResultRow(row: row, busy: busy, open: open, ask: ask, quit: quit, shown: state.shown.contains(row.id)) {
+                            withAnimation(.snappy(duration: 0.2)) { if state.shown.contains(row.id) { state.shown.remove(row.id) } else { state.shown.insert(row.id) } }
+                        }
                     }
                 }
                 if found.isEmpty { Text("Nothing matches.").font(.caption).foregroundStyle(.secondary) }
@@ -114,6 +116,8 @@ struct AssistantResultView: View {
     @Published var text = ""
     @Published var all = false
     @Published var memory = false
+    /// Rows opened to show their details.
+    @Published var shown: Set<Int> = []
 }
 
 private extension AssistantResult.Tone {
@@ -142,8 +146,30 @@ private struct AssistantResultRow: View {
     let open: (AssistantTarget) -> Void
     let ask: (AssistantResult.Row) -> Void
     let quit: ((Int) -> Void)?
+    let shown: Bool
+    let toggle: () -> Void
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            line
+            if shown { details.transition(.opacity) }
+        }
+    }
+
+    private var details: some View {
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: DS.Space.m, verticalSpacing: DS.Space.xs) {
+            ForEach(Array(row.facts.enumerated()), id: \.offset) { _, fact in
+                GridRow {
+                    Text(fact.label).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+                    Text(fact.value).font(fact.data ? DS.Face.data : .callout).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .font(.callout)
+        .padding(.leading, 24).padding(.bottom, DS.Space.s)
+    }
+
+    private var line: some View {
         HStack(spacing: DS.Space.s) {
             Button { if let t = row.target { open(t) } } label: {
                 HStack(spacing: DS.Space.s) {
@@ -171,6 +197,11 @@ private struct AssistantResultRow: View {
             .disabled(row.target == nil)
             .help(row.detail)
             .accessibilityLabel("\(row.title), \(row.badge.map { $0.text + ", " } ?? "")\(row.detail)")
+            if !row.facts.isEmpty {
+                Button(action: toggle) { Image(systemName: shown ? "info.circle.fill" : "info.circle").font(.caption) }
+                    .buttonStyle(.borderless)
+                    .help(shown ? "Hide the details" : "Show the details").accessibilityLabel(shown ? "Hide details of \(row.title)" : "Show details of \(row.title)")
+            }
             Button { ask(row) } label: { Image(systemName: "sparkles").font(.caption) }
                 .buttonStyle(.borderless).disabled(busy)
                 .help("Ask about this").accessibilityLabel("Ask about \(row.title)")
@@ -182,12 +213,13 @@ private struct AssistantResultRow: View {
         }
         .contextMenu {
             if let t = row.target { Button("Open") { open(t) } }
+            if !row.facts.isEmpty { Button(shown ? "Hide Details" : "Show Details", action: toggle) }
             Button("Ask About This") { ask(row) }.disabled(busy)
             if let pid = row.live, let quit { Button("Quit…") { quit(pid) }.disabled(busy) }
             Divider()
             Button("Copy") {
                 NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString([row.title, row.detail].joined(separator: "\n"), forType: .string)
+                NSPasteboard.general.setString(([row.title, row.detail] + row.facts.map { "\($0.label): \($0.value)" }).joined(separator: "\n"), forType: .string)
             }
         }
     }

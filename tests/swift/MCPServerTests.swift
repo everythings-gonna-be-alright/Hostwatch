@@ -115,6 +115,11 @@ import Testing
         let found = try call("search_events", ["since": "90m"]).text
         #expect(found.contains("CPU of their processes") && found.contains("- sh (200): highest"))   // named as recorded, not "reused"
         #expect(!found.contains("token=abc123"))                                                    // still masked
+        // A range in this Mac's clock time, as a person says it: only what happened inside it.
+        let local = DateFormatter()
+        local.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        let range = try call("search_events", ["since": local.string(from: now.addingTimeInterval(-61 * 60)), "until": local.string(from: now.addingTimeInterval(-57.5 * 60))]).text
+        #expect(range.hasPrefix("3 event(s)") && range.contains("curl") && !range.contains("python3"))
         let none = try call("search_events", ["kind": "file", "since": "7d"]).text
         #expect(!none.contains("CPU of their processes"))                                           // nothing recorded around them
     }
