@@ -35,7 +35,7 @@ the ones a machine can check.
   in Dark Mode, more so under Liquid Glass.
 - **Code colours** (`DS.Code`) are purple, blue, indigo and grey. Never red or green: in a difference those say removed
   and added.
-- **Area colours say which page you're on, never a status:** Files indigo, Network Firewall teal, Events blue, Patterns pink (`AreaAccent`). They
+- **Area colours say which page you're on, never a status:** Files indigo, Network Firewall teal, Events blue, Patterns purple (`AreaAccent`). They
   colour the page header's tile, its wash and hairline, and the backdrop's top pool. The area's state is a pill in its
   status colour beside the name. The Overview keeps the state's colour: it is about protection as a whole.
 
@@ -198,7 +198,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AIGlowButton` | The one look for asking an AI: a glass capsule with a violet light inside, a circle with `iconOnly`. Pressed, it sinks and darkens with a violet edge, and `on` keeps it so while what it opens is open. With `iconOnly` and `lit` it is Send: a solid circle in the AI's colours with a white arrow, faint while there is nothing to send |
 | `AskBarFlight`, `FlightAnchor` | The ask bar closing into the toolbar's Chat button and back: a clear window flies a glass capsule between two anchored views. Reduce Motion swaps them at once |
 | `spotlight(_:)`, `spotlit(_:)`, `SpotlightRow` | What the assistant points at: a comet and a violet wash round a control, a card or a table row, with `scrollsToSpotlight` on the list. A new control worth finding gets a case in `AssistantElement` |
-| `PatternComposerView` | Approving many things at once: the words or a kind, the list by program with ticks and what is left for you, what you are about to approve and how it is checked, then what happened with *Undo*. A `StepStrip` on top says where you are, a `ComposerBar` at the bottom has the one prominent button |
+| `PatternComposerView` | Approving many things at once: the words or a kind, the list by program with ticks and what is left for you, what you are about to approve and how it is checked (on top while it runs), then what happened with *Undo*. A `StepStrip` on top says where you are, a `ComposerBar` at the bottom has the one prominent button |
 | `StepStrip` | A few steps that run one after another, side by side: done, where you are, working, waiting, stopped, skipped. `StepStrip.Mark` draws one in a list. Shown before the start, so you know what will happen |
 | `AssistantResultView` | What a lookup found: figures, a chart, filter chips, five rows and *Show All*, each row opens its page or asks about itself |
 | `AssistantQuitCard` | Something the assistant asks you to end: macOS's facts, what stays and why, one button that asks for Touch ID, and *Force Quit* only for what stayed |

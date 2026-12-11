@@ -1,16 +1,19 @@
 import SwiftUI
 
 /// Pattern Composer's approving screen: what you are about to allow, program by program, what will be checked, and the
-/// one button that starts it. It stays while the checks run and shows where they are.
+/// one button that starts it. While the checks run, where they are stands on top, where you look.
 struct ComposerApproval: View {
     @ObservedObject var composer: PatternComposer
     let touchID: Bool
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        let items = composer.chosen
+        let items = composer.chosen, running = composer.stage.running
         VStack(spacing: 0) {
+            ScrollViewReader { scroll in
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Space.l) {
+                    if running { progress.transition(.opacity) }
                     VStack(alignment: .leading, spacing: DS.Space.xs) {
                         Text("Approve \(items.count.formatted()) \(items.count == 1 ? "Pattern" : "Patterns")").font(.title2.weight(.semibold))
                         Text("For \(composer.list.purpose). They're marked Safe as your decision. Hostwatch keeps recording them, and asks again if a program is replaced.")
@@ -21,16 +24,23 @@ struct ComposerApproval: View {
                         Text("What You Allow").font(.headline)
                         ComposerPrograms(items: items)
                     }
-                    VStack(alignment: .leading, spacing: DS.Space.s) {
-                        Text("What Is Checked").font(.headline)
-                        checks
+                    if !running {
+                        VStack(alignment: .leading, spacing: DS.Space.s) {
+                            Text("What Is Checked").font(.headline)
+                            checks
+                        }
                     }
                 }
                 .padding(.horizontal, DS.Space.xl).padding(.vertical, DS.Space.l)
                 .frame(maxWidth: 860, alignment: .leading)
                 .frame(maxWidth: .infinity)
+                .id(Self.top)
             }
-            ComposerBar(note: line) {
+            .onChange(of: running) { _, now in
+                if now { withAnimation(still ? nil : .smooth(duration: 0.3)) { scroll.scrollTo(Self.top, anchor: .top) } }
+            }
+            }
+            ComposerBar(note: running ? "" : line) {
                 if composer.stage.running {
                     Button("Stop") { composer.stop() }.buttonStyle(.glass).disabled(composer.stage == .confirming)
                 } else {
@@ -44,6 +54,24 @@ struct ComposerApproval: View {
                 }
             }
         }
+    }
+
+    private static let top = "top"
+
+    /// Where the approval is, on top of the page while it runs: the step working now in words, all four as a strip.
+    private var progress: some View {
+        VStack(alignment: .leading, spacing: DS.Space.m) {
+            HStack(spacing: DS.Space.m) {
+                ProgressView().controlSize(.small)
+                Text(line).font(.headline).fixedSize(horizontal: false, vertical: true)
+            }
+            StepStrip(steps: composer.steps)
+        }
+        .padding(DS.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Approving")
     }
 
     private var checks: some View {
