@@ -110,6 +110,15 @@ import Testing
         #expect(after == before)
     }
 
+    /// Found events come with their processes' CPU: at each moment when it ran across two lists, and as a chart.
+    @Test func eventsComeWithTheirCPU() throws {
+        let found = try call("search_events", ["since": "90m"]).text
+        #expect(found.contains("CPU of their processes") && found.contains("- sh (200): highest"))   // named as recorded, not "reused"
+        #expect(!found.contains("token=abc123"))                                                    // still masked
+        let none = try call("search_events", ["kind": "file", "since": "7d"]).text
+        #expect(!none.contains("CPU of their processes"))                                           // nothing recorded around them
+    }
+
     @Test func handshakeAndToolList() throws {
         let initReply = try #require(server.handle(#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}"#))
         #expect(initReply.contains(#""protocolVersion":"2025-03-26""#))

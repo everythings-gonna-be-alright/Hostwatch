@@ -118,12 +118,19 @@ extension MCPServer {
         let scan = scanHistory(since: since, until: until, limit: limit, terms: terms, match: { e in
             (kind == nil || e.str("kind") == kind) && (pid == nil || e.int("pid") == pid)
         })
+        let use = eventCPU(scan.events)
         var out = ["\(scan.events.count) event(s) between \(show(since)) and \(show(until)), newest first"
-                   + (scan.events.count == limit ? " (limit \(limit) reached)" : "") + ":"]
-        out += scan.events.map(line)
+                   + (scan.events.count == limit ? " (limit \(limit) reached)" : "") + ". CPU is its process's at that moment:"]
+        out += scan.events.enumerated().map { i, e in line(e) + (use.cpu[i].map { String(format: "  ·  %.1f%% CPU", $0) } ?? "") }
+        out += use.words
         if scan.budgetHit { out.append("… stopped after reading the per-query history budget; use a shorter time range.") }
         if scan.events.isEmpty { out.append("Nothing found. Try a longer range (since: \"7d\") or a shorter query.") }
-        var found: [String: Any] = ["since": stamp(since), "until": stamp(until), "events": scan.events.map(row)]
+        var found: [String: Any] = ["since": stamp(since), "until": stamp(until), "events": scan.events.enumerated().map { i, e in
+            var r = row(e)
+            if let cpu = use.cpu[i] { r["cpu_percent"] = Self.tenth(cpu) }
+            return r
+        }]
+        found.merge(use.chart) { a, _ in a }
         // More where these came from: ask again with `until` set to this.
         if scan.events.count == limit, let oldest = scan.events.last {
             found["older_until"] = stamp(oldest.date)

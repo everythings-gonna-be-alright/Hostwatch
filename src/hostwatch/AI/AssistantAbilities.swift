@@ -29,7 +29,7 @@ enum AssistantAbilities {
         ]),
         .init(title: "Look Things Up", caption: "In what Hostwatch recorded on this Mac. Read only.", items: [
             .init(tool: "hostwatch_overview", symbol: "gauge.with.dots.needle.33percent", title: "Overview", text: "Patterns, open stories, new domains and how far history goes.", example: "What needs a look today?"),
-            .init(tool: "search_events", symbol: "list.bullet.rectangle", title: "Events", text: "Programs started, files opened and connections made.", example: "What did curl connect to today?"),
+            .init(tool: "search_events", symbol: "list.bullet.rectangle", title: "Events", text: "Programs started, files opened and connections made, each with its CPU then, and a chart. Press one to see it in Time Travel.", example: "What did node run this morning, and how much CPU did it use?"),
             .init(tool: "search_patterns", symbol: "square.stack.3d.up", title: "Patterns", text: "What programs usually do, and whether it's Safe, New or Suspicious.", example: "Which patterns are still new?"),
             .init(tool: "list_stories", symbol: "book.pages", title: "Stories", text: "Chains of suspicious steps, like a download that ran and then phoned home.", example: "Any stories this week?"),
             .init(tool: "get_story", symbol: "text.book.closed", title: "One story in full", text: "Every step with its time and why it counts.", example: "Walk me through the latest story"),
@@ -48,6 +48,7 @@ enum AssistantAbilities {
             .init(tool: "list_rules", symbol: "checklist.checked", title: "Your rules", text: "What each rule matches and decides.", example: "Which rules do I have?"),
         ]),
         .init(title: "Have Things Done", caption: "Nothing changes until you confirm it.", items: [
+            .init(tool: AssistantTools.open, symbol: "clock.arrow.circlepath", title: "Go back in time", text: "Opens Time Travel at the moment you name.", example: "Take me back to 10 am in Time Travel"),
             .init(tool: AssistantTools.highlight, symbol: "sparkle.magnifyingglass", title: "Show it on screen", text: "Opens the right page and lights up what it found.", example: "Highlight what uses the most CPU"),
             .init(tool: AssistantTools.quit, symbol: "xmark.app", title: "Quit a program", text: "Shows a card. You quit it with Touch ID.", example: "Close Chrome"),
             .init(tool: AssistantTools.propose, symbol: "checklist", title: "Patterns of your work", text: "Finds them for Pattern Composer, where you approve.", example: "I do iOS development, find its patterns"),

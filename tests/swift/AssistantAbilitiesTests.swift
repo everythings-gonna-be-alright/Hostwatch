@@ -7,7 +7,7 @@ import Testing
 
     @Test func everyLookupAndActionHasALine() {
         let listed = Set(all.map(\.tool))
-        let wanted = Set(AssistantTools.lookups + [AssistantTools.highlight, AssistantTools.quit, AssistantTools.propose])
+        let wanted = Set(AssistantTools.lookups + [AssistantTools.open, AssistantTools.highlight, AssistantTools.quit, AssistantTools.propose])
         #expect(wanted.subtracting(listed).isEmpty, "Not in the list: \(wanted.subtracting(listed).sorted())")
         #expect(listed.subtracting(wanted + [UICommand.tool]).isEmpty)     // nothing it can't do
         #expect(Set(all.map(\.id)).count == all.count)

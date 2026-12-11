@@ -94,11 +94,12 @@ enum AssistantTarget: Hashable, Sendable {
     case process(Int)
     case agent(Int)
     case highlight(AssistantHighlight)       // made by Hostwatch from a result, or asked for with `highlight`
+    case moment(Date)                        // Time Travel at that moment: only shows what was recorded
 
     /// What a result must have said before this can be a card. A page needs nothing.
     var evidence: String? {
         switch self {
-        case .place, .highlight: nil
+        case .place, .highlight, .moment: nil
         case .story(let id): String(id.prefix(8))
         case .domain(let name): name
         case .process(let pid), .agent(let pid): String(pid)
@@ -122,6 +123,9 @@ enum AssistantTarget: Hashable, Sendable {
         case "agent":
             guard let pid = Int(value), pid > 0 else { return nil }
             self = .agent(pid)
+        case "time":
+            guard let date = try? Date(value, strategy: .iso8601), date <= Date() else { return nil }
+            self = .moment(date)
         case "place":
             guard let place = AssistantPlace(rawValue: value.lowercased()) else { return nil }
             self = .place(place, search: place.searches ? AssistantTools.plain(search, 120) : "")
@@ -148,7 +152,7 @@ struct AssistantCall: Equatable, Sendable {
     var target: AssistantTarget? {
         let v = values
         if tool == AssistantTools.highlight { return AssistantHighlight(v).map(AssistantTarget.highlight) }
-        for kind in ["story", "domain", "process", "agent", "place"] {
+        for kind in ["story", "domain", "process", "agent", "time", "place"] {
             guard let raw = v[kind] as? String ?? (v[kind] as? NSNumber)?.stringValue, !raw.isEmpty else { continue }
             return AssistantTarget(kind: kind, value: raw, search: v["search"] as? String ?? "")
         }
@@ -259,7 +263,8 @@ enum AssistantTools {
         Tools:
         \(catalogue)
         - \(open): Shows a page. Arguments: one of place (\(places)), story (8 characters of its id), domain, \
-        process (pid) or agent (pid), and with a place also search. Use it when the person asks to see or open something.
+        process (pid), agent (pid) or time (ISO 8601, opens Time Travel there), and with a place also search. Use it when \
+        the person asks to see or open something, or to go back to a moment.
         - \(highlight): Opens the right page and lights up what you name, so the person sees it. Use it when they ask \
         to show, highlight, point at, select or find something on screen, or where a setting is. Arguments, one of: \
         processes (list of pids, with sort cpu, memory or disk when they were ranked), patterns (text to find in them), \

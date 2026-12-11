@@ -4,6 +4,7 @@
 
 ### New
 
+- **Events with their CPU** – the assistant finds events at any moment with each one's CPU then and a chart of their processes, in the app and in MCP hosts. An event opens Time Travel at its moment.
 - **What the assistant can do** – the full-window chat lists it at the right: UI commands, every lookup and action, each with an example to press.
 - **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and changes nothing without you. *Settings ▸ AI* turns it off completely.
 - **Speak to the assistant** (⌥⌘S) – in English, Ukrainian or Russian. Your voice becomes text on this Mac, in a program without network access. *Settings ▸ AI ▸ Voice* picks the languages, whether a pause sends, or turns it off.
@@ -74,6 +75,7 @@
 
 ### Fixes
 
+- **Stop in the chat** – the same round button as Send, not a wider glass one.
 - **Pattern Composer** – a kind of work adds its words to yours instead of replacing them, and every kind you name is searched, not only the first.
 - **Pattern Composer** – after you approve, its progress shows at the top of the page, not under the list. Patterns and the composer are purple instead of pink, and its button is smaller.
 - **Chart scales beside the chart** – *100% · all 11 cores* and the other labels are in a column at the right, no longer on the data. The peak is said once.

@@ -89,6 +89,9 @@ extension AppDelegate {
             return openPlace(.events, search: String(pid)).map { "\($0) of process \(pid)" }
         case .highlight(let what):
             return highlight(what)
+        case .moment(let date):
+            showInTimeline(date)
+            return "Time Travel at \(date.formatted(date: .abbreviated, time: .standard))"
         }
     }
 
@@ -159,6 +162,8 @@ extension AppDelegate {
             return .init(target: target, title: name, detail: "Events of process \(pid)", symbol: "gearshape.2")
         case .highlight:
             return nil
+        case .moment(let date):
+            return .init(target: target, title: date.formatted(date: .abbreviated, time: .standard), detail: "Open Time Travel here", symbol: "clock.arrow.circlepath")
         }
     }
 

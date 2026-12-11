@@ -15,7 +15,7 @@ import Testing
         let r = try result("search_events", ["events": [Self.event("exec", "curl", 7), Self.event("net", "curl", 7), Self.event("net", "ssh", 8)]])
         #expect(r.groups.map(\.name) == ["Processes", "Connections"] && r.groups.map(\.count) == [1, 2])
         #expect(r.rows(group: "Connections", text: "").map(\.title) == ["curl", "ssh"])
-        #expect(r.rows(group: "Connections", text: " SSH ").map(\.target) == [.process(8)])
+        #expect(r.rows(group: "Connections", text: " SSH ").map(\.target) == [.moment(r.rows[2].date!)])   // its moment in Time Travel
         #expect(r.rows.map(\.id) == [0, 1, 2] && r.rows[0].date != nil)
         #expect(try result("search_events", ["events": [Any]()]).isEmpty)
         #expect(AssistantResult(tool: "nothing_we_know", data: Data("{}".utf8)) == nil)

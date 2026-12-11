@@ -189,8 +189,9 @@ struct AssistantView: View {
                     .padding(.vertical, DS.Space.xs)
                 VoiceButton(assistant: assistant, voice: assistant.voice)
                 if assistant.working {
-                    Button { assistant.stop() } label: { Image(systemName: "stop.fill") }
-                        .buttonStyle(.glass).help("Stop").accessibilityLabel("Stop")
+                    // Where Send was, the same round button: a glass capsule here stood wider and lower than it.
+                    AIGlowButton(title: "Stop", systemImage: "stop.fill", iconOnly: true, lit: true) { assistant.stop() }
+                        .help("Stop")
                 } else {
                     AIGlowButton(title: "Send", systemImage: "arrow.up", iconOnly: true, lit: true) { assistant.send() }
                         .disabled(assistant.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
