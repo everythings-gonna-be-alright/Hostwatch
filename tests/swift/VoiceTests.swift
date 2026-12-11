@@ -107,7 +107,11 @@ import Testing
         a.speak()
         #expect(a.voice.problem == nil && h.starts == 2)
         h.ended?(); for _ in 0..<20 { await Task.yield() }
-        #expect(a.voice.problem == "Hostwatch Voice stopped." && !a.voice.denied)
+        #expect(a.voice.problem == "Hostwatch Voice didn't start." && !a.voice.denied)
+        a.speak()
+        await say(h, #"{"event":"listening"}"#)
+        h.ended?(); for _ in 0..<20 { await Task.yield() }
+        #expect(a.voice.problem == "Hostwatch Voice stopped.")
     }
 
     /// Cleared or turned off, it doesn't listen on.
@@ -129,6 +133,47 @@ import Testing
         p.wait()
         #expect(String(decoding: b.prefix(max(n, 0)), as: UTF8.self) == "hi\n")
         #expect(VoiceInput.helper(in: URL(fileURLWithPath: "/nowhere")) == nil)
+    }
+
+    /// macOS counts a program inside an app as the app, which has no microphone: it runs from a copy outside, and only
+    /// from one that is exactly what this build carries.
+    @Test func itRunsFromACheckedCopyOutsideTheApp() throws {
+        let files = FileManager.default, root = files.temporaryDirectory.appendingPathComponent("hw-voice-\(UUID().uuidString)")
+        defer { try? files.removeItem(at: root) }
+        func build(_ folder: String, _ version: String) throws -> URL {
+            let app = root.appendingPathComponent(folder + "/" + VoiceCopy.name), model = app.appendingPathComponent("Contents/Resources/speech.tzf")
+            for f in ["Contents/MacOS", "Contents/Resources"] { try files.createDirectory(at: app.appendingPathComponent(f), withIntermediateDirectories: true) }
+            try files.copyItem(atPath: "/usr/bin/true", toPath: app.appendingPathComponent(VoiceCopy.program).path)
+            try Data(version.utf8).write(to: model)
+            let plist = ["CFBundleIdentifier": "test.voice", "CFBundleExecutable": "Hostwatch Voice", "CFBundlePackageType": "APPL", "CFBundleVersion": version]
+            try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0).write(to: app.appendingPathComponent("Contents/Info.plist"))
+            _ = LocalCommand.run("/usr/bin/codesign", ["--force", "--sign", "-", app.path])
+            #expect(VoiceCopy.isSame(app, as: app))
+            return app
+        }
+        let one = try build("App one.app/Contents/Library/Helpers", "1"), two = try build("App two.app/Contents/Library/Helpers", "2")
+        let data = root.appendingPathComponent("data"), copy = data.appendingPathComponent(VoiceCopy.name)
+        let model = copy.appendingPathComponent("Contents/Resources/speech.tzf")
+        func text() -> String? { try? String(contentsOf: model, encoding: .utf8) }
+        _ = "0081;0;Safari;".withCString { setxattr(one.appendingPathComponent(VoiceCopy.program).path, "com.apple.quarantine", $0, 14, 0, 0) }
+
+        let path = try #require(VoiceCopy.ready(from: one, in: data))
+        #expect(path == copy.path + "/" + VoiceCopy.program && files.isExecutableFile(atPath: path) && text() == "1")
+        #expect(getxattr(path, "com.apple.quarantine", nil, 0, 0, 0) < 0)
+        let made = try files.attributesOfItem(atPath: copy.path)[.systemFileNumber] as? Int
+        #expect(VoiceCopy.ready(from: one, in: data) != nil)
+        #expect(try files.attributesOfItem(atPath: copy.path)[.systemFileNumber] as? Int == made)          // left alone when right
+
+        try Data("changed".utf8).write(to: model)
+        #expect(!VoiceCopy.isSame(copy, as: one) && VoiceCopy.ready(from: one, in: data) != nil && text() == "1")
+        #expect(VoiceCopy.ready(from: two, in: data) != nil && text() == "2")                              // an update
+        try files.removeItem(at: copy)
+        try files.createSymbolicLink(at: copy, withDestinationURL: root)
+        #expect(VoiceCopy.ready(from: two, in: data) != nil && text() == "2" && files.fileExists(atPath: one.path))
+
+        try Data("broken".utf8).write(to: two.appendingPathComponent("Contents/Resources/speech.tzf"))
+        #expect(VoiceCopy.ready(from: two, in: root.appendingPathComponent("other")) == nil)
+        #expect(try files.contentsOfDirectory(atPath: data.path) == [VoiceCopy.name])
     }
 
     /// The signature is what keeps the voice on this Mac: the sandbox, the microphone, nothing else.

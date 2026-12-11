@@ -120,7 +120,7 @@ decision you made, with its time: answers, marks, rules, modes).
 registration and status), `CollectorLauncher.swift`, `CollectorSocket.swift`, `UpdateRestart.swift` (when the service restarts as an updated app:
 only once the new app is whole and signed, pure).
 
-**`voice/`** (outside the app's sources, GPL) — *Hostwatch Voice*, the sandboxed program that turns speech into text (ADR 0038). `AI/VoiceInput.swift` starts it and reads its lines.
+**`voice/`** (outside the app's sources, GPL) — *Hostwatch Voice*, the sandboxed program that turns speech into text (ADR 0038). `AI/VoiceInput.swift` starts it and reads its lines, `AI/VoiceCopy.swift` keeps the checked copy it runs from.
 
 **`AI/`** — `AskAI.swift` / `AskAIView.swift` (the Ask AI window), `QuickAskView.swift` (a double-click's quick answer), `CommandExplainer.swift` (an agent's commands in
 plain words: its own, else the local model's), `ClaudeUsage.swift` (tokens and cost).

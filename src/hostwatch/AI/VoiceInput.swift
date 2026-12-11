@@ -123,7 +123,7 @@ struct VoiceHelper: Sendable {
 
     private func ended(_ from: Int) {
         guard from == run, on else { return }
-        fail("Hostwatch Voice stopped.")
+        fail(state == .starting ? "Hostwatch Voice didn't start." : "Hostwatch Voice stopped.")
     }
 
     private func fail(_ why: String) { off(); problem = why }
@@ -140,34 +140,41 @@ struct VoiceHelper: Sendable {
 extension VoiceInput {
     nonisolated static let languages = "en,uk,ru"
 
-    nonisolated static func helper(in app: URL = AppPaths.outerApp) -> String? {
-        let path = app.appendingPathComponent("Contents/Library/Helpers/Hostwatch Voice.app/Contents/MacOS/Hostwatch Voice").path
-        return FileManager.default.isExecutableFile(atPath: path) ? path : nil
+    /// The helper this build carries. Never run from there (VoiceCopy).
+    nonisolated static func helper(in app: URL = AppPaths.outerApp) -> URL? {
+        let helper = app.appendingPathComponent("Contents/Library/Helpers/" + VoiceCopy.name, isDirectory: true)
+        return FileManager.default.isExecutableFile(atPath: helper.appendingPathComponent(VoiceCopy.program).path) ? helper : nil
     }
 
     nonisolated static func start(line: @escaping @Sendable (String) -> Void, ended: @escaping @Sendable () -> Void) -> VoiceHelper? {
-        guard let path = helper(), let p = try? Spawned.start(path, ["--langs", languages], stdin: .pipe, ownPrivacy: true),
-              let out = p.stdout, let input = p.stdin else { return nil }
-        _ = fcntl(input, F_SETNOSIGPIPE, 1)                  // it may be gone before it is told to stop
-        // One queue for the pipe and the pid: neither is used after it was given back.
-        let life = DispatchQueue(label: "hostwatch.voice")
-        nonisolated(unsafe) var alive = true                 // only touched on `life`
-        Thread.detachNewThread {
-            var rest = Data(), buffer = [UInt8](repeating: 0, count: 4_096)
-            while true {
-                let n = read(out, &buffer, buffer.count)
-                if n < 0, errno == EINTR { continue }
-                guard n > 0, rest.count < 1 << 20 else { break }
-                rest += buffer[..<n]
-                while let end = rest.firstIndex(of: 0x0A) {
-                    line(String(decoding: rest[rest.startIndex..<end], as: UTF8.self))
-                    rest = Data(rest[rest.index(after: end)...])
+        guard let original = helper() else { return nil }
+        // One queue for the pipe and the pid: neither is used before the helper runs or after it was given back.
+        let life = DispatchQueue(label: "hostwatch.voice", qos: .userInitiated)
+        nonisolated(unsafe) var running: Spawned?            // only touched on `life`
+        nonisolated(unsafe) var dropped = false              // only touched on `life`
+        life.async {
+            guard !dropped, let path = VoiceCopy.ready(from: original),
+                  let p = try? Spawned.start(path, ["--langs", languages], stdin: .pipe, ownPrivacy: true),
+                  let out = p.stdout, let input = p.stdin else { return ended() }
+            _ = fcntl(input, F_SETNOSIGPIPE, 1)              // it may be gone before it is told to stop
+            running = p
+            Thread.detachNewThread {
+                var rest = Data(), buffer = [UInt8](repeating: 0, count: 4_096)
+                while true {
+                    let n = read(out, &buffer, buffer.count)
+                    if n < 0, errno == EINTR { continue }
+                    guard n > 0, rest.count < 1 << 20 else { break }
+                    rest += buffer[..<n]
+                    while let end = rest.firstIndex(of: 0x0A) {
+                        line(String(decoding: rest[rest.startIndex..<end], as: UTF8.self))
+                        rest = Data(rest[rest.index(after: end)...])
+                    }
                 }
+                life.sync { running = nil; p.terminate(); p.wait() }
+                ended()
             }
-            life.sync { alive = false; p.terminate(); p.wait() }
-            ended()
         }
-        return VoiceHelper(stop: { life.async { if alive { _ = "stop\n".withCString { write(input, $0, 5) } } } },
-                           kill: { life.async { if alive { p.terminate() } } })
+        return VoiceHelper(stop: { life.async { if let input = running?.stdin { _ = "stop\n".withCString { write(input, $0, 5) } } } },
+                           kill: { life.async { dropped = true; running?.terminate() } })
     }
 }

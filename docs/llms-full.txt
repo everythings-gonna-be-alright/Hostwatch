@@ -3233,6 +3233,8 @@ It understands English, Ukrainian and Russian, and finds out which by itself. Th
 Voice* may use the microphone. That is a small program inside Hostwatch that turns speech into text on this Mac. It has no network access
 and keeps no sound. The text then goes where a typed question goes.
 
+If you said no, turn on *Hostwatch Voice* in *System Settings ▸ Privacy & Security ▸ Microphone*.
+
 ##### See use as a chart
 
 Ask for the use of an app or a group of programs, and the answer has a chart. An app's helpers count as the app.
@@ -3763,6 +3765,7 @@ Here is where everything lives:
 | `…/Hostwatch/intel/` | threat lists, `state.json`, `hits.json` |
 | `…/Hostwatch/packages/` | malicious-package lists (one per language), the lockfiles checked, what was found and stopped (sealed). `quarantine/`: package folders Strict moved out of your projects, as they were |
 | `…/Hostwatch/ask-claude/` | the empty working folder Claude runs in |
+| `…/Hostwatch/Hostwatch Voice.app` | the program that turns speech into text, copied from the app the first time you speak and checked before each start |
 | `/var/log/hostwatch-collector.log` | the collector service's log (root-owned, readable) |
 | `~/Library/Logs/Hostwatch/` | `agent.log` (the collector's log when it was started with an admin password prompt instead of as a background service) and the `History` folder (by default): `activity-*` events, `metrics-*` resource samples, `processes-*` process lists |
 | `~/Library/Preferences/tech.hostwatch.app.plist` | settings and what isn't watched (plain) |
@@ -4191,7 +4194,7 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 | Internet → app | threat lists, the update check, urgent notices | HTTPS, no cookies. A list must be text in the right shape and size, can never make anything trusted, and can't flag the big platforms by their own domain. The update check only tells you, nothing is downloaded or installed. An urgent notice is shown only as plain text signed with the developer's key. |
 | Claude Code → its tools | each command before it runs | A hook that runs before each tool use. It can only make Claude Code stricter, never answers `allow`. |
 | Recorded text → assistant | questions, lookups and answers | The model only writes text. Hostwatch runs the read-only lookups on a fixed list and opens pages, nothing else. Results are framed and masked, answers have no links (ADR 0035). What you can click is drawn from the records, not from the model's words (ADR 0036). It can propose patterns to mark Safe: rules leave out what is risky, you confirm in Pattern Composer with Touch ID, and a fresh strict check can only take patterns off (ADR 0037). |
-| Microphone → assistant | spoken words | A program of its own listens, sandboxed, with the microphone and no network (ADR 0038). Only after you press the button, at most two minutes. Its text is cleaned to one line and treated as typed. Someone speaking near you while it listens can be heard too. |
+| Microphone → assistant | spoken words | A program of its own listens, sandboxed, with the microphone and no network (ADR 0038). Only after you press the button, at most two minutes. It runs from a copy outside the app, checked against the one inside before each start. Its text is cleaned to one line and treated as typed. Someone speaking near you while it listens can be heard too. |
 | MCP client → history | read-only questions | A random token you register once, kept only as a SHA-256 hash, compared in constant time. Every tool is read-only. The results page for other apps shows recorded text as text, without links or network. |
 | Your programs → the network | connections | With the firewall on Ask or Strict, the packet filter sends your programs' new connections through a relay that waits for your decision. Root's connections pass. |
 

@@ -14,6 +14,9 @@ from it, and shares no code with it.
    can't leave the Mac by it whatever a bug or the model does. A test holds the entitlements.
 2. **macOS asks for the helper, not the app.** It is started as responsible for itself
    (`responsibility_spawnattrs_setdisclaim`, the call browsers and terminals use), so the app is never granted the microphone.
+   It runs from a copy in `~/Library/Application Support/Hostwatch`. macOS counts a program inside an app as that app:
+   it looked for the microphone entitlement on Hostwatch and refused without asking, and System Settings listed nothing.
+   Before every start the copy must be whole, by the same signer and the same build as the one in the app, or it is made again.
 3. **The words are yours as if typed.** They show in the field while you talk, and go when you finish a sentence and
    pause. Pressing the button again keeps them unsent, Esc drops them, typing wins over both. Audio is never kept.
 4. **It never listens unseen.** It ends when the question is sent, after two minutes, when the chat is cleared or turned
@@ -23,7 +26,8 @@ from it, and shares no code with it.
 
 **Rejected.** *Linking tinyasr into the app*: the licence and the entitlement. *Apple's speech recognition*: no licence
 question and more languages, and still a helper. tinyasr was chosen for being open, one model for the three languages
-used most here, and the same on every Mac. *Downloading the model on first use*: one more thing that talks to the internet.
+used most here, and the same on every Mac. *The microphone entitlement on the app*, which
+macOS would accept for a helper inside it: the app has none, ever. *Downloading the model on first use*: one more thing that talks to the internet.
 
 **Consequences.** The app grows by about 40 MB. Building it needs Rust: without it a local build has no microphone
 button, and a release stops. The helper's source must stay public at each released version. Whether two programs in one

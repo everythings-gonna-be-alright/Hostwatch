@@ -2444,6 +2444,8 @@ It understands English, Ukrainian and Russian, and finds out which by itself. Th
 Voice* may use the microphone. That is a small program inside Hostwatch that turns speech into text on this Mac. It has no network access
 and keeps no sound. The text then goes where a typed question goes.
 
+If you said no, turn on *Hostwatch Voice* in *System Settings ▸ Privacy & Security ▸ Microphone*.
+
 ##### See use as a chart
 
 Ask for the use of an app or a group of programs, and the answer has a chart. An app's helpers count as the app.
