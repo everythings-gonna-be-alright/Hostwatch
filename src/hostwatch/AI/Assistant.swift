@@ -96,6 +96,9 @@ import Foundation
     @Published private(set) var held: Held?
     let settings: AssistantSettings
     let panel = AssistantPanelState()
+    let voice = VoiceInput()
+    /// What speaking last put into the field.
+    var spoken = ""
 
     /// The app's side, set by AppDelegate. Opening answers with the page's name, nil when there is no such thing.
     var open: (AssistantTarget) -> String? = { _ in nil }
@@ -157,6 +160,7 @@ import Foundation
     func send(_ text: String? = nil, about evidence: String? = nil, shown: String? = nil) {
         let question = String((text ?? draft).trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.questionLimit))
         guard settings.enabled, !working, !question.isEmpty else { return }
+        voice.cancel()
         if text == nil { draft = "" }
         if let place = AssistantPlace.asked(question), let name = open(.place(place, search: "")) {
             messages.append(Message(kind: .question, text: question))
@@ -194,6 +198,7 @@ import Foundation
     func stop() { task?.cancel() }
 
     func clear() {
+        voice.cancel()
         task?.cancel()
         brain?.stop()
         brain = nil

@@ -2432,6 +2432,18 @@ back. While the chat is open, *Ask* looks pushed in and closes it.
 The arrows in the field and in the chat fill the window with the chat (⇧⌥⌘A). Press them again, or Esc, to put it back
 at the side. Going to a page does that too, so you see what you opened.
 
+##### Speak instead of typing
+
+Press the microphone beside the question, or ⌥⌘S, and talk. The words appear as you speak.
+
+- **Pause** after your question and it is sent.
+- **Press the microphone again** to stop and keep the words, to change them before you send.
+- **Esc** drops them.
+
+It understands English, Ukrainian and Russian, and finds out which by itself. The first time, macOS asks whether *Hostwatch
+Voice* may use the microphone. That is a small program inside Hostwatch that turns speech into text on this Mac. It has no network access
+and keeps no sound. The text then goes where a typed question goes.
+
 ##### See use as a chart
 
 Ask for the use of an app or a group of programs, and the answer has a chart. An app's helpers count as the app.

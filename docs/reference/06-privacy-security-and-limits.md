@@ -8,6 +8,7 @@ Hostwatch keeps what it learns on your Mac. Nothing is sent anywhere, with these
 
 - **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac. With the assistant,
   that is your questions and what it looks up to answer them. Nothing is sent before you ask and say who answers.
+  Your voice never leaves: speech becomes text on this Mac, in a program without network access, and no sound is kept.
 - **Update check:** a daily anonymous check, if it is on.
 - **Urgent notices:** every 3 hours an anonymous request to GitHub for a notice from Hostwatch's developer, if it is on.
   A notice is plain text signed with the developer's key. Anything else is ignored.
@@ -221,3 +222,6 @@ Hostwatch is free and its source code is public. Like most free software, it com
 Simply put: we put a lot of care into Hostwatch, but if something goes wrong on your Mac, we can't take
 responsibility for it. The [licence](https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/LICENSE)
 says the same in legal words.
+
+*Hostwatch Voice*, the program that turns speech into text, has a licence of its own, the GPL 3.0. Its source and what it
+is made of are in the [voice folder](https://github.com/everythings-gonna-be-alright/Hostwatch/tree/main/voice).

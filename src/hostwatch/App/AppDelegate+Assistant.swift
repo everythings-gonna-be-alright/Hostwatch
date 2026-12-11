@@ -13,8 +13,15 @@ extension AppDelegate {
         assistantSwitch = assistant.settings.$enabled.sink { [weak self] on in
             self?.assistantMenuItem.isHidden = !on
             self?.fullAssistantMenuItem.isHidden = !on
+            self?.speakMenuItem.isHidden = !on || self?.assistant.voice.available != true
             if !on { self?.assistant.panel.shown = false }
         }
+        // Never listening with nothing on screen that says so.
+        let center = NotificationCenter.default
+        let gone = Publishers.Merge(center.publisher(for: NSWindow.willCloseNotification), center.publisher(for: NSWindow.didMiniaturizeNotification))
+            .filter { [weak self] n in MainActor.assumeIsolated { (n.object as? NSWindow) === self?.activityWindow } }.map { _ in }
+        let hidden = assistant.panel.$shown.combineLatest(assistant.settings.$bar).filter { !$0 && !$1 }.map { _ in }
+        voiceStops = gone.merge(with: hidden).sink { [weak self] in self?.assistant.voice.cancel() }
         // Going to a page, by a tab, a menu, a search or the assistant itself, shows that page. Said again counts too.
         assistantGivesWay = Publishers.Merge3(model.$windowTab.dropFirst().map { _ in }, model.$searchText.dropFirst().filter { !$0.isEmpty }.map { _ in },
                                               signatures.$search.dropFirst().filter { !$0.isEmpty }.map { _ in })
@@ -38,6 +45,14 @@ extension AppDelegate {
         let back = panel.shown && panel.full && activityWindow?.isKeyWindow == true
         openActivityWindow(fullScreen: false)
         panel.show(full: !back)
+    }
+
+    /// View ▸ Speak to Assistant (⌥⌘S): listens, or stops and keeps the words.
+    @objc func speakToAssistant() {
+        guard assistant.settings.enabled, assistant.voice.available else { return }
+        openActivityWindow(fullScreen: false)
+        if !assistant.settings.bar, !assistant.panel.shown { assistant.panel.shown = true }
+        assistant.speak()
     }
 
     /// The menu bar's Ask Hostwatch…: always opens, never closes.

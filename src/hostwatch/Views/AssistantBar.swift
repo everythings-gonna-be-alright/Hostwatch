@@ -9,6 +9,7 @@ struct AssistantBar: View {
     let settings: AssistantSettings
     @ObservedObject var flight: AskBarFlight
     let page: AssistantPlace
+    @ObservedObject var voice: VoiceInput
     @FocusState private var typing: Bool
     @StateObject private var hover = AIGlowHover()
 
@@ -19,7 +20,9 @@ struct AssistantBar: View {
                 .textFieldStyle(.plain)
                 .focused($typing)
                 .onSubmit { ask(nil) }
-            if assistant.working {
+            if voice.on || voice.problem != nil {
+                VoiceLine(voice: voice, empty: assistant.draft.isEmpty)
+            } else if assistant.working {
                 Text("Looking…").font(.callout).foregroundStyle(.secondary)
             } else if assistant.draft.isEmpty {
                 if let first = page.starters.first {
@@ -37,7 +40,8 @@ struct AssistantBar: View {
                 Button { open() } label: { Image(systemName: "bubble.left.and.text.bubble.right") }
                     .buttonStyle(.borderless).help("Show the chat (⌥⌘A)").accessibilityLabel("Show the chat")
             }
-            if !assistant.draft.isEmpty {
+            VoiceButton(assistant: assistant, voice: voice)
+            if !assistant.draft.isEmpty, !voice.on {
                 AIGlowButton(title: "Ask", systemImage: "arrow.up", iconOnly: true, lit: true) { ask(nil) }.controlSize(.small).help("Ask (↩)")
             }
             Button { panel.show(full: true) } label: {
@@ -67,7 +71,7 @@ struct AssistantBar: View {
         .contentShape(Capsule())                        // only the bar takes clicks, the rows beside it keep theirs
         .onHover { inside in withAnimation(.easeOut(duration: 0.25)) { hover.on = inside } }
         .padding(.horizontal, DS.Space.xl)
-        .onExitCommand { typing = false }
+        .onExitCommand { if voice.on { assistant.unspeak() } else { typing = false } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Assistant")
     }

@@ -51,7 +51,7 @@ struct Spawned {
     enum Output { case capture, null, inherit }
 
     static func start(_ path: String, _ args: [String], stdin: Input = .null, stdout: Output = .capture,
-                      stderr: Output = .null) throws -> Spawned {
+                      stderr: Output = .null, ownPrivacy: Bool = false) throws -> Spawned {
         var actions: posix_spawn_file_actions_t?
         posix_spawn_file_actions_init(&actions)
         defer { posix_spawn_file_actions_destroy(&actions) }
@@ -65,6 +65,14 @@ struct Spawned {
         posix_spawnattr_setsigdefault(&attr, &all)
         posix_spawnattr_setsigmask(&attr, &none)
         posix_spawnattr_setflags(&attr, Int16(POSIX_SPAWN_SETSID | POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK))
+
+        // macOS asks about the microphone for the program that started the one using it. With this it asks for, and
+        // remembers, the helper itself: the app is never granted what only the helper needs.
+        if ownPrivacy {
+            typealias Disclaim = @convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, Int32) -> Int32
+            guard let f = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_spawnattrs_setdisclaim"),
+                  unsafeBitCast(f, to: Disclaim.self)(&attr, 1) == 0 else { throw POSIXError(.ENOSYS) }
+        }
 
         var inPipe: [Int32] = [-1, -1], outPipe: [Int32] = [-1, -1]
         switch stdin {

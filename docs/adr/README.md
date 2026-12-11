@@ -38,3 +38,4 @@ Add one when a change settles a question that the next person (or AI) would othe
 | [0035](0035-assistant.md) | The assistant is a chat that reads and opens pages, and changes nothing without you |
 | [0036](0036-results-you-can-work-with.md) | MCP results come as data, drawn by Hostwatch or by a page for other hosts. The assistant is on by default |
 | [0037](0037-workload-approval.md) | Pattern Composer: the patterns of your work, marked Safe together after Touch ID and a second check |
+| [0038](0038-voice.md) | Speaking to the assistant: a sandboxed GPL program of its own has the microphone, the app never does |

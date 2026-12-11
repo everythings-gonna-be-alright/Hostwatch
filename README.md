@@ -123,6 +123,9 @@ Build and test: [For developers](docs/reference/07-for-developers.md). Contribut
 **Free for everyone, at home and at work**, under the [PolyForm Shield License 1.0.0](LICENSE). The one limit: don't use
 it to build a competing product.
 
+[Hostwatch Voice](voice/README.md), the assistant's speech to text, is a separate program under the GPL 3.0, built with
+[tinyasr](https://github.com/dkaraush/tinyasr).
+
 Like most free software, it comes **as is, without a warranty**: we put a lot of care into it, but we can't take
 responsibility for what happens on your Mac. [More](https://hostwatch.tech/docs/privacy-security-and-limits.html#no-warranty).
 

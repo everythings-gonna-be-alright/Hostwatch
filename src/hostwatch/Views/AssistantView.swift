@@ -29,7 +29,7 @@ struct AssistantDock: ViewModifier {
             }
             .overlay(alignment: .bottom) {
                 if bar {
-                    AssistantBar(assistant: assistant, panel: panel, settings: settings, flight: flight, page: page)
+                    AssistantBar(assistant: assistant, panel: panel, settings: settings, flight: flight, page: page, voice: assistant.voice)
                         .padding(.bottom, AskBarSpace.gap + panel.lift)
                         .animation(still ? nil : .smooth(duration: 0.25), value: panel.lift)
                         .opacity(flight.flying ? 0 : 1)
@@ -74,7 +74,7 @@ struct AssistantView: View {
         .onAppear { typing = true }
         .onChange(of: panel.focus) { typing = true }
         // One step back at a time: to the side first, then away.
-        .onExitCommand { if panel.full { panel.full = false } else { panel.shown = false } }
+        .onExitCommand { if assistant.voice.on { assistant.unspeak() } else if panel.full { panel.full = false } else { panel.shown = false } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Assistant")
     }
@@ -157,6 +157,7 @@ struct AssistantView: View {
                     .focused($typing)
                     .onSubmit { assistant.send() }
                     .padding(.vertical, DS.Space.xs)
+                VoiceButton(assistant: assistant, voice: assistant.voice)
                 if assistant.working {
                     Button { assistant.stop() } label: { Image(systemName: "stop.fill") }
                         .buttonStyle(.glass).help("Stop").accessibilityLabel("Stop")
@@ -169,12 +170,19 @@ struct AssistantView: View {
             .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
             .background(DS.insetFill, in: RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
             .overlay { if assistant.working { AIWorkingGlow(cornerRadius: DS.Radius.inset).allowsHitTesting(false) } }
+            AssistantVoiceLine(assistant: assistant, voice: assistant.voice)
             AssistantPrivacyLine(settings: settings)
         }
         .padding(DS.Space.l)
         .frame(maxWidth: panel.full ? Self.column : .infinity)
         .frame(maxWidth: .infinity)
     }
+}
+
+private struct AssistantVoiceLine: View {
+    @ObservedObject var assistant: Assistant
+    @ObservedObject var voice: VoiceInput
+    var body: some View { VoiceLine(voice: voice, empty: assistant.draft.isEmpty) }
 }
 
 /// Where what you ask goes, in view all the time.

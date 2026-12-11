@@ -5,6 +5,7 @@
 ### New
 
 - **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and changes nothing without you. *Settings ▸ AI* turns it off completely.
+- **Speak to the assistant** (⌥⌘S) – in English, Ukrainian or Russian. Your voice becomes text on this Mac, in a program without network access.
 - **Close the Ask field** – it flies into *Ask* in the toolbar, and back when you press it.
 - **The assistant in the whole window** (⇧⌥⌘A) – for long answers. It goes back to the side when you open a page.
 - **Pattern Composer** (⇧⌘P, in Patterns) – say what work you do or pick a kind, and approve its new patterns together with Touch ID. Four screens in one window, from your work to what was marked. Works without AI, with a strict second check for tricks if you want one. The assistant can prepare the list.

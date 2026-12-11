@@ -188,6 +188,7 @@ extension AppDelegate {
             agentViewMenuItem(),
             assistantMenuItem,
             fullAssistantMenuItem,
+            speakMenuItem,
             show,
             .separator(),
             item("Show HUD", #selector(toggleOverlay), key: "h", modifiers: [.control, .option, .command]),

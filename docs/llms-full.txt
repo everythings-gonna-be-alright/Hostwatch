@@ -129,6 +129,7 @@ The shortcuts you'll use most:
 | ⌥⌘R | Running Now |
 | ⌥⌘G | Agents |
 | ⌥⌘A | Assistant. ⇧⌥⌘A fills the window with it. |
+| ⌥⌘S | Speak to the assistant. Again to stop and keep the words. |
 | ⌥⌘T | Time Travel. ⌘[ and ⌘] step earlier and later. |
 | ⌥⌘P | Pause the list |
 | ⌘K | Clear the list |
@@ -3220,6 +3221,18 @@ back. While the chat is open, *Ask* looks pushed in and closes it.
 The arrows in the field and in the chat fill the window with the chat (⇧⌥⌘A). Press them again, or Esc, to put it back
 at the side. Going to a page does that too, so you see what you opened.
 
+##### Speak instead of typing
+
+Press the microphone beside the question, or ⌥⌘S, and talk. The words appear as you speak.
+
+- **Pause** after your question and it is sent.
+- **Press the microphone again** to stop and keep the words, to change them before you send.
+- **Esc** drops them.
+
+It understands English, Ukrainian and Russian, and finds out which by itself. The first time, macOS asks whether *Hostwatch
+Voice* may use the microphone. That is a small program inside Hostwatch that turns speech into text on this Mac. It has no network access
+and keeps no sound. The text then goes where a typed question goes.
+
 ##### See use as a chart
 
 Ask for the use of an app or a group of programs, and the answer has a chart. An app's helpers count as the app.
@@ -3721,6 +3734,7 @@ Hostwatch keeps what it learns on your Mac. Nothing is sent anywhere, with these
 
 - **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac. With the assistant,
   that is your questions and what it looks up to answer them. Nothing is sent before you ask and say who answers.
+  Your voice never leaves: speech becomes text on this Mac, in a program without network access, and no sound is kept.
 - **Update check:** a daily anonymous check, if it is on.
 - **Urgent notices:** every 3 hours an anonymous request to GitHub for a notice from Hostwatch's developer, if it is on.
   A notice is plain text signed with the developer's key. Anything else is ignored.
@@ -3934,6 +3948,9 @@ Hostwatch is free and its source code is public. Like most free software, it com
 Simply put: we put a lot of care into Hostwatch, but if something goes wrong on your Mac, we can't take
 responsibility for it. The [licence](https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/LICENSE)
 says the same in legal words.
+
+*Hostwatch Voice*, the program that turns speech into text, has a licence of its own, the GPL 3.0. Its source and what it
+is made of are in the [voice folder](https://github.com/everythings-gonna-be-alright/Hostwatch/tree/main/voice).
 
 
 
@@ -4174,6 +4191,7 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 | Internet → app | threat lists, the update check, urgent notices | HTTPS, no cookies. A list must be text in the right shape and size, can never make anything trusted, and can't flag the big platforms by their own domain. The update check only tells you, nothing is downloaded or installed. An urgent notice is shown only as plain text signed with the developer's key. |
 | Claude Code → its tools | each command before it runs | A hook that runs before each tool use. It can only make Claude Code stricter, never answers `allow`. |
 | Recorded text → assistant | questions, lookups and answers | The model only writes text. Hostwatch runs the read-only lookups on a fixed list and opens pages, nothing else. Results are framed and masked, answers have no links (ADR 0035). What you can click is drawn from the records, not from the model's words (ADR 0036). It can propose patterns to mark Safe: rules leave out what is risky, you confirm in Pattern Composer with Touch ID, and a fresh strict check can only take patterns off (ADR 0037). |
+| Microphone → assistant | spoken words | A program of its own listens, sandboxed, with the microphone and no network (ADR 0038). Only after you press the button, at most two minutes. Its text is cleaned to one line and treated as typed. Someone speaking near you while it listens can be heard too. |
 | MCP client → history | read-only questions | A random token you register once, kept only as a SHA-256 hash, compared in constant time. Every tool is read-only. The results page for other apps shows recorded text as text, without links or network. |
 | Your programs → the network | connections | With the firewall on Ask or Strict, the packet filter sends your programs' new connections through a relay that waits for your decision. Root's connections pass. |
 

@@ -24,6 +24,7 @@ The shortcuts you'll use most:
 | ⌥⌘R | Running Now |
 | ⌥⌘G | Agents |
 | ⌥⌘A | Assistant. ⇧⌥⌘A fills the window with it. |
+| ⌥⌘S | Speak to the assistant. Again to stop and keep the words. |
 | ⌥⌘T | Time Travel. ⌘[ and ⌘] step earlier and later. |
 | ⌥⌘P | Pause the list |
 | ⌘K | Clear the list |
