@@ -155,7 +155,7 @@ enum StoryEvidence {
     // MARK: Swift packages
 
     /// The Package.swift Swift has just compiled, which it runs in a sandbox to read the package: every `swift build`
-    /// is an ad-hoc program in a temporary folder. `launcher` is what started `sandbox-exec`, so a copy of the name
+    /// is an ad-hoc program in a temporary folder. `launcher` is what started the sandbox, so a copy of the name
     /// and place started by anything else still counts.
     static func isSwiftManifest(_ target: String, parent: String, launcher: @autoclosure () -> String) -> Bool {
         parent == "/usr/bin/sandbox-exec" && target.hasSuffix("-manifest") && target.contains("/T/TemporaryDirectory.")

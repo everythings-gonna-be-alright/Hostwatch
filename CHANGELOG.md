@@ -71,6 +71,7 @@
 
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
 - **The send button is round** – an icon alone sits in a true circle, not an oval.
+- **No story from a Swift build** – an agent's long command that edits files and builds a Swift package was a dangerous story: the command was judged by where it was cut, and Swift's own build step taken for a dropped program.
 - **A long agent session shows at once** – its latest steps first, the rest in under a second instead of four or more. Going back to one is instant.
 - **Agents sort by who works** – *Working First* replaces *Running First*, which looked the same as *Newest First*.
 - **Windows fit the screen** – a long list scrolls inside Pattern Composer, Ask AI and the other windows. It could push the bottom buttons off the screen.

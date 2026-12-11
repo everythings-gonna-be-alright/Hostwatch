@@ -32,13 +32,11 @@ enum ShellEvidence {
     static func isRisky(script: String, depth: Int = 0) -> Bool {
         guard depth < 4 else { return true }                                // nested this deep is hiding something
         var (text, inner) = withoutHeredocs(script)
-        // Quotes that don't close (a cut or masked command) can't be read: judge every word rather than none.
-        if let read = withoutQuoted(text) {
+        // Quotes that don't close can't be read: judge every word rather than none. A command cut inside `eval '…` can
+        // still be read up to there, and what is left of the eval's text is judged like any other.
+        if let read = withoutQuoted(text) ?? withoutQuoted(text, cut: true) {
             text = read.bare
             inner += read.evaluated
-        } else if let r = cutEval.firstMatch(in: text, range: whole(text)).flatMap({ Range($0.range(at: 1), in: text) }) {
-            // Cut inside `eval '…`: still fixed text, so its words are judged, not the eval.
-            text.replaceSubrange(r, with: ": ; ")
         }
         return risky.contains { matches($0, text) } || inner.contains { isRisky(script: $0, depth: depth + 1) }
     }
@@ -47,13 +45,13 @@ enum ShellEvidence {
 
     /// The script without the text a shell takes literally. What runs stays: `$(…)` and backticks inside double
     /// quotes. An `eval` of a fixed text hides nothing, so that text is judged instead (`evaluated`): it is how
-    /// Claude Code runs every command. Nil when a quote never closes.
-    static func withoutQuoted(_ script: String) -> (bare: String, evaluated: [String])? {
+    /// Claude Code runs every command. Nil when a quote never closes, unless `cut` and it is the eval's own.
+    static func withoutQuoted(_ script: String, cut: Bool = false) -> (bare: String, evaluated: [String])? {
         let c = Array(script)
         var bare = "", evaluated: [String] = []
         var i = 0
         while i < c.count {
-            if startsEval(c, i, after: bare), let (text, end) = literalWord(c, from: i + 5) {
+            if startsEval(c, i, after: bare), let (text, end) = literalWord(c, from: i + 5, cut: cut) {
                 evaluated.append(text)
                 bare += " : "
                 i = end
@@ -87,16 +85,18 @@ enum ShellEvidence {
     }
 
     /// A shell word made only of literal text (`'it'"'"'s'`), and where it ends. Nil when the shell would fill
-    /// something in (`"$(curl …)"`, `$x`), or when the word isn't quoted.
-    private static func literalWord(_ c: [Character], from start: Int) -> (String, Int)? {
+    /// something in (`"$(curl …)"`, `$x`), or when the word isn't quoted. `cut`: a quote still open at the end gives
+    /// what it holds so far.
+    private static func literalWord(_ c: [Character], from start: Int, cut: Bool) -> (String, Int)? {
         var i = start, text = ""
         guard i < c.count, c[i] == "'" || c[i] == "\"" else { return nil }
         while i < c.count, !" \t\n;&|<>()".contains(c[i]) {
             switch c[i] {
             case "'":
-                guard let end = c[(i + 1)...].firstIndex(of: "'") else { return nil }
-                text += String(c[(i + 1)..<end])
-                i = end + 1
+                let end = c[(i + 1)...].firstIndex(of: "'")
+                guard end != nil || cut else { return nil }
+                text += String(c[(i + 1)..<(end ?? c.count)])
+                i = (end ?? c.count) + 1
             case "\"":
                 i += 1
                 while i < c.count, c[i] != "\"" {
@@ -105,7 +105,7 @@ enum ShellEvidence {
                     text.append(c[i])
                     i += 1
                 }
-                guard i < c.count else { return nil }
+                guard i < c.count || cut else { return nil }
                 i += 1
             case "\\":
                 if i + 1 < c.count { text.append(c[i + 1]) }
@@ -194,7 +194,6 @@ enum ShellEvidence {
 
     /// Where a command may begin.
     private static let commandStart = regex(#"(?:^|[;&|({\n]|\b(?:then|do|else)\s)\s*$"#)
-    private static let cutEval = regex(#"(?:^|[;&|({\n]|\b(?:then|do|else)\s)\s*(eval\s+')(?=[^']*(?:'[^']*'[^']*)*$)"#)
     private static let launchers = "sudo|env|timeout|gtimeout|nohup|nice|time|caffeinate|arch|stdbuf|xargs"
     private static let shellCommand = regex(#"^(?:(?:\S*/)?(?:"# + launchers + #")\s(?:[^']*?\s)?)?-?(?:\S*/)?(?:ba|z|da|k|tc|c|fi)?sh\s+"#
         + #"(?:[-+]\S+\s+(?:[a-z]+\s+)??)*?-[a-z]*c\s+(?:-[a-z]+\s+)*"#)
