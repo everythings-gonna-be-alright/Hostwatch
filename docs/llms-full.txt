@@ -2299,6 +2299,8 @@ The places a stealer comes for are protected as cards, and you can add any folde
 - **Your folders and files:** *Add Folder or File…* protects any folder (and everything inside it) or a single file.
   Only macOS's own programs (Finder, Spotlight, backups) pass without asking. Each has its own switch, Ask or Block,
   and a remove button. Allow a program there on its card under App rules, or by marking its pattern Safe.
+- **Only places you add:** the choice above the cards. The built-in places are then not protected, as if each card were
+  off, and their settings wait for you to switch back. Reads there are still recorded and judged.
 
 ##### Rules for files and destinations
 

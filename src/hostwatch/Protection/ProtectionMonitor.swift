@@ -97,6 +97,18 @@ final class ProtectionMonitor: ObservableObject {
     @Published var groups: [String: ProtectedGroupSetting] {
         didSet { defaults.set(try? JSONEncoder().encode(groups), forKey: Keys.groups); changed() }
     }
+    /// Only the places you added are protected: the built-in cards (SSH keys, credentials, browsers…) count as off,
+    /// their own switches kept for when you go back.
+    @Published var onlyYourPlaces: Bool { didSet { defaults.set(onlyYourPlaces, forKey: Keys.onlyYours); changed() } }
+    /// The built-in cards as they act now.
+    var activeGroups: [String: ProtectedGroupSetting] {
+        guard onlyYourPlaces else { return groups }
+        return Dictionary(uniqueKeysWithValues: ProtectedGroup.all.map { g in
+            var s = groups[g.id] ?? ProtectedGroupSetting()
+            s.on = false
+            return (g.id, s)
+        })
+    }
     /// Folders and files you protect yourself (Protection ▸ Protected Files and Folders).
     @Published var customPlaces: [CustomPlace] {
         didSet { defaults.set(try? JSONEncoder().encode(customPlaces), forKey: Keys.custom); changed() }
@@ -165,7 +177,7 @@ final class ProtectionMonitor: ObservableObject {
     private enum Keys {
         static let launch = "protectionLaunchMode", file = "protectionFileMode", groups = "protectionGroups"
         static let since = "protectionSince", custom = "protectionCustomPlaces", rules = "protectionAccessRules"
-        static let destinations = "protectionDestinations", appFiles = "protectionAppFiles"
+        static let destinations = "protectionDestinations", appFiles = "protectionAppFiles", onlyYours = "protectionOnlyYourPlaces"
     }
 
     init(defaults: UserDefaults = .standard,
@@ -178,6 +190,7 @@ final class ProtectionMonitor: ObservableObject {
         launchMode = defaults.string(forKey: Keys.launch).flatMap(ProtectionMode.init) ?? .watch
         fileMode = defaults.string(forKey: Keys.file).flatMap(ProtectionMode.init) ?? .watch
         groups = defaults.data(forKey: Keys.groups).flatMap { try? JSONDecoder().decode([String: ProtectedGroupSetting].self, from: $0) } ?? [:]
+        onlyYourPlaces = defaults.bool(forKey: Keys.onlyYours)
         customPlaces = defaults.data(forKey: Keys.custom).flatMap { try? JSONDecoder().decode([CustomPlace].self, from: $0) } ?? []
         accessRules = defaults.data(forKey: Keys.rules).flatMap { try? JSONDecoder().decode([AccessRule].self, from: $0) } ?? []
         destinations = defaults.data(forKey: Keys.destinations).flatMap { try? JSONDecoder().decode([Destination].self, from: $0) } ?? []
@@ -307,7 +320,7 @@ final class ProtectionMonitor: ObservableObject {
             guard fileMode != .off else { return nil }
             let writes = e.signaturePattern.split(separator: " ").first?.contains("w") == true || e.extra.contains("w")
             return ProtectionPolicy.decideFileAccess(path: e.target, actor: e.proc, pattern: e.signaturePattern, status: status,
-                                                     risk: e.signatureRisk, writes: writes, settings: groups,
+                                                     risk: e.signatureRisk, writes: writes, settings: activeGroups,
                                                      places: customPlaces, apps: appFiles, escapes: escapes).map { (.files, $0) }
         case .net:
             return nil
@@ -532,7 +545,7 @@ final class ProtectionMonitor: ObservableObject {
     /// What the collector needs to decide on its own: modes, and each protected card's places, expected programs and
     /// choice for everyone else. Launches it can't settle quickly come back as questions.
     func collectorConfig(home: String = NSHomeDirectory()) -> [String: Any] {
-        let cards = FileHoldCards.cards(groups: groups, custom: customPlaces, apps: appFiles, home: home)
+        let cards = FileHoldCards.cards(groups: activeGroups, custom: customPlaces, apps: appFiles, home: home)
         let programs = !paused && launchMode.enforces ? (launchPrograms?() ?? HoldPrograms()) : HoldPrograms()
         return ["launches": paused ? "off" : launchMode.rawValue, "files": paused ? "off" : fileMode.rawValue,
                 "groups": cards, "hostwatch": Bundle.main.executablePath ?? "", "programs": programs.config]

@@ -185,7 +185,7 @@ struct ProtectionOverview: View {
         let protected = modes.filter(\.2).count
         let same = Set(modes.map(\.1)).count == 1
         let guarding = same ? "\(modes[0].1) everywhere" : modes.map { "\($0.0) \($0.1)" }.joined(separator: " · ")
-        let groups = ProtectedGroup.all.filter { (protection.groups[$0.id] ?? ProtectedGroupSetting()).on }.count
+        let groups = ProtectedGroup.all.filter { (protection.activeGroups[$0.id] ?? ProtectedGroupSetting()).on }.count
         let yours = protection.customPlaces.filter(\.on).count
         let waiting = protection.prompts.count + (firewall?.prompts.count ?? 0)
         let days = max(1, Calendar.current.dateComponents([.day], from: protection.since, to: Date()).day ?? 0)
@@ -242,7 +242,7 @@ struct ProtectionOverview: View {
 
     /// The other pages, as System Settings lists them: a tile, a title, the value, a chevron.
     private func next(_ found: [(FirewallEntry, FirewallDecision)]) -> some View {
-        let groups = ProtectedGroup.all.filter { (protection.groups[$0.id] ?? ProtectedGroupSetting()).on }.count
+        let groups = ProtectedGroup.all.filter { (protection.activeGroups[$0.id] ?? ProtectedGroupSetting()).on }.count
         let yours = protection.customPlaces.filter(\.on).count
         // The same two numbers the sidebar and the cards use: everything to review, and what would be stopped.
         let open = found.filter { !$0.1.byYou }                   // what Found lists

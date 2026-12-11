@@ -86,7 +86,19 @@ struct ProtectionView: View {
             Text("For every program. Each place lists the programs expected there, which always pass. Choose what happens "
                  + "when any other program opens it, Ask me or Block. An app's own rules below win over these.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            ForEach(ProtectedGroup.all) { group in card(group) }
+            Picker("Protect", selection: $protection.onlyYourPlaces) {
+                Text("Sensitive Places and Yours").tag(false)
+                Text("Only Places You Add").tag(true)
+            }
+            .pickerStyle(.segmented).labelsHidden().fixedSize()
+            .help("Protect the built-in sensitive places too, or only the folders and files you add")
+            if protection.onlyYourPlaces {
+                Text("SSH keys, credentials, keychains, browser data and the other built-in places aren't protected. Their settings are kept "
+                     + "for when you protect them again. Reads there still show in Events and stories.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            } else {
+                ForEach(ProtectedGroup.all) { group in card(group) }
+            }
             Text("Your folders and files").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 8)
             if protection.customPlaces.isEmpty {
                 Text("Add a project, a folder of documents or a single file. Only macOS's own programs pass without asking.")
