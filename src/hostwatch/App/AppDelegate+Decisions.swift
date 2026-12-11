@@ -17,11 +17,16 @@ extension AppDelegate {
             let e = ask.event
             let subject = ask.area == .launches ? (e.args.isEmpty ? e.target : e.args)
                 : "\(e.name) → \((e.target as NSString).abbreviatingWithTildeInPath)"
-            let allow = choice == .allowOnce || choice == .alwaysAllow
+            let allow = choice.allows
+            var action = Self.answer(allow: allow, once: choice == .allowOnce || choice == .blockOnce)
+            var facts = DecisionFacts.protection(ask, place: ask.group.flatMap { protection?.placeTitle(group: $0) })
+            if case .allowFolder(let folder) = choice {
+                action = "Always Allow in Folder"
+                facts.append(.init(label: "Folder", value: AccessRules.display(folder), data: true))
+            }
             log?.answered(LoggedDecision(date: Date(), area: ask.area == .launches ? .launch : .file,
-                                   action: Self.answer(allow: allow, once: choice == .allowOnce || choice == .blockOnce),
-                                   subject: subject, place: "Protection question", allow: allow,
-                                   facts: DecisionFacts.protection(ask, place: ask.group.flatMap { protection?.placeTitle(group: $0) }),
+                                   action: action, subject: subject, place: "Protection question", allow: allow,
+                                   facts: facts,
                                    patternKey: e.signatureKey))
         }
         claudeGuard.onAnswered = { [weak log] p, allow in

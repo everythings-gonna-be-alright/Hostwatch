@@ -95,6 +95,48 @@ enum AppFileRulesList {
     }
 }
 
+// MARK: Allow in a folder, from a question
+
+extension AppFileRulesList {
+    /// What a question's Always Allow in Folder may name: the file's folder, then each one up to the protected place
+    /// around it, nearest first. Never above that place, never a whole area (~/Documents), and only the file's own
+    /// folder when no place covers it.
+    static func folderChoices(file: String, roots: [String], home: String, limit: Int = 4) -> [String] {
+        let root = roots.filter { $0 != file && AccessRules.covers($0, file) }.max { $0.count < $1.count }
+        var out: [String] = []
+        var folder = (file as NSString).deletingLastPathComponent
+        while folder.count > 1, out.count < limit {
+            if let root, !AccessRules.covers(root, folder) { break }
+            if SignatureBuilder.isTooWide(filePattern: "w " + AccessRules.display(folder, home: home) + "/*") { break }
+            out.append(folder)
+            guard let root, !AccessRules.covers(folder, root) else { break }
+            folder = (folder as NSString).deletingLastPathComponent
+        }
+        return out
+    }
+
+    /// You allowed a program in a folder from its question. A program that runs whatever it's told (python, a shell)
+    /// gets a card of its own, so the allow never covers the app around it (Xcode for its Python). That card starts
+    /// with the app card's rules, so nothing else changes for it.
+    static func allow(_ program: String, in folder: String, apps: inout [AppFileRules]) {
+        let around = rules(for: program, in: apps)
+        var key = around?.app ?? AppRulesList.app(of: program)
+        if SignatureBuilder.isLolbin(program), key != program {
+            var own = AppFileRules(app: program)
+            if let around { own.everywhere = around.everywhere; own.places = around.places.map { var p = $0; p.id = UUID().uuidString; return p } }
+            apps.append(own)
+            key = program
+        }
+        if !apps.contains(where: { $0.app == key }) { apps.append(AppFileRules(app: key)) }
+        guard let i = apps.firstIndex(where: { $0.app == key }) else { return }
+        if let j = apps[i].places.firstIndex(where: { $0.place == folder }) {
+            (apps[i].places[j].verdict, apps[i].places[j].on, apps[i].places[j].isFolder) = (.allow, true, true)
+        } else {
+            apps[i].places.append(AppPlace(place: folder, isFolder: true, verdict: .allow))
+        }
+    }
+}
+
 /// The collector's places (`HoldPlace`), with the apps' cards in them: an app allowed or blocked in a whole place is on
 /// its lists, so it's answered without the app. An app with its own rules inside a place isn't listed there: the app
 /// decides. An app's own folders and files are held too, General's protection or not.

@@ -638,7 +638,11 @@ final class ProtectionMonitor: ObservableObject {
     }
 
     /// Always Block and Always Allow decide the pattern. Block Once and Allow Once decide only this time.
-    enum PromptAnswer { case block, blockOnce, allowOnce, alwaysAllow }
+    /// Always Allow in Folder allows the program in that folder for good, on its card (ADR 0021).
+    enum PromptAnswer: Equatable {
+        case block, blockOnce, allowOnce, alwaysAllow, allowFolder(String)
+        var allows: Bool { self != .block && self != .blockOnce }
+    }
     /// You answered a question: the decision log.
     var onAnswered: ((ProtectionAsk, PromptAnswer) -> Void)?
     /// A question ran out of time unanswered: the decision log, as decided without you.
@@ -653,7 +657,7 @@ final class ProtectionMonitor: ObservableObject {
         if ask.reactive {
             engine.release(pid: ask.event.pid, path: Self.subject(ask.event), stop: choice == .block || choice == .blockOnce)
         }
-        if ask.area == .launches { onLaunchAnswered?(ask.event, choice == .allowOnce || choice == .alwaysAllow) }
+        if ask.area == .launches { onLaunchAnswered?(ask.event, choice.allows) }
         switch choice {
         case .block:
             if !ask.reactive { answer?(id, false, 60) }
@@ -670,7 +674,24 @@ final class ProtectionMonitor: ObservableObject {
         case .alwaysAllow:
             if !ask.reactive { answer?(id, true, 300) }
             markPattern?(ask.event.signatureKey, .safe)
+        case .allowFolder(let folder):
+            if !ask.reactive { answer?(id, true, 300) }
+            var apps = appFiles
+            AppFileRulesList.allow(ask.event.proc, in: folder, apps: &apps)
+            if apps != appFiles { appFiles = apps }
+            // The same program's other questions in that folder are answered by it too.
+            let covered = prompts.filter { $0.area == .files && !$0.escapes && $0.event.proc == ask.event.proc
+                && AccessRules.covers(folder, $0.event.target) }.map(\.id)
+            for other in covered { respond(other, choice) }
         }
+    }
+
+    /// The folders this question's Always Allow in Folder may name: none for a launch, or a copy or move that
+    /// gives the file a name elsewhere.
+    func folderChoices(_ ask: ProtectionAsk, home: String = NSHomeDirectory()) -> [String] {
+        guard ask.area == .files, !ask.escapes, ask.event.target.hasPrefix("/") else { return [] }
+        let roots = customPlaces.filter(\.on).map(\.path) + ProtectedGroup.all.flatMap { $0.prefixes(home: home) }
+        return AppFileRulesList.folderChoices(file: ask.event.target, roots: roots, home: home)
     }
 
     /// No answer in time: the collector decides by the mode, a program Hostwatch paused goes on (as Hold does).

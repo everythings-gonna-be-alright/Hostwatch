@@ -1460,6 +1460,11 @@ The question offers four answers:
 - **Allow Once:** lets it go on this time only.
 - **Always Allow:** marks the pattern Safe.
 
+A file question also offers **Always Allow in Folder**: pick the file's folder or one above it, up to the protected
+place. The program may then open every file there, and its other questions in that folder are answered too. It is a
+place on the program's card in *Protected Files and Folders*. Python, shells and other programs that run whatever they
+are told get a card of their own, so the app around them (Xcode for its Python) isn't allowed too.
+
 macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked.
 
 Launch and file questions share one window, like the firewall's, with the same split card. When more wait they stack

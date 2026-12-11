@@ -34,7 +34,7 @@ typealias ProtectionQuestionsPanel = QuestionInboxPanel<ProtectionAsk, Protectio
     override func card(_ item: ProtectionAsk) -> AnyView {
         AnyView(ProtectionPromptView(ask: item, chain: launchChain(item),
                                      place: item.group.flatMap { protection.placeTitle(group: $0) },
-                                     fgHint: shellPaused(item)) { [weak self] choice in self?.answer([item.id], choice) })
+                                     fgHint: shellPaused(item), folders: protection.folderChoices(item)) { [weak self] choice in self?.answer([item.id], choice) })
     }
 
     func launchChain(_ ask: ProtectionAsk) -> LaunchChainReport {
