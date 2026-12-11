@@ -62,6 +62,10 @@
 - **Events per second** – in the Events footer, the HUD and Time Travel, recorded every 5 seconds.
 - **Tried to Connect says who** – name, address, ports and when. Click one to see it on the map.
 
+### Faster and lighter
+
+- **Automatic suggestions every ten minutes or so** – not every 90 seconds, so they spend far less of your Claude plan. A random one to three minutes is added each time.
+
 ### Fixes
 
 - **A long agent session shows at once** – its latest steps first, the rest in under a second instead of four or more. Going back to one is instant.

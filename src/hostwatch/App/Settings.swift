@@ -556,8 +556,8 @@ private struct AIPane: View {
             } header: {
                 Text("Suggestions")
             } footer: {
-                Footnote("AI suggests a status for new patterns. You accept it in Patterns ▸ Needs You. Every 90 s it "
-                         + "looks at up to 40 new patterns (seen for over a minute). Accepting by itself skips "
+                Footnote("AI suggests a status for new patterns. You accept it in Patterns ▸ Needs You. Every ten minutes "
+                         + "or so it looks at up to 40 new patterns (seen for over a minute). Accepting by itself skips "
                          + "high-risk patterns. By itself, no AI marks Safe a high-risk pattern, or what a shell, interpreter or "
                          + "other run-anything tool launches, connects to or writes (their reads of your own project "
                          + "folders excepted). Classify with AI ▸ Apply the Verdicts is your decision and applies them.")
