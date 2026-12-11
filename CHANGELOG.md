@@ -7,6 +7,7 @@
 - **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and changes nothing without you. *Settings ▸ AI* turns it off completely.
 - **Speak to the assistant** (⌥⌘S) – in English, Ukrainian or Russian. Your voice becomes text on this Mac, in a program without network access. *Settings ▸ AI ▸ Voice* picks the languages, whether a pause sends, or turns it off.
 - **UI commands** – *Open the firewall*, *Filter by curl*, *Select Slack*: typed or said, done at once by Hostwatch, with no AI and no chat. The chat lists them as UI commands.
+- **Things to have done** – an empty chat offers UI commands and actions for the page beside its questions. The eraser clears the chat.
 - **Close the Ask field** – it flies into *Ask* in the toolbar, and back when you press it. In the chat, *Fold* puts it back in the field at the bottom, and × leaves only *Ask*.
 - **The assistant in the whole window** (⇧⌥⌘A) – for long answers. It goes back to the side when you open a page.
 - **Pattern Composer** (⇧⌘P, in Patterns) – say what work you do or pick a kind, and approve its new patterns together with Touch ID. Four screens in one window, from your work to what was marked. Works without AI, with a strict second check for tricks if you want one. The assistant can prepare the list.
@@ -69,6 +70,7 @@
 
 ### Fixes
 
+- **Pattern Composer's button fits its bar** – it stood taller than the Patterns toolbar.
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
 - **The send button is round** – an icon alone sits in a true circle, not an oval.
 - **No story from a Swift build** – an agent's long command that edits files and builds a Swift package was a dangerous story: the command was judged by where it was cut, and Swift's own build step taken for a dropped program.

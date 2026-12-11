@@ -34,3 +34,16 @@ import Testing
         }
     }
 }
+
+/// The empty chat's examples of things to have done: each a UI command, or one of the few that need the assistant.
+@MainActor @Suite struct ActionExampleTests {
+    @Test func everyExampleIsACommandOrAnAction() {
+        for page in AssistantPlace.allCases {
+            let commands = page.actions.filter { UICommand.parse($0, on: page) != nil }
+            #expect(commands.count >= 2, "\(page)")
+            for a in page.actions where UICommand.parse(a, on: page) == nil {
+                #expect(a.hasPrefix("Quit ") || a.hasSuffix("usage"), "\(page): \(a)")
+            }
+        }
+    }
+}

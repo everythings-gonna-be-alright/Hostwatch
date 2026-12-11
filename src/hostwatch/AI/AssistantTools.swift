@@ -67,6 +67,21 @@ enum AssistantPlace: String, CaseIterable, Sendable {
         }
     }
 
+    /// Things to have done on this page, as an empty chat offers them. Most are UI commands, done at once without AI.
+    var actions: [String] {
+        switch self {
+        case .events: ["Filter by curl", "Select Safari", "Show Chrome's CPU usage", "Open Running Now"]
+        case .runningNow: ["Show only Chrome", "Select Slack", "Quit Slack", "Clear the filter"]
+        case .agents: ["Select Claude", "Filter by git", "Open Events"]
+        case .patterns, .needsYou, .rules, .decided, .composer: ["Filter patterns by ssh", "Select curl", "Open Pattern Composer", "Open Needs You"]
+        case .stories: ["Filter stories by curl", "Open the network", "Highlight the pause button"]
+        case .network: ["Search the network for apple.com", "Select google.com", "Open the network firewall"]
+        case .protection, .protectedFiles, .firewall, .found, .packages, .decisionLog:
+            ["Open the decision log", "Open protected files and folders", "Open Found"]
+        default: ["Open the firewall", "Open Settings AI", "Highlight the pause button"]
+        }
+    }
+
     /// Pages whose list the search field filters.
     var searches: Bool { [.events, .runningNow, .agents, .patterns, .stories, .network].contains(self) }
 }

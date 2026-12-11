@@ -3226,6 +3226,7 @@ Type them or say them.
 - **Filter its list:** *Filter by curl*, *Search the network for apple.com*, *Show only Chrome*. *Clear the filter* undoes it.
 - **Light something up:** *Select Slack*, *Highlight apple.com on the network page*, *Highlight the pause button*.
 
+An empty chat offers some for the page you're on, beside questions to ask. The eraser clears the chat.
 Without a page named, they act on the page you're on. In the chat each one shows as a *UI Command*, so you can tell it from an answer.
 A longer or vaguer request, like *highlight what uses the most CPU*, goes to the assistant.
 

@@ -97,10 +97,10 @@ struct AssistantView: View {
                 .fixedSize()
                 .disabled(assistant.working)
                 .help("Who answers")
-            Button { assistant.clear(); typing = true } label: { Image(systemName: "square.and.pencil") }
-                .disabled(assistant.messages.isEmpty)
-                .help("New chat. This one isn't kept.")
-                .accessibilityLabel("New chat")
+            Button { assistant.clear(); typing = true } label: { Image(systemName: "eraser") }
+                .disabled(assistant.messages.isEmpty || assistant.working)
+                .help("Clear the chat. It isn't kept.")
+                .accessibilityLabel("Clear the chat")
             Button { panel.full.toggle(); typing = true } label: {
                 Image(systemName: panel.full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
             }
@@ -150,9 +150,17 @@ struct AssistantView: View {
 
     private var suggestions: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
-            Text("Ask about this Mac, or say what to open.").foregroundStyle(.secondary)
-            ForEach(page.starters + ["Open the firewall"], id: \.self) { text in
+            Text("Ask about this Mac").foregroundStyle(.secondary)
+            ForEach(page.starters, id: \.self) { text in
                 Button(text) { assistant.send(text) }.buttonStyle(.glass).controlSize(.small)
+            }
+            Text("Or have something done").foregroundStyle(.secondary).padding(.top, DS.Space.s)
+            ForEach(page.actions, id: \.self) { text in
+                // A UI command is done here at once. The rest goes to the assistant, which may ask you to confirm.
+                let here = UICommand.parse(text, on: page) != nil
+                Button { assistant.send(text) } label: { Label(text, systemImage: here ? "cursorarrow.click.2" : "sparkles") }
+                    .buttonStyle(.glass).controlSize(.small)
+                    .help(here ? "A UI command: done at once, no AI asked" : "Asks the assistant")
             }
         }
         .padding(.top, DS.Space.s)
