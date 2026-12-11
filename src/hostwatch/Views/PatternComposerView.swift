@@ -74,10 +74,13 @@ struct PatternComposerView: View {
                 .cardSurface()
                 if let note = composer.note { Label(note, systemImage: "info.circle").font(.callout).foregroundStyle(.secondary) }
                 VStack(alignment: .leading, spacing: DS.Space.m) {
-                    Text("Or Start From a Kind of Work").font(.headline)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Add Kinds of Work").font(.headline)
+                        Text("Their words join yours. Find Patterns looks for all of it together.").font(.callout).foregroundStyle(.secondary)
+                    }
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: DS.Space.m)], spacing: DS.Space.m) {
                         ForEach(kinds) { k in
-                            WorkKindCard(kind: k, count: composer.counts[k.id] ?? 0) { composer.pick(k) }.disabled(finding)
+                            WorkKindCard(kind: k, count: composer.counts[k.id] ?? 0, on: composer.picked(k)) { composer.pick(k) }.disabled(finding)
                         }
                     }
                 }
@@ -102,6 +105,7 @@ struct PatternComposerView: View {
 private struct WorkKindCard: View {
     let kind: WorkKind
     let count: Int
+    let on: Bool
     let pick: () -> Void
 
     var body: some View {
@@ -114,13 +118,17 @@ private struct WorkKindCard: View {
                         .font(.caption).monospacedDigit().foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
+                Image(systemName: on ? "checkmark.circle.fill" : "plus.circle")
+                    .foregroundStyle(on ? AnyShapeStyle(AreaAccent.patterns) : AnyShapeStyle(.tertiary)).imageScale(.large)
             }
             .padding(DS.Space.m)
             .cardSurface(DS.Radius.inset)
+            .overlay(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).strokeBorder(on ? AreaAccent.patterns.opacity(0.7) : .clear, lineWidth: 1.5))
             .contentShape(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
         }
         .buttonStyle(.plain)
-        .help("“\(kind.words)”")
+        .help(on ? "Take “\(kind.words)” out of your words" : "Add “\(kind.words)” to your words")
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

@@ -318,6 +318,18 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         #expect(brain.got.count == 1 && brain.got[0].1 == "> I started iOS development and need simulators")
     }
 
+    /// A kind of work joins what you wrote instead of replacing it, and a second press takes it out again.
+    @Test func aKindJoinsYourWords() throws {
+        let c = PatternComposer(), kind = try #require(WorkKind.all.first)
+        c.text = "I also run a local Postgres"
+        c.pick(kind)
+        #expect(c.text == "I also run a local Postgres\n" + kind.words && c.picked(kind) && c.stage == .describe)
+        let terms = WorkKind.terms(for: c.text)
+        #expect(terms.contains("postgres") && terms.contains("xcode"))                    // both kinds searched, not only the first
+        c.pick(kind)
+        #expect(c.text == "I also run a local Postgres" && !c.picked(kind))
+    }
+
     @Test func noModelIsChosenForYou() {
         let settings = AssistantSettings(defaults: scratchDefaults("hw-composer"))
         let c = PatternComposer()

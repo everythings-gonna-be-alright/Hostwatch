@@ -95,10 +95,18 @@ import Foundation
 
     // MARK: What you do
 
+    /// A kind of work joins your words, or leaves them, as a line you see and can edit. Find looks for all of it.
     func pick(_ kind: WorkKind) {
-        guard !stage.running else { return }
-        text = kind.words
-        find()
+        guard !stage.running, stage != .finding else { return }
+        text = Self.toggling(kind.words, in: text)
+    }
+
+    func picked(_ kind: WorkKind) -> Bool { text.components(separatedBy: "\n").contains(kind.words) }
+
+    static func toggling(_ line: String, in text: String) -> String {
+        var lines = text.components(separatedBy: "\n")
+        if lines.contains(line) { lines.removeAll { $0 == line } } else { lines.append(line) }
+        return lines.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: "\n")
     }
 
     /// Looks for the patterns of what you wrote. No model is asked.

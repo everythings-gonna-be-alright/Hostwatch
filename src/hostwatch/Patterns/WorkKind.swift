@@ -70,7 +70,12 @@ struct WorkKind: Identifiable, Equatable, Sendable {
     static func terms(for text: String) -> [String] {
         let kinds = named(in: text), cues = Set(kinds.flatMap(\.cues))
         let own = split(text).filter { $0.count >= 4 && !chatter.contains($0) && !cues.contains($0) }
-        return WorkloadRules.terms(own.prefix(6) + kinds.flatMap(\.terms))
+        return WorkloadRules.terms(own.prefix(6) + turns(kinds.map(\.terms)))
+    }
+
+    /// Each kind's first term, then each one's second: with only so many terms, the first kind can't take them all.
+    static func turns(_ lists: [[String]]) -> [String] {
+        (0..<(lists.map(\.count).max() ?? 0)).flatMap { i in lists.compactMap { i < $0.count ? $0[i] : nil } }
     }
 
     /// New patterns of each kind. Each pattern's words are searched once for all kinds.

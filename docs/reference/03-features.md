@@ -335,8 +335,8 @@ New work brings many new patterns. Say what you do, check what Hostwatch found, 
 
 ##### Approve the patterns of your work
 
-1. **Say what you do.** *I started iOS development and need simulators.* Or pick a kind of work. Each card counts its new
-   patterns.
+1. **Say what you do.** *I started iOS development and need simulators.* Add kinds of work if they fit: their words
+   join yours, and *Find Patterns* looks for all of it. Each card counts its new patterns.
 2. **Check the list.** The patterns are grouped by program. Untick what you don't want. Space ticks the selected rows.
 3. **Decide what is left.** *Left for You* has what no list may approve, each with the reason. Mark one *Safe…* or
    *Suspicious* there, or leave it.
