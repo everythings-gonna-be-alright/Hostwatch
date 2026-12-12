@@ -1,6 +1,7 @@
 import Foundation
 
-/// "Too many file questions since Claude wrote my tests": Hostwatch reads protection's findings and puts a card under
+/// "Too many file questions since Claude wrote my tests": Hostwatch reads protection's findings and your latest answers
+/// in the decision log, and puts a card under
 /// the answer with each program and folder to allow. You allow them with Touch ID. The model can't.
 /// source: docs/adr/0040-quiet-the-noise.md
 extension Assistant {
@@ -32,7 +33,11 @@ extension Assistant {
                          + "Try a longer since, or no program. Notices about new patterns are decided in Patterns, not here.")
         }
         change(id) { $0.noise = Noise(plan: plan) }
-        let lines = plan.items.map { "- allow \($0.name) in \(AccessRules.display($0.folder)): asked \($0.questions) times" }
+        let lines = plan.items.map { i in
+            "- allow \(i.name) in \(AccessRules.display(i.folder)), the closest folder holding every file it asked about: asked \(i.questions) times"
+                + (i.answers > 0 ? ", let through \(i.answers) times in the decision log" : "")
+                + (i.last.map { ", last \($0.action) for \(AccessRules.display($0.file)) at \($0.date.formatted(date: .omitted, time: .shortened))" } ?? "")
+        }
             + plan.left.map { "- left for the person, \($0.why): \($0.name) in \($0.what)" }
         return Found(text: lines.joined(separator: "\n")
                      + "\nThe person sees this on a card under your answer, unticks what they don't want, and allows it there with Touch ID. "

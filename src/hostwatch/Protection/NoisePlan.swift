@@ -1,8 +1,8 @@
 import Foundation
 
 /// "Claude wrote my tests and now I get a question for every file": which program keeps asking in which of your
-/// folders, from protection's own findings, never from a model's words. Each item is an Always Allow in Folder you
-/// approve with Touch ID. source: docs/adr/0040-quiet-the-noise.md
+/// folders, from protection's findings and your latest answers in the decision log, never from a model's words. Each
+/// item is an Always Allow in Folder you approve with Touch ID. source: docs/adr/0040-quiet-the-noise.md
 struct NoisePlan: Equatable, Sendable {
     struct Item: Equatable, Identifiable, Sendable {
         var program: String                         // a path
@@ -10,7 +10,21 @@ struct NoisePlan: Equatable, Sendable {
         var folder: String
         /// Times it was asked about there, in the window.
         var questions: Int
+        /// Your answers in the window that let it through there: the clearest sign this is the noise.
+        var answers = 0
+        /// The newest of them: what kept asking, exactly, and what you said.
+        var last: Answer?
         var id: String { program + "\u{1}" + folder }
+    }
+    /// One protection question about a file, as the decision log kept it.
+    struct Answer: Equatable, Sendable {
+        var program: String
+        var file: String
+        var action: String
+        var date: Date
+        /// Blocked by you (not by a question running out): that folder stays asked about.
+        var blocked: Bool
+        var place: String?
     }
     struct Left: Equatable, Identifiable, Sendable {
         var name: String
@@ -26,13 +40,17 @@ struct NoisePlan: Equatable, Sendable {
     /// Folders of your own protected places only: a built-in sensitive place (SSH keys, keychains) asking often is a
     /// reason to look, not to quiet. A program run from a download or temp folder, and a folder that would be a whole
     /// area, are left to you too.
-    static func make(_ findings: [ProtectionFinding], since: Date, program filter: String?, places: [CustomPlace],
-                     home: String = NSHomeDirectory(), name: (String) -> String = { ($0 as NSString).lastPathComponent }) -> NoisePlan {
+    static func make(_ findings: [ProtectionFinding], decisions: [LoggedDecision] = [], since: Date, program filter: String?,
+                     places: [CustomPlace], home: String = NSHomeDirectory(),
+                     name: (String) -> String = { ($0 as NSString).lastPathComponent }) -> NoisePlan {
         let wanted = filter?.trimmingCharacters(in: .whitespaces).lowercased() ?? ""
-        let asked = findings.filter { f in
-            f.area == .files && f.verdict == .ask && f.lastSeen >= since && f.byYou != true
-                && (wanted.isEmpty || f.name.lowercased().contains(wanted) || (f.program as NSString).lastPathComponent.lowercased().contains(wanted))
+        func matches(_ shown: String, _ program: String) -> Bool {
+            wanted.isEmpty || shown.lowercased().contains(wanted) || (program as NSString).lastPathComponent.lowercased().contains(wanted)
         }
+        let asked = findings.filter { f in
+            f.area == .files && f.verdict == .ask && f.lastSeen >= since && f.byYou != true && matches(f.name, f.program)
+        }
+        let told = answers(decisions, since: since).filter { matches(name($0.program), $0.program) }
         var plan = NoisePlan()
         var byProgram: [String: [(folder: String, count: Int)]] = [:]
         for f in asked {
@@ -49,6 +67,22 @@ struct NoisePlan: Equatable, Sendable {
                 continue
             }
             byProgram[f.program, default: []].append((folder(of: f.pattern, path: path), f.count))
+        }
+        // Your answers: the exact files it asked about. They widen the folder to hold them all, and count as questions
+        // only when the findings have none (a finding is gone after a week, an answer stays).
+        let found = Set(byProgram.keys)
+        for a in told where !a.blocked {
+            let shown = name(a.program), what = AccessRules.display(a.file, home: home)
+            guard places.contains(where: { $0.on && $0.covers(a.file) }) else {
+                plan.left.append(.init(name: shown, what: what, why: "\(a.place ?? "a protected place") is sensitive: decide each yourself"))
+                continue
+            }
+            let program = a.program.hasPrefix(home + "/") ? "~" + a.program.dropFirst(home.count) : SignatureBuilder.normalize(a.program)
+            guard !SignatureBuilder.isDropZone(program) else {
+                plan.left.append(.init(name: shown, what: what, why: "it runs from a download or temp folder"))
+                continue
+            }
+            byProgram[a.program, default: []].append(((a.file as NSString).deletingLastPathComponent, found.contains(a.program) ? 0 : 1))
         }
         let roots = places.filter(\.on)
         func fits(_ folder: String) -> Bool {
@@ -68,10 +102,36 @@ struct NoisePlan: Equatable, Sendable {
                 else { plan.left.append(.init(name: name(program), what: AccessRules.display(folder, home: home), why: "that would cover too much")) }
             }
         }
-        plan.items.sort { ($0.questions, $1.id) > ($1.questions, $0.id) }
+        // What you answered there, and a Block of yours since your last Allow: that folder stays yours to decide.
+        plan.items = plan.items.compactMap { item in
+            var item = item
+            let there = told.filter { $0.program == item.program && AccessRules.covers(item.folder, $0.file) }
+            if let newest = there.max(by: { $0.date < $1.date }), newest.blocked {
+                plan.left.append(.init(name: item.name, what: AccessRules.display(newest.file, home: home),
+                                       why: "you blocked it \(newest.date.formatted(date: .omitted, time: .shortened)): decide it yourself"))
+                return nil
+            }
+            let allowed = there.filter { !$0.blocked }
+            item.answers = allowed.count
+            item.last = allowed.max { $0.date < $1.date }
+            return item
+        }
+        plan.items.sort { ($0.answers, $0.questions, $1.id) > ($1.answers, $1.questions, $0.id) }
         plan.items = Array(plan.items.prefix(most))
         plan.left = Array(Dictionary(plan.left.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }).values.sorted { $0.id < $1.id }.prefix(most))
         return plan
+    }
+
+    /// Protection's file questions in the decision log since then, newest first: yours, the AI's and the unanswered.
+    static func answers(_ log: [LoggedDecision], since: Date) -> [Answer] {
+        log.compactMap { d in
+            guard d.area == .file, d.place == "Protection question", d.date >= since, let facts = d.facts,
+                  let program = facts.first(where: { $0.label == "Program" })?.value,
+                  let file = facts.first(where: { $0.label.hasPrefix("Wanted to") })?.value, file.hasPrefix("/") else { return nil }
+            return Answer(program: program, file: file, action: d.action, date: d.date, blocked: d.allow == false && d.by == nil,
+                          place: facts.first { $0.label == "Protected place" }?.value)
+        }
+        .sorted { $0.date > $1.date }
     }
 
     /// The file or folder a pattern names, absolute: "w ~/p/src/*  [label]" → "/Users/me/p/src/*".

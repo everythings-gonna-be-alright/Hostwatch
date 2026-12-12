@@ -43,6 +43,47 @@ import Testing
         #expect(plan(f, program: "cargo").items.isEmpty)
     }
 
+    func answered(_ program: String, _ file: String, _ action: String = "Allow Once", allow: Bool = true, ago: TimeInterval = 300,
+                  place: String = "git") -> LoggedDecision {
+        LoggedDecision(date: now.addingTimeInterval(-ago), area: .file, action: action, subject: "", place: "Protection question", allow: allow,
+                       facts: [.init(label: "Program", value: program), .init(label: "Wanted to change", value: file),
+                               .init(label: "Protected place", value: place)])
+    }
+
+    func plan(_ f: [ProtectionFinding], _ d: [LoggedDecision], since: TimeInterval = 7_200) -> NoisePlan {
+        NoisePlan.make(f, decisions: d, since: now.addingTimeInterval(-since), program: nil, places: [place], home: home)
+    }
+
+    @Test func yourLatestAnswersFindTheExactFolder() {
+        let claude = "/Users/me/.local/bin/claude"
+        let p = plan([], [answered(claude, "/Users/me/Documents/git/shop/tests/AppTests.swift", ago: 60),
+                          answered(claude, "/Users/me/Documents/git/shop/tests/unit/CartTests.swift", ago: 120),
+                          answered(claude, "/Users/me/Documents/git/shop/tests/old.swift", ago: 90_000)])     // before the window
+        #expect(p.items.map(\.folder) == ["/Users/me/Documents/git/shop/tests"])
+        #expect(p.items.first?.questions == 2)
+        #expect(p.items.first?.answers == 2)
+        #expect(p.items.first?.last?.file == "/Users/me/Documents/git/shop/tests/AppTests.swift")
+    }
+
+    @Test func answersWidenTheFolderAndComeFirst() {
+        let node = "/opt/homebrew/bin/node", git = "/usr/bin/git"
+        let p = plan([ask(node, "w ~/Documents/git/shop/src/a.ts", count: 5), ask(git, "w ~/Documents/git/site/.git/index", count: 90)],
+                     [answered(node, "/Users/me/Documents/git/shop/tests/a.test.ts")])
+        #expect(p.items.map(\.name) == ["node", "git"])                  // the one you kept answering, not the loudest
+        #expect(p.items.first?.folder == "/Users/me/Documents/git/shop")
+        #expect(p.items.first?.questions == 5)                            // the findings already counted it
+    }
+
+    @Test func aBlockOfYoursAndSensitivePlacesStayAsked() {
+        let python = "/usr/bin/python3"
+        let p = plan([], [answered(python, "/Users/me/Documents/git/shop/x.py", ago: 600),
+                          answered(python, "/Users/me/Documents/git/shop/y.py", "Block Once", allow: false, ago: 60),
+                          answered(python, "/Users/me/.ssh/config", place: "SSH keys")])
+        #expect(p.items.isEmpty)
+        #expect(p.left.contains { $0.why.hasPrefix("you blocked it") })
+        #expect(p.left.contains { $0.why == "SSH keys is sensitive: decide each yourself" })
+    }
+
     @Test func timesHostwatchReads() {
         #expect(NoisePlan.since("30m", now: now) == now.addingTimeInterval(-1_800))
         #expect(NoisePlan.since("3h", now: now) == now.addingTimeInterval(-10_800))

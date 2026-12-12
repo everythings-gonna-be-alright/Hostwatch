@@ -8,13 +8,14 @@ like a chat to say, and the model reads text attackers write.
 or your password, and it is recorded as yours.
 
 1. **Only for your own words,** not a question about a record, as with the other cards.
-2. **The list is Hostwatch's,** built by `NoisePlan` (pure) from protection's findings in the window: each program asked
-   about in your own protected places, and the folder that covers its files. The model gives a time and a program name,
-   nothing else.
+2. **The list is Hostwatch's,** built by `NoisePlan` (pure) from protection's findings and your latest answers in the
+   decision log, in the window: each program asked about in your own protected places, and the closest folder holding
+   every file it asked about. Your answers are the exact files, so they set the folder and rank first. A finding is
+   gone after a week, an answer stays. The model gives a time and a program name, nothing else.
 3. **Each item is Always Allow in Folder** on the program's card (ADR 0021). It stays watched and recorded, only the
    question stops. An interpreter gets a card of its own, so the app around it isn't allowed too.
 4. **Left to you, with the reason:** built-in sensitive places (SSH keys, keychains, browser passwords), programs run from
-   a download or temp folder, and a folder that would cover a whole area.
+   a download or temp folder, a folder that would cover a whole area, and a folder where your newest answer was a Block.
 5. **Undo** puts the cards back as they were, or takes only these folders off if you changed them meanwhile.
 
 **Rejected.** *Marking the patterns Safe:* a pattern names one folder, so the next new folder asks again, and Safe

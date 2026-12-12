@@ -4,7 +4,7 @@
 
 ### New
 
-- **Quiet the questions from the chat** – say what got noisy, and a card offers each program and folder to allow. Touch ID approves it.
+- **Quiet the questions from the chat** – say what got noisy, and a card offers each program and folder to allow, found from your latest answers. Touch ID approves it.
 - **Always Allow in Folder** – a protected-file question allows the program in the file's folder, or one above it, not only this file.
 - **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and changes nothing without you. *Settings ▸ AI* turns it off completely.
 - **Speak to the assistant** (⌥⌘S) – in English, Ukrainian or Russian. Your voice becomes text on this Mac, in a program without network access. *Settings ▸ AI ▸ Voice* picks the languages, whether a pause sends, or turns it off.

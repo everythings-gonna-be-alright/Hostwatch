@@ -2503,7 +2503,9 @@ Hostwatch, parts of macOS and what runs as another user or the system stay, and 
 ##### Quiet the questions
 
 Say *Claude wrote tests for my app and now I get too many file questions, can you fix them?* A card lists each program
-that keeps asking in one of your protected folders, the folder that covers its files and how often it asked.
+that keeps asking in one of your protected folders, the folder that covers its files and how often it asked. Hostwatch
+reads your latest answers in the decision log, so the folder holds exactly the files you were asked about, and the card
+shows the last one. A folder where you last answered Block stays asked about.
 
 1. **Untick** what you want to keep being asked about.
 2. **Press *Allow with Touch ID…*** and confirm. Each becomes Always Allow in Folder on the program's card.

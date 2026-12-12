@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// What the assistant offers to quiet: each program that keeps asking, the folder it would be allowed in and how often it
-/// asked, each to untick, and the button that asks for Touch ID. Built from protection's findings, not the model's words.
+/// asked, each to untick, and the button that asks for Touch ID. Built from protection's findings and your latest answers,
+/// not the model's words.
 struct AssistantNoiseCard: View {
     let noise: Assistant.Noise
     let touchID: Bool
@@ -33,11 +34,15 @@ struct AssistantNoiseCard: View {
                         Text("Allow \(item.name) in \((item.folder as NSString).lastPathComponent)").lineLimit(1).truncationMode(.middle)
                         Text("\(AccessRules.display(item.folder)) · asked \(item.questions.formatted()) \(item.questions == 1 ? "time" : "times")")
                             .font(DS.Face.data).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        if let last = item.last {
+                            Text("Last: \(last.action) for \((last.file as NSString).lastPathComponent), \(last.date.formatted(date: .omitted, time: .shortened))")
+                                .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        }
                     }
                 }
                 .toggleStyle(.checkbox)
                 .disabled(!waiting)
-                .help("\(item.program)\n\(item.folder)")
+                .help("\(item.program)\n\(item.folder)" + (item.last.map { "\nLast asked: \($0.file)" } ?? ""))
             }
             ForEach(noise.plan.left) { l in
                 Label("\(l.name) in \(l.what) stays asked about: \(l.why).", systemImage: "lock").font(.caption).foregroundStyle(.secondary)

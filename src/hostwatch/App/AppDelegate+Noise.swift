@@ -5,7 +5,7 @@ extension AppDelegate {
     func wireNoise() {
         assistant.noising.plan = { [weak self] since, program in
             guard let self else { return NoisePlan() }
-            return NoisePlan.make(Array(self.protection.findings.values), since: since, program: program,
+            return NoisePlan.make(Array(self.protection.findings.values), decisions: self.decisions.decisions, since: since, program: program,
                                   places: self.protection.customPlaces, name: { displayProcessName($0) })
         }
         assistant.noising.isItYou = { await AppDelegate.isItYou($0) }
