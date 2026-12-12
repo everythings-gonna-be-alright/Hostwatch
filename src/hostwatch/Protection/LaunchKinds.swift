@@ -148,19 +148,34 @@ enum LaunchKinds {
         }
     }
 
-    /// An interpreter by what it runs: inline code, a file, or nothing yet decidable (an interactive shell).
-    private static func scriptKind(tokens: [String], facts: Facts) -> LaunchKind? {
-        if tokens.contains(where: { ["-c", "-e", "-E", "--eval", "-r", "-", "-s"].contains($0) }) { return .inlineCode }
-        if tokens.contains("-m") { return nil }                       // an installed module: judged as before
-        guard let script = tokens.first(where: { !$0.hasPrefix("-") }) else { return nil }
-        let home = facts.home
+    /// The file an interpreter runs, where it really is. Nil for inline code, a module, nothing to run, or a relative
+    /// path with no folder to read it against.
+    static func scriptFile(target: String, args: String, cwd: String, home: String = NSHomeDirectory()) -> String? {
+        guard isInterpreter(target) else { return nil }
+        var tokens = SignatureBuilder.shellTokens(args)
+        if !tokens.isEmpty { tokens.removeFirst() }
+        return scriptFile(tokens: tokens, cwd: cwd, home: home)
+    }
+
+    private static let inlineFlags: Set<String> = ["-c", "-e", "-E", "--eval", "-r", "-", "-s"]
+
+    private static func scriptFile(tokens: [String], cwd: String, home: String) -> String? {
+        guard !tokens.contains(where: inlineFlags.contains), !tokens.contains("-m"),
+              let script = tokens.first(where: { !$0.hasPrefix("-") }) else { return nil }
         var full = script.hasPrefix("~/") ? home + script.dropFirst() : script
         if !full.hasPrefix("/") {
-            // Read against the folder it started in. Without it the script could be anywhere, so it isn't yours.
-            guard facts.cwd.hasPrefix("/") else { return nil }
-            full = (facts.cwd as NSString).appendingPathComponent(full)
+            // Read against the folder it started in. Without it the script could be anywhere.
+            guard cwd.hasPrefix("/") else { return nil }
+            full = (cwd as NSString).appendingPathComponent(full)
         }
-        full = (full as NSString).standardizingPath                  // "a/../../x" is where it really is
+        return (full as NSString).standardizingPath                   // "a/../../x" is where it really is
+    }
+
+    /// An interpreter by what it runs: inline code, a file, or nothing yet decidable (an interactive shell).
+    private static func scriptKind(tokens: [String], facts: Facts) -> LaunchKind? {
+        if tokens.contains(where: inlineFlags.contains) { return .inlineCode }
+        let home = facts.home
+        guard let full = scriptFile(tokens: tokens, cwd: facts.cwd, home: home) else { return nil }
         let raw = full.hasPrefix("/tmp/") ? "/private" + full : full // standardizing drops /private
         if facts.scratch.contains(where: { raw.hasPrefix($0) || full.hasPrefix($0) }) { return .agentScratch }
         if dropZone(full) || facts.quarantined(full) { return .tempScripts }

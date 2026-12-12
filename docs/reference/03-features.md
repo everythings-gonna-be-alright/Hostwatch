@@ -2316,9 +2316,12 @@ For each pattern, the local model and Claude get the same facts and the same ins
   temp folder, a hidden folder)
 - who started it: the launch chain as a trail from its origin, the origin in words, the AI coding session if any,
   and a launch's command line. When that launch is no longer in the record, it says *not recorded* rather than guess
+- the whole chain: every step above it with its command line, what the same chain ran in the two minutes before,
+  and the folder it started in. For python, a shell or another interpreter, also the first lines of the script it
+  runs. A paused launch is judged with its own chain, though it hasn't run yet
 - warning signs Hostwatch checked itself:
   - a tool that runs whatever it's told (sh, curl, osascript…), or an app starting one
-  - a program in a temp, download or hidden folder
+  - a program or script in a temp, download or hidden folder
   - removing the quarantine flag, or piping a download into a shell
   - reading saved passwords, Messages or the keychain
   - a password dialog or a screenshot
@@ -2326,8 +2329,9 @@ For each pattern, the local model and Claude get the same facts and the same ins
 - its history: how often, over how long, and whether regularly
 - the local risk level
 
-The instructions say three things. Developer tools in your projects are ordinary even unsigned. An Apple signature
-on a shell or curl says nothing about the command. And the reason must name the deciding fact. Secrets are masked,
+The instructions say four things. Developer tools in your projects are ordinary even unsigned. An Apple signature
+on a shell or curl says nothing about the command. Judge the chain, not the last step: download then run is one act.
+And the reason must name the deciding fact. Secrets are masked,
 and a crafted path can't pass itself off as one of these facts.
 
 **A warning sign outranks the local model.** When Hostwatch found a warning sign, a local model's Safe is never

@@ -143,6 +143,8 @@ History shows a masked secret as `***`. AI prompts show `[REDACTED]`.
 - **Nothing unmasked goes to an AI:** every prompt is masked again right before it's sent, whatever built it. This
   covers Ask AI, the assistant, pattern suggestions, rule proposals and domain details, on-device or Claude. MCP output is masked
   too.
+- **A script's first lines:** to judge python, a shell or another interpreter, the AI also gets the first 1,500 bytes
+  of the script it runs, masked the same way.
 - **Unnamed keys too, for the AI:** a long random-looking word that no rule names, such as a key passed as a plain
   argument, is masked as well. Hashes, IDs, paths and names stay, and so does base64 that decodes to text, since an
   encoded command is what the AI should see. History keeps such words as they are.

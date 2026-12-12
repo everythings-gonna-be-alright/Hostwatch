@@ -117,7 +117,8 @@ extension AppDelegate {
         let model = LocalModelChoice.model()
         guard model.status().isReady else { return nil }
         let entry = signatures.entry(event.signatureKey) ?? SignatureEntry.seen(event)
-        let context = classifier.context?(entry)
+        // The paused launch's own chain: the pattern's stored example is an earlier run, usually gone from history.
+        let context = triageContext(for: event) ?? classifier.context?(entry)
         let signs = TriagePrompt.warningSigns(entry, context: context)
         let verdict = try? await model.triage(TriagePrompt.pattern(entry, context: context))
         let why = LiveAICheck.AIWhy(signs: signs, trail: context?.trail ?? "", origin: context?.origin ?? "",
