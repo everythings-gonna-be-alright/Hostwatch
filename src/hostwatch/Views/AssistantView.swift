@@ -80,7 +80,7 @@ struct AssistantView: View {
                     composer
                 }
                 // Filling the window, the room beside the conversation says what it can do.
-                if panel.full {
+                if panel.full && settings.abilities {
                     Divider()
                     AssistantAbilitiesView(assistant: assistant, settings: settings)
                 }
@@ -116,6 +116,11 @@ struct AssistantView: View {
                 .disabled(assistant.messages.isEmpty || assistant.working)
                 .help("Clear the chat. It isn't kept.")
                 .accessibilityLabel("Clear the chat")
+            if panel.full {
+                Button { settings.abilities.toggle() } label: { Image(systemName: "sidebar.trailing") }
+                    .help(settings.abilities ? "Hide what it can do" : "Show what it can do")
+                    .accessibilityLabel(settings.abilities ? "Hide what it can do" : "Show what it can do")
+            }
             Button { panel.full.toggle(); typing = true } label: {
                 Image(systemName: panel.full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
             }
