@@ -78,10 +78,9 @@ private struct AIGlowButtonStyle: ButtonStyle {
         configuration.label
             .font(size == .small || size == .mini ? .callout : .body)
             .imageScale(side == nil ? .medium : .large)
-            .padding(.horizontal, iconOnly ? 0 : side != nil ? 13 : CapsuleActionStyle.padding(small: size == .small || size == .mini).h)
-            .padding(.vertical, side != nil || iconOnly ? 0 : CapsuleActionStyle.padding(small: size == .small || size == .mini).v)
+            .padding(.horizontal, iconOnly ? 0 : side != nil ? 13 : CapsuleActionStyle.padding(small: size == .small || size == .mini))
             // An icon alone sits in a true circle: padding round a tall arrow made an oval.
-            .frame(width: iconOnly ? round : nil, height: iconOnly ? round : side)
+            .frame(width: iconOnly ? round : nil, height: iconOnly ? round : side ?? CapsuleActionStyle.height(small: size == .small || size == .mini))
             .background {
                 AIGlow(strength: strength, moving: hovered || pressed).clipShape(Capsule())
             }

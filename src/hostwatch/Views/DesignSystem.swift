@@ -248,11 +248,13 @@ enum SecondaryWindow {
     }
 }
 
-/// A toolbar capsule beside Classify with AI: the same glass, size and type, the colour only in its icon. A prominent
-/// tinted capsule there read larger than it and, in purple on the bar's glass, an alarming pink.
+/// A toolbar capsule beside Classify with AI: the same glass, height and type, in the text colour. A tinted capsule
+/// or icon there read louder than it and, on the bar's glass, an alarming pink.
 struct CapsuleActionStyle: ButtonStyle {
-    /// Callout in 11 × 4 at small, body in 14 × 6 at regular: shared with `AIGlowButtonStyle`.
-    static func padding(small: Bool) -> (h: CGFloat, v: CGFloat) { small ? (11, 4) : (14, 6) }
+    /// Callout 24 high at small, body 30 at regular, 11 or 14 at the sides: shared with `AIGlowButtonStyle`. A fixed
+    /// height, not padding round the label: each symbol's own height made the two capsules differ by a point or two.
+    static func padding(small: Bool) -> CGFloat { small ? 11 : 14 }
+    static func height(small: Bool) -> CGFloat { small ? 24 : 30 }
     @Environment(\.controlSize) private var size
     @Environment(\.isEnabled) private var enabled
 
@@ -261,8 +263,8 @@ struct CapsuleActionStyle: ButtonStyle {
         configuration.label
             .font(small ? .callout : .body)
             .imageScale(.medium)
-            .frame(minHeight: small ? 16 : 17)                  // the sparkles' line: other symbols are a point shorter
-            .padding(.horizontal, pad.h).padding(.vertical, pad.v)
+            .padding(.horizontal, pad)
+            .frame(height: Self.height(small: small))
             .glassEffect(.regular.interactive(), in: Capsule())
             .overlay { if configuration.isPressed { Capsule().fill(.black.opacity(0.18)).allowsHitTesting(false) } }
             .opacity(enabled ? 1 : 0.55)

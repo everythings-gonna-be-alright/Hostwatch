@@ -22,7 +22,7 @@ struct PatternComposerView: View {
     var body: some View {
         VStack(spacing: 0) {
             StepStrip(steps: composer.screens, tint: AreaAccent.patterns)
-                .padding(.horizontal, DS.Space.xl).padding(.vertical, DS.Space.m)
+                .padding(.horizontal, DS.Space.xl).padding(.top, DS.Space.xl).padding(.bottom, DS.Space.l)
                 .frame(maxWidth: .infinity)
             Divider()
             Group {

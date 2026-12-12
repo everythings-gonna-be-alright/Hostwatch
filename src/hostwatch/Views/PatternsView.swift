@@ -298,10 +298,10 @@ struct PatternsView: View {
 
     /// The page's main action: outside the bar, so it keeps its name at every width.
     private var composerButton: some View {
-        // Classify with AI's twin: the same capsule and size, the page's colour only in the icon.
+        // Classify with AI's twin: the same capsule and height, in the text colour (the glow is the AI's alone).
         Button(action: actions.openComposer) {
             HStack(spacing: 6) {
-                Image(systemName: "checklist").foregroundStyle(AreaAccent.patterns)
+                Image(systemName: "checklist")
                 Text("Pattern Composer").lineLimit(1)
             }
         }
