@@ -285,6 +285,7 @@ struct RunningProcessesView: View {
                 }
             }
         }
+        .padding(.bottom, DS.Space.m)               // Agents' bottom edge: the same room under the last card
         .animation(.smooth(duration: 0.2), value: running.showInfo)
     }
 
