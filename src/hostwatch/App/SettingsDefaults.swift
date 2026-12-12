@@ -92,7 +92,7 @@ enum SettingsDefaults {
                   get: { c.classifier.engine }, set: { c.classifier.engine = $0 }),
             .make("models.local", .models, "Local model", default: LocalModelChoice.apple,
                   get: { LocalModelChoice.current }, set: { d.set($0.rawValue, forKey: LocalModelChoice.key) }),
-            .make("models.provider", .models, "Cloud model", default: AIProvider.claudeCode,
+            .make("models.provider", .models, "Cloud provider", default: AIProvider.claudeCode,
                   get: { AIProvider.current }, set: { d.set($0.rawValue, forKey: AIProvider.key) }),
             .make("models.claude", .models, "Claude model", default: ClaudeModelChoice.cliDefault,
                   get: { ClaudeModelChoice.current }, set: { d.set($0.rawValue, forKey: ClaudeModelChoice.key) }),

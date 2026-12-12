@@ -95,7 +95,7 @@ struct StrongModelSettings: View {
 
     var body: some View {
         Section {
-            Picker("Cloud model", selection: $state.provider) {
+            Picker("Provider", selection: $state.provider) {
                 ForEach(AIProvider.Kind.allCases, id: \.self) { kind in
                     Section(kind.rawValue) {
                         ForEach(AIProvider.allCases.filter { $0.kind == kind }, id: \.self) { Text($0.title).tag($0) }
@@ -107,7 +107,7 @@ struct StrongModelSettings: View {
             .onChange(of: revision) { state.reload() }
             switch state.provider {
             case .claudeCode:
-                Picker("Claude model", selection: $state.claude) {
+                Picker("Model", selection: $state.claude) {
                     ForEach(ClaudeModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             case .codex, .geminiCLI:
@@ -146,7 +146,7 @@ struct StrongModelSettings: View {
                 }
             }
         } header: {
-            Text("Cloud model")
+            Text("Cloud provider and model")
         } footer: {
             Footnote(AIModelSettings.strongNote(state.provider))
         }

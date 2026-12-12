@@ -136,7 +136,7 @@ On top, where evidence goes: this Mac, the local model, the cloud model. What le
 
 - **Classifying new patterns and Ask AI:** choose the engine: *Local Model*, *Cloud Model* or *Local First, Then
   Cloud* (the default). The page also shows the local model's status.
-- **Cloud model:** right under the engine, who answers when the engine includes it. Apps on this Mac (Claude Code,
+- **Cloud provider and model:** right under the engine, who answers when the engine includes it. Apps on this Mac (Claude Code,
   Codex CLI, Gemini CLI), APIs (Claude, OpenAI, Gemini) or your own OpenAI-compatible server. Each has its model, an
   API key where it needs one, and *Test*.
 - **Claude usage:** with Claude Code, the tokens and cost Hostwatch has used, all-time. The tooltip breaks them down per feature. A Reset

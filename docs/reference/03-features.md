@@ -2165,7 +2165,7 @@ With Claude, Hostwatch runs Claude Code in the background (`claude -p`):
 
 ##### Codex, Gemini or an API instead
 
-*Settings ▸ Models ▸ Cloud model* picks who answers in Claude Code's place. Prompts and answers are the same. Messages name
+*Settings ▸ Models ▸ Cloud provider and model* picks who answers in Claude Code's place. Prompts and answers are the same. Messages name
 the provider. Each runs with the least it allows (ADR 0044):
 
 | Provider | How it runs | Pays |
