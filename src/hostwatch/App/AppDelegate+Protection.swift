@@ -88,9 +88,11 @@ extension AppDelegate {
                                   responsible: str("resp"), agent: str("agent"))
             area = .files
         } else {
-            event = ActivityEvent(kind: .exec, time: time, pid: int("pid"), ppid: int("ppid"), name: name, proc: path,
+            var e = ActivityEvent(kind: .exec, time: time, pid: int("pid"), ppid: int("ppid"), name: name, proc: path,
                                   target: path, extra: "", parent: str("parent"), args: str("args"),
                                   responsible: str("resp"), agent: str("agent"))
+            e.cwd = str("cwd")
+            event = e
             area = .launches
         }
         let seconds = (obj["deadline"] as? NSNumber)?.doubleValue ?? 10

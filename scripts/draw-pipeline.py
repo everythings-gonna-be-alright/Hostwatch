@@ -514,7 +514,7 @@ def capture() -> Diagram:
                 "capture", step=1)
     d.heading(48, 150, "Kernel sources", "capture")
     src = [
-        ("Endpoint Security", "eye", ["Launches, exits and file opens, with the command line."], "ESSource.swift"),
+        ("Endpoint Security", "eye", ["Launches, exits and file opens, with the command line, and an interpreter's folder."], "ESSource.swift"),
         ("Packet tap", "wave", ["DNS answers: the name behind every address."], "AgentNet.swift"),
         ("Connection stats", "bars", ["Every TCP and UDP flow with its process."], "NetStats.swift"),
         ("libproc", "list", ["The socket list and the busiest processes."], "AgentSystem.swift"),

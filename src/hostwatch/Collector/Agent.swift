@@ -781,6 +781,9 @@ final class Agent: @unchecked Sendable {   // each field under its named lock or
                 ("name", .str(name.isEmpty ? path : name)), ("proc", .str(path)),
                 ("target", .str(path)), ("parent", .str(Self.exe(caller))), ("args", .str(args)),
             ]
+            if LaunchKinds.isInterpreter(path), let cwd = (exec["cwd"] as? [String: Any])?["path"] as? String, !cwd.isEmpty {
+                fields.append(("cwd", .str(cwd)))           // a relative script path is read against it (ADR 0043)
+            }
             // Start time: with the pid, the exact process (the app follows its CPU and memory).
             if let start = ProcessList.start(pid) { fields.append(("pstart", .double(start))) }
             return AgentEvent(fields)

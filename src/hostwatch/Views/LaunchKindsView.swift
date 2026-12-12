@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Protection ▸ Launches: the Launches area's mode, then what Ask does with each kind of new launch (ADR 0043).
@@ -33,6 +34,10 @@ struct LaunchKindsView: View {
             GlassSection(symbol: "questionmark.diamond.fill", tint: DS.attention, title: "Worth a Question",
                          subtitle: "Ask or Block only. Allowing them would trust a shell or interpreter for anything.") {
                 rows(LaunchKind.allCases.filter { !$0.mayAllow })
+            }
+            GlassSection(symbol: "folder.fill", tint: AreaAccent.launches, title: "Your Folders",
+                         subtitle: "Where a script counts as yours: a repository you committed in, or a folder here for a week.") {
+                folders
             }
             GlassSection(symbol: "ellipsis.circle.fill", tint: .gray, title: "Everything Else",
                          subtitle: "A new launch that is none of the above.") {
@@ -93,6 +98,85 @@ struct LaunchKindsView: View {
                 .padding(.vertical, DS.Space.s)
             }
         }
+    }
+
+    // MARK: Your folders
+
+    private struct FolderRow: Identifiable {
+        var path: String
+        var why: String
+        var yours: Bool
+        var byYou: Bool
+        var id: String { path }
+    }
+
+    /// Yours or not by hand first, then the folders scripts ran from lately, as Hostwatch judged them.
+    private var folderRows: [FolderRow] {
+        let f = protection.launchFolders
+        var rows = f.added.map { FolderRow(path: $0, why: "added by you", yours: true, byYou: true) }
+            + f.removed.map { FolderRow(path: $0, why: "not yours, by you", yours: false, byYou: true) }
+        let set = Set(rows.map(\.path))
+        rows += ScriptFolders.shared.recent().filter { !set.contains($0.root) && f.decided($0.root) == nil }
+            .map { FolderRow(path: $0.root, why: $0.why, yours: $0.yours, byYou: false) }
+        return rows
+    }
+
+    private var folders: some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            let rows = folderRows
+            if rows.isEmpty {
+                Text("None yet. Folders show here once a script runs from them.").font(.callout).foregroundStyle(.secondary)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
+                        if i > 0 { Divider() }
+                        folderRow(row)
+                    }
+                }
+            }
+            Button("Add Folder…", systemImage: "plus") { addFolder() }.controlSize(.small)
+        }
+    }
+
+    private func folderRow(_ row: FolderRow) -> some View {
+        HStack(spacing: DS.Space.m) {
+            Image(systemName: row.yours ? "checkmark.circle.fill" : "questionmark.circle")
+                .foregroundStyle(row.yours ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
+                .accessibilityLabel(row.yours ? "Yours" : "Not yours yet")
+            VStack(alignment: .leading, spacing: 1) {
+                Text((row.path as NSString).abbreviatingWithTildeInPath).font(DS.Face.data).lineLimit(1).truncationMode(.middle)
+                Text(row.why).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: DS.Space.s)
+            Group {
+                if row.byYou {
+                    Button(row.yours ? "Remove" : "Judge Again") { forget(row.path) }
+                } else if row.yours {
+                    Button("Not Mine") { protection.launchFolders.removed.append(row.path) }
+                } else {
+                    Button("Mine") { protection.launchFolders.added.append(row.path) }
+                }
+            }
+            .controlSize(.small)
+        }
+        .padding(.vertical, DS.Space.s)
+    }
+
+    private func forget(_ path: String) {
+        protection.launchFolders.added.removeAll { $0 == path }
+        protection.launchFolders.removed.removeAll { $0 == path }
+    }
+
+    private func addFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Add"
+        panel.message = "Scripts in this folder count as yours, whatever its age."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        forget(url.path)
+        protection.launchFolders.added.append(url.path)
     }
 
     static func word(_ v: ProtectionVerdict) -> String {

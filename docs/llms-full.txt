@@ -2298,15 +2298,24 @@ at once (ADR 0043).
 | Apps from identified developers | Signed with a Developer ID, not a shell or interpreter |
 | Apple's own tools | Signed by Apple: `codesign`, `ditto`, Xcode's tools |
 | Package-manager tools | From Homebrew, cargo, go, npm and the like, and their scripts |
-| Scripts in your folders | `python3 scripts/x.py`, `bash ./plan.sh`, in your home folder |
+| Scripts in your folders | `python3 scripts/x.py`, `bash ./plan.sh`, in a folder of yours (below) |
 | Scripts your coding agent wrote | In Claude Code's own temp folder, while only you can write to it |
 | What your builds make | SwiftPM manifests, programs in `.build`, `DerivedData` or `target` |
 | Inline code | `python3 -c`, `bash -c`, `osascript -e`, code piped in. Ask or Block only |
-| Scripts from temp or Downloads | Ask or Block only |
+| Scripts in new folders | A repository cloned this week with no commit of yours, or a new folder. Ask or Block only |
+| Downloaded or temp scripts | From temp or Downloads, or carrying macOS's downloaded mark. Ask or Block only |
 | Unsigned programs | Outside temp and Downloads. Ask or Block only |
 | Starts at login | `launchctl load` or `bootstrap`, `crontab`, login items. Ask or Block only |
 | Reads passwords | `security find-generic-password` and keychain exports. Ask or Block only |
 | Everything else | Any other new launch |
+
+A script is read against the folder it started in, so `./plan.sh` is judged where it really is. Its folder is
+**yours** when you committed in its repository on this Mac, or when it has been here for a week. A poisoned repository
+is new: cloned today, with no commit of yours, its scripts are *Scripts in new folders* and ask. A clone carries no
+record of commits made here, so it can't pretend.
+
+*Your Folders* on the page lists the folders scripts ran from, with
+*Mine*, *Not Mine* and *Add Folder…* to decide by hand.
 
 A kind never overrides more specific facts. Your decision on the pattern, threat lists and high-risk launches come first. Strict
 ignores the kinds: only what's allowed runs. Watch counts by them, so it shows what Ask would do.

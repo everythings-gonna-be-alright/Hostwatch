@@ -4,7 +4,7 @@ import Foundation
 /// (ADR 0043). Only for a launch nothing else decided: your patterns, threat lists and high risk come first.
 enum LaunchKind: String, CaseIterable, Codable, Sendable, Identifiable {
     case developerApps, appleTools, packageTools, projectScripts, agentScratch, buildHelpers
-    case inlineCode, tempScripts, unsigned, startsAtLogin, readsSecrets
+    case inlineCode, newFolderScripts, tempScripts, unsigned, startsAtLogin, readsSecrets
     case other
 
     var id: String { rawValue }
@@ -18,7 +18,8 @@ enum LaunchKind: String, CaseIterable, Codable, Sendable, Identifiable {
         case .agentScratch: "Scripts your coding agent wrote"
         case .buildHelpers: "What your builds make"
         case .inlineCode: "Inline code"
-        case .tempScripts: "Scripts from temp or Downloads"
+        case .newFolderScripts: "Scripts in new folders"
+        case .tempScripts: "Downloaded or temp scripts"
         case .unsigned: "Unsigned programs"
         case .startsAtLogin: "Starts at login"
         case .readsSecrets: "Reads passwords"
@@ -31,11 +32,12 @@ enum LaunchKind: String, CaseIterable, Codable, Sendable, Identifiable {
         case .developerApps: "Signed with a Developer ID, not a shell or interpreter"
         case .appleTools: "Signed by Apple: codesign, ditto, Xcode's tools"
         case .packageTools: "From Homebrew, cargo, go, npm and the like, and their scripts"
-        case .projectScripts: "python3 scripts/x.py or bash ./plan.sh, in your home folder"
+        case .projectScripts: "In a repository you committed in, or a folder here for over a week"
         case .agentScratch: "In Claude Code's own temp folder, which only you can write to"
         case .buildHelpers: "SwiftPM manifests, programs in .build, DerivedData or target"
         case .inlineCode: "python3 -c, bash -c, osascript -e, code piped in"
-        case .tempScripts: "An interpreter running a file from a temp or download folder"
+        case .newFolderScripts: "A repository cloned this week with no commit of yours, or a new folder"
+        case .tempScripts: "From temp or Downloads, or carrying macOS's downloaded mark"
         case .unsigned: "Unsigned or ad-hoc, outside temp and Downloads"
         case .startsAtLogin: "launchctl load or bootstrap, crontab, login items"
         case .readsSecrets: "security find-generic-password and keychain exports"
@@ -48,7 +50,7 @@ enum LaunchKind: String, CaseIterable, Codable, Sendable, Identifiable {
     var mayAllow: Bool {
         switch self {
         case .developerApps, .appleTools, .packageTools, .projectScripts, .agentScratch, .buildHelpers, .other: true
-        case .inlineCode, .tempScripts, .unsigned, .startsAtLogin, .readsSecrets: false
+        case .inlineCode, .newFolderScripts, .tempScripts, .unsigned, .startsAtLogin, .readsSecrets: false
         }
     }
 
@@ -75,12 +77,21 @@ struct LaunchKindChoices: Codable, Equatable, Sendable {
 }
 
 enum LaunchKinds {
-    /// The facts a kind needs beyond the event: the program's signature and whether its parent is Apple's.
+    /// The facts a kind needs beyond the event: the program's signature, whether its parent is Apple's, the folder
+    /// it started in, and what the disk says about a script (`ScriptFolders`).
     struct Facts: Sendable {
         var identity: CodeIdentity?
         var parentIsApple = false
         var home = NSHomeDirectory()
         var scratch = LaunchKinds.agentScratch
+        var cwd = ""
+        var yours: @Sendable (String) -> Bool = { ScriptFolders.shared.yours($0, folders: LaunchFolders()) }
+        var quarantined: @Sendable (String) -> Bool = ScriptFolders.quarantined
+    }
+
+    static func isInterpreter(_ path: String) -> Bool {
+        let name = (path as NSString).lastPathComponent.lowercased()
+        return SignatureBuilder.interpreters.contains(name) || name.hasPrefix("python")
     }
 
     /// Claude Code's temp folder, `/tmp/claude-<uid>`: trusted only while it is yours and nobody else may write in
@@ -106,8 +117,7 @@ enum LaunchKinds {
         if !tokens.isEmpty { tokens.removeFirst() }
         if name == "security", tokens.contains(where: secretVerbs.contains) { return .readsSecrets }
         if startsAtLogin(name: name, tokens: tokens) { return .startsAtLogin }
-        let interpreter = SignatureBuilder.interpreters.contains(name) || name.hasPrefix("python")
-        if interpreter, let k = scriptKind(tokens: tokens, home: facts.home, scratch: facts.scratch) { return k }
+        if isInterpreter(target), let k = scriptKind(tokens: tokens, facts: facts) { return k }
         let id = facts.identity
         if SignatureBuilder.isSwiftPMManifest(target, parent: parent, parentIsApple: facts.parentIsApple)
             || inHome(target, facts.home) && buildFolders.contains(where: target.contains) && !dropZone(target) {
@@ -139,20 +149,24 @@ enum LaunchKinds {
     }
 
     /// An interpreter by what it runs: inline code, a file, or nothing yet decidable (an interactive shell).
-    private static func scriptKind(tokens: [String], home: String, scratch: [String]) -> LaunchKind? {
+    private static func scriptKind(tokens: [String], facts: Facts) -> LaunchKind? {
         if tokens.contains(where: { ["-c", "-e", "-E", "--eval", "-r", "-", "-s"].contains($0) }) { return .inlineCode }
         if tokens.contains("-m") { return nil }                       // an installed module: judged as before
         guard let script = tokens.first(where: { !$0.hasPrefix("-") }) else { return nil }
-        let full = script.hasPrefix("~/") ? home + script.dropFirst() : script
-        if full.hasPrefix("/") {
-            if scratch.contains(where: full.hasPrefix), !full.contains("/../") { return .agentScratch }
-            if dropZone(full) { return .tempScripts }
-            if isPackageTool(full, home: home) { return .packageTools }
-            return inHome(full, home) && !full.hasPrefix(home + "/Library/") ? .projectScripts : nil
+        let home = facts.home
+        var full = script.hasPrefix("~/") ? home + script.dropFirst() : script
+        if !full.hasPrefix("/") {
+            // Read against the folder it started in. Without it the script could be anywhere, so it isn't yours.
+            guard facts.cwd.hasPrefix("/") else { return nil }
+            full = (facts.cwd as NSString).appendingPathComponent(full)
         }
-        // Relative to the folder it was started in, which the event doesn't carry: a dropper names its temp file
-        // in full, and climbing out with ".." is left to ask.
-        return script.hasPrefix("../") || script.contains("/../") ? nil : .projectScripts
+        full = (full as NSString).standardizingPath                  // "a/../../x" is where it really is
+        let raw = full.hasPrefix("/tmp/") ? "/private" + full : full // standardizing drops /private
+        if facts.scratch.contains(where: { raw.hasPrefix($0) || full.hasPrefix($0) }) { return .agentScratch }
+        if dropZone(full) || facts.quarantined(full) { return .tempScripts }
+        if isPackageTool(full, home: home) { return .packageTools }
+        guard inHome(full, home), !full.hasPrefix(home + "/Library/") else { return nil }
+        return facts.yours(full) ? .projectScripts : .newFolderScripts
     }
 
     private static func isPackageTool(_ path: String, home: String) -> Bool {
