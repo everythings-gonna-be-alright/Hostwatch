@@ -50,8 +50,9 @@ private struct ChangedMark: ViewModifier {
     func body(content: Content) -> some View {
         content.overlay(alignment: .leading) {
             if ui.isChanged(id) {
+                // Inside the row's own inset: further out, the card's edge cut the dot in half.
                 Circle().fill(Color.accentColor).frame(width: 6, height: 6)
-                    .offset(x: -DS.Space.m)
+                    .offset(x: -9)
                     .help("Changed from the default")
                     .accessibilityLabel("Changed from the default")
                     .transition(.scale.combined(with: .opacity))
