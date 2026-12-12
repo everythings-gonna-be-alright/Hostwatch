@@ -53,17 +53,17 @@ start in *Watch*, and the firewall is off until you turn it on. [All features](h
 
 ## What's new
 
+**0.30.0**
+- 💬 **Ask your Mac** – an assistant on every page, typed or spoken, with Claude, Apple's on-device model or your own server.
+- 🤖 **Agents** – what your coding agents do, change and need, with a live trace, review and pause.
+- 🧩 **Pattern Composer** – say what work you do and approve its patterns at once. It learns from your past answers.
+- 🔔 **Fewer, clearer questions** – one command asks once, each says what it is about, and new stories, ports and knocks notify you.
+
 **0.28.0** (0.28.1: clearer Light Mode)
 - 🃏 **Question pop-ups in a deck** – one split card each, a burst stepped through with ⌘[ and ⌘].
 - 💬 **Claude's advice is one card**, and Ask AI about a story reads the whole story.
 - 🎯 **Fewer false alarms** – GitHub downloads, page loads in a browser, `npm run` in install scripts, the iOS Simulator.
 - 🔕 **Quieter AI notices** – a card, one line or nothing.
-
-**0.27.0**
-- 🔒 **Holds without the app** – Strict keeps blocking if Hostwatch is ended.
-- 📎 **Links, copies and moves** of protected files are held too.
-- 👁️ **Says when it's blind** to launches or files.
-- 🔑 **More secrets masked**, and no AI lets new unsigned code run by itself.
 
 Earlier versions: [changelog](CHANGELOG.md).
 
