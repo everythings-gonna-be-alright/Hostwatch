@@ -24,8 +24,7 @@ enum AssistantEngine: String, CaseIterable, Sendable {
     }
     var help: String {
         switch self {
-        case .claude: AIProvider.current == .claudeCode ? "The best answers, through Claude Code on this Mac."
-            : "The cloud model you chose in Settings ▸ Models: \(AIProvider.current.title)."
+        case .claude: "The best answers, from \(AIProvider.current.title)."
         case .onDevice: "Apple's model. Nothing leaves this Mac. Fine for opening pages and simple questions. It is small, so check what it says."
         case .server: "Any OpenAI-compatible server: Ollama or LM Studio on this Mac, or one elsewhere."
         }

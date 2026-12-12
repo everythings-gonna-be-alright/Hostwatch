@@ -302,7 +302,6 @@ SECTION_ICONS = {
     "settings-general": '<circle cx="8" cy="8" r="2.1"/><path d="M8 1.6v1.9M8 12.5v1.9M14.4 8h-1.9M3.5 8H1.6M12.5 3.5l-1.3 1.3M4.8 11.2l-1.3 1.3M12.5 12.5l-1.3-1.3M4.8 4.8L3.5 3.5"/>',
     "settings-notifications": '<path d="M4 11V7a4 4 0 0 1 8 0v4l1.2 1.4H2.8z"/><path d="M6.6 14h2.8"/>',
     "settings-hud": '<rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.8"/><rect x="8.6" y="4.6" width="3.8" height="4" rx=".8"/>',
-    "settings-overview": '<path d="M8 1.8l5.2 2v4c0 3.1-2.2 5.3-5.2 6.4-3-1.1-5.2-3.3-5.2-6.4v-4z"/><path d="M5.6 8.2l1.7 1.7 3.2-3.4"/>',
     "settings-holding-and-alerts": '<path d="M5 8.4V3.6a1 1 0 0 1 2 0v4M7 7.2V2.8a1 1 0 0 1 2 0v4.4M9 7.4V3.6a1 1 0 0 1 2 0v5.2c0 3-1.8 5-4.2 5-1.6 0-2.6-.8-3.6-2.4L2 9.2a1 1 0 0 1 1.6-1.2L5 9.6"/>',
     "settings-learning-this-mac": '<path d="M1.6 6.2L8 3.2l6.4 3-6.4 3z"/><path d="M4.4 7.6v3.2c1 .9 2.2 1.4 3.6 1.4s2.6-.5 3.6-1.4V7.6M14.4 6.2v3.6"/>',
     "settings-threat-lists": '<path d="M8 1.8l5.2 2v4c0 3.1-2.2 5.3-5.2 6.4-3-1.1-5.2-3.3-5.2-6.4v-4z"/><path d="M8 5.2v3.4M8 10.6v.2"/>',

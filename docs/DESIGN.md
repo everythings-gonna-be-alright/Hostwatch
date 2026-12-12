@@ -224,7 +224,6 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `DangerZone` | What erases, last on its page, in red, each action confirming what goes |
 | `AIFlowStrip` | Where evidence goes when an AI looks at it: this Mac, the local model, the strong model. What leaves the Mac has an orange edge and a globe |
 | `HUDPreview` | A setting with a look shows it: the HUD as set, over a desktop, with the latest rows |
-| `ProtectionRing` | How many checks pass, as a ring that fills (Settings ▸ Overview) |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
 | `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |
 

@@ -2631,12 +2631,12 @@ starts a new chat.
 
 | Model | Good for | Where your questions go |
 |-------|----------|-------------------------|
-| **Claude** (recommended) | Everything here. It needs Claude Code on this Mac. | To Anthropic, with what it looks up, secrets masked |
+| **Cloud Model** (recommended) | Everything here. Pick its provider right below: Claude Code, Codex CLI, Gemini CLI, an API or your own server. | To that provider, with what it looks up, secrets masked |
 | **On-Device Model** | Opening pages and simple questions. Apple's model is small, so check what it says. | Nothing leaves this Mac |
 | **Your Server** | Depends on your model. Any OpenAI-compatible server, such as Ollama or LM Studio. | To that server, secrets masked. On this Mac, nothing leaves it |
 
-Your first question waits for this choice. Change it in the panel or in *Settings ▸ Assistant and Voice*. It is apart from the engine that classifies patterns. Claude
-uses the model set under *Claude model*, and its cost counts in *Claude usage*.
+Your first question waits for this choice. Change it in the panel or in *Settings ▸ Assistant and Voice*. It is apart from the engine that classifies patterns. The
+provider is the same one *Settings ▸ Models* uses. Its model and key are set there.
 
 ::: rules
 

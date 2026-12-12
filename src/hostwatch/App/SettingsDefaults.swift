@@ -127,11 +127,6 @@ extension SettingsState {
         self.page = page
     }
 
-    /// Overview while something there needs you, else the page you left.
-    func openFirst() {
-        if checks.contains(where: { !$0.ok }) { page = .overview }
-    }
-
     /// Opens a search result, and lights the setting it names as the assistant does.
     func open(_ item: SettingsSearchItem) {
         open(item.page)
@@ -156,10 +151,6 @@ extension SettingsState {
             }
         }
         last = now
-        if let facts = facts() {
-            let fresh = SettingsChecks.checks(facts)
-            if fresh != checks { checks = fresh }
-        }
     }
 
     /// Restore Defaults: every changed setting of the page back to its default, with Undo.

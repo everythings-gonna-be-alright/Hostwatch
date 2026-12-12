@@ -3,7 +3,7 @@ import Testing
 @testable import Hostwatch
 
 /// Settings: every setting the assistant can point at has its page, search finds settings by the words people use,
-/// Overview's checks say Ready only with the collector, and Undo and Restore Defaults put values back.
+/// Undo and Restore Defaults put values back.
 @Suite struct SettingsWindowTests {
     @Test func everySettingTheAssistantPointsAtHasAPage() {
         let settingsPlaces: Set<AssistantPlace> = [.settings, .settingsNotifications, .settingsHUD, .settingsDetection,
@@ -16,13 +16,13 @@ import Testing
     }
 
     @Test func pagesOfAGroupSitTogether() {
-        let groups = SettingsPage.allCases.compactMap(\.group)
+        let groups = SettingsPage.allCases.map(\.group)
         var seen: [SettingsPage.Group] = []
         for g in groups where seen.last != g {
             #expect(!seen.contains(g), "\(g) is split in the sidebar")
             seen.append(g)
         }
-        #expect(SettingsPage.allCases.first == .overview && SettingsPage.overview.group == nil)
+        #expect(SettingsPage.saved != SettingsPage(rawValue: 0), "0 was Overview, gone")
     }
 
     @Test func searchFindsSettingsByTheirOtherWords() {
@@ -62,32 +62,6 @@ import Testing
                                      strongCompany: "127.0.0.1", strongLeaves: false)
         #expect(ownServer.last == AIFlowNode(title: "127.0.0.1", detail: "the rest, on this Mac", leavesMac: false))
         #expect(SettingsIndex.search("codex").first?.title == "Cloud provider")
-    }
-
-    private func facts(collector: Bool = true, fda: Bool = true, update: String? = nil) -> SettingsFacts {
-        let now = Date()
-        return SettingsFacts(collectorRunning: collector, collectorStatus: "Running", fullDiskAccess: fda, sealed: true,
-                             notificationsOn: true, listsOn: true, listsUpdated: now.addingTimeInterval(-3600),
-                             version: "0.30.0", update: update, aiReady: true, aiDetail: "Local Model", now: now)
-    }
-
-    @Test func readyNeedsTheCollector() {
-        let all = SettingsChecks.checks(facts())
-        #expect(all.allSatisfy { $0.ok })
-        #expect(SettingsChecks.headline(all) == ("Ready", "Everything Hostwatch needs is in place."))
-        let noFDA = SettingsChecks.checks(facts(fda: false))
-        #expect(SettingsChecks.headline(noFDA).title == "Ready")
-        #expect(SettingsChecks.headline(noFDA).sentence.hasPrefix("One thing needs you: Full Disk Access."))
-        #expect(noFDA.first { !$0.ok }?.fix == .fullDiskAccess)
-        let down = SettingsChecks.checks(facts(collector: false, update: "0.31.0"))
-        #expect(SettingsChecks.headline(down).title == "Not protected")
-        #expect(down.first { $0.id == "update" }?.fix == .openRelease)
-    }
-
-    @Test func staleListsAskForAnUpdate() {
-        var f = facts()
-        f.listsUpdated = f.now.addingTimeInterval(-3 * 86_400)
-        #expect(SettingsChecks.checks(f).first { $0.id == "lists" }.map { !$0.ok && $0.fix == .updateLists } == true)
     }
 
     @MainActor final class Box { var size = 2, sound = true }

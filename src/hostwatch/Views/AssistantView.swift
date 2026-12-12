@@ -420,20 +420,26 @@ private struct AssistantChoice: View {
     }
 }
 
-/// The three engines, Claude first and recommended, each with what it is good for.
+/// The three engines, the cloud model first and recommended, each with what it is good for. With the cloud model, its
+/// provider too: the same choice as Settings ▸ Models.
 struct AssistantEnginePicker: View {
     @ObservedObject var settings: AssistantSettings
+    @StateObject private var cloud = AIModelSettingsState()
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             Picker("Who answers", selection: $settings.engine) {
                 ForEach(AssistantEngine.allCases, id: \.self) { e in
-                    Text(e == .claude ? "Claude (recommended)" : e.title).tag(e)
+                    Text(e == .claude ? "Cloud Model (recommended)" : e.title).tag(e)
                 }
             }
             .pickerStyle(.radioGroup)
+            if settings.engine == .claude {
+                CloudProviderPicker(selection: $cloud.provider).onAppear { cloud.reload() }
+            }
             Text(settings.engine.help + " " + settings.engine.privacy(CustomAIConfig.address())
-                 + (settings.engine == .server ? " Set its address in Settings ▸ Models." : ""))
+                 + (settings.engine == .server ? " Set its address in Settings ▸ Models."
+                    : settings.engine == .claude && !cloud.provider.isCLI ? " Its model and key are in Settings ▸ Models." : ""))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

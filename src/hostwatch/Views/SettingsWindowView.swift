@@ -13,7 +13,8 @@ struct SettingsWindowView: View {
             sidebar.frame(width: 236)
             VStack(alignment: .leading, spacing: 0) {
                 header
-                page(ui.page).id(ui.page).transition(.opacity)
+                // Clipped: a scrolled page would otherwise show its rows over the header.
+                page(ui.page).id(ui.page).transition(.opacity).clipped()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: ui.page)
@@ -79,7 +80,6 @@ struct SettingsWindowView: View {
 
     private var pages: some View {
         VStack(alignment: .leading, spacing: 1) {
-            row(.overview)
             ForEach(SettingsPage.Group.allCases, id: \.self) { group in
                 // A rule and a headline, so a category reads as a break between pages, not as one more row.
                 Divider().padding(.top, DS.Space.m).padding(.horizontal, 6)
@@ -94,19 +94,13 @@ struct SettingsWindowView: View {
 
     private func row(_ page: SettingsPage) -> some View {
         let selected = ui.page == page
-        let open = page == .overview ? ui.checks.filter { !$0.ok }.count : 0
         let changed = ui.changedCount(page)
         return Button { ui.open(page) } label: {
             HStack(spacing: DS.Space.s) {
                 SettingsTile(page: page)
                 Text(page.title).lineLimit(1)
                 Spacer(minLength: DS.Space.xs)
-                if open > 0 {
-                    Text("\(open)").font(.caption2.weight(.bold)).monospacedDigit().foregroundStyle(.white)
-                        .padding(.horizontal, 6).frame(minWidth: 18, minHeight: 16)
-                        .background(DS.attention, in: Capsule())
-                        .help(open == 1 ? "One thing needs you" : "\(open) things need you")
-                } else if changed > 0 {
+                if changed > 0 {
                     Circle().fill(Color.accentColor).frame(width: 6, height: 6)
                         .help(changed == 1 ? "One setting changed from the default" : "\(changed) settings changed from the default")
                 }
@@ -120,7 +114,7 @@ struct SettingsWindowView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
-        .accessibilityValue(open > 0 ? "\(open) need you" : changed > 0 ? "\(changed) changed" : "")
+        .accessibilityValue(changed > 0 ? "\(changed) changed" : "")
     }
 
     @ViewBuilder private var results: some View {
@@ -208,7 +202,6 @@ struct SettingsWindowView: View {
     @ViewBuilder private func page(_ page: SettingsPage) -> some View {
         let c = context
         switch page {
-        case .overview: SettingsOverviewPage(ui: ui, context: c)
         case .general: GeneralPane(collector: c.collector, updates: c.updates, notices: c.notices, ui: ui,
                                    toggleCollector: c.toggleCollector, reset: c.reset)
         case .notifications: NotificationsPane(alerts: c.criticalAlerts)

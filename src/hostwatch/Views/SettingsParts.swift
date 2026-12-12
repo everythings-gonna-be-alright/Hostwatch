@@ -87,7 +87,6 @@ extension SettingsPage {
     /// The tile's colour, as System Settings colours its own. It names the page, never a state.
     var tint: Color {
         switch self {
-        case .overview: .green
         case .general: .gray
         case .notifications: .red
         case .hud: .indigo

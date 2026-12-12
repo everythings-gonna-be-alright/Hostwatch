@@ -95,13 +95,7 @@ struct StrongModelSettings: View {
 
     var body: some View {
         Section {
-            Picker("Provider", selection: $state.provider) {
-                ForEach(AIProvider.Kind.allCases, id: \.self) { kind in
-                    Section(kind.rawValue) {
-                        ForEach(AIProvider.allCases.filter { $0.kind == kind }, id: \.self) { Text($0.title).tag($0) }
-                    }
-                }
-            }
+            CloudProviderPicker(selection: $state.provider)
             .changedMark("models.provider")
             .onChange(of: state.provider) { changed() }
             .onChange(of: revision) { state.reload() }
@@ -157,6 +151,21 @@ struct StrongModelSettings: View {
         case .anthropic: "e.g. claude-opus-5-5"
         case .gemini: "e.g. gemini-2.5-pro"
         default: "e.g. gpt-5"
+        }
+    }
+}
+
+/// Who the cloud model is, grouped: apps on this Mac, APIs, your own server. Settings ▸ Models and the assistant
+/// share it, so both always name the same one.
+struct CloudProviderPicker: View {
+    @Binding var selection: AIProvider
+    var body: some View {
+        Picker("Provider", selection: $selection) {
+            ForEach(AIProvider.Kind.allCases, id: \.self) { kind in
+                Section(kind.rawValue) {
+                    ForEach(AIProvider.allCases.filter { $0.kind == kind }, id: \.self) { Text($0.title).tag($0) }
+                }
+            }
         }
     }
 }

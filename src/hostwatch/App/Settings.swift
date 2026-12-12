@@ -73,15 +73,13 @@ final class SettingsState: ObservableObject {
     @Published var toast: SettingsToast?
     /// Bumped when a restore or undo changes what a view read only once (the model pickers), so it reads again.
     @Published var revision = 0
-    @Published var checks: [SettingsCheck] = []
     var values: [SettingValue] = []
-    var facts: () -> SettingsFacts? = { nil }
     /// What each setting was at the last look, to see which one you just changed.
     var last: [String: AnyHashable] = [:]
 }
 
 /// The Settings window (⌘,): a glass sidebar of pages with search, the page beside it. Resizable, and it opens on
-/// the page you left, or on Overview while something there needs you.
+/// the page you left.
 @MainActor
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private let state: SettingsState
@@ -91,13 +89,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         let state = SettingsState()
         self.state = state
         let window = SecondaryWindow.make(title: "Settings", size: NSSize(width: 920, height: 660),
-                                          minSize: NSSize(width: 780, height: 520), showsTitle: false, titleBlur: false,
+                                          minSize: NSSize(width: 780, height: 520), showsTitle: false, titleBlur: false, sidebar: true,
                                           root: SettingsWindowView(context: c, ui: state))
         window.setFrameAutosaveName("HostwatchSettingsWindow")
         super.init(window: window)
         window.delegate = self
         state.values = SettingsDefaults.all(c, ui: state)
-        state.facts = { [weak state] in SettingsFacts.now(c, fullDiskAccess: state?.fullDiskAccess ?? false) }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
@@ -113,7 +110,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         state.copied = false
         state.mcpEnabled = MCPAccess.isEnabled()
         state.tick()
-        if let page { state.open(page) } else if window?.isVisible != true { state.openFirst() }
+        if let page { state.open(page) }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
         state.visible = true

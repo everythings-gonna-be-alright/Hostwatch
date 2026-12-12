@@ -2,7 +2,7 @@ import Foundation
 
 /// A page of Settings, in the sidebar's order. The raw value is kept (the last page, `HOSTWATCH_DEMO_PAGE`).
 enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
-    case overview, general, notifications, hud, history
+    case general = 1, notifications, hud, history          // 0 was Overview
     case holding, learning, threats
     case models, assistant, checks, agents
 
@@ -12,10 +12,9 @@ enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
         case hostwatch = "Hostwatch", protection = "Protection", ai = "AI"
     }
 
-    /// The sidebar heading it sits under. Overview stands alone on top.
-    var group: Group? {
+    /// The sidebar heading it sits under.
+    var group: Group {
         switch self {
-        case .overview: nil
         case .general, .notifications, .hud, .history: .hostwatch
         case .holding, .learning, .threats: .protection
         case .models, .assistant, .checks, .agents: .ai
@@ -24,7 +23,6 @@ enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .overview: "Overview"
         case .general: "General"
         case .notifications: "Notifications"
         case .hud: "HUD"
@@ -42,7 +40,6 @@ enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
     /// One line under the page's name: what it covers.
     var subtitle: String {
         switch self {
-        case .overview: "Whether this Mac is protected, and what needs you."
         case .general: "Startup, the collector, permissions and updates."
         case .notifications: "What Hostwatch tells you about, and how."
         case .hud: "The live strip of activity over your desktop."
@@ -59,7 +56,6 @@ enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
 
     var symbol: String {
         switch self {
-        case .overview: "checkmark.shield.fill"
         case .general: "gearshape.fill"
         case .notifications: "bell.badge.fill"
         case .hud: "rectangle.inset.topright.filled"
@@ -76,7 +72,7 @@ enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
 
     static let savedKey = "settingsPage"
     static var saved: SettingsPage {
-        SettingsPage(rawValue: UserDefaults.standard.integer(forKey: savedKey)) ?? .overview
+        SettingsPage(rawValue: UserDefaults.standard.integer(forKey: savedKey)) ?? .general
     }
 
     /// The page a control the assistant points at is on. Nil when it isn't in Settings.
@@ -123,7 +119,7 @@ struct SettingsSearchItem: Hashable, Sendable {
     var words: [String] = []
 
     /// "Protection ▸ Holding and Alerts".
-    var breadcrumb: String { [page.group?.rawValue, page.title].compactMap { $0 }.joined(separator: " ▸ ") }
+    var breadcrumb: String { page.group.rawValue + " ▸ " + page.title }
 }
 
 enum SettingsIndex {

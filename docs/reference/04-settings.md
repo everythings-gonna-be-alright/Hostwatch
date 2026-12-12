@@ -11,22 +11,7 @@ listed below with its default.
 - **Undo:** each change shows a note at the bottom for ten seconds, with *Undo*.
 - **Danger Zone:** what erases sits last on its page, in red, and asks first.
 - **ⓘ:** a short line under a section, with the whole explanation behind ⓘ.
-- **The window:** resizable. It opens on the page you left, or on Overview while something there needs you.
-
-### Settings: Overview
-
-Whether this Mac is protected, at a glance. A ring counts the checks that pass. The title says *Ready*, or *Not
-protected* while the collector isn't running. One line per check follows, with the button that fixes it:
-
-- **Collector running:** *Start…* when it isn't.
-- **Full Disk Access:** *Grant Access…* opens System Settings.
-- **Data encrypted:** whether the files are sealed with a key only Hostwatch can use.
-- **Notifications:** *Turn On…* when they are off, or blocked by macOS.
-- **Threat lists current:** updated within two days. *Update Now* otherwise.
-- **Up to date:** *Open Release Page* when a newer version is out.
-- **AI ready:** whether the model the engine uses can answer.
-
-The sidebar shows on Overview how many checks need you.
+- **The window:** resizable. It opens on the page you left.
 
 ### Settings: General
 
@@ -150,8 +135,10 @@ On top, where evidence goes: this Mac, the local model, the cloud model. What le
 ### Settings: Assistant and Voice
 
 - **Assistant:** on by default. Off removes it from the app: the field, the button, the menu items and the shortcut.
-  Choose who answers: Claude (recommended), the on-device model or your server. See [Assistant](03-features.md#assistant).
-- **Voice:** speak to the assistant, the languages it listens for, and whether a pause sends.
+  Choose who answers: the cloud model (recommended) and its provider, the on-device model or your server. See
+  [Assistant](03-features.md#assistant).
+- **Voice:** speak to the assistant, the languages it listens for, and whether a pause sends. Your voice never leaves
+  this Mac: a speech model in Hostwatch Voice turns it into text here. Only the text goes to whoever answers.
 
 ### Settings: Checks and Suggestions
 
