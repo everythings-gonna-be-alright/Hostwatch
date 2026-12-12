@@ -149,7 +149,9 @@ struct FirewallPromptView: View {
             let gateway = SignatureBuilder.vmGateway(prompt.event.proc)
             // Always Block blocks only this destination (its domain, else its address), Always Allow the pattern.
             let blocks = FirewallMonitor.facts(prompt.event).flatMap { FirewallMonitor.destination(of: $0) } ?? pattern
-            QuestionSplit(kind: .net, kindTitle: "Network", icon: ProcessIcons.icon(prompt.event.proc), title: Self.title(prompt)) {
+            QuestionSplit(kind: .net, kindTitle: "Network connection", kindNote: "A program wants to reach another computer",
+                          icon: ProcessIcons.icon(prompt.event.proc), title: Self.title(prompt),
+                          subject: ("Connects to", "\(prompt.destination):\(prompt.event.remotePort)")) {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     Label("Waiting \(Self.waited(context.date.timeIntervalSince(prompt.since)))", systemImage: "timer")
                         .font(.callout.monospacedDigit()).foregroundStyle(.orange)

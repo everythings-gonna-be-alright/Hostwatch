@@ -69,6 +69,8 @@
 
 ### Fixes
 
+- **A question says what it is about at a glance** – network connection, program launch or protected file in a large tile and the kind's colour down the card's edge. Where it connects, what it runs or which file it opens sits on its own labelled line.
+
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
 - **The send button is round** – an icon alone sits in a true circle, not an oval.
 - **No story from a Swift build** – an agent's long command that edits files and builds a Swift package was a dangerous story: the command was judged by where it was cut, and Swift's own build step taken for a dropped program.

@@ -46,8 +46,12 @@ struct QuestionTint: PreferenceKey {
 struct QuestionSplit<Time: View, Detail: View, Facts: View, Judgement: View, Answers: View>: View {
     let kind: EventKind
     let kindTitle: String
+    /// What this kind of question is about, in one plain line under the kind.
+    var kindNote = ""
     let icon: NSImage
     let title: String
+    /// The one thing asked about, labelled: "Connects to  gmail.com:443", "Runs  …", "Opens  …".
+    var subject: (label: String, text: String)?
     @ViewBuilder var time: Time
     @ViewBuilder var detail: Detail
     @ViewBuilder var facts: Facts
@@ -57,8 +61,8 @@ struct QuestionSplit<Time: View, Detail: View, Facts: View, Judgement: View, Ans
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
             VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: DS.Space.s) {
-                    QuestionKindChip(kind: kind, title: kindTitle)
+                HStack(alignment: .top, spacing: DS.Space.s) {
+                    QuestionKindHeader(kind: kind, title: kindTitle, note: kindNote)
                     Spacer(minLength: DS.Space.s)
                     time
                 }
@@ -70,10 +74,17 @@ struct QuestionSplit<Time: View, Detail: View, Facts: View, Judgement: View, Ans
                     }
                     Spacer(minLength: 0)
                 }
+                if let subject { QuestionSubject(kind: kind, label: subject.label, text: subject.text) }
                 QuestionMiddle { facts }
             }
             .padding(.horizontal, 22).padding(.top, 18).padding(.bottom, 22)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            // The kind at a glance, before a word is read: its colour down the edge and faintly over the top.
+            .background(alignment: .top) {
+                LinearGradient(colors: [kind.color.opacity(0.10), kind.color.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 140).allowsHitTesting(false)
+            }
+            .overlay(alignment: .leading) { Rectangle().fill(kind.color).frame(width: 4).accessibilityHidden(true) }
             Divider()
             VStack(alignment: .leading, spacing: 12) {
                 QuestionMiddle { judgement }
@@ -94,17 +105,44 @@ struct QuestionSplit<Time: View, Detail: View, Facts: View, Judgement: View, Ans
     }
 }
 
-/// "● Network": the kind in its colour, first thing seen.
-struct QuestionKindChip: View {
+/// The kind first, large enough to tell a connection from a launch or a file at a glance: a filled tile in its colour,
+/// its name, and what such a question is about. A small chip alone left the three looking the same.
+struct QuestionKindHeader: View {
     let kind: EventKind
     let title: String
+    var note = ""
 
     var body: some View {
-        Label(title, systemImage: kind.symbol)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(kind.color)
-            .padding(.horizontal, DS.Space.s).padding(.vertical, 3)
-            .background(Capsule().fill(kind.color.opacity(0.16)))
+        HStack(spacing: 10) {
+            Image(systemName: kind.symbol)
+                .font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(kind.color.gradient, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.headline).foregroundStyle(kind.color)
+                if !note.isEmpty { Text(note).font(.caption).foregroundStyle(.secondary) }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The one thing asked about, on its own labelled line: where it connects, what it runs, which file it opens.
+struct QuestionSubject: View {
+    let kind: EventKind
+    let label: String
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
+            Text(label).font(.caption.weight(.semibold)).foregroundStyle(kind.color).frame(width: 78, alignment: .leading)
+            Text(text).font(DS.Face.data).foregroundStyle(.primary)
+                .lineLimit(3).truncationMode(.middle).textSelection(.enabled)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+        .background(RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(kind.color.opacity(0.08)))
     }
 }
 
