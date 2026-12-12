@@ -257,10 +257,7 @@ final class Collector: ObservableObject {
     }
 
     private func serviceLogSinceStart() -> String {
-        guard let handle = try? FileHandle(forReadingFrom: CollectorDaemon.logURL) else { return "" }
-        defer { try? handle.close() }
-        try? handle.seek(toOffset: logOffset)
-        return String(decoding: handle.readDataToEndOfFile(), as: UTF8.self)
+        LogRotation.text(of: CollectorDaemon.logURL, since: logOffset)
     }
 
     /// Removes the service (an admin password): the collector stops and won't start at boot.
@@ -322,10 +319,7 @@ final class Collector: ObservableObject {
 
     /// Log text written since the most recent start.
     private func logSinceStart() -> String {
-        guard let handle = try? FileHandle(forReadingFrom: logURL) else { return "" }
-        defer { try? handle.close() }
-        try? handle.seek(toOffset: logOffset)
-        return String(decoding: handle.readDataToEndOfFile(), as: UTF8.self)
+        LogRotation.text(of: logURL, since: logOffset)
     }
 
     /// Best-effort check: without Full Disk Access these TCC-protected
