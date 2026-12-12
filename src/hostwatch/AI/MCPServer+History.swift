@@ -109,7 +109,10 @@ extension MCPServer {
                     if !hit { return }
                 }
                 let bytes = Data(line)
+                // Events only: history also keeps the collector's network-map reports (`"kind":"netmap"`), and their
+                // neighbour lists matched an address search as blank "events" of a process "netm".
                 guard let obj = (try? JSONSerialization.jsonObject(with: bytes)) as? [String: Any],
+                      (obj["kind"] as? String).flatMap(EventKind.init(rawValue:)) != nil,
                       let ts = (obj["ts"] as? String).flatMap({ iso.date(from: $0) }),
                       ts >= since, ts <= until else { return }
                 let e = HistoryEvent(date: ts, fields: obj)

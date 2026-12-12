@@ -69,6 +69,8 @@
 
 ### Fixes
 
+- **No blank events in the chat** – an address search, like your router's, matched the network map's own reports in history. They showed as empty rows of a process "netm", and the MCP tool refused them.
+
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
 - **The send button is round** – an icon alone sits in a true circle, not an oval.
 - **No story from a Swift build** – an agent's long command that edits files and builds a Swift package was a dangerous story: the command was judged by where it was cut, and Swift's own build step taken for a dropped program.
