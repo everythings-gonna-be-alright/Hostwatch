@@ -2465,8 +2465,8 @@ Anything else gets a short note instead of an answer, and nothing leaves the Mac
 The field offers a question that fits the page. It stays in its place while the page scrolls under it, and the last rows
 of a list scroll clear of it.
 
-The × closes the field: it flies into *Chat* in the toolbar, and stays there after a restart. Press *Chat* to bring it
-back. While the chat is open, *Chat* looks pushed in and closes it.
+The × closes the field: it flies into *Chat* in the toolbar, and stays there after a restart. Press *Chat* to open the
+chat. While the chat is open, *Chat* looks pushed in and closes it.
 
 In the chat, the chevron folds it into the field at the bottom, to go on from there. Its × closes both and leaves *Chat* in
 the toolbar. Either way the chat stays until you quit.

@@ -86,8 +86,8 @@ struct AssistantBar: View {
     private func open() { panel.shown = true; panel.focus += 1 }
 }
 
-/// The toolbar's way in while the bar is away: the app's AI button, as high as the buttons beside it. It brings the bar
-/// back, or stands pushed in while the panel is open and closes that. With the bar on screen its place is kept empty,
+/// The toolbar's way in while the bar is away: the app's AI button, as high as the buttons beside it. It opens the chat,
+/// or stands pushed in while the chat is open and closes that. With the bar on screen its place is kept empty,
 /// so nothing beside it moves and the bar has somewhere to go.
 struct AssistantToolbarButton: View {
     @ObservedObject var assistant: Assistant
@@ -98,7 +98,8 @@ struct AssistantToolbarButton: View {
     var body: some View {
         let here = (panel.shown || !settings.bar) && !flight.flying
         AIGlowButton(title: "Chat", on: panel.shown, side: DS.toolbarButton) {
-            if panel.shown { panel.shown = false } else { flight.open(settings) }
+            // The chat itself, not the field: pressing Chat to get a field at the bottom read as the button failing.
+            if panel.shown { panel.shown = false } else { panel.shown = true; panel.focus += 1 }
         }
         .background(FlightAnchor { flight.button = $0 })
         .overlay { if assistant.working { AIWorkingGlow(cornerRadius: .infinity).allowsHitTesting(false) } }

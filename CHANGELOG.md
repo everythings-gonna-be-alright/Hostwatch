@@ -14,7 +14,7 @@
 - **Things to have done** – an empty chat offers UI commands and actions for the page beside its questions. The eraser clears the chat.
 - **Commands only** – keep the Ask field and the voice for UI commands, with no AI and nothing leaving the Mac. The welcome guide asks which you want: the AI assistant is recommended, not needed.
 - **Protect only the places you add** – in Protected Files and Folders, leave the built-in sensitive places out and protect only your own folders and files.
-- **Close the Ask field** – it flies into *Chat* in the toolbar, and back when you press it. In the chat, *Fold* puts it back in the field at the bottom, and × leaves only *Chat*.
+- **Close the Ask field** – it flies into *Chat* in the toolbar, which opens the chat. In the chat, *Fold* puts it back in the field at the bottom, and × leaves only *Chat*.
 - **The assistant in the whole window** (⇧⌥⌘A) – for long answers. It goes back to the side when you open a page.
 - **Pattern Composer** (⇧⌘P, in Patterns) – say what work you do or pick a kind, and approve its new patterns together with Touch ID. Four screens in one window, from your work to what was marked. Works without AI, with a strict second check for tricks if you want one. The assistant can prepare the list.
 - **"Highlight it"** – the assistant lights up processes, patterns, domains, stories, sessions, buttons and settings on their own pages.
