@@ -101,11 +101,13 @@ struct AssistantToolbarButton: View {
         let here = (panel.shown || !settings.bar) && !flight.flying
         AIGlowButton(title: "Chat", on: panel.shown, side: DS.toolbarButton) {
             // The chat itself, not the field: pressing Chat to get a field at the bottom read as the button failing.
-            if panel.shown { panel.shown = false } else { panel.peek = false; panel.shown = true; panel.focus += 1 }
+            // A double click's second press arrives after the first opened the side: it fills the window instead of closing.
+            if (NSApp.currentEvent?.clickCount ?? 1) >= 2 { panel.peek = false; panel.shown = true; panel.full = true; panel.focus += 1 }
+            else if panel.shown { panel.shown = false } else { panel.peek = false; panel.shown = true; panel.focus += 1 }
         }
         .background(FlightAnchor { flight.button = $0 })
         .overlay { if assistant.working { AIWorkingGlow(cornerRadius: .infinity).allowsHitTesting(false) } }
-        .help(panel.shown ? "Close the assistant (⌥⌘A)" : "Open the chat: ask about this Mac and open pages (⌥⌘A)")
+        .help(panel.shown ? "Close the assistant (⌥⌘A)" : "Open the chat: ask about this Mac and open pages (⌥⌘A). Double-click to fill the window.")
         .spotlight(.ask, radius: .infinity, room: 0)
         .accessibilityLabel("Assistant")
         .accessibilityValue(assistant.working ? "Working" : panel.shown ? "Open" : "Closed")
