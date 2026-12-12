@@ -64,12 +64,24 @@ extension AppDelegate {
         // What started it and its command line can still speak against one.
         let contexts = await workloadContexts(shown)
         refused.merge(await workloadRefusals(shown, contexts: contexts)) { $1 }
+        // Your own history speaks first: what you stopped or went back on is yours to decide again, one by one.
+        let precedents = WorkloadRules.precedents(signatures.allEntries.filter(Decision.isYours))
+        let history = DecisionHistory(decisions.decisions)
+        var notes: [String: String] = [:]
+        for e in shown where refused[e.id] == nil {
+            let said = WorkloadRules.history(e, precedents, history)
+            if let left = said.left { refused[e.id] = left } else if let note = said.note { notes[e.id] = note }
+        }
         out.items = shown.filter { refused[$0.id] == nil }.map { e in
             let path = SignatureStore.subjectPath(e)
+            // The second check reads your precedent too: it can say a list goes against what you decided.
+            let facts = TriagePrompt.pattern(e, context: contexts[e.id]) + (notes[e.id].map { "\nThe person's own decisions: \($0)." } ?? "")
             return .init(id: e.id, kind: e.kind, program: displayProcessName(e.process), pattern: e.pattern, does: RuleText.does(kind: e.kind, pattern: e.pattern),
                          signer: SignatureBuilder.isSealedSystem(path) ? "Apple" : SigningCache.shared.identity(path)?.label ?? "",
-                         count: e.count, facts: TriagePrompt.pattern(e, context: contexts[e.id]))
+                         count: e.count, facts: facts, precedent: notes[e.id])
         }
+        // Backed by your own decisions first: the ones you are surest to approve lead the list.
+        out.items.sort { ($0.precedent != nil ? 1 : 0, $0.count) > ($1.precedent != nil ? 1 : 0, $1.count) }
         out.left = looked.compactMap { e in
             refused[e.id].map { .init(id: e.id, program: displayProcessName(e.process), pattern: e.pattern, why: $0) }
         }

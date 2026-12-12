@@ -338,6 +338,7 @@ New work brings many new patterns. Say what you do, check what Hostwatch found, 
 1. **Say what you do.** *I started iOS development and need simulators.* Or pick a kind of work. Each card counts its new
    patterns.
 2. **Check the list.** The patterns are grouped by program. Untick what you don't want. Space ticks the selected rows.
+   A row backed by your own decisions says so (*You marked 9 like it Safe*, *you answered Allow 4 times*) and comes first.
 3. **Decide what is left.** *Left for You* has what no list may approve, each with the reason. Mark one *Safe…* or
    *Suspicious* there, or leave it.
 4. **See what you approve.** *Continue* shows the programs, who made them, and what each may do. Choose the second check,
@@ -370,6 +371,8 @@ Each step after the first can only take patterns off the list.
 - **Risky patterns:** high risk, sensitive places, wide patterns, and what shells and other run-anything tools do.
 - **Doubtful programs:** replaced, quarantined, with a broken signature, or that nobody vouches for.
 - **Anything from an open story.** Those are under *Left for You*, to decide one by one. Safe asks for Touch ID each time.
+- **What your own history speaks against:** a pattern you took back or changed your mind about, one you answered
+  *Block Once* each time, or a program whose patterns of that kind you marked Suspicious or Dangerous.
 - **What wasn't seen yet.** When the work brings more, find again.
 - **An AI's list without a second check.** It needs Claude or your server. The on-device model is too small for it.
 
@@ -610,6 +613,13 @@ Mark a few patterns yourself and Claude suggests rules that decide similar ones 
 1. Mark a few patterns yourself.
 2. Click **Suggest Rules…** (Patterns ▸ Rules ▸ Learned rules).
 3. Review the proposals that pass the checks. **Approve** applies a rule. **Reject** drops it.
+
+What Claude learns from, besides the patterns you marked:
+
+- **Your answers.** A question you answered the same way at least three times (*Allow Once* or *Block Once*) counts as
+  a decision, from the Decision Log.
+- **Your doubts.** Patterns you changed your mind about or took back are sent as ones no Safe rule may cover. A Safe
+  rule that covers one is refused, other rules warn.
 
 Approved rules are saved in `rules.json`. Suggesting rules needs Claude, so it's disabled when the engine is *Apple
 On-Device*.

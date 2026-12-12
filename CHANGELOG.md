@@ -4,6 +4,8 @@
 
 ### New
 
+- **Rules and Pattern Composer learn from your Decision Log** – answers you gave the same way three times count as decisions. What you took back or changed your mind about is never approved in a list or covered by a Safe rule. Pattern Composer shows *You marked 9 like it Safe* on rows your decisions back.
+
 - **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and changes nothing without you. *Settings ▸ AI* turns it off completely.
 - **Speak to the assistant** (⌥⌘S) – in English, Ukrainian or Russian. Your voice becomes text on this Mac, in a program without network access. *Settings ▸ AI ▸ Voice* picks the languages, whether a pause sends, or turns it off.
 - **UI commands** – *Open the firewall*, *Filter by curl*, *Select Slack*: typed or said, done at once by Hostwatch, with no AI and no chat. The chat lists them as UI commands.

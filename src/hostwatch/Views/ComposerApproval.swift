@@ -149,6 +149,9 @@ struct ComposerPrograms: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(i.does).font(.callout)
                                 Text(i.pattern).font(DS.Face.data).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).help(i.pattern)
+                                if let precedent = i.precedent {
+                                    Label(precedent, systemImage: "person.fill.checkmark").font(.caption).foregroundStyle(.secondary)
+                                }
                             }
                             .accessibilityElement(children: .combine)
                         }

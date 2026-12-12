@@ -345,6 +345,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             for e in self.model.history.reversed() where e.kind == .exec && e.pstart > 0 { self.vitals.noteLaunch(e) }
         }
         _ = ruleBook                      // load approved rules and apply them before events arrive
+        ruleBook.history = { [weak self] in DecisionHistory(self?.decisions.decisions ?? []) }
         // Signing: re-score a binary's patterns if its signature turns out invalid; trust the
         // developers of already-installed apps on first run, then re-score everything.
         SigningCache.shared.onChange = { [weak self] path in
