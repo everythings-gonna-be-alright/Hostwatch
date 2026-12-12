@@ -37,7 +37,9 @@ final class SettingsState: ObservableObject {
     @Published var copied = false
     @Published var mcpEnabled = MCPAccess.isEnabled()
     /// The registration command with a fresh token: shown once (only its hash is kept).
-    @Published var mcpCommand: String?
+    /// The new MCP token, while it can still be shown: each agent's command is made from it.
+    @Published var mcpToken: String?
+    @Published var mcpAgent = AgentIntegration.claudeCode
     @Published var mcpError: String?
     @Published var refresh = 0
     @Published var showReset = false

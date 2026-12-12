@@ -3,7 +3,7 @@ import Darwin
 import Foundation
 
 /// Who may use `Hostwatch --mcp`. Off until you turn it on in Settings ▸ AI; then a client must
-/// present a random token (given to Claude Code in its registration command). Hostwatch keeps only
+/// present a random token (given to the coding agent in its registration command). Hostwatch keeps only
 /// the token's SHA-256, so reading its files doesn't reveal it, and a new token cuts off every old
 /// registration. Each session start is logged with the program that started it.
 enum MCPAccess {
@@ -68,11 +68,11 @@ enum MCPAccess {
         return zip(x, y).reduce(UInt8(0)) { $0 | ($1.0 ^ $1.1) } == 0
     }
 
+    static var executable: String { Bundle.main.executablePath ?? "/Applications/Hostwatch.app/Contents/MacOS/Hostwatch" }
+
     /// The command that registers Hostwatch with Claude Code (replacing an older registration).
-    static func command(token: String, executable: String? = Bundle.main.executablePath) -> String {
-        let exe = executable ?? "/Applications/Hostwatch.app/Contents/MacOS/Hostwatch"
-        return "claude mcp remove --scope user hostwatch >/dev/null 2>&1; "
-            + "claude mcp add --scope user hostwatch -e \(environmentKey)=\(token) -- \"\(exe)\" --mcp"
+    static func command(token: String, executable: String? = Bundle.main.executablePath, agent: AgentIntegration = .claudeCode) -> String {
+        agent.mcpCommand(token: token, executable: executable ?? Self.executable)
     }
 
     // MARK: Access log

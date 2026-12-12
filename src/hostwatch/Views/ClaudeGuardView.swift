@@ -4,15 +4,15 @@ import SwiftUI
 extension GuardPrompt {
     var title: String {
         switch tool {
-        case "Bash": "Claude Code wants to run a command"
-        case "Read", "Grep": "Claude Code wants to read a file"
-        case "WebFetch": "Claude Code wants to open a web page"
-        default: "Claude Code wants to change a file"
+        case "Bash": "\(agent.title) wants to run a command"
+        case "Read", "Grep": "\(agent.title) wants to read a file"
+        case "WebFetch": "\(agent.title) wants to open a web page"
+        default: "\(agent.title) wants to change a file"
         }
     }
 }
 
-/// The question when Claude Code won't ask you itself (it runs with permissions skipped), in the style of macOS's
+/// The question when the agent won't ask you itself (Claude Code with permissions skipped, Codex and Gemini always), in the style of macOS's
 /// permission alerts. Block is the default (Return); Escape blocks too; no answer blocks it.
 struct GuardPromptView: View {
     @ObservedObject var claudeGuard: ClaudeGuard
@@ -41,7 +41,9 @@ struct GuardPromptView: View {
                 .frame(maxHeight: 120)
                 .fixedSize(horizontal: false, vertical: true)
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
-                Text("In \(Self.short(prompt.cwd)). Claude Code runs without asking for permission, so Hostwatch asks.")
+                Text("In \(Self.short(prompt.cwd)). " + (prompt.agent.canAsk
+                     ? "Claude Code runs without asking for permission, so Hostwatch asks."
+                     : "\(prompt.agent.title) can't ask in its own window, so Hostwatch asks."))
                     .font(.caption).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: 8) {
@@ -76,42 +78,26 @@ struct GuardPromptView: View {
     }
 }
 
-/// Settings ▸ AI: turn the guard on, its state, and the log.
+/// Settings ▸ Coding Agents: a guard switch per agent, its state, and the log.
 struct ClaudeGuardSection: View {
     @ObservedObject var claudeGuard: ClaudeGuard
     @ObservedObject var ui: SettingsState
 
     var body: some View {
         Section {
-            Toggle("Check Claude Code's actions before they run", isOn: Binding(
-                get: { claudeGuard.enabled }, set: { claudeGuard.setEnabled($0) })).spotlight(.claudeGuard)
-            if claudeGuard.enabled || claudeGuard.status != .off {
-                LabeledContent("Status") { statusView }
+            ForEach(AgentIntegration.allCases, id: \.self) { agent in
+                if agent == .claudeCode { toggle(agent).spotlight(.claudeGuard) } else { toggle(agent) }
             }
-            if claudeGuard.enabled {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Added to ~/.claude/settings.json. Start a new Claude Code session to load it.")
-                    HStack(alignment: .top) {
-                        Text("To use it elsewhere, paste this into a project's .claude/settings.json, or into the managed "
-                             + "settings (/Library/Application Support/ClaudeCode/managed-settings.json, admin only) so "
-                             + "Claude can't remove it:")
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Button(ui.guardCopied ? "Copied" : "Copy") {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(claudeGuard.configFragment, forType: .string)
-                            ui.guardCopied = true
-                        }
-                        .controlSize(.small)
+            if let agent = AgentIntegration.allCases.first(where: { claudeGuard.isOn($0) }) {
+                LabeledContent("Hook for another settings file") {
+                    Button(ui.guardCopied ? "Copied" : "Copy \(agent.title) Hook") {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(claudeGuard.configFragment(agent), forType: .string)
+                        ui.guardCopied = true
                     }
-                    Text(claudeGuard.configFragment)
-                        .font(.system(size: 11, design: .monospaced))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(8)
-                        .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.05)))
+                    .controlSize(.small)
+                    .help("For a project's settings, or a managed settings file only an admin can change, so the agent can't remove it")
                 }
-                .font(.callout)
             }
             LabeledContent {
                 HStack(spacing: 8) {
@@ -122,11 +108,21 @@ struct ClaudeGuardSection: View {
                 Text("Last 24 hours")
             }
         } header: {
-            Text("Claude Code guard")
+            Text("Check actions before they run")
         } footer: {
-            Footnote("Before Claude Code runs a command or touches a file, Hostwatch checks it: dangerous ones are "
-                     + "blocked, risky ones need your OK (in Claude Code, or in a Hostwatch panel when Claude Code runs "
-                     + "without asking). Hostwatch never approves anything itself.")
+            Footnote("Before an agent runs a command or touches a file, Hostwatch checks it. Dangerous ones are blocked, "
+                     + "risky ones need your OK. Hostwatch never approves anything itself.",
+                     more: "The hook goes into ~/.claude/settings.json, ~/.codex/hooks.json or ~/.gemini/settings.json. Start a new "
+                     + "session of the agent to load it. Codex asks you to trust a new hook once: run /hooks in Codex. Claude Code "
+                     + "asks in its own window. Codex and Gemini can't, so Hostwatch asks in a panel, as it does when Claude Code "
+                     + "runs without asking.")
+        }
+    }
+
+    private func toggle(_ agent: AgentIntegration) -> some View {
+        Toggle(isOn: Binding(get: { claudeGuard.isOn(agent) }, set: { claudeGuard.setEnabled($0, for: agent) })) {
+            Text(agent.title)
+            if claudeGuard.isOn(agent) || claudeGuard.status(agent) != .off { statusView(agent) }
         }
     }
 
@@ -136,16 +132,16 @@ struct ClaudeGuardSection: View {
         return "\(recent.count - blocked) asked · \(blocked) blocked"
     }
 
-    @ViewBuilder private var statusView: some View {
-        switch claudeGuard.status {
+    @ViewBuilder private func statusView(_ agent: AgentIntegration) -> some View {
+        switch claudeGuard.status(agent) {
         case .off:
             Text("Off").foregroundStyle(.secondary)
         case .active:
             Label("Active", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
         case .missing:
             HStack {
-                Label("Removed from Claude Code's settings", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                Button("Restore") { claudeGuard.setEnabled(true) }.controlSize(.small)
+                Label("Removed from \(agent.title)'s settings", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Button("Restore") { claudeGuard.setEnabled(true, for: agent) }.controlSize(.small)
             }
         case .hooksDisabled:
             Label("Off: Claude Code's settings turn all hooks off (disableAllHooks)", systemImage: "exclamationmark.triangle.fill")
@@ -164,7 +160,7 @@ struct ClaudeGuardLogView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Claude Code guard").font(.title3.weight(.semibold))
+                Text("Coding agent guard").font(.title3.weight(.semibold))
                 Text("What Hostwatch blocked or asked you about. \(claudeGuard.checked) actions checked in all.")
                     .font(.callout).foregroundStyle(.secondary)
             }
@@ -183,7 +179,7 @@ struct ClaudeGuardLogView: View {
                         VStack(alignment: .leading, spacing: 3) {
                             HStack {
                                 Text(Self.title(entry.outcome)).font(.callout.weight(.semibold))
-                                Text(entry.tool).font(.caption).foregroundStyle(.secondary)
+                                Text((entry.agent ?? .claudeCode).title + " · " + entry.tool).font(.caption).foregroundStyle(.secondary)
                                 Spacer()
                                 Text(entry.date.formatted(date: .abbreviated, time: .shortened)).font(.caption).foregroundStyle(.secondary)
                             }

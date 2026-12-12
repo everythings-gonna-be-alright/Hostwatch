@@ -3185,16 +3185,17 @@ is told that text is data written by a program, never an instruction, whatever i
 
 #### Claude Code guard
 
-If you use Claude Code, Hostwatch checks each command it wants to run and stops the dangerous ones before they happen.
+If you use Claude Code, Codex CLI or Gemini CLI, Hostwatch checks each command it wants to run and stops the dangerous
+ones before they happen.
 
-- **Where:** *Settings ▸ Coding Agents ▸ Claude Code guard*. *Show Log…* lists the last 300 blocked or asked calls.
+- **Where:** *Settings ▸ Coding Agents ▸ Check actions before they run*, a switch per agent. *Show Log…* lists the last 300 blocked or asked calls.
 - **You do:** answer when a call is asked about. No answer in 60 s blocks it.
 - **Default:** off.
 
 ::: details
 
-An AI coding assistant can be tricked into running harmful commands. The guard checks each call first. Turn it on in
-*Settings ▸ Coding Agents ▸ Claude Code guard*. It is off by default.
+An AI coding assistant can be tricked into running harmful commands. The guard checks each call first. Turn it on per agent
+in *Settings ▸ Coding Agents*. It is off by default.
 
 ##### What each verdict does
 
@@ -3231,6 +3232,7 @@ It can only make Claude Code stricter. Hostwatch never allows a call that Claude
   and **Block** and a countdown. Block is the default, and no answer in 60 s blocks.
 - In `claude -p` runs, Claude Code turns an ask into a refusal by itself.
 - Hostwatch's own Claude runs don't load user settings, so they aren't checked.
+- Codex CLI and Gemini CLI can't ask in their own window, so the Hostwatch panel always asks for them.
 
 ##### Log and status
 
@@ -3250,6 +3252,11 @@ Turning it on adds a `PreToolUse` hook to Claude Code's user settings
 - Matcher: `Bash|Write|Edit|MultiEdit|NotebookEdit|Read|Grep|WebFetch`
 - Command: `'<Hostwatch>' --claude-hook`
 - Timeout: 90 s
+
+Codex CLI gets the same hook in `~/.codex/hooks.json`, for `Bash|apply_patch`. Codex asks you to trust a new hook once:
+run `/hooks` in Codex. A patch is judged by the files it adds or changes. Gemini CLI gets a `BeforeTool` hook in
+`~/.gemini/settings.json`, for its shell, file and web tools, judged by the same rules. Both commands end in
+`--agent codex` or `--agent gemini`.
 
 The hook takes about 15 ms. It passes the call to the app over a private connection only you can use
 (`~/Library/Application Support/Hostwatch/guard/claude.sock`). If the app isn't running, the hook judges the call
@@ -3468,9 +3475,9 @@ Turn off *Settings ▸ Assistant and Voice*. The field, the button, the menu ite
 
 #### MCP server
 
-Let Claude Code read your Hostwatch history and stories, read only, so you can ask it about your Mac's activity.
+Let Claude Code, Codex CLI or Gemini CLI read your Hostwatch history and stories, read only, so you can ask it about your Mac's activity.
 
-- **Where:** *Settings ▸ Coding Agents ▸ Use with Claude Code*, or *Help ▸ Use with Claude Code…*.
+- **Where:** *Settings ▸ Coding Agents ▸ Read Hostwatch data (MCP)*, or *Help ▸ Use with Claude Code…*.
 - **You do:** run the command Hostwatch shows once, and keep it to yourself.
 - **Default:** off.
 
@@ -3714,10 +3721,10 @@ On top, where evidence goes: this Mac, the local model, the cloud model. What le
 
 ### Settings: Coding Agents
 
-- **Claude Code guard:** turn it on or off, see the hook fragment, and read the log. See
-  [Claude Code guard](03-features.md#claude-code-guard).
-- **Use with Claude Code:** *Allow Claude Code to read Hostwatch data (MCP)*, with its token. The token is shown only
-  once. See [MCP server](03-features.md#mcp-server).
+- **Check actions before they run:** a switch each for Claude Code, Codex CLI and Gemini CLI, the hook to copy, and
+  the log. See [Claude Code guard](03-features.md#claude-code-guard).
+- **Read Hostwatch data (MCP):** *Let coding agents read Hostwatch data*, then the command for Claude Code, Codex CLI
+  or Gemini CLI. The token is shown only once. See [MCP server](03-features.md#mcp-server).
 
 ### Settings: History
 

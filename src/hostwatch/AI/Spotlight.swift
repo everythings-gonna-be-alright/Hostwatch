@@ -67,7 +67,7 @@ enum AssistantElement: String, CaseIterable, Sendable {
         case .acceptAI: "Accept AI suggestions without asking"
         case .aiCheck: "Check new launches, file access and connections with AI first"
         case .claudeGuard: "Check Claude Code's actions before they run"
-        case .mcpAccess: "Allow Claude Code to read Hostwatch data"
+        case .mcpAccess: "Let coding agents read Hostwatch data"
         case .recordHistory: "Record activity history"
         case .historySize: "Maximum size"
         case .clearHistory: "Clear History"

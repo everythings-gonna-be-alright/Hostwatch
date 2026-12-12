@@ -61,7 +61,7 @@ import Testing
         let ownServer = AIFlow.nodes(engine: .hybrid, local: .apple, server: nil, serverIsLocal: true, strong: "127.0.0.1",
                                      strongCompany: "127.0.0.1", strongLeaves: false)
         #expect(ownServer.last == AIFlowNode(title: "127.0.0.1", detail: "the rest, on this Mac", leavesMac: false))
-        #expect(SettingsIndex.search("codex").first?.title == "Cloud provider")
+        #expect(SettingsIndex.search("codex").prefix(3).contains { $0.title == "Cloud provider" })
     }
 
     @MainActor final class Box { var size = 2, sound = true }

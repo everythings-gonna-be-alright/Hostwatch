@@ -150,10 +150,10 @@ On top, where evidence goes: this Mac, the local model, the cloud model. What le
 
 ### Settings: Coding Agents
 
-- **Claude Code guard:** turn it on or off, see the hook fragment, and read the log. See
-  [Claude Code guard](03-features.md#claude-code-guard).
-- **Use with Claude Code:** *Allow Claude Code to read Hostwatch data (MCP)*, with its token. The token is shown only
-  once. See [MCP server](03-features.md#mcp-server).
+- **Check actions before they run:** a switch each for Claude Code, Codex CLI and Gemini CLI, the hook to copy, and
+  the log. See [Claude Code guard](03-features.md#claude-code-guard).
+- **Read Hostwatch data (MCP):** *Let coding agents read Hostwatch data*, then the command for Claude Code, Codex CLI
+  or Gemini CLI. The token is shown only once. See [MCP server](03-features.md#mcp-server).
 
 ### Settings: History
 

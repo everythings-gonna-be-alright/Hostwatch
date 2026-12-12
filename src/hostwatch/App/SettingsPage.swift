@@ -50,7 +50,7 @@ enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
         case .models: "Who reads the evidence, and where it goes."
         case .assistant: "Ask Hostwatch in words, typed or spoken."
         case .checks: "AI checks before you're asked, and suggestions for new patterns."
-        case .agents: "Claude Code's actions, and its read-only access to Hostwatch."
+        case .agents: "Coding agents' actions, and their read-only access to Hostwatch."
         }
     }
 
@@ -154,8 +154,8 @@ enum SettingsIndex {
         .aiSuggestions: ["classify", "suggest", "auto"],
         .acceptAI: ["auto accept", "approve", "verdict"],
         .aiCheck: ["ai check", "notice", "before asking", "triage"],
-        .claudeGuard: ["claude code", "guard", "hook", "agent"],
-        .mcpAccess: ["mcp", "claude code", "token", "integration"],
+        .claudeGuard: ["claude code", "codex", "gemini", "guard", "hook", "agent"],
+        .mcpAccess: ["mcp", "claude code", "codex", "gemini", "token", "integration"],
         .recordHistory: ["time travel", "record", "log"],
         .historySize: ["disk", "storage", "space", "gigabytes", "size"],
         .clearHistory: ["delete", "erase", "wipe"],

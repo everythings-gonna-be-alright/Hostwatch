@@ -80,12 +80,17 @@ struct CodingAgentsPane: View {
         Pane {
             ClaudeGuardSection(claudeGuard: claudeGuard, ui: ui)
             Section {
-                Toggle("Allow Claude Code to read Hostwatch data (MCP)", isOn: Binding(
+                Toggle("Let coding agents read Hostwatch data", isOn: Binding(
                     get: { ui.mcpEnabled },
                     set: { on in on ? newToken() : disableMCP() })).spotlight(.mcpAccess)
-                if let command = ui.mcpCommand {
+                if let token = ui.mcpToken {
+                    Picker("Agent", selection: $ui.mcpAgent) {
+                        ForEach(AgentIntegration.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    let command = ui.mcpAgent.mcpCommand(token: token, executable: MCPAccess.executable)
                     Text(command)
-                        .font(.system(size: 11, design: .monospaced))
+                        .font(DS.Face.data)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                     LabeledContent("Run it once in Terminal") {
@@ -96,12 +101,13 @@ struct CodingAgentsPane: View {
                         }
                         .buttonStyle(.borderedProminent)
                     }
+                    .onChange(of: ui.mcpAgent) { ui.copied = false }
                 } else if ui.mcpEnabled {
                     LabeledContent("Token") {
                         HStack {
                             Text("Issued · shown only once").foregroundStyle(.secondary)
                             Button("New Token…") { newToken() }
-                                .help("Creates a new token and command. Claude Code registrations with the old one stop working")
+                                .help("Creates a new token and commands. Registrations with the old one stop working")
                         }
                     }
                 }
@@ -121,13 +127,13 @@ struct CodingAgentsPane: View {
                     }
                 }
             } header: {
-                Text("Use with Claude Code")
+                Text("Read Hostwatch data (MCP)")
             } footer: {
-                Footnote("Read-only, and off until you allow it.",
-                         more: "Read-only access to recorded activity for Claude Code. Off until you allow it. Then "
-                         + "Claude Code must present the token from this command. Hostwatch keeps only the "
-                         + "token's hash, so copy the command now. New Token or turning access off cuts off "
-                         + "every earlier registration. Secrets are masked. Nothing can be changed through it.")
+                Footnote("Read-only, and off until you allow it. Works with Claude Code, Codex CLI and Gemini CLI.",
+                         more: "Read-only access to recorded activity for a coding agent. Off until you allow it. Then the "
+                         + "agent must present the token from its command. Hostwatch keeps only the token's hash, so copy "
+                         + "the commands you need now. New Token or turning access off cuts off every earlier registration. "
+                         + "Secrets are masked. Nothing can be changed through it.")
             }
         }
         .sheet(isPresented: $ui.showGuardLog) {
@@ -179,7 +185,7 @@ extension CodingAgentsPane {
     fileprivate func newToken() {
         do {
             let token = try MCPAccess.issueToken()
-            ui.mcpCommand = MCPAccess.command(token: token)
+            ui.mcpToken = token
             ui.mcpEnabled = true
             ui.mcpError = nil
             ui.copied = false
@@ -191,7 +197,7 @@ extension CodingAgentsPane {
     fileprivate func disableMCP() {
         MCPAccess.disable()
         ui.mcpEnabled = false
-        ui.mcpCommand = nil
+        ui.mcpToken = nil
     }
 }
 
