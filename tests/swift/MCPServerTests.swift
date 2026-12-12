@@ -31,6 +31,8 @@ import Testing
             ["kind": "exec", "pid": 200, "ppid": 1, "name": "reused", "proc": "/usr/bin/true", "target": "/usr/bin/true",
              "parent": "/sbin/launchd", "args": "", "ts": ts(10)],            // pid 200 reused later
             ["kind": "file", "pid": 500, "ppid": 1, "name": "old", "proc": "/x", "target": "/old", "extra": "r", "ts": ts(3 * 24 * 60)],
+            // Not an event: the collector's network map, kept in history too.
+            ["kind": "netmap", "neighbors": [["ip": "192.168.1.1", "mac": "aa:bb:cc:dd:ee:ff"]], "ts": ts(5)],
         ]
         let lines = try events.map { String(decoding: try JSONSerialization.data(withJSONObject: $0), as: UTF8.self) }
         let historyFile = history.appendingPathComponent("activity-20270112-000000-000.jsonl")
@@ -161,6 +163,8 @@ import Testing
         let old = try call("search_events", ["since": "7d", "query": "/old"])
         #expect(old.text.contains("/old"))
         #expect(try call("search_events", ["since": "next tuesday"]).isError)
+        let router = try call("search_events", ["query": "192.168.1.1"])      // only in the network map's report
+        #expect(!router.text.contains("netm") && !router.isError)
     }
 
     @Test func patternsStoriesDomains() throws {
