@@ -79,6 +79,8 @@
 
 ### Fixes
 
+- **Patterns and Events line up** – a pattern on its own and one in a group start their columns at the same place.
+
 - **A held AI button on a light window** – Chat and the other AI buttons show a clear violet tint with a thin edge, not a muddy grey.
 
 - **A highlight catches the eye once** – the light goes round once, then a still outline stays. The chat says what it lit, with *Show Again* and a *Highlight* button on results.

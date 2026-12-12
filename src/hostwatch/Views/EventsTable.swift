@@ -60,7 +60,7 @@ struct EventsTable: NSViewRepresentable {
         outline.backgroundColor = RowBand.ground             // the list's ground, as Patterns has (RowBand.GroundView)
         outline.allowsMultipleSelection = true
         outline.allowsColumnReordering = false
-        outline.indentationPerLevel = 12
+        outline.indentationPerLevel = 0     // a lone row and a grouped one line up: the heading marks the group
         outline.floatsGroupRows = true
         for c in Self.columns {
             let column = NSTableColumn(identifier: .init(c.id))

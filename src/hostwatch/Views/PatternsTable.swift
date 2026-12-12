@@ -59,7 +59,7 @@ struct PatternsTable: NSViewRepresentable {
         outline.backgroundColor = RowBand.ground
         outline.allowsMultipleSelection = true
         outline.allowsColumnReordering = false
-        outline.indentationPerLevel = 12
+        outline.indentationPerLevel = 0     // a lone pattern and a grouped one line up: the heading marks the group
         outline.headerView = LegendHeaderView(frame: NSRect(x: 0, y: 0, width: 0, height: 28))
         outline.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
         outline.dataSource = context.coordinator

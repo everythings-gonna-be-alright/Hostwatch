@@ -33,7 +33,8 @@ the ones a machine can check.
   row. One row alone keeps the glass lens. A lens per row stacked into a grey wall. From two rows the toolbar shows
   `SelectionChip` ("12 Selected ×"), which clears them.
 - **A group is a heading, never a tile** (`GroupRowView`): its band on the list's ground under a hairline, as Mail
-  and Finder group. A filled tile is what selection looks like.
+  and Finder group. A filled tile is what selection looks like. Rows in a group are not indented: a lone row and a
+  grouped one keep their columns in one line.
 - **Page colours are calm:** a page's backdrop (`PageBackdrop`, `AreaAccent`) never wears red or pink, which read as
   alarm on a page you spend long on.
 - **Status colours are reserved:** red for stopped, blocked or critical, orange for attention and warnings, green for
