@@ -208,7 +208,8 @@ struct FirewallPromptView: View {
                                        "Block this connection. Next time you're asked again",
                                        "Let this connection through. Next time you're asked again",
                                        "Allow it, and every connection of this pattern from now on"),
-                                scope: AnswerScope.lines(program: prompt.who, unknown: prompt.isUnknownProgram, pattern: pattern))
+                                scope: AnswerScope.lines(program: prompt.who, unknown: prompt.isUnknownProgram, pattern: pattern),
+                                forSession: prompt.again)
             }
         }
     }

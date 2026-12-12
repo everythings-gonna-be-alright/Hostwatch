@@ -1,0 +1,118 @@
+import Foundation
+import Testing
+@testable import Hostwatch
+
+/// Fewer repeat questions (ADR 0042): git fetches per host, Allow for This Session, test runs that go on.
+@Suite struct GitFetchPerHost {
+    let ssh = "/usr/bin/ssh"
+
+    @Test func aFetchIsOnePatternPerHost() {
+        let a = SignatureBuilder.launchPattern(target: ssh, args: "ssh -o SendEnv=GIT_PROTOCOL git@github.com 'git-upload-pack 'team/app.git''")
+        let b = SignatureBuilder.launchPattern(target: ssh, args: "ssh -o SendEnv=GIT_PROTOCOL git@github.com 'git-upload-pack 'team/web.git''")
+        #expect(a == "/usr/bin/ssh -o SendEnv=GIT_PROTOCOL git@github.com git-upload-pack ‹any repository›")
+        #expect(a == b)
+        let other = SignatureBuilder.launchPattern(target: ssh, args: "ssh git@gitlab.example.org git-upload-pack team/app.git")
+        #expect(other.contains("gitlab.example") && other.hasSuffix("git-upload-pack ‹any repository›"))
+    }
+
+    @Test func aPushOrAnythingMoreKeepsItsWords() {
+        let push = SignatureBuilder.launchPattern(target: ssh, args: "ssh git@github.com git-receive-pack team/app.git")
+        #expect(push.hasSuffix("git-receive-pack team/app.git"))
+        let more = SignatureBuilder.launchPattern(target: ssh, args: "ssh git@github.com 'git-upload-pack x.git; cat > /tmp/y'")
+        #expect(!more.contains(GitFetch.anyRepository))
+    }
+
+    @Test func yourDecisionOnARepositoryMovesToItsHost() {
+        let old = "/usr/bin/ssh git@github.com git-upload-pack team/app.git"
+        let e = SignatureEntry(id: "exec|git|\(old)", kind: .exec, process: "git", pattern: old, count: 1, firstSeen: Date(),
+                               lastSeen: Date(), status: .safe, source: "you", exampleName: "ssh", examplePid: 1,
+                               exampleProc: ssh, exampleTarget: ssh, exampleExtra: "", exampleParent: "/usr/bin/git")
+        #expect(SignatureStore.renamedKey(e) == "exec|git|/usr/bin/ssh git@github.com git-upload-pack ‹any repository›")
+    }
+}
+
+@Suite struct SessionAllowCount {
+    @Test func theSecondAllowOnceLastsTheSession() {
+        var s = SessionAllow()
+        #expect(!s.offered("k"))
+        s.allowed("k")
+        #expect(s.offered("k") && !s.allows("k"))
+        s.allowed("k")
+        #expect(s.allows("k"))
+        s.blocked("k")
+        #expect(!s.offered("k") && !s.allows("k"))
+    }
+
+    @Test func onlyTheToolsOwnRunnerCounts() {
+        #expect(TestRun.isRunner("/Library/Developer/CommandLineTools/usr/libexec/swift/pm/swiftpm-testing-helper"))
+        #expect(TestRun.isRunner("/Applications/Xcode.app/Contents/Developer/usr/bin/xctest"))
+        #expect(!TestRun.isRunner("/Users/me/bin/swiftpm-testing-helper"))
+        #expect(!TestRun.isRunner("/tmp/xctest"))
+    }
+}
+
+@MainActor @Suite(.serialized) struct RepeatQuestions {
+    func monitor() -> (ProtectionMonitor, Box) {
+        _ = TestEnv.ready
+        let suite = "rq-\(UUID().uuidString)"
+        let m = ProtectionMonitor(defaults: UserDefaults(suiteName: suite)!,
+                                  fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(suite))
+        let box = Box()
+        m.answer = { id, allow, ttl in box.answers.append((id, allow, ttl)) }
+        m.launchMode = .ask
+        return (m, box)
+    }
+
+    final class Box { var answers: [(Int, Bool, TimeInterval)] = [] }
+
+    func ask(_ m: ProtectionMonitor, _ id: Int, parent: String = "/bin/zsh", seconds: TimeInterval = 30) {
+        let path = "/usr/bin/curl"
+        let e = ActivityEvent(kind: .exec, time: "12:00:00", pid: 5000 + id, ppid: 9, name: "curl", proc: path, target: path,
+                              extra: "", parent: parent, args: "curl https://example.com")
+        m.handleAsk(ProtectionAsk(id: id, event: e, area: .launches, reason: "", group: nil,
+                                  deadline: Date().addingTimeInterval(seconds)), status: .unclassified)
+    }
+
+    @Test func theThirdTimeIsNotAsked() {
+        let (m, box) = monitor()
+        ask(m, 1)
+        #expect(m.prompts.first?.again == false)
+        m.respond(1, .allowOnce)
+        ask(m, 2)
+        #expect(m.prompts.first?.again == true)                         // offered as Allow for This Session
+        m.respond(2, .allowOnce)
+        ask(m, 3)
+        #expect(m.prompts.isEmpty && box.answers.last.map { $0.0 == 3 && $0.1 && $0.2 == 0 } == true)
+    }
+
+    @Test func aTestRunsQuestionGoesOnWhenUnanswered() {
+        let (m, box) = monitor()
+        ask(m, 1, parent: "/Library/Developer/CommandLineTools/usr/libexec/swift/pm/swiftpm-testing-helper")
+        let held = m.prompts.first
+        #expect(held?.testRun == true)
+        m.expire(1)
+        #expect(m.prompts.isEmpty && box.answers.last.map { $0.0 == 1 && $0.1 } == true)
+        ask(m, 2)                                                        // anyone else's: the collector blocks it
+        m.expire(2)
+        #expect(box.answers.last?.0 != 2)
+    }
+
+    @MainActor @Test func theFirewallCountsTooAndABlockStartsOver() throws {
+        _ = TestEnv.ready
+        let fw = FirewallMonitor(defaults: scratchDefaults("hw-rq"), fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("rq-\(UUID()).json"))
+        var answers: [(String, Bool)] = []
+        fw.answer = { k, a, _ in answers.append((k, a)) }
+        fw.markPattern = { _, _ in }
+        fw.status = { _ in .unclassified }
+        fw.mode = .ask
+        func connect(_ key: String, pid: Int) { fw.handleAsk(key: key, event: net("/usr/bin/curl", pid: pid, to: "93.184.216.34:443", host: "api.example.com")) }
+        connect("k1", pid: 1)
+        fw.resolve(try #require(fw.prompts.first).id, allow: true, once: true)
+        connect("k2", pid: 2)
+        let second = try #require(fw.prompts.first)
+        #expect(second.again)
+        fw.resolve(second.id, allow: true, once: true)
+        connect("k3", pid: 3)
+        #expect(fw.prompts.isEmpty && answers.last.map { $0.0 == "k3" && $0.1 } == true)
+    }
+}

@@ -26,8 +26,8 @@ struct ProtectionPromptView: View {
                       icon: ProcessIcons.icon(ask.event.proc), title: Self.title(ask, place: place)) {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, Int(ask.deadline.timeIntervalSince(context.date).rounded(.up)))
-                // Paused by Hostwatch: it goes on without an answer, as Hold does. Held by Endpoint Security: blocked.
-                Label(ask.reactive ? "Continues in \(left) s" : "Blocks in \(left) s", systemImage: "timer")
+                // Paused by Hostwatch, or started by your test run: it goes on without an answer. Else blocked.
+                Label(ask.reactive || ask.testRun ? "Continues in \(left) s" : "Blocks in \(left) s", systemImage: "timer")
                     .font(.callout.monospacedDigit()).foregroundStyle(.orange)
             }
         } detail: {
@@ -68,7 +68,8 @@ struct ProtectionPromptView: View {
                             help: ("Stop it, and mark its pattern Dangerous: it's stopped every time",
                                    "Stop it this time. Next time you're asked again",
                                    "Let it go on this time. Next time you're asked again",
-                                   "Let it go on, and mark its pattern Safe"))
+                                   "Let it go on, and mark its pattern Safe"),
+                            forSession: ask.again)
         }
     }
 }

@@ -88,6 +88,10 @@ struct ProtectionAsk: Identifiable, Sendable {
     var other = ""
     var into = false
     var escapes = false
+    /// You allowed its pattern once already this session: Allow Once reads Allow for This Session.
+    var again = false
+    /// Started by your test run: no answer lets it go on (`TestRun`).
+    var testRun = false
 }
 
 @MainActor
@@ -254,6 +258,11 @@ final class ProtectionMonitor: ObservableObject {
     var onAIAllowed: ((ProtectionAsk, String) -> Void)?
     /// Patterns the AI let go on this session: they pass again without another check, until you decide them.
     private(set) var aiAllowed: Set<String> = []
+    /// Your Allow Once answers this session, and the patterns you then allowed for the session.
+    private(set) var yours = SessionAllow()
+
+    /// Goes on without a question: let go this session by the AI, or by you.
+    func goesOn(_ key: String) -> Bool { aiAllowed.contains(key) || yours.allows(key) }
 
     func consider(_ e: inout ActivityEvent, status: SignatureStatus) {
         guard !paused, let (area, decision) = decide(e, status: status) else { return }
@@ -276,8 +285,8 @@ final class ProtectionMonitor: ObservableObject {
             e.protection = stopped ? .blocked : .wouldBlock
             e.protectionReason = stopped ? decision.reason : decision.reason + " (couldn't be stopped: not yours, or protected)"
         case .ask:
-            // Let go by the AI earlier this session: it isn't paused or checked again.
-            if aiAllowed.contains(e.signatureKey) { return }
+            // Let go earlier this session, by the AI or by you: it isn't paused or checked again.
+            if goesOn(e.signatureKey) { return }
             guard engine.pause(pid: e.pid, path: path) else {
                 record(area: area, event: e, decision: decision, verdict: .ask, enforced: false)
                 return
@@ -287,7 +296,7 @@ final class ProtectionMonitor: ObservableObject {
             prompts.append(ProtectionAsk(id: -nextLocalAsk, event: e,
                                          area: area, reason: decision.reason, group: decision.group,
                                          deadline: Date().addingTimeInterval(ReactiveEnforcer.pauseTimeout), reactive: true,
-                                         checking: checking))
+                                         checking: checking, again: yours.offered(e.signatureKey)))
             onPromptsChange?()
             if checking { checkWithAI(-nextLocalAsk) }
         case .allow:
@@ -553,10 +562,15 @@ final class ProtectionMonitor: ObservableObject {
             answer?(ask.id, false, 60)
             record(area: area, event: ask.event, decision: decision, verdict: .block, enforced: true)
         case .ask:
-            // Let go by the AI earlier this session: not held or checked again.
-            if aiAllowed.contains(ask.event.signatureKey) { answer?(ask.id, true, 0); return }
+            // Let go earlier this session, by the AI or by you: not held or checked again.
+            if goesOn(ask.event.signatureKey) { answer?(ask.id, true, 0); return }
             waiting?(ask.id)
             var held = ask
+            held.again = yours.offered(ask.event.signatureKey)
+            if ask.area == .launches, TestRun.isRunner(ask.event.parent) {
+                held.testRun = true
+                held.deadline = ask.deadline.addingTimeInterval(-TestRun.lead)
+            }
             held.reason = decision.reason
             held.group = decision.group
             // A second name outside a protected place is yours to decide: the AI sees a macOS tool and calls it safe.
@@ -637,7 +651,8 @@ final class ProtectionMonitor: ObservableObject {
         }
     }
 
-    /// Always Block and Always Allow decide the pattern. Block Once and Allow Once decide only this time.
+    /// Always Block and Always Allow decide the pattern. Block Once and Allow Once decide only this time, except a
+    /// second Allow Once, offered as Allow for This Session (`ProtectionAsk.again`).
     enum PromptAnswer { case block, blockOnce, allowOnce, alwaysAllow }
     /// You answered a question: the decision log.
     var onAnswered: ((ProtectionAsk, PromptAnswer) -> Void)?
@@ -654,6 +669,11 @@ final class ProtectionMonitor: ObservableObject {
             engine.release(pid: ask.event.pid, path: Self.subject(ask.event), stop: choice == .block || choice == .blockOnce)
         }
         if ask.area == .launches { onLaunchAnswered?(ask.event, choice == .allowOnce || choice == .alwaysAllow) }
+        switch choice {
+        case .block, .blockOnce: yours.blocked(ask.event.signatureKey)
+        case .allowOnce: yours.allowed(ask.event.signatureKey)
+        case .alwaysAllow: break
+        }
         switch choice {
         case .block:
             if !ask.reactive { answer?(id, false, 60) }
@@ -673,12 +693,18 @@ final class ProtectionMonitor: ObservableObject {
         }
     }
 
-    /// No answer in time: the collector decides by the mode, a program Hostwatch paused goes on (as Hold does).
+    /// No answer in time: the collector decides by the mode, a program Hostwatch paused goes on (as Hold does), and
+    /// so does one your test run started.
     func expire(_ id: Int) {
         if let ask = prompts.first(where: { $0.id == id }) { onExpired?(ask) }
-        if let ask = prompts.first(where: { $0.id == id }), ask.reactive {
-            engine.release(pid: ask.event.pid, path: Self.subject(ask.event), stop: false)
-            record(area: ask.area, event: ask.event, decision: .init(verdict: .ask, reason: "no answer: it went on", group: ask.group),
+        if let ask = prompts.first(where: { $0.id == id }), ask.reactive || ask.testRun {
+            if ask.reactive {
+                engine.release(pid: ask.event.pid, path: Self.subject(ask.event), stop: false)
+            } else {
+                answer?(id, true, 0)
+            }
+            let why = ask.testRun ? "no answer: your test run went on" : "no answer: it went on"
+            record(area: ask.area, event: ask.event, decision: .init(verdict: .ask, reason: why, group: ask.group),
                    verdict: .ask, enforced: false)
         }
         prompts.removeAll { $0.id == id }

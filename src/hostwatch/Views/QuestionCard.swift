@@ -154,6 +154,8 @@ struct QuestionAnswers: View {
     var help: (alwaysBlock: String, blockOnce: String, allowOnce: String, alwaysAllow: String)
     /// A word under Always Allow when it covers far more than this, or can't be offered (`AnswerScope`).
     var scope: AnswerScope.Lines? = nil
+    /// You allowed this pattern once already: the once answer lasts until Hostwatch quits (`SessionAllow`).
+    var forSession = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
@@ -167,9 +169,9 @@ struct QuestionAnswers: View {
             }
             Divider()
             VStack(spacing: 8) {
-                Button(action: allowOnce) { Text("Allow Once").frame(maxWidth: .infinity) }
+                Button(action: allowOnce) { Text(forSession ? "Allow for This Session" : "Allow Once").frame(maxWidth: .infinity) }
                     .keyboardShortcut(.defaultAction)
-                    .help(help.allowOnce)
+                    .help(forSession ? Self.sessionHelp : help.allowOnce)
                 Button(action: alwaysAllow) { Text("Always Allow").frame(maxWidth: .infinity) }
                     .buttonStyle(.glassProminent)
                     .disabled(scope?.allowOffered == false)
@@ -185,6 +187,8 @@ struct QuestionAnswers: View {
         .fixedSize(horizontal: false, vertical: true)
         .controlSize(.large)
     }
+
+    static let sessionHelp = "You allowed it once already. Let it go on without asking until Hostwatch quits"
 
     private func caption(_ text: Text, warn: Bool = false) -> some View {
         text.font(.callout).foregroundStyle(warn ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))

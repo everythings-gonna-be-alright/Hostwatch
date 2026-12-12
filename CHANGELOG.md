@@ -69,6 +69,7 @@
 
 ### Fixes
 
+- **Fewer repeat questions** – the second *Allow Once* of a pattern offers *Allow for This Session*. A git fetch is one pattern per host, not per repository. A program your test run started goes on when you don't answer, still watched.
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
 - **The send button is round** – an icon alone sits in a true circle, not an oval.
 - **No story from a Swift build** – an agent's long command that edits files and builds a Swift package was a dangerous story: the command was judged by where it was cut, and Swift's own build step taken for a dropped program.

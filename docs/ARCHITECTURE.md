@@ -45,6 +45,7 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
   the pattern rules (the general rule `specificPath` / `isTooWide`, projects, scratch trees, Homebrew, system
   programs' ordinary reads, plain tools), code-signing adjustments (`withSigning`).
 - `AgentCommand.swift` — an AI agent's shell launches as one pattern, its wrapper shortened, and the old warnings cleared.
+- `GitFetch.swift` — a git fetch over ssh as one pattern per host (ADR 0042).
 - `PatternStore.swift` — `SignatureStore`: observe, decide, rules applied, persistence (snapshot + journal), tidy
   (prune, fold), regroup (migration into today's pattern forms), merges and aliases, `dropInterpreterTrust`.
 - `PatternClassifier.swift` — batch classification with Claude or the on-device model (`OnDeviceTriage.swift`).
@@ -101,6 +102,7 @@ ADR 0011), `AppFileRules.swift` (one card per app with its own places, and the c
 ADR 0021), `ReactiveEnforcer.swift` (Ask and Strict until Endpoint Security: stop or pause right after the event),
 `AgentLimits.swift` (what a project's agents may not open or reach: pure, and its store) and `AgentLimitGuard.swift`
 (holds sessions to it at the earliest place that can), both ADR 0032,
+`SessionAllow.swift` (Allow for This Session) and `TestRun.swift` (a test run's question goes on), both ADR 0042,
 `HoldPrograms.swift` (programs the collector settles itself) and `AwayReport.swift` (what it decided while the app was
 away), both ADR 0029.
 The page is `Views/ProtectionView.swift` (Rules ▸ Protection) with `Views/AppFileRulesView.swift`, the question panel

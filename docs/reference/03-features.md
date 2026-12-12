@@ -158,6 +158,8 @@ rules that don't name who still match the program from anyone. Apps keep their p
   `python3 -c ‹import json,sys …›`. Anything that could run other code, write a file or reach out keeps its full
   text: `os`, `subprocess`, `urllib`, `base64`, `exec`, `eval`, `getattr`, `__import__`, `open(…, "w")`,
   `yaml.load`. Node's inline code isn't read this way.
+- **git over ssh:** a fetch is one pattern per host: `ssh git@github.com git-upload-pack ‹any repository›`. A push
+  keeps its repository, since pushing to a stranger's repository is how code leaves (ADR 0042).
 - **The iOS Simulator's services:** its launchers starting an Apple-signed program of the same runtime are one
   pattern, `iOS Simulator system service`. The runtime's random mount name is one name in patterns.
 - **Local ports:** a connection on this Mac or your network to an ordinary port (1024 to 49151) is one pattern per
@@ -1217,7 +1219,8 @@ or **Strict**. The connections themselves are in the **Network** tab (⌘5), nex
 - **Watch:** judges every connection and lists what wouldn't simply pass. Watch blocks nothing.
 - **Ask:** something new waits, with no time limit, while a window asks you **Allow / Block**. *Always Block* blocks
   that destination (its domain, or the address when it has no name) for that program, so its other destinations are
-  still judged. *Always Allow* marks the connection's pattern Safe. Unblock on the app's card is in effect at once.
+  still judged. *Always Allow* marks the connection's pattern Safe. The second *Allow Once* for a pattern reads *Allow
+  for This Session*, as in Protection. Unblock on the app's card is in effect at once.
 - **Strict:** something new is refused.
 
 ##### Firewall rules: Global rules and App rules
@@ -1457,10 +1460,12 @@ The question offers four answers:
 
 - **Always Block:** marks the pattern Dangerous.
 - **Block Once:** stops it this time only.
-- **Allow Once:** lets it go on this time only.
+- **Allow Once:** lets it go on this time only. The second time you allow the same pattern, it reads **Allow for This
+  Session**: no more questions about it until Hostwatch quits. Nothing is decided for good.
 - **Always Allow:** marks the pattern Safe.
 
-macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked.
+macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked. A
+program your test run started (`swift test`, `xctest`) goes on instead, still watched (ADR 0042).
 
 Launch and file questions share one window, like the firewall's, with the same split card. When more wait they stack
 as a deck, each with its time left. Step through them, or answer all of a program's at once in the footer. The
