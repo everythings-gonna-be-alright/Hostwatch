@@ -9,6 +9,7 @@
 ### Fixes
 
 - **One header for Launches, Files and Network** – the mode and *?* in the same place on each, no *…* menu, and every Overview card ends with its own page.
+- **Always Allow sticks for held launches** – a launch from a fresh fork could be judged as an earlier process with the same pid, so it missed your decisions, and Always Allow was lost. A build asked about codesign 10 times.
 - **Counts on corners stay whole** – the Agents rail no longer cuts a session's count.
 
 ## 0.30.0 – Ask your Mac

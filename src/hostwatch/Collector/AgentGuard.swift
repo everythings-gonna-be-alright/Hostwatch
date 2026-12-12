@@ -16,6 +16,10 @@ struct HoldRequest: Sendable {
     var parent = ""             // launches: the program that launched it
     var args = ""
     var cwd = ""                // launches of interpreters: the folder a relative script path is read against
+    // Launches: the launching process exactly, by its audit token and its parent's. Its pid alone may still name an
+    // earlier process in the lineage (a fork not learned yet), and who is behind it would be someone else's.
+    var generation = 0
+    var parentPid = 0, parentGeneration = 0
     var file = ""               // opens
     var mode = "r"
     var uid: uid_t
@@ -42,6 +46,8 @@ struct HoldRequest: Sendable {
         if what == .exec {
             f.append(("args", .str(args)))
             if !cwd.isEmpty { f.append(("cwd", .str(cwd))) }
+            if generation > 0 { f.append(("gen", .int(generation))) }
+            if parentPid > 0 { f += [("parent_pid", .int(parentPid)), ("parent_gen", .int(parentGeneration))] }
         } else { f += fileFields }
         return f
     }

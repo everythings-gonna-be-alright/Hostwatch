@@ -544,10 +544,18 @@ final class Agent: @unchecked Sendable {   // each field under its named lock or
     /// pattern of, so their patterns agree.
     func addWho(_ ev: inout AgentEvent) {
         let pid = ev.int("pid")
-        guard pid > 0, ev.string("resp").isEmpty, ev.string("agent").isEmpty, let id = lineage.execution(ofPid: pid) else { return }
+        guard pid > 0, ev.string("resp").isEmpty, ev.string("agent").isEmpty else { return }
         // A launch held for your answer has no execution of its own yet: who is behind what this process launches.
         let launch = ev.kind.hasPrefix("guard_") && ev.string("what") == "exec"
-        switch launch ? lineage.whoForLaunch(by: id) : lineage.who(id) {
+        let who: Who
+        if launch, ev.int("gen") > 0 {
+            let parent = ev.int("parent_pid") > 0 ? ExecID(pid: ev.int("parent_pid"), generation: ev.int("parent_gen")) : nil
+            who = lineage.whoForHeldLaunch(caller: ExecID(pid: pid, generation: ev.int("gen")), parent: parent)
+        } else {
+            guard let id = lineage.execution(ofPid: pid) else { return }
+            who = launch ? lineage.whoForLaunch(by: id) : lineage.who(id)
+        }
+        switch who {
         case .agent(let name): ev.set("agent", .str(name))
         case .app(let path): ev.set("resp", .str(path))
         case .unknown: break

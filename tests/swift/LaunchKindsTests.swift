@@ -105,6 +105,10 @@ import Testing
         a.cwd = "/Users/x/work"; b.cwd = "/Users/x/Downloads/evil"
         #expect(a.key != b.key)
         #expect(a.fields.contains { $0.0 == "cwd" })
+        // Who is behind it comes from the launching process's token, sent with the question.
+        a.generation = 7; a.parentPid = 9; a.parentGeneration = 2
+        #expect(["gen", "parent_pid", "parent_gen"].allSatisfy { k in a.fields.contains { $0.0 == k } })
+        #expect(a.key == { var c = a; c.generation = 8; return c.key }())          // the same launch to the answer cache
         let shaped = ESShape.exec(caller: .init(path: "/bin/zsh", pid: 1, ppid: 0), target: .init(path: "/bin/bash", pid: 2, ppid: 1), args: ["bash", "./plan.sh"], cwd: "/Users/x/work")
         let exec = (shaped["event"] as? [String: Any])?["exec"] as? [String: Any]
         #expect((exec?["cwd"] as? [String: Any])?["path"] as? String == "/Users/x/work")

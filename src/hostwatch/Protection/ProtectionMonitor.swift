@@ -173,7 +173,7 @@ final class ProtectionMonitor: ObservableObject {
     /// What the collector's recent questions were answered with, for one it had to let go before the answer came.
     private var collectorVerdicts: [Int: (verdict: ProtectionVerdict, path: String)] = [:]
     /// Your answer that should stick: the pattern marked Safe (Always Allow) or Dangerous (Block).
-    var markPattern: ((String, SignatureStatus) -> Void)?
+    var markPattern: ((ActivityEvent, SignatureStatus) -> Void)?
     var onPromptsChange: (() -> Void)?
 
     /// Acts on programs until Endpoint Security can: stops what's blocked, pauses what's asked about.
@@ -720,7 +720,7 @@ final class ProtectionMonitor: ObservableObject {
         switch choice {
         case .block:
             if !ask.reactive { answer?(id, false, 60) }
-            markPattern?(ask.event.signatureKey, .dangerous)
+            markPattern?(ask.event, .dangerous)
             record(area: ask.area, event: ask.event,
                    decision: .init(verdict: .block, reason: "you blocked it", group: ask.group), verdict: .block, enforced: true)
         case .blockOnce:
@@ -732,7 +732,7 @@ final class ProtectionMonitor: ObservableObject {
             if !ask.reactive { answer?(id, true, 0) }
         case .alwaysAllow:
             if !ask.reactive { answer?(id, true, 300) }
-            markPattern?(ask.event.signatureKey, .safe)
+            markPattern?(ask.event, .safe)
         case .allowFolder(let folder):
             if !ask.reactive { answer?(id, true, 300) }
             var apps = appFiles

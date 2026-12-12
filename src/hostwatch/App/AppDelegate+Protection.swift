@@ -15,8 +15,12 @@ extension AppDelegate {
         protection.answer = { [weak self] id, allow, ttl in self?.model.sendGuardAnswer(id: id, allow: allow, ttl: ttl) }
         protection.waiting = { [weak self] id in self?.model.sendGuardWait(id: id) }
         model.onGuardLate = { [weak self] id, pid in self?.protection.collectorLate(id: id, pid: pid) }
-        protection.markPattern = { [weak self] key, status in
-            self?.signatures.set(status, keys: [key], note: status == .safe ? "allowed in Protection" : "blocked in Protection")
+        protection.markPattern = { [weak self] event, status in
+            guard let self else { return }
+            // A held launch can be its pattern's first sighting: its event arrives after your answer. Setting a pattern
+            // that isn't there does nothing, so Always Allow was forgotten and the same launch asked again next time.
+            if self.signatures.entry(event.signatureKey) == nil { _ = self.signatures.observe(event) }
+            self.signatures.set(status, keys: [event.signatureKey], note: status == .safe ? "allowed in Protection" : "blocked in Protection")
         }
         protection.onPromptsChange = { [weak self] in
             self?.refreshProtectionPanels()

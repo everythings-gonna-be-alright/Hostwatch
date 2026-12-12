@@ -282,6 +282,11 @@ final class ESAuthClient: @unchecked Sendable {   // `outstanding` under `lock`;
             var r = HoldRequest(what: .exec, path: path, pid: Int(target.audit_token.val.5), ppid: Int(target.ppid),
                                 parent: ESSource.string(caller.executable.pointee.path),
                                 args: Agent.formatArgs(args), uid: uid, seconds: seconds)
+            r.generation = Int(caller.audit_token.val.7)
+            if m.version >= 4 {
+                r.parentPid = Int(caller.parent_audit_token.val.5)
+                r.parentGeneration = Int(caller.parent_audit_token.val.7)
+            }
             // An interpreter's script may be a relative path: the same words in another folder are another script.
             if m.version >= 3, LaunchKinds.isInterpreter(path) { r.cwd = ESSource.string(exec.cwd.pointee.path) }
             if g.packages.isActive {
