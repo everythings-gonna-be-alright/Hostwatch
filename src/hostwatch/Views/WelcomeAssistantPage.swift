@@ -34,6 +34,7 @@ struct WelcomeAssistantPage: View {
                      "Open, filter and select by voice or typing. No AI, nothing leaves this Mac.")
                 card(.off, "xmark.circle", .gray, "Off", "No assistant. Everything else works as before.")
             }
+            .fixedSize(horizontal: false, vertical: true)
             if hasVoice, mode != .off {
                 WelcomeGroup {
                     WelcomeGroupRow(symbol: "mic.fill", color: .pink, title: "Speak to it",
@@ -53,25 +54,26 @@ struct WelcomeAssistantPage: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .top) {
                     WelcomeTile(symbol: symbol, color: color)
-                    Spacer()
+                    // Beside the tile, not the title: there it was cut to "Recomme…" in a narrow card.
+                    if m == .assistant {
+                        Text("Recommended").font(.caption.weight(.semibold)).foregroundStyle(color)
+                            .lineLimit(1).fixedSize()
+                            .padding(.horizontal, 7).padding(.vertical, 2)
+                            .background(color.opacity(0.15), in: Capsule())
+                            .padding(.top, 2)
+                    }
+                    Spacer(minLength: 4)
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                         .font(.system(size: 17))
                         .foregroundStyle(selected ? AnyShapeStyle(color.gradient) : AnyShapeStyle(Color.primary.opacity(0.25)))
                 }
                 .padding(.bottom, 6)
-                HStack(spacing: 6) {
-                    Text(title).font(.headline)
-                    if m == .assistant {
-                        Text("Recommended").font(.caption2.weight(.semibold)).foregroundStyle(color)
-                            .padding(.horizontal, 6).padding(.vertical, 1)
-                            .background(color.opacity(0.15), in: Capsule())
-                    }
-                }
+                Text(title).font(.headline)
                 Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .topLeading)
-            .frame(height: 150, alignment: .topLeading)
+            .frame(minHeight: 150, maxHeight: .infinity, alignment: .topLeading)    // as tall as the longest text, all three alike
             .background(selected ? AnyShapeStyle(color.opacity(0.12)) : AnyShapeStyle(.quaternary.opacity(0.5)), in: shape)
             .overlay(shape.strokeBorder(selected ? color.opacity(0.8) : .clear, lineWidth: 1.5))
             .contentShape(shape)
