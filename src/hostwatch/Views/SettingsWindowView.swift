@@ -41,12 +41,11 @@ struct SettingsWindowView: View {
             }
             .scrollIndicators(.never)
         }
-        .padding(.top, 40)                                    // the traffic lights
-        .padding(.horizontal, DS.Space.s)
-        .padding(.bottom, DS.Space.s)
+        .padding(DS.Space.s)
         .frame(maxHeight: .infinity, alignment: .top)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
         .padding(DS.Space.s)
+        .padding(.top, 52 - DS.Space.s)       // the title bar's height: the traffic lights stay above the sidebar, not on it
         .focusable()
         .focusEffectDisabled()
         .onKeyPress(.downArrow) { step(1) }

@@ -254,8 +254,8 @@ it never sets its own `.controlSize`. A small button next to a regular switch si
   up ran into the traffic lights and the title. Its size is its own: content scrolls inside it and never grows it, it opens no
   larger than the screen, and `minSize` is the least the page works at.
 - **Settings** is a `SecondaryWindow` without the title blur (`titleBlur: false`): a glass sidebar of pages and
-  search runs under the traffic lights, and each page has a fixed header over its scrolling form. It opens on the
-  page you left, or on Overview while something there needs you.
+  search starts below the traffic lights, never under them, and each page has a fixed header over its scrolling form.
+  It opens on the page you left.
 - **A small fixed window** (Full Disk Access, Welcome, an update) has no title bar content of its own: its hero runs to
   the top edge, it moves by its background, and its title stays for the Window menu.
 - `DesignRules` fails the gate on a resizable window with a clear title bar made by hand.
