@@ -68,10 +68,8 @@ struct AgentGraphView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 36) {
                 header(graph.prompts.isEmpty ? "Agent" : "Agent and prompts").frame(width: firstWidth, alignment: .leading)
-                // The switch floats over the row: taller than the titles, it pushed this one below the others.
                 header("Commands")
                     .frame(minWidth: 340, maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .trailing) { plainWordsSwitch }
                     .layoutPriority(1)
                 header("What they touched").frame(minWidth: 220, maxWidth: 380, alignment: .leading)
             }
@@ -170,10 +168,6 @@ struct AgentGraphView: View {
         Text(text.uppercased()).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
     }
 
-    private var plainWordsSwitch: some View {
-        PlainWordsSwitch(words: words) { words.request(graph.commands.filter { $0.kind == .command }.map(\.title), said: said) }
-    }
-
     private var agentBox: some View {
         let selected = state.graphSelection == AgentGraph.agentID
         return Button { select(AgentGraph.agentID) } label: {
@@ -239,29 +233,6 @@ struct AgentGraphView: View {
 
     private func select(_ id: String) {
         state.graphSelection = state.graphSelection == id ? nil : id
-    }
-}
-
-/// Plain words for each command, on or off: on by default where the commands stay on this Mac. `turnedOn` asks for
-/// the words of what is on screen at once.
-struct PlainWordsSwitch: View {
-    @ObservedObject var words: CommandExplainer
-    let turnedOn: () -> Void
-
-    var body: some View {
-        Toggle(isOn: Binding(get: { words.enabled }, set: { on in
-            words.enabled = on
-            if on { turnedOn() }
-        })) {
-            HStack(spacing: 4) {
-                if words.working { ProgressView().controlSize(.mini) } else { Image(systemName: "text.bubble") }
-                Text("Plain Words")
-            }
-        }
-        .toggleStyle(.button).buttonStyle(.glass).controlSize(.small)
-        .help(words.problem.map { "Plain words for each command. \($0)" }
-              ?? "Plain words for each command: the agent's own first, the rest written by \(words.origin), secrets masked")
-        .accessibilityLabel("Plain words for each command")
     }
 }
 

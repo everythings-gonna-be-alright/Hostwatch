@@ -25,6 +25,7 @@
 - **Review an agent one finding at a time** – *Needs a Look* is a card with *Fine* (F), *Block* (B) and *Show in Trace* (↩) always shown, then *All reviewed*.
 - **Agent trace in Summary or Detail** – Summary shows a card per prompt with its last words and chips: what needs a look, files changed, commands, connections.
 - **Live +/− in Changes** – lines added and removed on each file and in all, as the agent writes. *All Files* shows every difference in one scroll, as `git diff` does.
+- **Plain words for agent commands in Settings** – the switch moved from the agent graph to *Settings ▸ AI ▸ Agents*.
 - **Clickable on the agent timeline** – a tool call's bar and a command's name light up under the pointer, with the trace's sign.
 - **The agent trace shows the newest step first** – *now* on top under your prompt, a time column beside it, each call in words before its command.
 - **New stories notify you** – a macOS notification with the chain and its signs. Click it to open the story.

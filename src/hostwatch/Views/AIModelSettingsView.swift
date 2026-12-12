@@ -58,6 +58,15 @@ struct AIModelSettings: View {
                         : "This server isn't on this Mac. \(sentThere) (secrets masked) are sent to \(state.config.host).")
         }
         Section {
+            Toggle("Plain words for agent commands", isOn: $state.plainWords)
+        } header: {
+            Text("Agents")
+        } footer: {
+            Footnote(state.local == .custom && !state.config.isLocal
+                     ? "A short sentence under each command in the agent graph and timeline. Claude Code's own come first. The rest are written by the server at \(state.config.host): the commands are sent there, secrets masked."
+                     : "A short sentence under each command in the agent graph and timeline. Claude Code's own come first. The rest are written by the local model, on this Mac.")
+        }
+        Section {
             Picker("Claude model", selection: $state.claude) {
                 ForEach(ClaudeModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
             }
@@ -76,6 +85,7 @@ final class AIModelSettingsState: ObservableObject {
     @Published var apple = AppleModelChoice.current { didSet { UserDefaults.standard.set(apple.rawValue, forKey: AppleModelChoice.key) } }
     @Published var claude = ClaudeModelChoice.current { didSet { UserDefaults.standard.set(claude.rawValue, forKey: ClaudeModelChoice.key) } }
     @Published var config = CustomAIConfig.load() { didSet { if config != oldValue { config.save(); result = "" } } }
+    @Published var plainWords = CommandExplainer.isOn { didSet { CommandExplainer.isOn = plainWords } }
     @Published var models: [String] = []
     @Published var result = ""
     @Published var ok = false

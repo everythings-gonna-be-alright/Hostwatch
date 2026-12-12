@@ -108,6 +108,9 @@ This pane controls how Hostwatch uses AI and how Claude Code can work with it.
   Choose who answers: Claude (recommended), the on-device model or your server. See [Assistant](03-features.md#assistant).
 - **Local model:** Apple On-Device (*General* or *Content Tagging*) or a custom OpenAI-compatible server, with its
   address, model, API key and a *Test* button.
+- **Agents:** *Plain words for agent commands*, a short sentence under each command in the agent graph and timeline.
+  On by default with Apple's model or a server on this Mac. With a server elsewhere it starts off, as the commands
+  would be sent there.
 - **Claude:** which Claude model to use: Haiku (the default), Sonnet, Opus or Claude Code's own default.
 - **Suggestions:** *Suggest for new patterns automatically* and *Accept AI suggestions without asking*.
 - **Protection:** *Check new launches, file access and connections with AI first*. Then how its notices at the top

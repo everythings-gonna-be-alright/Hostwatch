@@ -412,8 +412,8 @@ shows a warning sign and a count while a session did something worth a look.
   - **Busy sessions:** each column shows its newest 12. *and 8 more commands* lists them all.
   - **Plain Words** (the graph and the timeline): what each command does, in a short sentence. Claude Code's own
     description comes first (marked with a speech bubble). The rest are written by the local AI model in *Settings ▸
-    AI* (marked with sparkles), a dozen at a time, secrets masked, and kept so a command is asked once. On by default
-    with Apple's on-device model or a server on this Mac. With a server elsewhere, turn it on yourself.
+    AI* (marked with sparkles), a dozen at a time, secrets masked, and kept so a command is asked once. Turn them
+    on or off in *Settings ▸ AI ▸ Agents*.
 - **One pick in every view:** the call, box or file you click stays picked when you switch. Click a file's write in the
   trace, and the timeline, the graph and *Changes* open on it.
 - **Ask AI…** in the header asks whether the session did anything risky. The AI reads the whole session: its
