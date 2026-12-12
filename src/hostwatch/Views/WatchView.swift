@@ -15,9 +15,17 @@ final class WatchSession: ObservableObject, Identifiable {
     @Published private(set) var profile: BehaviorProfile?
     @Published private(set) var analysis: AIAnalysis?
     @Published var seconds: Double
+    /// CPU and memory of the watched tree while it records, from the collector's process lists.
+    @Published private(set) var usage: [ProcessMap.Sample] = []
+    /// Who started it, nearest first, read when recording starts (it may be gone by the end).
+    private(set) var ancestors: [String] = []
 
     /// Sends {"watch": …} to the collector (wired by the app); false when the collector isn't connected.
     var send: ([String: Any]) -> Bool = { _ in false }
+    /// Asks the collector for a process list (wired by the app): it comes back through `receive(processes:)`.
+    var requestProcesses: () -> Bool = { false }
+    private var sampler: Timer?
+    static let sampleEvery: TimeInterval = 3
 
     init(pid: Int, name: String, path: String, seconds: Double = 60) {
         self.pid = pid; self.name = name; self.path = path; self.seconds = seconds
@@ -28,13 +36,40 @@ final class WatchSession: ObservableObject, Identifiable {
     func start() {
         profile = nil
         analysis = nil
+        usage = []
+        ancestors = Self.parentChain(pid).components(separatedBy: " ← ").map { $0.replacingOccurrences(of: #" \(\d+\)$"#, with: "", options: .regularExpression) }
+            .filter { !$0.isEmpty }
         state = .starting
+        sampler?.invalidate()
+        sampler = Timer.scheduledTimer(withTimeInterval: Self.sampleEvery, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if self.isRecording { _ = self.requestProcesses() } else { self.sampler?.invalidate(); self.sampler = nil }
+            }
+        }
         if !send(["id": id, "pid": pid, "seconds": seconds]) {
             state = .failed("The collector isn't running. Start it (Activity ▸ Start Collector), then watch again.")
         }
     }
 
     func stop() { _ = send(["id": id, "stop": true]) }
+
+    /// A process list: the watched tree's CPU (summed, % of one core) and memory. A list without a CPU figure (the
+    /// first after a while) has nothing to compare with, so it is skipped.
+    func receive(processes list: [RunningProcessInfo]) {
+        guard isRecording else { return }
+        let tree = Set([pid] + (profile?.processes.filter { !$0.exited }.map(\.pid) ?? []))
+        let mine = list.filter { tree.contains($0.pid) }
+        guard !mine.isEmpty, mine.contains(where: { $0.cpu != nil }) else { return }
+        usage.append(ProcessMap.Sample(date: Date(), cpu: mine.compactMap(\.cpu).reduce(0, +), memory: Double(mine.map(\.mem).reduce(0, +))))
+    }
+
+    /// The map of what it did, once there is something to draw.
+    var map: ProcessMap? {
+        guard let profile else { return nil }
+        let m = ProcessMap(profile: profile, usage: usage, ancestors: ancestors)
+        return m.isEmpty ? nil : m
+    }
 
     /// A message from the collector for this session.
     func receive(_ m: WatchMessage) {
@@ -109,6 +144,7 @@ struct WatchView: View {
             }
             if let p = session.profile {
                 highlights(p)
+                if let map = session.map { mapCard(map) }
                 summary(p)
                 details(p)
             }
@@ -118,6 +154,18 @@ struct WatchView: View {
         .padding(.top, 8)
         .padding(.bottom, 20)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Map
+
+    private func mapCard(_ map: ProcessMap) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            Label("What it does", systemImage: "point.3.connected.trianglepath.dotted").font(.headline)
+            ProcessMapView(map: map)
+        }
+        .padding(DS.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
     }
 
     // MARK: Header

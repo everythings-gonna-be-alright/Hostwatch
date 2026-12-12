@@ -41,7 +41,7 @@ enum AssistantAbilities {
             .init(tool: "process_usage", symbol: "chart.xyaxis.line", title: "Use as a chart", text: "An app's CPU, memory or disk over time, or two apps compared.", example: "Compare Chrome and Slack by memory today"),
             .init(tool: "find_processes", symbol: "clock.arrow.circlepath", title: "What ran", text: "Processes in a time range, with their use and command lines.", example: "What ran at 3 am?"),
             .init(tool: "process_tree", symbol: "point.3.connected.trianglepath.dotted", title: "Who started what", text: "A process's parents and children, its files and connections.", example: "What started the last python process?"),
-            .init(tool: "trace_process", symbol: "waveform.path.ecg", title: "A process's life", text: "From start to end: what it ran, opened and connected to.", example: "Trace the last node process"),
+            .init(tool: "trace_process", symbol: "point.3.connected.trianglepath.dotted", title: "What a process does", text: "A map of what started it, what it ran, opened and connected to, and why it uses CPU and memory.", example: "Why does node use so much CPU?"),
             .init(tool: "agent_sessions", symbol: "terminal", title: "Coding agents", text: "Claude Code, Cursor, Codex and Gemini sessions.", example: "What did my agents do today?"),
             .init(tool: "signing_info", symbol: "signature", title: "Who made a program", text: "Its signature and developer, and whether it was replaced.", example: "Who signed node?"),
             .init(tool: "protection_findings", symbol: "lock.shield", title: "What protection stopped", text: "Launches and file reads stopped, or waiting for you.", example: "What did protection stop today?"),
