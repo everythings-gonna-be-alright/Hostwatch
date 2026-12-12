@@ -2214,7 +2214,7 @@ Protection can stop a launch, or a program reading places like your SSH keys, be
 
 ![The Protection overview: the state at the top, then a card each for Launches, Files and Network with its mode and what it stopped or would stop.](../images/site/protection.webp)
 
-- **Where:** the *Protection* tab (⌘3): Overview, Protected Files and Folders, Network Firewall, Found and Decision Log.
+- **Where:** the *Protection* tab (⌘3): Overview, Launches, Protected Files and Folders, Network Firewall, Found and Decision Log.
 - **You do:** pick a mode for each area, then allow or block what it found.
 - **Default:** off. *Start Watching* turns on Watch everywhere.
 
@@ -2289,8 +2289,8 @@ resume.
 
 ##### New launches by kind
 
-In Ask, a new launch nothing decided yet can be settled by its kind instead of a question. *Protection ▸ Launches ▸
-Kinds* sets each kind to Allow, Ask or Block. Every kind asks until you change it. **Ask Less** allows the usual kinds
+In Ask, a new launch nothing decided yet can be settled by its kind instead of a question. *Protection ▸ Launches*
+sets each kind to Allow, Ask or Block, and the Overview's Launches card links there. Every kind asks until you change it. **Ask Less** allows the usual kinds
 at once (ADR 0043).
 
 | Kind | What it is |

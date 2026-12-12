@@ -188,6 +188,7 @@ struct ProtectionRailItems: View {
         let _ = protection.revision
         let stops = protection.toReview.filter { $0.verdict == .block }.count + networkStops()
         RailButton(symbol: "shield.lefthalf.filled", title: "Overview", selected: page == .protectionOverview) { open(.protectionOverview) }
+        RailButton(symbol: "play.rectangle", title: "Launches", selected: page == .launchKinds) { open(.launchKinds) }
         RailButton(symbol: "lock.doc", title: "Protected Files and Folders", selected: page == .protectedFiles) { open(.protectedFiles) }
         if let firewall { FirewallRailButton(firewall: firewall, page: page, open: open) }
         RailButton(symbol: "exclamationmark.shield", title: "Found", badge: stops, selected: page == .protectionFound) { open(.protectionFound) }

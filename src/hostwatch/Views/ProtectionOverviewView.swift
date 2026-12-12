@@ -432,7 +432,6 @@ private struct AreaCard: View {
     let yMax: Int
     let chartHeight: CGFloat
     let go: (RulesSegment) -> Void
-    @StateObject private var kinds = ExpandState()
 
     private var mode: ProtectionMode { protection.mode(area) }
 
@@ -494,8 +493,7 @@ private struct AreaCard: View {
             Spacer(minLength: 0)
             CardFooter(title: "Found", count: findings) { go(.protectionFound) }
             if area == .launches, mode == .watch || mode == .ask {
-                CardFooter(title: kindsTitle) { kinds.open.toggle() }
-                    .popover(isPresented: $kinds.open, arrowEdge: .trailing) { LaunchKindsView(protection: protection) }
+                CardFooter(title: kindsTitle) { go(.launchKinds) }
             }
             if area == .launches, let list = protection.notWatched { NotWatchedFooter(list: list) }
         }

@@ -73,8 +73,8 @@ extension AppDelegate {
                                         host: "registry.npmjs.org", hostSource: "dns")
                 firewall.handleAsk(key: "demo", event: ask)
             case "protection":
-                // HOSTWATCH_DEMO_PAGE=files, found, firewall or packages: another Protection page, for screenshots.
-                let pages: [String: RulesSegment] = ["files": .protectedFiles, "found": .protectionFound, "firewall": .firewall,
+                // HOSTWATCH_DEMO_PAGE=launches, files, found, firewall or packages: another Protection page, for screenshots.
+                let pages: [String: RulesSegment] = ["launches": .launchKinds, "files": .protectedFiles, "found": .protectionFound, "firewall": .firewall,
                                                    "packages": .packages]
                 rulesTab.open(pages[ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_PAGE"] ?? ""] ?? .protectionOverview)
                 model.windowTab = 4

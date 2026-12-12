@@ -5,6 +5,7 @@ import SwiftUI
 /// who decided what. Protection's pages are what it does with those decisions.
 enum RulesSegment: Int, CaseIterable {
     case allPatterns, needsYou, rules, decided, protectionOverview, protectedFiles, protectionFound, firewall, packages, decisionLog
+    case launchKinds                                    // last, so the pages before keep their numbers
 
     /// The Protection tab's pages; the rest belong to the Patterns tab.
     var isProtection: Bool { rawValue >= RulesSegment.protectionOverview.rawValue }
@@ -207,7 +208,7 @@ struct RulesView: View {
                             DecisionLogPage(log: decisions, showPattern: { showKeys("From the Decision Log", [$0]) },
                                             openDecided: { openPage(.decided) })
                         }
-                    case .protectionOverview, .protectedFiles, .protectionFound:
+                    case .protectionOverview, .protectedFiles, .protectionFound, .launchKinds:
                         if let protection {
                             ProtectionView(protection: protection, firewall: firewall, connections: connections,
                                            markConnection: { [firewall, signatures] entry, status in
@@ -230,9 +231,10 @@ struct RulesView: View {
                 // The Overview's pools of colour, on the area pages built like it too.
                 if scope == .patterns {
                     PageBackdrop(accent: AreaAccent.patterns)
-                } else if [.protectionOverview, .protectedFiles, .firewall, .protectionFound, .packages].contains(page), let protection {
+                } else if [.protectionOverview, .launchKinds, .protectedFiles, .firewall, .protectionFound, .packages].contains(page), let protection {
                     ProtectionBackdrop(protection: protection, firewall: firewall,
                                        accent: page == .firewall ? AreaAccent.network : page == .protectedFiles ? AreaAccent.files
+                                           : page == .launchKinds ? AreaAccent.launches
                                            : page == .protectionFound || page == .packages ? AreaAccent.found : nil)
                 }
             }

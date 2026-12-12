@@ -31,6 +31,7 @@ enum AreaState: Equatable {
 /// Each area page's own colour: who the page is about, never a status (DESIGN.md ▸ Colour). Indigo and teal are
 /// colours no status uses. The state shows as a pill in its status colour.
 enum AreaAccent {
+    static let launches = EventKind.exec.color
     static let files = Color.indigo
     static let network = Color.teal
     /// Found is all attention, so it wears the attention colour itself.
