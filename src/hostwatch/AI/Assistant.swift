@@ -44,9 +44,11 @@ import Foundation
     @Published var lift: CGFloat = 0
     /// Moved to put the cursor in the question field.
     @Published var focus = 0
+    /// The latest answer shows above the Ask field (`AssistantPeek`), so reading it needs no chat.
+    @Published var peek = false
 
     func show(full: Bool) {
-        (self.full, shown) = (full, true)
+        (self.full, shown, peek) = (full, true, false)
         focus += 1
     }
     /// You or the assistant went to a page: it shows, and the chat goes to its side.

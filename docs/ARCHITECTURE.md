@@ -131,7 +131,7 @@ The assistant (ADR 0035): `Assistant.swift` (the conversation and its loop), `As
 reading its replies: pure), `AssistantEngine.swift` (Claude, on-device, your server), `AssistantResult.swift` (a lookup's data as rows and
 figures: pure). `App/AppDelegate+Assistant.swift` opens its pages. `Spotlight.swift`
 is what it can point at and what is lit now, `AppDelegate+Spotlight.swift` shows it. `Views/AssistantBar.swift` is the field over every
-page and the toolbar's button, `AskBarSpace.swift` the room lists keep for it, `AskBarFlight.swift` the way between the two, `AssistantView.swift` the panel, `AssistantResultView.swift` a result you can work with.
+page and the toolbar's button, `AskBarSpace.swift` the room lists keep for it, `AskBarFlight.swift` the way between the two, `AssistantPeek.swift` the answer above the field, `AssistantView.swift` the panel, `AssistantResultView.swift` a result you can work with.
 Pattern Composer (ADR 0037): `PatternComposer.swift` (the steps), `Patterns/WorkKind.swift` (the kinds of work and their names: pure), `Patterns/Workload.swift`
 (what may be on the list: pure), `WorkloadCheck.swift` (the strict second check: pure), `Assistant+Workload.swift` (the assistant's proposal),
 `AppDelegate+Workload.swift` (the window, finding, Touch ID, marking), `Views/PatternComposerView.swift`.

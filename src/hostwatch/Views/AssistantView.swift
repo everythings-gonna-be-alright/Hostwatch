@@ -29,7 +29,11 @@ struct AssistantDock: ViewModifier {
             }
             .overlay(alignment: .bottom) {
                 if bar {
-                    AssistantBar(assistant: assistant, panel: panel, settings: settings, flight: flight, page: page, voice: assistant.voice)
+                    VStack(spacing: DS.Space.s) {
+                        if panel.peek { AssistantPeek(assistant: assistant, panel: panel).transition(.opacity.combined(with: .move(edge: .bottom))) }
+                        AssistantBar(assistant: assistant, panel: panel, settings: settings, flight: flight, page: page, voice: assistant.voice)
+                    }
+                    .animation(still ? nil : .snappy(duration: 0.22), value: panel.peek)
                         .padding(.bottom, AskBarSpace.gap + panel.lift)
                         .animation(still ? nil : .smooth(duration: 0.25), value: panel.lift)
                         .opacity(flight.flying ? 0 : 1)
@@ -241,7 +245,7 @@ private struct AssistantPrivacyLine: View {
     }
 }
 
-private struct AssistantMessageView: View, @MainActor Equatable {      // an answer being written redraws itself, not the ones above
+struct AssistantMessageView: View, @MainActor Equatable {      // an answer being written redraws itself, not the ones above
     let message: Assistant.Message
     let working: Bool
     let busy: Bool

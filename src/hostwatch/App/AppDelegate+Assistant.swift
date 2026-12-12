@@ -42,6 +42,7 @@ extension AppDelegate {
         if panel.shown, activityWindow?.isKeyWindow == true { panel.shown = false; return }
         openActivityWindow(fullScreen: false)
         panel.shown = true
+        panel.peek = false
         panel.focus += 1
     }
 
@@ -66,6 +67,7 @@ extension AppDelegate {
     @objc func askHostwatch() {
         openActivityWindow(fullScreen: false)
         assistant.panel.shown = true
+        assistant.panel.peek = false
         assistant.panel.focus += 1
     }
 

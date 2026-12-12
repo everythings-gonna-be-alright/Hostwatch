@@ -174,3 +174,37 @@ import Testing
         #expect(ActivityWindowView.minSize.width == 1240 && ToolbarSearchField.roomyWindow == 1320)      // the widths above
     }
 }
+
+/// The answer above the Ask field: read without opening the chat.
+@MainActor @Suite struct AssistantPeekTests {
+    private func assistant() -> Assistant {
+        let s = AssistantSettings(defaults: scratchDefaults("hw-peek"))
+        s.commandsOnly = true                       // an answer with no model asked: the commands-only note
+        return Assistant(settings: s)
+    }
+
+    @Test func itShowsTheLastQuestionAndItsAnswer() {
+        let a = assistant()
+        #expect(AssistantPeek.latest(a.messages).isEmpty)
+        _ = a.send("what ran today")
+        _ = a.send("and yesterday")
+        let shown = AssistantPeek.latest(a.messages)
+        #expect(shown.map(\.kind) == [.question, .note] && shown.first?.text == "and yesterday")
+    }
+
+    @Test func itIsAsTallAsTheAnswerUpToItsMost() {
+        let a = assistant()
+        _ = a.send("what ran today")
+        let host = NSHostingView(rootView: AssistantPeek(assistant: a, panel: a.panel).frame(width: 680))
+        for _ in 0..<3 { host.layoutSubtreeIfNeeded(); RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+        let h = host.fittingSize.height
+        #expect(h > 60 && h < AssistantPeek.most + 80)
+    }
+
+    @Test func openingTheChatHidesIt() {
+        let a = assistant()
+        a.panel.peek = true
+        a.panel.show(full: false)
+        #expect(!a.panel.peek && a.panel.shown)
+    }
+}

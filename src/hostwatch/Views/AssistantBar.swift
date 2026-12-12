@@ -36,9 +36,10 @@ struct AssistantBar: View {
                     .help("Ask this")
                 }
             }
-            if !assistant.messages.isEmpty, assistant.draft.isEmpty {
-                Button { open() } label: { Image(systemName: "bubble.left.and.text.bubble.right") }
-                    .buttonStyle(.borderless).help("Show the chat (⌥⌘A)").accessibilityLabel("Show the chat")
+            if !assistant.messages.isEmpty, assistant.draft.isEmpty, !panel.peek {
+                // The last answer back above the field, the chat a click further.
+                Button { panel.peek = true } label: { Image(systemName: "text.bubble") }
+                    .buttonStyle(.borderless).help("Show the last answer").accessibilityLabel("Show the last answer")
             }
             VoiceButton(assistant: assistant, voice: voice)
             if !assistant.draft.isEmpty, !voice.on {
@@ -71,19 +72,20 @@ struct AssistantBar: View {
         .contentShape(Capsule())                        // only the bar takes clicks, the rows beside it keep theirs
         .onHover { inside in withAnimation(.easeOut(duration: 0.25)) { hover.on = inside } }
         .padding(.horizontal, DS.Space.xl)
-        .onExitCommand { if voice.on { assistant.unspeak() } else { typing = false } }
+        .onExitCommand { if voice.on { assistant.unspeak() } else if panel.peek { panel.peek = false } else { typing = false } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Assistant")
     }
 
-    /// The answer needs the panel. A UI command doesn't: the page itself is the answer.
+    /// The answer shows above the field. A UI command needs nothing: the page itself is the answer. Choosing who answers
+    /// needs the chat.
     private func ask(_ text: String?) {
         let words = text ?? assistant.draft
         guard !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return open() }
-        if !assistant.send(text) { open() }
+        if assistant.send(text) { panel.peek = false } else if assistant.held != nil { open() } else { panel.peek = true }
     }
 
-    private func open() { panel.shown = true; panel.focus += 1 }
+    private func open() { panel.peek = false; panel.shown = true; panel.focus += 1 }
 }
 
 /// The toolbar's way in while the bar is away: the app's AI button, as high as the buttons beside it. It opens the chat,
@@ -99,7 +101,7 @@ struct AssistantToolbarButton: View {
         let here = (panel.shown || !settings.bar) && !flight.flying
         AIGlowButton(title: "Chat", on: panel.shown, side: DS.toolbarButton) {
             // The chat itself, not the field: pressing Chat to get a field at the bottom read as the button failing.
-            if panel.shown { panel.shown = false } else { panel.shown = true; panel.focus += 1 }
+            if panel.shown { panel.shown = false } else { panel.peek = false; panel.shown = true; panel.focus += 1 }
         }
         .background(FlightAnchor { flight.button = $0 })
         .overlay { if assistant.working { AIWorkingGlow(cornerRadius: .infinity).allowsHitTesting(false) } }
