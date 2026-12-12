@@ -70,6 +70,7 @@ struct AssistantView: View {
     @ObservedObject var panel: AssistantPanelState
     let page: AssistantPlace
     @FocusState private var typing: Bool
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         VStack(spacing: 0) {
@@ -81,10 +82,15 @@ struct AssistantView: View {
                 }
                 // Filling the window, the room beside the conversation says what it can do.
                 if panel.full && settings.abilities {
-                    Divider()
-                    AssistantAbilitiesView(assistant: assistant, settings: settings)
+                    HStack(spacing: 0) {
+                        Divider()
+                        AssistantAbilitiesView(assistant: assistant, settings: settings)
+                    }
+                    .transition(still ? .opacity : .move(edge: .trailing).combined(with: .opacity))
                 }
             }
+            // Only hiding and showing the column glides: filling the window still switches in one step (see AssistantDock).
+            .animation(still ? .easeOut(duration: 0.15) : .smooth(duration: 0.3), value: settings.abilities)
         }
         .onAppear { typing = true }
         .onChange(of: panel.focus) { typing = true }
