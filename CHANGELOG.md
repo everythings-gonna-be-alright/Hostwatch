@@ -6,6 +6,11 @@
 
 - **New launches by kind** – in Ask, allow, ask or block whole kinds: scripts in your folders, Apple's tools, what your builds make. *Ask Less* allows the usual ones. A script counts as yours only in a repository you committed in or one a week old, so a fresh clone still asks. On a busy day, 483 questions became 34.
 
+### Fixes
+
+- **One header for Launches, Files and Network** – the mode, *?* and *…* in the same place on each, and every Overview card ends with its own page.
+- **Counts on corners stay whole** – the Agents rail no longer cuts a session's count.
+
 ## 0.30.0 – Ask your Mac
 
 ### New

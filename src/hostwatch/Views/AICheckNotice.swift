@@ -389,16 +389,15 @@ private struct ProgramBadge: View {
 
     var body: some View {
         Image(nsImage: ProcessIcons.icon(path)).resizable().frame(width: 38, height: 38)
-            .overlay(alignment: .bottomTrailing) {
+            .cornerMark(.bottomTrailing, overhang: DS.Space.xs) {
                 if let badge {
-                Image(systemName: badge.symbol)
-                    .font(.system(size: 8.5, weight: .bold)).foregroundStyle(.white)
-                    .frame(width: 18, height: 18)
-                    .background(badge.color.gradient, in: Circle())
-                    .overlay(Circle().strokeBorder(.white.opacity(0.7), lineWidth: 1))
-                    .contentTransition(.symbolEffect(.replace))
-                    .offset(x: 4, y: 4)
-                    .transition(.scale.combined(with: .opacity))
+                    Image(systemName: badge.symbol)
+                        .font(.system(size: 8.5, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 18, height: 18)
+                        .background(badge.color.gradient, in: Circle())
+                        .overlay(Circle().strokeBorder(.white.opacity(0.7), lineWidth: 1))
+                        .contentTransition(.symbolEffect(.replace))
+                        .transition(.scale.combined(with: .opacity))
                 }
             }
             .accessibilityHidden(true)

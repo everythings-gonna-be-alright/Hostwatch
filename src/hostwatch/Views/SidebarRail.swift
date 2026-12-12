@@ -99,14 +99,13 @@ struct RailTile: ViewModifier {
                 // The tab bar's selected look, so "you are here" reads the same everywhere.
                 if selected { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.14)) }
             }
-            .overlay(alignment: .topTrailing) {
+            .cornerMark(.topTrailing, overhang: DS.Space.xs) {
                 if badge > 0 {
                     Text(badge > 99 ? "99+" : "\(badge)")
                         .font(.system(size: 9, weight: .bold).monospacedDigit())
                         .foregroundStyle(.white)
                         .padding(.horizontal, 4).padding(.vertical, 1)
                         .background(Capsule().fill(badgeColor))
-                        .offset(x: 4, y: -3)
                 }
             }
             .contentShape(Rectangle())
