@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import Synchronization
 
 // What a session changed on disk: each file it wrote, how it stands now against how it was when the session started,
 // and the difference. The collector sees a file opened for writing, not a deletion, so the disk and git say the rest.
@@ -19,7 +20,13 @@ struct AgentWrite: Equatable, Sendable {
     }
 
     private static func matters(_ path: String) -> Bool {
-        path.hasPrefix("/") && !AgentActivity.isOwnPlace(path) && !AgentActivity.isGitBookkeeping(path)
+        guard path.hasPrefix("/"), !AgentActivity.isGitBookkeeping(path) else { return false }
+        return !AgentActivity.isOwnPlace(path) || TempWorktrees.holds(path)
+    }
+
+    /// One name for a file under /tmp, which is /private/tmp: an editor's write and the collector's event agree.
+    static func key(_ path: String) -> String {
+        path.hasPrefix("/tmp/") ? "/private" + path : path
     }
 
     /// The files its transcript says it wrote since the session started: known after Hostwatch was restarted too,
@@ -28,20 +35,22 @@ struct AgentWrite: Equatable, Sendable {
         var list: [String: AgentWrite] = [:]
         for e in entries where e.kind == .tool && AgentTranscript.kind(e.tool) == .write && !e.failed && e.end != nil
             && e.ts >= since.timeIntervalSince1970 && matters(e.target) {
-            list[e.target, default: AgentWrite(path: e.target, count: 0, last: e.ts, program: "claude")].count += 1
-            list[e.target]?.last = e.ts
+            let path = key(e.target)
+            list[path, default: AgentWrite(path: path, count: 0, last: e.ts, program: "claude")].count += 1
+            list[path]?.last = e.ts
         }
         return list
     }
 
     static func add(_ e: ActivityEvent, to list: inout [String: AgentWrite]) {
         guard matters(e) else { return }
-        if var w = list[e.target] {
+        let path = key(e.target)
+        if var w = list[path] {
             w.count += 1
             if e.ts >= w.last { w.last = e.ts; w.program = e.name }
-            list[e.target] = w
+            list[path] = w
         } else if list.count < limit {
-            list[e.target] = AgentWrite(path: e.target, last: e.ts, program: e.name)
+            list[path] = AgentWrite(path: path, last: e.ts, program: e.name)
         }
     }
 
@@ -71,6 +80,26 @@ struct AgentChange: Identifiable, Equatable, Sendable {
     var path: String { write.path }
     /// Created, edited or deleted: what the lists show first and count.
     var changed: Bool { state != .same && state != .ignored }
+}
+
+/// A git worktree under /tmp is real work, so what an agent writes there counts. Everything else there is temporary.
+/// Asked for every file event, so each folder's answer is kept.
+enum TempWorktrees {
+    static let places = ["/tmp/", "/private/tmp/"]
+    private static let known = Mutex<[String: Bool]>([:])
+
+    static func holds(_ path: String) -> Bool {
+        guard places.contains(where: path.hasPrefix) else { return false }
+        let dir = (path as NSString).deletingLastPathComponent
+        if let k = known.withLock({ $0[dir] }) { return k }
+        var up = dir, found = false
+        while places.allSatisfy({ up.count > $0.count }) {
+            if FileManager.default.fileExists(atPath: up + "/.git") { found = true; break }
+            up = (up as NSString).deletingLastPathComponent
+        }
+        known.withLock { if $0.count > 5_000 { $0.removeAll() }; $0[dir] = found }
+        return found
+    }
 }
 
 enum AgentChanges {

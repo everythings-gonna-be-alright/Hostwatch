@@ -131,6 +131,22 @@ import Testing
         #expect(list.keys.sorted() == ["/p/a"] && list["/p/a"]?.count == 2)
     }
 
+    /// A worktree under /tmp is work (its `.git` is a file there): its writes count, under either name of the folder.
+    /// The rest of /tmp stays temporary.
+    @Test func aWorktreeUnderTmpCounts() throws {
+        let tree = "/private/tmp/hostwatch-tree-\(UUID().uuidString)", loose = "/private/tmp/hostwatch-loose-\(UUID().uuidString)"
+        try FileManager.default.createDirectory(atPath: tree + "/src", withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(atPath: loose, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: tree); try? FileManager.default.removeItem(atPath: loose) }
+        try Data("gitdir: /elsewhere\n".utf8).write(to: URL(fileURLWithPath: tree + "/.git"))
+        var list: [String: AgentWrite] = [:]
+        for e in [file("/x/n", pid: 1, "w", tree + "/src/A.swift"), file("/x/n", pid: 1, "w", String(tree.dropFirst(8)) + "/src/A.swift"),
+                  file("/x/n", pid: 1, "w", loose + "/out.log")] {
+            AgentWrite.add(e, to: &list)
+        }
+        #expect(list.keys.sorted() == [tree + "/src/A.swift"] && list[tree + "/src/A.swift"]?.count == 2)
+    }
+
     @Test func aDifferenceShowsTheChangeWithAFewLinesAround() throws {
         let old = (1...40).map { "line \($0)" }, new = old.map { $0 == "line 20" ? "line twenty" : $0 } + ["end"]
         let d = try #require(LineDiff.make(old: Data((old.joined(separator: "\n") + "\n").utf8), new: Data((new.joined(separator: "\n") + "\n").utf8)))

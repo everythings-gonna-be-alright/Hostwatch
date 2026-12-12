@@ -606,6 +606,7 @@ difference from the last commit before the session, so work it committed shows t
   you read it. Click it to fold the file. *One File* shows the picked file beside the list.
 - **The exact words** that changed are darker than the rest of their line, and code has its colours.
 - **Claude Code's transcript counts too,** so files it edited before Hostwatch was restarted are listed.
+- **A git worktree under /tmp counts,** as agents make for side work. Other files there are temporary and don't.
 - **Folded below:** files git ignores, and files that are back as they were.
 - **Outside a git repository** there is no earlier version, so only new files show their text.
 - **Secrets are masked,** and nothing in the repository is run to make the comparison.
