@@ -271,7 +271,8 @@ private struct AssistantMessageView: View, @MainActor Equatable {      // an ans
                                   dismiss: { assistant.dismissQuit(message.id) })
             }
             if !working, let noise = message.noise {
-                AssistantNoiseCard(noise: noise, touchID: AssistantQuitCard.hasTouchID, toggle: { assistant.toggleNoise(message.id, $0) },
+                AssistantNoiseCard(noise: noise, touchID: AssistantQuitCard.hasTouchID, toggle: { assistant.toggleNoise(message.id, $0.id) },
+                                   toggleLaunch: { assistant.toggleNoise(message.id, $0.id) },
                                    allow: { assistant.quiet(message.id) }, undo: { assistant.undoQuiet(message.id) },
                                    dismiss: { assistant.dismissNoise(message.id) })
             }

@@ -2,7 +2,8 @@ import Foundation
 
 /// "Claude wrote my tests and now I get a question for every file": which program keeps asking in which of your
 /// folders, from protection's findings and your latest answers in the decision log, never from a model's words. Each
-/// item is an Always Allow in Folder you approve with Touch ID. source: docs/adr/0040-quiet-the-noise.md
+/// file item is an Always Allow in Folder, each launch item an Always Allow of that exact command, approved with Touch
+/// ID. source: docs/adr/0040-quiet-the-noise.md
 struct NoisePlan: Equatable, Sendable {
     struct Item: Equatable, Identifiable, Sendable {
         var program: String                         // a path
@@ -33,15 +34,29 @@ struct NoisePlan: Equatable, Sendable {
         var id: String { name + "\u{1}" + what }
     }
 
+    /// A command that kept asking to run: Always Allow marks its exact pattern Safe, as yours.
+    struct Launch: Equatable, Identifiable, Sendable {
+        var key: String                             // the pattern's key
+        var program: String                         // a path
+        var name: String
+        var command: String                         // the pattern: the exact command, never the program alone
+        var questions: Int
+        var answers = 0
+        var last: Answer?
+        var id: String { key }
+    }
+
     var items: [Item] = []
+    var launches: [Launch] = []
     var left: [Left] = []
     static let most = 8
+    var isEmpty: Bool { items.isEmpty && launches.isEmpty }
 
     /// Folders of your own protected places only: a built-in sensitive place (SSH keys, keychains) asking often is a
     /// reason to look, not to quiet. A program run from a download or temp folder, and a folder that would be a whole
     /// area, are left to you too.
     static func make(_ findings: [ProtectionFinding], decisions: [LoggedDecision] = [], since: Date, program filter: String?,
-                     places: [CustomPlace], home: String = NSHomeDirectory(),
+                     places: [CustomPlace], home: String = NSHomeDirectory(), pattern: (String) -> SignatureEntry? = { _ in nil },
                      name: (String) -> String = { ($0 as NSString).lastPathComponent }) -> NoisePlan {
         let wanted = filter?.trimmingCharacters(in: .whitespaces).lowercased() ?? ""
         func matches(_ shown: String, _ program: String) -> Bool {
@@ -117,9 +132,54 @@ struct NoisePlan: Equatable, Sendable {
             return item
         }
         plan.items.sort { ($0.answers, $0.questions, $1.id) > ($1.answers, $1.questions, $0.id) }
+        launches(findings, decisions, since: since, matches: matches, pattern: pattern, home: home, name: name, into: &plan)
         plan.items = Array(plan.items.prefix(most))
         plan.left = Array(Dictionary(plan.left.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }).values.sorted { $0.id < $1.id }.prefix(most))
         return plan
+    }
+
+    /// Launch questions: each exact command that kept asking, from the findings and your answers. Left to you: a
+    /// high-risk one (run from a download, an app starting a shell), one that came back to you, one run from a download
+    /// or temp folder, one that covers too much, and one whose newest answer was your Block.
+    private static func launches(_ findings: [ProtectionFinding], _ log: [LoggedDecision], since: Date, matches: (String, String) -> Bool,
+                                 pattern: (String) -> SignatureEntry?, home: String, name: (String) -> String, into plan: inout NoisePlan) {
+        var byKey: [String: Launch] = [:]
+        for f in findings where f.area == .launches && f.verdict == .ask && f.lastSeen >= since && f.byYou != true && matches(f.name, f.program) {
+            byKey[f.patternKey] = Launch(key: f.patternKey, program: f.program, name: name(f.program), command: f.pattern, questions: f.count)
+        }
+        var told: [String: [(answer: Answer, allowed: Bool)]] = [:]
+        for d in log where d.area == .launch && d.place == "Protection question" && d.date >= since {
+            guard let key = d.patternKey, !key.isEmpty, let program = d.facts?.first(where: { $0.label == "Program" })?.value,
+                  matches(name(program), program) else { continue }
+            told[key, default: []].append((Answer(program: program, file: d.subject, action: d.action, date: d.date,
+                                                  blocked: d.allow == false && d.by == nil, place: nil), d.allow == true))
+            if byKey[key] == nil {
+                let text = key.split(separator: "|", maxSplits: 2).dropFirst(2).first.map(String.init) ?? d.subject
+                byKey[key] = Launch(key: key, program: program, name: name(program), command: text, questions: 0)
+            }
+        }
+        for var l in byKey.values {
+            let said = (told[l.key] ?? []).sorted { $0.answer.date > $1.answer.date }
+            let entry = pattern(l.key)
+            func leave(_ why: String) { plan.left.append(.init(name: l.name, what: l.command, why: why)) }
+            if entry?.status == .safe { continue }                              // already let through: nothing to quiet
+            if let newest = said.first, newest.answer.blocked {
+                leave("you blocked it \(newest.answer.date.formatted(date: .omitted, time: .shortened)): decide it yourself")
+            } else if entry?.risk == .high { leave("it is high-risk\(entry?.note.map { ": " + $0.replacingOccurrences(of: "⚠︎ ", with: "") } ?? "")") }
+            else if let why = entry?.reopened { leave("it came back to you: \(why)") }
+            else if SignatureBuilder.isDropZone(l.program.hasPrefix(home + "/") ? "~" + l.program.dropFirst(home.count)
+                                                                                    : SignatureBuilder.normalize(l.program)) { leave("it runs from a download or temp folder") }
+            else if l.command == "*" || Glob.literalCount(l.command) < 4 { leave("that would cover too much") }
+            else {
+                l.answers = said.filter(\.allowed).count
+                l.last = said.first?.answer
+                if l.questions == 0 { l.questions = said.count }
+                plan.launches.append(l)
+            }
+        }
+        plan.launches.sort { ($0.answers, $0.questions, $1.key) > ($1.answers, $1.questions, $0.key) }
+        plan.launches = Array(plan.launches.prefix(most))
+        plan.left = Array(Dictionary(plan.left.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }).values.sorted { $0.id < $1.id }.prefix(most))
     }
 
     /// Protection's file questions in the decision log since then, newest first: yours, the AI's and the unanswered.

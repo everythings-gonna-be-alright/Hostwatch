@@ -2503,16 +2503,19 @@ Hostwatch, parts of macOS and what runs as another user or the system stay, and 
 ##### Quiet the questions
 
 Say *Claude wrote tests for my app and now I get too many file questions, can you fix them?* A card lists each program
-that keeps asking in one of your protected folders, the folder that covers its files and how often it asked. Hostwatch
-reads your latest answers in the decision log, so the folder holds exactly the files you were asked about, and the card
+that keeps asking in one of your protected folders, the folder that covers its files and how often it asked. Commands
+that keep asking to run, such as an agent's hook script, are on it too, each exactly as it ran.
+
+Hostwatch reads your latest answers in the decision log, so the folder holds exactly the files you were asked about, and the card
 shows the last one. A folder where you last answered Block stays asked about.
 
 1. **Untick** what you want to keep being asked about.
-2. **Press *Allow with Touch ID…*** and confirm. Each becomes Always Allow in Folder on the program's card.
-3. **Undo** puts the cards back.
+2. **Press *Allow with Touch ID…*** and confirm. A folder becomes Always Allow in Folder on the program's card, a command
+   a Safe pattern in Patterns.
+3. **Undo** puts them back.
 
 They stay watched and recorded, only the questions stop. Built-in sensitive places, programs run from Downloads or a temp
-folder, and whole areas like ~/Documents stay asked about, and the card says why.
+folder, whole areas like ~/Documents, and high-risk commands stay asked about, and the card says why.
 
 ##### Have it shown
 
