@@ -346,11 +346,21 @@ struct AssistantReply: Equatable {
             rest = end.map { String(after[$0.upperBound...]) } ?? ""
         }
         kept += rest
-        // A small model forgets the fence: a reply that is only a request still counts.
+        // A model forgets the fence: a reply that is only a request still counts, and so does a request on a line of its
+        // own after a sentence ("I'll trace that one." then {"tool": …}). Printed as text, it showed raw JSON.
         if calls.isEmpty, kept.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") {
             calls = Self.calls(in: kept)
             if !calls.isEmpty { kept = "" }
         }
+        if calls.isEmpty {
+            var lines: [Substring] = []
+            for line in kept.split(separator: "\n", omittingEmptySubsequences: false) {
+                let found = Self.isBareCall(line) ? Self.calls(in: String(line)) : []
+                if found.isEmpty { lines.append(line) } else { calls += found }
+            }
+            if !calls.isEmpty { kept = lines.joined(separator: "\n") }
+        }
+        kept = kept.replacing(Self.lineBreakTag, with: "\n")
         calls = Array(calls.prefix(Self.maxCalls))
         for m in kept.matches(of: Self.result) {
             if let n = Int(m.1), !results.contains(n), results.count < Self.maxResults { results.append(n) }
@@ -380,6 +390,15 @@ struct AssistantReply: Equatable {
 
     nonisolated(unsafe) private static let card = /\[\[\s*(story|domain|process|agent|place)\s*:\s*([^\]\n]{1,260})\]\]/.ignoresCase()   // immutable
 
+    /// `<br>`, `</br>`, `<br/>`: a model writing HTML line breaks into plain text.
+    nonisolated(unsafe) private static let lineBreakTag = /<\/?\s*br\s*\/?>/.ignoresCase()   // immutable
+
+    /// A line that is only a request: `{"tool": …}`.
+    private static func isBareCall(_ line: Substring) -> Bool {
+        let t = line.trimmingCharacters(in: .whitespaces)
+        return t.hasPrefix("{") && t.hasSuffix("}") && t.contains("\"tool\"")
+    }
+
     nonisolated(unsafe) private static let result = /\[\[\s*result\s*:\s*(\d{1,3})\s*\]\]/.ignoresCase()   // immutable
 
     private static func cards(in text: String) -> (String, [AssistantTarget]) {
@@ -396,6 +415,8 @@ struct AssistantReply: Equatable {
         var text = partial.components(separatedBy: "</think>").last ?? partial
         if text.hasPrefix("<think>") || text.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") { return "" }
         if let fence = text.range(of: "```") { text = String(text[..<fence.lowerBound]) }
+        if let bare = text.range(of: "\n{\"tool\"") ?? text.range(of: "\n{ \"tool\"") { text = String(text[..<bare.lowerBound]) }
+        text = text.replacing(lineBreakTag, with: "\n")
         if let open = text.range(of: "[[", options: .backwards), !text[open.upperBound...].contains("]]") { text = String(text[..<open.lowerBound]) }
         return cards(in: text.replacing(result, with: "")).0
     }

@@ -320,6 +320,10 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         #expect(AssistantReply(json).calls == [one])
         #expect(AssistantReply("<think>maybe {\"tool\": \"run\"}</think>" + json).calls == [one])
         #expect(AssistantReply("```hostwatch\n" + Array(repeating: json, count: 9).joined(separator: "\n") + "\n```").calls.count == 4)
+        // A sentence, then the request on its own line without a fence, then an HTML line break: as seen from a model.
+        let bare = AssistantReply("I'll trace that one.\n\n\n\(json)\n</br>")
+        #expect(bare.calls == [one] && bare.text == "I'll trace that one.")
+        #expect(AssistantReply.showable("I'll trace that one.\n{\"tool\": \"trace_pro") == "I'll trace that one.")
     }
 
     @Test func ordinaryCodeAndWordsAreNotRequests() {
