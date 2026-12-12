@@ -76,7 +76,7 @@
 
 ### Fixes
 
-- **Claude's own mark on agent sessions** – the starburst, at the size of the text beside it, instead of a large tile with an A.
+- **Claude's own icon on agent sessions** – the installed Claude app's, small and on the line with where and when, so the topic gets the row's width. It replaces a large tile with an A.
 
 - **Changes shows work in a worktree under /tmp** – an agent's edits there were taken for temporary files and left out.
 

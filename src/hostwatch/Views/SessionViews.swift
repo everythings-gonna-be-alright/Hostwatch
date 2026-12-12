@@ -27,13 +27,18 @@ struct AgentBadge: View {
 }
 
 /// Anthropic: a rounded terracotta tile with the slanted, cross-bar-less A.
-/// Claude's own mark, the starburst: the agent, not the company's letter. Bare at text size, in a soft tile of its
-/// colour where the Events list's kind tiles are.
+/// Claude's own icon, as macOS shows it: the installed Claude app's. Without the app, the starburst drawn here, bare at
+/// text size, in a soft tile of its colour where the Events list's kind tiles are.
 private struct ClaudeAgentMark: View {
     var tinted = false
+    /// Looked up once: the app doesn't move while Hostwatch runs, and every row asks.
+    static let appIcon: NSImage? = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.anthropic.claudefordesktop")
+        .map { NSWorkspace.shared.icon(forFile: $0.path) }
 
     var body: some View {
-        if tinted {
+        if let icon = Self.appIcon {
+            Image(nsImage: icon).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+        } else if tinted {
             GeometryReader { geo in                                // the kind tiles' corner, in proportion to the tile
                 RoundedRectangle(cornerRadius: geo.size.width * 0.28, style: .continuous).fill(ClaudeMark.color.opacity(0.18))
                     .overlay { ClaudeMark().padding(geo.size.width * 0.16) }

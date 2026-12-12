@@ -372,7 +372,7 @@ struct AgentsView: View {
     }
 }
 
-/// One session in the sidebar: its maker's mark, its topic in bold, where it works and when, a dot while it runs, and a
+/// One session in the sidebar: its topic in bold, then its maker's small mark with where it works and when, a dot while it runs, and a
 /// count of what is worth a look.
 private struct SessionRow: View {
     let session: AgentSession
@@ -382,11 +382,14 @@ private struct SessionRow: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s) {
-            AgentBadge(agent: session.agent, size: 18)
             VStack(alignment: .leading, spacing: 0) {
+                // The whole width for the topic: the maker's mark is small, on the line with where and when.
                 Text(session.topic).font(.callout.weight(.semibold)).lineLimit(1).truncationMode(.tail)
-                Text(([session.workplace, Self.started(session.started)].filter { !$0.isEmpty }).joined(separator: " · "))
-                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                HStack(spacing: 4) {
+                    AgentBadge(agent: session.agent, size: 11)
+                    Text(([session.workplace, Self.started(session.started)].filter { !$0.isEmpty }).joined(separator: " · "))
+                        .font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                }
             }
             Spacer(minLength: 0)
             let n = session.warnings
