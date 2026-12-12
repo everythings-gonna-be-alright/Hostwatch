@@ -142,13 +142,19 @@ struct AgentTraceView: View {
             Menu {
                 Toggle("Reasoning", isOn: $state.showReasoning)
                 Toggle("Replies", isOn: $state.showReplies)
+                Section("What the Mac Saw") {
+                    ForEach([EventKind.exec, .file, .net], id: \.self) { kind in
+                        Toggle(kind.title, isOn: state.showKind(kind))
+                            .disabled(state.seenKinds == [kind])                 // one kind always shows
+                    }
+                }
             } label: {
                 Label("Show", systemImage: "line.3.horizontal.decrease")
             }
             .toggleStyle(.automatic)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Show or hide what the agent thought and what it wrote back")
+            .help("Show or hide what the agent thought, what it wrote back, and which of the processes, files and connections the Mac saw")
             Spacer(minLength: DS.Space.s)
             Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(1).layoutPriority(-1)
             let spent = AgentTranscript.usage(transcript.entries)
@@ -409,11 +415,15 @@ struct TraceEventList: View {
     @ObservedObject var state: AgentsState
 
     var body: some View {
-        let list = onlyFlagged ? events.filter { AgentActivity.flagReason($0, project: project) != nil } : events
+        let kinds = state.seenKinds, every = kinds.count == EventKind.allCases.count
+        let list = events.filter { (every || kinds.contains($0.kind)) && (!onlyFlagged || AgentActivity.flagReason($0, project: project) != nil) }
         let shown = list.suffix(limit).reversed() + list.dropLast(limit).filter { marked.contains($0.id) }.reversed()
         VStack(alignment: .leading, spacing: 1) {
             ForEach(Array(shown.enumerated()), id: \.offset) { _, ev in
                 row(ev)
+            }
+            if list.isEmpty && !onlyFlagged {
+                Text("\(events.count) hidden by Show").font(.caption).foregroundStyle(.tertiary).padding(.leading, 6)
             }
             if list.count > limit {
                 Text("and \(list.count - limit) more, in the timeline").font(.caption).foregroundStyle(.secondary).padding(.leading, 6)

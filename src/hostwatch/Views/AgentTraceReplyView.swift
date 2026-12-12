@@ -81,7 +81,8 @@ struct CallTree: View {
     @ObservedObject var state: AgentsState
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        // Lazy too: one reply can hold hundreds of calls, and the trace's own lazy list builds a reply whole.
+        LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(calls.reversed().enumerated()), id: \.element.id) { i, c in
                 BranchRow(isLast: i == calls.count - 1) {
                     CallRow(call: c, session: session, oldest: oldest, actions: actions, state: state)
@@ -202,18 +203,23 @@ struct CallRow: View {
 
     /// What the Mac saw for it, as small figures: processes, files, connections.
     @ViewBuilder private var figures: some View {
-        let execs = step.seen.filter { $0.kind == .exec }.count
-        let files = step.seen.filter { $0.kind == .file }
-        let writes = files.filter { $0.extra.contains("w") }.count
-        let nets = step.seen.filter { $0.kind == .net }.count
+        // One pass: every row redraws with the trace, and four filters each over thousands of events lagged.
+        let (execs, files, writes, nets) = step.seen.reduce(into: (0, 0, 0, 0)) { n, ev in
+            switch ev.kind {
+            case .exec: n.0 += 1
+            case .file: n.1 += 1; if ev.extra.contains("w") { n.2 += 1 }
+            case .net: n.3 += 1
+            }
+        }
+        let kinds = state.seenKinds
         if !step.seen.isEmpty {
             HStack(spacing: 6) {
-                if execs > 0 { figure(.exec, execs) }
-                if !files.isEmpty { figure(.file, files.count) }
-                if nets > 0 { figure(.net, nets) }
+                if execs > 0, kinds.contains(.exec) { figure(.exec, execs) }
+                if files > 0, kinds.contains(.file) { figure(.file, files) }
+                if nets > 0, kinds.contains(.net) { figure(.net, nets) }
             }
             .fixedSize()
-            .help("The Mac saw \(execs) process\(execs == 1 ? "" : "es"), \(files.count) file\(files.count == 1 ? "" : "s")"
+            .help("The Mac saw \(execs) process\(execs == 1 ? "" : "es"), \(files) file\(files == 1 ? "" : "s")"
                   + (writes > 0 ? " (\(writes) written)" : "") + " and \(nets) connection\(nets == 1 ? "" : "s") for it")
         }
     }

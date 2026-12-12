@@ -334,3 +334,17 @@ extension AgentTraceTests {
     }
 }
 
+
+/// Show picks which of what the Mac saw a call lists: one kind alone, never none.
+@MainActor @Suite struct TraceKindsTests {
+    @Test func oneKindAloneNeverNone() {
+        let state = AgentsState()
+        state.showKind(.exec).wrappedValue = false
+        state.showKind(.net).wrappedValue = false
+        #expect(state.seenKinds == [.file])
+        state.showKind(.file).wrappedValue = false
+        #expect(state.seenKinds == [.file])
+        state.showKind(.net).wrappedValue = true
+        #expect(state.seenKinds == [.file, .net])
+    }
+}

@@ -31,6 +31,14 @@ final class AgentsState: ObservableObject {
     @Published var traceOpen: Set<String> = []
     @Published var showReasoning = true
     @Published var showReplies = true
+    /// What the Mac saw that the trace lists under a call: processes, files, connections. Never none.
+    @Published var seenKinds: Set<EventKind> = Set(EventKind.allCases)
+
+    func showKind(_ kind: EventKind) -> Binding<Bool> {
+        Binding(get: { self.seenKinds.contains(kind) }, set: { on in
+            if on { self.seenKinds.insert(kind) } else if self.seenKinds.count > 1 { self.seenKinds.remove(kind) }
+        })
+    }
     @Published var onlyWorthALook = false
     @Published var traceFocus: String?
     /// The scroll on its way there.

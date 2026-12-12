@@ -460,7 +460,8 @@ shows a warning sign and a count while a session did something worth a look.
     cache: most of what is read again comes from it.
   - Click a card's header to open or fold it.
   - **The *Show* menu** shows or hides the model's *Reasoning* and *Replies*. Long text opens on
-    *More*.
+    *More*. Under *What the Mac Saw* it picks what a call lists: *Processes*, *Files* or *Connections*, one alone or
+    together.
   - **Not from a tool call** closes a card: what the Mac saw in that turn that no call explains (the agent's own
     reads, hooks, servers it runs). Click it, or its count, to list them. Anything worth a look there shows without a
     click. Look here first.
