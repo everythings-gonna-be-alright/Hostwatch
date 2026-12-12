@@ -95,6 +95,7 @@
 - **Chart scales beside the chart** – *100% · all 11 cores* and the other labels are in a column at the right, no longer on the data. The peak is said once.
 - **A stopped Pattern Composer offers a way on** – leave out what the second check stopped on, change your words, or mark a doubted pattern Safe yourself with Touch ID. A *Leave out:* line keeps it off.
 - **Pattern Composer's button fits its bar** – it stood taller than the Patterns toolbar.
+- **Top processes by CPU** – no longer empty for a minute every half hour, when the newest process list was a full one.
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
 - **A clearer send button** – a true circle, solid with a white arrow when there is something to send and faint when not. The microphone beside it is the same size.
 - **No story from a Swift build** – an agent's long command that edits files and builds a Swift package was a dangerous story: the command was judged by where it was cut, and Swift's own build step taken for a dropped program.

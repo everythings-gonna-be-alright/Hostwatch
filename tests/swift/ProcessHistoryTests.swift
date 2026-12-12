@@ -45,6 +45,20 @@ import Testing
         #expect(third.processes[1].cpu.map { abs($0 - 1.0 / 60 * 100) < 0.01 } == true)   // last minute's rate
     }
 
+    /// The newest list a keyframe: CPU % still comes from the minute before it, so the top list isn't empty.
+    @Test func cpuIsKnownRightAfterAKeyframe() throws {
+        var state = ProcessHistory.WriterState()
+        var data = ProcessHistory.line(for: [proc(1, cpuTime: 1)], at: t0, day: "20270115", state: &state) + Data([0x0A])
+        let next = t0 + ProcessHistory.keyframeEvery
+        state.last[1]?.cpuTime = 1                                             // a list just before the keyframe
+        data += ProcessHistory.line(for: [proc(1, cpuTime: 1)], at: next - 60, day: "20270115", state: &state) + Data([0x0A])
+        data += ProcessHistory.line(for: [proc(1, cpuTime: 31)], at: next, day: "20270115", state: &state) + Data([0x0A])
+        let lines = ProcessHistory.index(data)
+        #expect(lines.map(\.key) == [true, false, true])
+        let now = try #require(ProcessHistory.rebuild(lines, at: next + 10))
+        #expect(abs((now.processes[0].cpu ?? 0) - 50) < 0.01)                   // 30 s of CPU in the minute before
+    }
+
     /// Playing through a minute: the list changes between recorded lists (it used to stay frozen).
     @Test func aMinuteBetweenListsMoves() throws {
         let lines = record([[proc(1, cpuTime: 0)], [proc(1, cpuTime: 60), proc(9, start: t0 + 45, cpuTime: 3)]])
