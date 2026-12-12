@@ -12,7 +12,7 @@ struct DecisionLogPage: View {
     @StateObject private var view = DecisionLogFilter()
 
     var body: some View {
-        let shown = view.apply(log.decisions)
+        let (shown, matching) = view.lines(log.decisions)
         GlassSection(symbol: "clock.arrow.circlepath", tint: .blue, title: "Decision Log",
                      subtitle: "\(log.decisions.count.formatted()) decision\(log.decisions.count == 1 ? "" : "s") · newest first") {
             HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {
@@ -45,25 +45,27 @@ struct DecisionLogPage: View {
             } else {
                 InsetPanel {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(shown.prefix(view.limit).enumerated()), id: \.element.id) { i, d in
-                            if i == 0 || !Calendar.current.isDate(d.date, inSameDayAs: shown[i - 1].date) {
-                                Text(Self.day(d.date))
+                        ForEach(shown) { line in
+                            if let day = line.day {
+                                Text(day)
                                     .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                                    .padding(.top, i == 0 ? DS.Space.m : DS.Space.l).padding(.bottom, DS.Space.xs)
+                                    .padding(.top, line.id == shown.first?.id ? DS.Space.m : DS.Space.l).padding(.bottom, DS.Space.xs)
                             } else {
                                 Divider()
                             }
-                            DecisionRow(decision: d, open: view.open.contains(d.id), showPattern: showPattern) {
+                            let id = line.decision.id
+                            DecisionRow(decision: line.decision, time: line.time, open: view.open.contains(id), showPattern: showPattern) {
                                 withAnimation(.snappy(duration: 0.2)) {
-                                    if view.open.contains(d.id) { view.open.remove(d.id) } else { view.open.insert(d.id) }
+                                    if view.open.contains(id) { view.open.remove(id) } else { view.open.insert(id) }
                                 }
                             }
+                            .equatable()
                         }
                     }
                     .padding(.bottom, DS.Space.s)
                 }
-                if shown.count > view.limit {
-                    Button("Show \(min(DecisionLogFilter.page, shown.count - view.limit)) More") { view.limit += DecisionLogFilter.page }
+                if matching > view.limit {
+                    Button("Show \(min(DecisionLogFilter.page, matching - view.limit)) More") { view.limit += DecisionLogFilter.page }
                         .buttonStyle(.glass).controlSize(.small)
                 }
             }
@@ -94,27 +96,71 @@ struct DecisionLogPage: View {
         }
     }
 
-    static let page = 300
+    /// All rows were built at once (the list sits in the page's scroll view, not lazily in its own): a hundred
+    /// costs a third of three hundred.
+    static let page = 100
     @Published var search = "" { didSet { limit = Self.page } }
     @Published var show = Show.all { didSet { limit = Self.page } }
     @Published var limit = page
     /// The rows opened to show their details.
     @Published var open: Set<UUID> = []
 
-    func apply(_ all: [LoggedDecision]) -> [LoggedDecision] {
+    /// A shown decision, with what its row needs worked out once: the day heading above it, its time.
+    struct Line: Identifiable {
+        let decision: LoggedDecision
+        let day: String?
+        let time: String
+        var id: UUID { decision.id }
+    }
+
+    /// The last answer, kept until the log, the search or the kind changes: the page redraws far more often
+    /// (a row opened, the screen around it), and each time it filtered and formatted the whole log again.
+    private var made: (key: Key, lines: [Line])?
+    private struct Key: Equatable { let count: Int, newest: UUID?, needle: String, show: Show, limit: Int }
+    /// Each decision's words in lower case, for the search: made once, not again for every key you type.
+    private var words: [UUID: String] = [:]
+
+    /// The matching decisions, and how many there are: only the first `limit` become rows.
+    func lines(_ all: [LoggedDecision]) -> (rows: [Line], count: Int) {
         let needle = search.trimmingCharacters(in: .whitespaces).lowercased()
+        let key = Key(count: all.count, newest: all.first?.id, needle: needle, show: show, limit: limit)
+        if let made, made.key == key { return (made.lines, matched) }
+        let shown = apply(all, needle: needle)
+        let cal = Calendar.current
+        var out: [Line] = []
+        for (i, d) in shown.prefix(limit).enumerated() {
+            let newDay = i == 0 || !cal.isDate(d.date, inSameDayAs: shown[i - 1].date)
+            out.append(Line(decision: d, day: newDay ? DecisionLogPage.day(d.date) : nil, time: d.date.formatted(date: .omitted, time: .standard)))
+        }
+        (made, matched) = ((key, out), shown.count)
+        return (out, shown.count)
+    }
+    private var matched = 0
+
+    func apply(_ all: [LoggedDecision], needle: String? = nil) -> [LoggedDecision] {
+        let needle = needle ?? search.trimmingCharacters(in: .whitespaces).lowercased()
         return all.filter { d in
-            show.includes(d) && (needle.isEmpty || [d.subject, d.action, d.place, d.area.title, d.by?.title ?? ""]
-                .contains { $0.lowercased().contains(needle) })
+            guard show.includes(d) else { return false }
+            guard !needle.isEmpty else { return true }
+            let text = words[d.id] ?? {
+                let made = [d.subject, d.action, d.place, d.area.title, d.by?.title ?? ""].joined(separator: "\n").lowercased()
+                words[d.id] = made
+                return made
+            }()
+            return text.contains(needle)
         }
     }
 }
 
-private struct DecisionRow: View {
+private struct DecisionRow: View, @MainActor Equatable {
     let decision: LoggedDecision
+    let time: String
     let open: Bool
     var showPattern: ((String) -> Void)?
     let toggle: () -> Void
+
+    /// Opening one row redraws that row, not the hundred around it. The closures never change what is drawn.
+    static func == (a: Self, b: Self) -> Bool { a.decision == b.decision && a.open == b.open && a.time == b.time }
 
     private var symbol: String {
         if let by = decision.by { return by == .ai ? "sparkles" : "clock.badge.exclamationmark" }
@@ -141,7 +187,7 @@ private struct DecisionRow: View {
                         .font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
                         .rotationEffect(.degrees(open ? 90 : 0))
                         .accessibilityHidden(true)
-                    Text(decision.date.formatted(date: .omitted, time: .standard))
+                    Text(time)
                         .font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                         .frame(width: 84, alignment: .leading)
                     Label {
@@ -163,7 +209,6 @@ private struct DecisionRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(open ? "Hide the details" : "Show the details")
             .accessibilityElement(children: .combine)
             .accessibilityHint(open ? "Hides the details" : "Shows the details")
             if open { details.transition(.opacity) }

@@ -149,3 +149,25 @@ import Testing
         #expect(expired.map(\.id) == [5] && m.prompts.isEmpty)
     }
 }
+
+/// The page's rows are made once per change of the log, the search or the kind, and only as many as are shown.
+@MainActor @Suite struct DecisionLogPageRows {
+    private func decision(_ i: Int) -> LoggedDecision {
+        LoggedDecision(date: Date(timeIntervalSince1970: 1_800_000_000 - Double(i) * 3600), area: .connection, action: "Always Allow", subject: "curl → host\(i).example.com")
+    }
+
+    @Test func onlyTheShownRowsWithDayHeadings() {
+        let all = (0..<250).map(decision), view = DecisionLogFilter()
+        let (rows, count) = view.lines(all)
+        #expect(count == 250 && rows.count == DecisionLogFilter.page)
+        #expect(rows[0].day != nil && rows.filter { $0.day != nil }.count >= DecisionLogFilter.page / 24)
+        view.search = "HOST7.example"
+        let found = view.lines(all)
+        #expect(found.count == all.filter { $0.subject.contains("host7.") }.count && found.rows.allSatisfy { $0.decision.subject.contains("host7.") })
+        view.search = ""
+        view.limit += DecisionLogFilter.page
+        #expect(view.lines(all).rows.count == 2 * DecisionLogFilter.page)
+        let newer = [LoggedDecision(date: Date(timeIntervalSince1970: 1_800_000_100), area: .rule, action: "Added", subject: "a rule")] + all
+        #expect(view.lines(newer).rows.first?.decision.subject == "a rule")          // a new decision isn't missed
+    }
+}
