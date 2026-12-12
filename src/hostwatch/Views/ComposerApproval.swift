@@ -65,7 +65,7 @@ struct ComposerApproval: View {
                 ProgressView().controlSize(.small)
                 Text(line).font(.headline).fixedSize(horizontal: false, vertical: true)
             }
-            StepStrip(steps: composer.steps)
+            StepStrip(steps: composer.steps, tint: AreaAccent.patterns)
         }
         .padding(DS.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)

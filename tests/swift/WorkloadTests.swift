@@ -479,3 +479,14 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         }
     }
 }
+
+/// Each kind of work is drawn with a symbol macOS has, and in a colour of its own on screen.
+@MainActor @Suite struct WorkKindLooks {
+    @Test func everySymbolExists() {
+        for kind in WorkKind.all { #expect(NSImage(systemSymbolName: kind.symbol, accessibilityDescription: nil) != nil, "\(kind.id): \(kind.symbol)") }
+    }
+
+    @Test func noStatusColours() {
+        for kind in WorkKind.all { #expect(![Color.red, .green].contains(WorkKindCard.colour(kind.id)), "\(kind.id)") }
+    }
+}

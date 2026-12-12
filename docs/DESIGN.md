@@ -35,7 +35,7 @@ the ones a machine can check.
   in Dark Mode, more so under Liquid Glass.
 - **Code colours** (`DS.Code`) are purple, blue, indigo and grey. Never red or green: in a difference those say removed
   and added.
-- **Area colours say which page you're on, never a status:** Files indigo, Network Firewall teal, Events blue, Patterns purple (`AreaAccent`). They
+- **Area colours say which page you're on, never a status:** Files indigo, Network Firewall teal, Events blue, Patterns pink (`AreaAccent`). They
   colour the page header's tile, its wash and hairline, and the backdrop's top pool. The area's state is a pill in its
   status colour beside the name. The Overview keeps the state's colour: it is about protection as a whole.
 

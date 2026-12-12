@@ -23,22 +23,64 @@ struct StepStrip: View {
         }
     }
     let steps: [Step]
+    /// The window's own colour: where you are.
+    var tint: Color = .accentColor
 
     var body: some View {
-        HStack(spacing: DS.Space.s) {
+        HStack(spacing: 0) {
             ForEach(Array(steps.enumerated()), id: \.element.id) { i, step in
-                if i > 0 { Rectangle().fill(.quaternary).frame(width: 18, height: 1).accessibilityHidden(true) }
-                HStack(spacing: 5) {
-                    Mark(step: step).frame(width: 16, height: 16)
+                if i > 0 {
+                    // Filled up to where you are: the way travelled.
+                    Capsule().fill(steps[i - 1].state == .done ? AnyShapeStyle(Color.green.opacity(0.7)) : AnyShapeStyle(.quaternary))
+                        .frame(width: 28, height: 2).padding(.horizontal, DS.Space.s).accessibilityHidden(true)
+                }
+                let here = [.working, .current].contains(step.state)
+                HStack(spacing: 7) {
+                    Dot(step: step, number: i + 1, tint: tint)
                     Text(step.title).lineLimit(1).fixedSize()
+                        .fontWeight(here ? .semibold : .regular)
+                        .foregroundStyle(here || step.state == .done ? .primary : .secondary)
                 }
                 .font(.callout)
-                .foregroundStyle([.working, .current].contains(step.state) ? .primary : .secondary)
+                .padding(.leading, 4).padding(.trailing, here ? 12 : 4).padding(.vertical, 4)
+                .background { if here { Capsule().fill(tint.opacity(0.16)) } }
                 .help(step.help)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Step \(i + 1) of \(steps.count), \(step.title)")
                 .accessibilityValue(step.word)
             }
+        }
+    }
+
+    /// A numbered circle: filled in the window's colour where you are, a green tick when done, a ring while it waits.
+    private struct Dot: View {
+        let step: Step
+        let number: Int
+        let tint: Color
+        var body: some View {
+            ZStack {
+                switch step.state {
+                case .current:
+                    Circle().fill(tint.gradient)
+                    Text("\(number)").font(.caption.weight(.bold)).foregroundStyle(.white)
+                case .working:
+                    Circle().strokeBorder(tint, lineWidth: 2)
+                    ProgressView().controlSize(.mini)
+                case .done:
+                    Circle().fill(Color.green.gradient)
+                    Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                case .failed:
+                    Circle().fill(DS.attention.gradient)
+                    Image(systemName: "exclamationmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                case .skipped:
+                    Circle().strokeBorder(.quaternary, lineWidth: 1.5)
+                    Image(systemName: "minus").font(.system(size: 9, weight: .bold)).foregroundStyle(.secondary)
+                case .waiting:
+                    Circle().strokeBorder(.tertiary, lineWidth: 1.5)
+                    Text("\(number)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 22, height: 22)
         }
     }
 

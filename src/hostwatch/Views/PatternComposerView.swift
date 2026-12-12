@@ -21,7 +21,7 @@ struct PatternComposerView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            StepStrip(steps: composer.screens)
+            StepStrip(steps: composer.screens, tint: AreaAccent.patterns)
                 .padding(.horizontal, DS.Space.xl).padding(.vertical, DS.Space.m)
                 .frame(maxWidth: .infinity)
             Divider()
@@ -102,16 +102,38 @@ struct PatternComposerView: View {
 }
 
 /// One kind of work: what it is, and how many new patterns carry its names.
-private struct WorkKindCard: View {
+struct WorkKindCard: View {
     let kind: WorkKind
     let count: Int
     let on: Bool
     let pick: () -> Void
 
+    /// Each kind its own colour, so the grid is read by colour and symbol at a glance. Never red or green: those are
+    /// status colours. Grey when there is nothing new.
+    static func colour(_ id: String) -> Color {
+        switch id {
+        case "apple": .blue
+        case "android": .mint
+        case "web": .teal
+        case "containers": .brown
+        case "vm": .gray
+        case "devops": .orange
+        case "cloud": .cyan
+        case "python": .yellow
+        case "systems": .indigo
+        case "databases": .purple
+        case "localai": .pink
+        case "games": .purple
+        case "media": .orange
+        case "design": .pink
+        default: AreaAccent.patterns
+        }
+    }
+
     var body: some View {
         Button(action: pick) {
             HStack(spacing: DS.Space.m) {
-                SymbolTile(symbol: kind.symbol, color: count > 0 ? AreaAccent.patterns : .secondary, size: 32)
+                SymbolTile(symbol: kind.symbol, color: count > 0 ? Self.colour(kind.id) : .secondary, size: 32)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(kind.title).lineLimit(1)
                     Text(count == 0 ? "Nothing new" : "\(count.formatted()) new pattern\(count == 1 ? "" : "s")")
