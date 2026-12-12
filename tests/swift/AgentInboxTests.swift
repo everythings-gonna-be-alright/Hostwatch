@@ -74,6 +74,9 @@ import Testing
         #expect(AgentLook.step(nil, by: 1, in: ids) == "a" && AgentLook.step(nil, by: -1, in: ids) == "c")
         #expect(AgentLook.step("a", by: 1, in: ids) == "b" && AgentLook.step("a", by: -1, in: ids) == "a")
         #expect(AgentLook.step("c", by: 1, in: ids) == "c" && AgentLook.step("gone", by: 1, in: ids) == "a")
+        // The review card: the one you moved to, else the most serious, and the first again once yours is answered.
+        #expect(AgentLook.current(nil, in: ids) == "a" && AgentLook.current("b", in: ids) == "b")
+        #expect(AgentLook.current("gone", in: ids) == "a" && AgentLook.current("a", in: []) == nil)
         #expect(AgentLook.step("a", by: 1, in: []) == nil)
     }
 

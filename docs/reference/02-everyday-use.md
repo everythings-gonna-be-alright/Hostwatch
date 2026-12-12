@@ -310,12 +310,11 @@ Agents shows each coding agent on this Mac (Claude Code, Codex, Cursor agent, Ge
 To open it, use the Events tab's switch (**Events · Running Now · Agents**), or *View ▸ Agents* (⌥⌘G). The switch
 shows a warning sign and a count while a session did something worth a look.
 
-- **Sessions on the left:** each agent running now, newest first. A row has its topic, where it works and when it
-  started (*ProcessHUD › brant · main · 20:56*), and an orange count of what is worth a look. A filled, pulsing dot
-  means it is working, a ring means it is idle, waiting for you. An agent that quits leaves the list. Time Travel
-  shows every session in its window.
-- **Sort** with the button beside the title: *Newest First*, *Oldest First*, *Working First* or *By Name*. *Working
-  First* puts the agents at work above those waiting for you. The session you look at stays shown.
+- **Sessions on the left,** in sections: *Needs You* (something worth a look), *Working*, *Waiting*, and in Time
+  Travel *Ended*. Newest first in each, so a session moves only when its state changes. An agent that quits leaves
+  the list.
+- **A row** has its topic in bold, where it works and when it started (*ProcessHUD › brant · main · 20:56*), and an
+  orange count of what is worth a look. A filled, pulsing dot means it is working, a ring means it waits for you.
 - **Fold the sidebar** with its button or ⌃⌘S, as on Protection: a rail keeps each agent's mark, its dot and its
   count in view.
 - **The header** answers in one sentence: *Working for 12 min. 2 things need a look.* Or *Done in 14 min, waiting for
@@ -325,13 +324,17 @@ shows a warning sign and a count while a session did something worth a look.
 - **All Sessions**, on top of the sidebar: every session on one page, working or idle, with its time, tokens,
   commands, files, sites and what needs a look. Click one to open it, or pause it there. Tokens are counted for
   Claude Code, whose transcripts Hostwatch reads.
-- **Needs a Look:** above the trace, [what to check in this session](#what-needs-a-look). A clean session has no list.
+- **Needs a Look:** above the trace, [what to check in this session](#what-needs-a-look), one at a time. A clean
+  session has none.
 - **Pause and Stop** in the header [freeze or end the agent](#pause-or-stop-an-agent) with everything it started.
 - **None running:** the agents Hostwatch knows, and the sessions that ended in the last half hour, each with *Show in
   Events*. Right after Hostwatch starts it says *Looking for coding agents…* instead, until it has read the programs
   running now, and agents already running show within a second or two.
 - **The trace** (the default, *Trace · Timeline · Graph · Changes* switches): Claude Code's session as a story, read from its
-  transcript. Each prompt is a card, the newest on top, your prompt its headline. One quiet line beside *You asked*
+  transcript. Each prompt is a card, the newest on top, your prompt its headline.
+  - **Summary** (the default, in the trace's bar): a card per prompt with the agent's last words and chips for what
+    came of it (*1 worth a look · 3 files changed · 12 commands*). Click a card to open its steps.
+  - **Detail** opens the newest prompt and those worth a look. The choice is kept. One quiet line beside *You asked*
   holds the time, tool calls, how long it took and its tokens (hover for the cache). Only *Working* and *Worth a look*
   stand out.
   - **Replies and their calls:** under your prompt, each of the model's replies (what it said, *Reasoning* on a
@@ -350,9 +353,7 @@ shows a warning sign and a count while a session did something worth a look.
   - **Tokens:** a prompt and the whole session show their total. Each reply shows what the model
     read for it (the conversation so far) and wrote, as *in 148k · out 3.0k*, and its name and time. Hover for the
     cache: most of what is read again comes from it.
-  - **Older prompts fold to how they ended:** the last reply, then one line of files changed, commands run,
-    connections and failures.
-    Click a card's header to open or fold it. The newest and those worth a look stay open.
+  - Click a card's header to open or fold it.
   - **The *Show* menu** shows or hides the model's *Reasoning* and *Replies*. Long text opens on
     *More*.
   - **Not from a tool call** closes a card: what the Mac saw in that turn that no call explains (the agent's own
@@ -424,8 +425,12 @@ Travel.
 
 #### What needs a look
 
-Each thing is listed once, the most serious first. The first one shows in full, the rest are one line each. Their
-buttons show on the row you point at or select.
+Each thing is listed once, the most serious first, and reviewed one at a time. Answer one and the next takes its place.
+
+- **The card** says what happened, the program, how often and when. *Fine* (F), *Block* (B) and *Show in Trace* (↩)
+  are always shown.
+- **Step** with *1 of 4* and the arrows, or ← →. *Show All* lists them, a line each.
+- **All reviewed** shows when the last one is answered, with *Undo*.
 
 | Listed | What it means |
 |---|---|

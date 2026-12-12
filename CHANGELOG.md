@@ -21,7 +21,9 @@
 - **Dive into one prompt** – click a prompt's button on the agent timeline and the lanes show only its stretch, the arrows step to the next.
 - **The agent graph is a tree** – the agent leads to your prompts, each prompt to its commands, and what no prompt asked for sits in its own box.
 - **A panel's hide button is on the panel** – the agent graph's details and the Patterns inspector fold to a slim rail from their own corner.
-- **Agent sessions in a sidebar** – on the left as on Protection, folding to a rail of agent marks (⌃⌘S), newest started first or sorted as you pick.
+- **Agent sessions in a sidebar** – on the left as on Protection, folding to a rail of agent marks (⌃⌘S), in sections: *Needs You*, *Working*, *Waiting*.
+- **Review an agent one finding at a time** – *Needs a Look* is a card with *Fine* (F), *Block* (B) and *Show in Trace* (↩) always shown, then *All reviewed*.
+- **Agent trace in Summary or Detail** – Summary shows a card per prompt with its last words and chips: what needs a look, files changed, commands, connections.
 - **The agent trace shows the newest step first** – *now* on top under your prompt, a time column beside it, each call in words before its command.
 - **New stories notify you** – a macOS notification with the chain and its signs. Click it to open the story.
 - **Attempts to reach this Mac notify you** – a port scan, a new device, or any try on a network you don't trust.

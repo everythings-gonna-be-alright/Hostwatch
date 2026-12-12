@@ -188,7 +188,8 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `ColumnResizer` | A column's edge you drag to resize it: a hairline on hover, the column-resize pointer, double-click for the standard width, VoiceOver adjustable. The agent timeline's names |
 | `liveGlow(_:)` | Something working now: a light running round its edge, a soft halo, a faint tint (Reduce Motion: a still edge). Running calls, live steps, working sessions and lanes |
 | `TokenTag` | A model's token use as a quiet figure: a step's read and written, or a total, the cache spelled out on hover |
-| `AgentLookPanel` | An inbox above a page: the first thing in full, the rest one line each, acts on the row you point at or select, keys, *Undo*. Nothing when clean |
+| `AgentLookPanel` | A review above a page: one thing at a time on a card with its buttons always shown, *1 of 4* and arrows to step, *Show All* for the list, keys, *Undo*, then *All reviewed*. Nothing when clean |
+| `KeyedTitle` | A button's title with its key beside it, quieter (*Fine F*), where the keys work while the view has focus |
 | `AgentChangesView` | Files beside their difference: a tile for created, edited or deleted, green and red lines with the changed words darker (`WordDiff`) and code in colour (`CodeInk`), unchanged stretches as one row |
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |

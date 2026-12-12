@@ -153,12 +153,12 @@ struct AgentTraceView: View {
                     .help("The session so far" + (transcript.skipped ? ", in the part of its transcript read" : "")
                           + ". " + TokenTag.words(spent, total: true))
             }
-            // This session's prompts only: the fold sets hold every session's.
-            let anyOpen = state.anyTurnOpen(turns)
-            Button(anyOpen ? "Fold All" : "Open All") {
-                withAnimation(.snappy(duration: 0.25)) { state.setTurns(turns, open: !anyOpen) }
-            }
-            .help(anyOpen ? "Fold every prompt to its gist" : "Open every prompt")
+            IconSegments(selection: Binding(get: { state.summary },
+                                            set: { on in withAnimation(.snappy(duration: 0.25)) { state.setSummary(on, turns: turns) } }), items: [
+                .init(value: true, title: "Summary", symbol: "rectangle.grid.1x2", help: "A card per prompt: what came of it and its figures"),
+                .init(value: false, title: "Detail", symbol: "list.bullet.indent", help: "Every reply, tool call and what the Mac saw"),
+            ])
+            .fixedSize()
         }
         .toggleStyle(.button)
         .buttonStyle(.glass)
@@ -291,19 +291,25 @@ private struct TraceTurnCard: View {
 
     // MARK: Folded
 
-    /// The turn in one glance: how it ended, then in one quiet line what changed, ran and reached.
+    /// The turn in one glance: how it ended, then a chip for each figure, what was worth a look first. Only that chip
+    /// has colour. A turn that only read says so.
     private var gist: some View {
         let g = AgentTrace.gist(turn)
-        return VStack(alignment: .leading, spacing: 4) {
+        let chips = AgentTrace.chips(g, flags: AgentTrace.flags(turn))
+        return VStack(alignment: .leading, spacing: DS.Space.s) {
             if let end = AgentTrace.outcome(turn) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Image(systemName: "flag.checkered").font(DS.Face.mark).foregroundStyle(.secondary).accessibilityHidden(true)
                     Text(end.text).font(.callout).foregroundStyle(.secondary).lineLimit(2)
                 }
             }
-            let line = g.line(tools: turn.tools)
-            if !line.isEmpty {
-                Text(line).font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
+            if !chips.isEmpty {
+                FlowLayout(spacing: 6) {
+                    ForEach(chips, id: \.text) { c in Chip(text: c.text, symbol: c.symbol, color: c.warns ? DS.attention : .secondary) }
+                }
+                .accessibilityElement(children: .combine)
+            } else if turn.tools > 0 {
+                Text("Only read and searched").font(.caption).foregroundStyle(.tertiary)
             }
         }
     }

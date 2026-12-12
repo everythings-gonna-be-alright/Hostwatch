@@ -247,3 +247,17 @@ enum SecondaryWindow {
                       height: max(min(size.height, screen.height - DS.Space.xl * 2), least.height))
     }
 }
+
+/// A button's title with the key that does the same, quieter beside it: "Fine  F". For an action the keys reach
+/// while its view has focus, so the pointer teaches the keys.
+struct KeyedTitle: View {
+    let title: String
+    let key: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(title)
+            Text(key).font(.caption2.weight(.medium)).foregroundStyle(.secondary).accessibilityHidden(true)
+        }
+    }
+}
