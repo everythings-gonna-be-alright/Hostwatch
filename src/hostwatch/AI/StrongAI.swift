@@ -18,7 +18,7 @@ enum StrongAI {
         case .claudeCode: return try await claude(system: system, prompt: masked)
         case .codex: return try await codex(system: system, prompt: masked, model: provider.cliModel)
         case .geminiCLI: return try await gemini(system: system, prompt: masked, model: provider.cliModel)
-        case .openAI, .gemini, .custom:
+        case .anthropic, .openAI, .gemini, .custom:
             let text = try await CustomAIModel(config: provider.apiConfig())
                 .converse([(role: "system", text: system), (role: "user", text: masked)], maxTokens: maxTokens)
             return text.components(separatedBy: "</think>").last?.trimmingCharacters(in: .whitespacesAndNewlines) ?? text

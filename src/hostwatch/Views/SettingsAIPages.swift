@@ -38,8 +38,8 @@ struct ModelsPane: View {
             } footer: {
                 Footnote(classifier.engine.help)
             }
-            StrongModelSettings { ui.objectWillChange.send() }.id(ui.revision)
-            AIModelSettings().id(ui.revision)
+            StrongModelSettings(revision: ui.revision) { ui.objectWillChange.send() }
+            AIModelSettings(revision: ui.revision)
         }
     }
 }

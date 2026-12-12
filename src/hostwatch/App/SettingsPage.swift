@@ -178,7 +178,7 @@ enum SettingsIndex {
         .init(title: "Marked not a threat", page: .learning, words: ["ignored", "stories", "not a threat"]),
         .init(title: "ThreatFox and MalwareBazaar", page: .threats, words: ["key", "api key", "password", "abuse.ch", "hashes"]),
         .init(title: "Local model", page: .models, words: ["ollama", "lm studio", "llama", "server", "apple intelligence", "foundation"]),
-        .init(title: "Strong model", page: .models, words: ["claude", "codex", "gemini", "openai", "chatgpt", "google", "api", "provider", "gpt"]),
+        .init(title: "Cloud model", page: .models, words: ["strong model", "claude", "anthropic", "claude code", "codex", "gemini", "openai", "chatgpt", "google", "api", "provider", "gpt"]),
         .init(title: "Claude model", page: .models, words: ["opus", "sonnet", "haiku"]),
         .init(title: "Plain words for agent commands", page: .models, words: ["explain", "agent commands"]),
         .init(title: "Claude usage", page: .models, words: ["tokens", "cost", "dollars", "price", "spend"]),

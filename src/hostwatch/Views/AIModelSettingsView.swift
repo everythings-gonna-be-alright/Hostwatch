@@ -4,6 +4,7 @@ import SwiftUI
 /// tested from here before it classifies anything. The strong model is `StrongModelSettings`.
 struct AIModelSettings: View {
     @StateObject private var state = AIModelSettingsState()
+    var revision = 0
     /// The assistant can use the server while patterns stay with Apple's model, so its fields show for either.
     @ObservedObject private var assistant = AssistantSettings.shared
     private var serverUsed: Bool { state.local == .custom || assistantOnServer }
@@ -19,6 +20,8 @@ struct AIModelSettings: View {
             Picker("Local model", selection: $state.local) {
                 ForEach(LocalModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
             }
+            .changedMark("models.local")
+            .onChange(of: revision) { state.reload() }
             if state.local == .apple {
                 Picker("Apple model", selection: $state.apple) {
                     ForEach(AppleModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -76,23 +79,32 @@ struct AIModelSettings: View {
         case .claudeCode: return use + " Claude Code runs with no tools, unless Ask AI may read files."
         case .codex: return use + " Codex runs in its read-only sandbox. It has no switch to turn its tools off, so it could still read files on this Mac while it answers."
         case .geminiCLI: return use + " Gemini CLI runs with every tool and MCP server denied."
-        case .openAI, .gemini, .custom: return use + " An API only writes text back. Ask AI can't read files with it."
+        case .anthropic, .openAI, .gemini, .custom: return use + " An API only writes text back. Ask AI can't read files with it."
         }
     }
 }
 
-/// Settings ▸ Models: who answers when the engine includes the strong model, right under the engine's choice.
-/// `changed` lets the page name the new model at once: the engine's options and the flow say who it is.
+/// Settings ▸ Models: who answers when the engine includes the cloud model, right under the engine's choice.
+/// `changed` lets the page name the new model at once (the flow says who it is). `revision` reads the saved
+/// choice again after Restore Defaults or Undo. Modifiers go on rows, never on the Section: a Section with one
+/// lost its place in the form and spilled its header and footer into the section above.
 struct StrongModelSettings: View {
     @StateObject private var state = AIModelSettingsState()
+    var revision = 0
     var changed: () -> Void = {}
 
     var body: some View {
         Section {
-            Picker("Strong model", selection: $state.provider) {
-                ForEach(AIProvider.allCases, id: \.self) { Text($0.title).tag($0) }
+            Picker("Cloud model", selection: $state.provider) {
+                ForEach(AIProvider.Kind.allCases, id: \.self) { kind in
+                    Section(kind.rawValue) {
+                        ForEach(AIProvider.allCases.filter { $0.kind == kind }, id: \.self) { Text($0.title).tag($0) }
+                    }
+                }
             }
             .changedMark("models.provider")
+            .onChange(of: state.provider) { changed() }
+            .onChange(of: revision) { state.reload() }
             switch state.provider {
             case .claudeCode:
                 Picker("Claude model", selection: $state.claude) {
@@ -104,14 +116,14 @@ struct StrongModelSettings: View {
                         .font(.system(.callout, design: .monospaced)).lineLimit(1).truncationMode(.middle)
                 }
                 TextField("Model", text: $state.cliModel, prompt: Text("its own default"))
-            case .openAI, .gemini, .custom:
+            case .anthropic, .openAI, .gemini, .custom:
                 if state.provider == .custom {
                     TextField("Server", text: $state.strong.baseURL, prompt: Text("https://example.com/v1"))
                         .font(.system(.body, design: .monospaced))
                 }
                 HStack {
                     if state.strongModels.isEmpty {
-                        TextField("Model", text: $state.strong.model, prompt: Text(state.provider == .gemini ? "e.g. gemini-2.5-pro" : "e.g. gpt-5"))
+                        TextField("Model", text: $state.strong.model, prompt: Text(Self.modelHint(state.provider)))
                     } else {
                         Picker("Model", selection: $state.strong.model) {
                             if !state.strongModels.contains(state.strong.model) {
@@ -134,11 +146,18 @@ struct StrongModelSettings: View {
                 }
             }
         } header: {
-            Text("Strong model")
+            Text("Cloud model")
         } footer: {
             Footnote(AIModelSettings.strongNote(state.provider))
         }
-        .onChange(of: state.provider) { changed() }
+    }
+
+    static func modelHint(_ p: AIProvider) -> String {
+        switch p {
+        case .anthropic: "e.g. claude-opus-5-5"
+        case .gemini: "e.g. gemini-2.5-pro"
+        default: "e.g. gpt-5"
+        }
     }
 }
 
@@ -168,6 +187,14 @@ final class AIModelSettingsState: ObservableObject {
     @Published var result = ""
     @Published var ok = false
     @Published var testing = false
+
+    /// Reads the saved choices again: Restore Defaults and Undo change them behind this view.
+    func reload() {
+        if local != LocalModelChoice.current { local = LocalModelChoice.current }
+        if apple != AppleModelChoice.current { apple = AppleModelChoice.current }
+        if claude != ClaudeModelChoice.current { claude = ClaudeModelChoice.current }
+        if provider != AIProvider.current { provider = AIProvider.current }
+    }
 
     /// A harmless, obviously ordinary pattern: a working model calls it Safe.
     static let testPattern = "Program: Finder (/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder)\n"

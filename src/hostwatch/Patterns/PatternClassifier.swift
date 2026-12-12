@@ -286,7 +286,7 @@ final class PatternClassifier: ObservableObject {
         guard engine.usesOnDevice && local.isReady else {
             if claudeOn { sendToClaude(batch) }
             else if engine == .onDevice { halted = true; lastMessage = local.label + " (Settings ▸ Models)." }
-            else { halted = true; lastMessage = AIProvider.current.problem ?? "No strong model is set up." }
+            else { halted = true; lastMessage = AIProvider.current.problem ?? "No cloud model is set up." }
             return
         }
         running = true

@@ -39,6 +39,27 @@ import Testing
         #expect(other["max_tokens"] as? Int == 100 && other["temperature"] as? Int == 0)
     }
 
+    @Test func theClaudeAPISpeaksMessagesNotChatCompletions() throws {
+        let config = CustomAIConfig(baseURL: AIProvider.anthropic.defaultBaseURL, model: "claude-opus-5-5")
+        #expect(config.anthropicStyle && !config.openAIStyle)
+        let secret = "ghp_" + String(repeating: "b", count: 36)
+        let body = AnthropicMessages.body(config, [(role: "system", text: "rules"), (role: "user", text: secret)], maxTokens: 100)
+        #expect(body["system"] as? String == "rules" && body["temperature"] == nil)
+        #expect(body["max_tokens"] as? Int == AnthropicMessages.leastTokens, "thinking needs room before the answer")
+        let messages = body["messages"] as? [[String: String]] ?? []
+        #expect(messages.count == 1 && messages[0]["role"] == "user" && messages[0]["content"]?.contains(String(repeating: "b", count: 36)) == false)
+        let reply = #"{"content":[{"type":"thinking","thinking":""},{"type":"text","text":"SAFE"}],"stop_reason":"end_turn"}"#
+        #expect(try AnthropicMessages.answer(Data(reply.utf8)) == "SAFE")
+        #expect(throws: CustomAIError.self) { try AnthropicMessages.answer(Data(#"{"content":[],"stop_reason":"refusal"}"#.utf8)) }
+    }
+
+    @Test func thePickerGroupsAppsAPIsAndYourOwnServer() {
+        #expect(AIProvider.allCases.filter { $0.kind == .app } == [.claudeCode, .codex, .geminiCLI])
+        #expect(AIProvider.allCases.filter { $0.kind == .api } == [.anthropic, .openAI, .gemini])
+        #expect(AIProvider.allCases.filter { $0.kind == .server } == [.custom])
+        #expect(AIProvider.anthropic.receiver == "Anthropic" && AIProvider.anthropic.name == "Claude")
+    }
+
     @Test func secretsAreMaskedWhoeverAnswers() {
         let body = CustomAIModel.body(CustomAIConfig(), [(role: "system", text: "rules"), (role: "user", text: "ghp_" + String(repeating: "a", count: 36))],
                                       maxTokens: 10)
