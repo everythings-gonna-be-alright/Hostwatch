@@ -421,7 +421,7 @@ struct RulesView: View {
                         .buttonStyle(.glass)
                         .disabled(classifier.engine == .onDevice || signatures.yourDecisionCount < 2)
                         .help(classifier.engine == .onDevice
-                              ? "Needs Claude: rule learning is beyond the on-device model (Settings ▸ AI)."
+                              ? "Needs Claude: rule learning is beyond the on-device model (Settings ▸ Models)."
                               : "Sends your decisions (patterns you marked, secrets masked) to Claude for rule proposals.")
                 }
             }

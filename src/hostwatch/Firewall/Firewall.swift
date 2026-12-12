@@ -723,7 +723,7 @@ final class FirewallMonitor: ObservableObject {
                 self.onPromptsChange?()
             case nil:
                 self.prompts[i].checking = false
-                self.prompts[i].aiNote = "No fast AI model is ready (Settings ▸ AI), so you decide."
+                self.prompts[i].aiNote = "No fast AI model is ready (Settings ▸ Models), so you decide."
                 self.onPromptsChange?()
             }
         }

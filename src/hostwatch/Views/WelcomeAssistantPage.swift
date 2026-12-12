@@ -19,7 +19,7 @@ struct WelcomeAssistantPage: View {
 
     var body: some View {
         WelcomeLayout(theme: theme, title: "Meet Blip, your assistant",
-                      subtitle: "Recommended by Hostwatch for the best experience, but not needed. Settings ▸ AI changes it any time.") {
+                      subtitle: "Recommended by Hostwatch for the best experience, but not needed. Settings ▸ Assistant and Voice changes it any time.") {
             ZStack {
                 Circle().fill(RadialGradient(colors: [theme.top.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 85))
                     .frame(width: 170, height: 170)

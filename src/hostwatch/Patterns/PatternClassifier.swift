@@ -176,7 +176,7 @@ final class PatternClassifier: ObservableObject {
         if status == .safe, staysYours(e) { return yoursBecause(e) }
         if e.risk == .high { return "it's high-risk, so only you decide it" }
         if let why = e.reopened { return "it came back to you (\(why)), so only you decide it" }
-        if !autoAccept { return "AI answers wait for you to accept them in Needs You (Settings ▸ AI can apply them by themselves)" }
+        if !autoAccept { return "AI answers wait for you to accept them in Needs You (Settings ▸ Checks and Suggestions can apply them by themselves)" }
         return "it's yours to decide"
     }
 

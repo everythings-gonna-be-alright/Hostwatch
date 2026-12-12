@@ -238,7 +238,7 @@ private struct LearningPage: View {
             }
             .pickerStyle(.segmented).labelsHidden().controlSize(.large).fixedSize()
             if baseline.isOff {
-                Text("You can turn it on again in Settings ▸ Detection.")
+                Text("You can turn it on again in Settings ▸ Learning This Mac.")
                     .font(.callout).foregroundStyle(.secondary).padding(.top, 8)
             } else {
                 VStack(spacing: 10) {

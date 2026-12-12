@@ -218,6 +218,13 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AssistantResultView` | What a lookup found: figures, a chart, filter chips, five rows and *Show All*, each row opens its page or asks about itself |
 | `AssistantQuitCard` | Something the assistant asks you to end: macOS's facts, what stays and why, one button that asks for Touch ID, and *Force Quit* only for what stayed |
 | `ChartReadout` | Over every resource chart: the scale in a column at its right with what 100% is (never over the data), dashed lines across, the peak as a ring on the line with its words above the chart where the card doesn't say them, and under the pointer the moment, the program there, its value and its peak |
+| `Pane`, `Footnote`, `InfoButton` | A Settings page's grouped form, scrolling under its header, and the line under a section: short, with the rest behind ⓘ |
+| `SettingsTile` | A page's icon on a coloured tile, as System Settings draws its own: the colour names the page, never a state |
+| `changedMark(_:)`, `SettingValue` | A dot in the margin of a setting off its default. `SettingValue` reads, sets and restores it, for Restore Defaults and Undo |
+| `DangerZone` | What erases, last on its page, in red, each action confirming what goes |
+| `AIFlowStrip` | Where evidence goes when an AI looks at it: this Mac, the local model, the strong model. What leaves the Mac has an orange edge and a globe |
+| `HUDPreview` | A setting with a look shows it: the HUD as set, over a desktop, with the latest rows |
+| `ProtectionRing` | How many checks pass, as a ring that fills (Settings ▸ Overview) |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
 | `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |
 
@@ -247,6 +254,9 @@ it never sets its own `.controlSize`. A small button next to a regular switch si
   downwards (`titleBarBlur()`), and the window opens over a full-screen Hostwatch. Without the blur, a page scrolled
   up ran into the traffic lights and the title. Its size is its own: content scrolls inside it and never grows it, it opens no
   larger than the screen, and `minSize` is the least the page works at.
+- **Settings** is a `SecondaryWindow` without the title blur (`titleBlur: false`): a glass sidebar of pages and
+  search runs under the traffic lights, and each page has a fixed header over its scrolling form. It opens on the
+  page you left, or on Overview while something there needs you.
 - **A small fixed window** (Full Disk Access, Welcome, an update) has no title bar content of its own: its hero runs to
   the top edge, it moves by its background, and its title stays for the Window menu.
 - `DesignRules` fails the gate on a resizable window with a clear title bar made by hand.

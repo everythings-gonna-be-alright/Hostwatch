@@ -183,7 +183,7 @@ More in [Firewall](03-features.md#firewall).
 
 #### Make the learning day longer, or start it again
 
-*Settings ▸ Detection ▸ Learning day* makes it 3 or 7 days. *Extend by a Day* adds one, and *Learn This Mac Again*
+*Settings ▸ Learning This Mac ▸ Learning day* makes it 3 or 7 days. *Extend by a Day* adds one, and *Learn This Mac Again*
 starts it over.
 
 #### Get my history out as a file

@@ -505,10 +505,10 @@ extension AppDelegate {
     }
 
     @objc func showSettings() { openSettings(nil) }
-    @objc func showAISettings() { openSettings(.ai) }
+    @objc func showAISettings() { openSettings(.models) }
     @objc func showCollectorLog() { collector.openLog() }
 
-    func openSettings(_ pane: SettingsPane?) { settings.show(pane) }
+    func openSettings(_ page: SettingsPage?) { settings.show(page) }
 
     /// The firewall's settings live in Protection ▸ Network Firewall, with launch and file protection.
     @objc func openFirewallPane() {

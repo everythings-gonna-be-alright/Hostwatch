@@ -414,7 +414,7 @@ shows a warning sign and a count while a session did something worth a look.
   - **Plain Words** (the graph and the timeline): what each command does, in a short sentence. Claude Code's own
     description comes first (marked with a speech bubble). The rest are written by the local AI model in *Settings ▸
     AI* (marked with sparkles), a dozen at a time, secrets masked, and kept so a command is asked once. Turn them
-    on or off in *Settings ▸ AI ▸ Agents*.
+    on or off in *Settings ▸ Models ▸ Agents*.
 - **One pick in every view:** the call, box or file you click stays picked when you switch. Click a file's write in the
   trace, and the timeline, the graph and *Changes* open on it.
 - **Ask AI…** in the header asks whether the session did anything risky. The AI reads the whole session: its
@@ -541,7 +541,7 @@ Heavy means sustained use, by either measure.
 - **CPU:** averaged over 30 s (at least 25 s of samples), at or above the limit. The default is 50% of one core.
 - **Memory:** a memory footprint at or above the limit. The default is 1 GB.
 
-*Settings ▸ Detection ▸ Heavy processes* sets both limits, or turns the feature off.
+*Settings ▸ Holding and Alerts ▸ Heavy processes* sets both limits, or turns the feature off.
 
 #### What you see
 

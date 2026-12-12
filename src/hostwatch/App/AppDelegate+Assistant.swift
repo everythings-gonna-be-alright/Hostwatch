@@ -99,16 +99,7 @@ extension AppDelegate {
     }
 
     func openPlace(_ place: AssistantPlace, search: String) -> String? {
-        let pane: SettingsPane? = switch place {
-        case .settings: .general
-        case .settingsNotifications: .notifications
-        case .settingsHUD: .hud
-        case .settingsDetection: .detection
-        case .settingsAI: .ai
-        case .settingsHistory: .history
-        default: nil
-        }
-        if let pane { openSettings(pane); return place.title }
+        if let page = SettingsPage.of(place) { openSettings(page); return "Settings ▸ \(page.title)" }
         if place == .composer { openComposer(); return place.title }
         let page: RulesSegment? = switch place {
         case .patterns: .allPatterns

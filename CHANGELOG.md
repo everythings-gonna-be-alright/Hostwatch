@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Settings, redesigned** – a glass sidebar of twelve pages with search (⌘F, finds settings by the words you use). Overview opens with a ring that says whether this Mac is Ready, and a fix button for each check. The HUD page previews the HUD as you set it, AI pages draw where your evidence goes, a dot marks every setting changed from its default, and each page has Restore Defaults. A change offers Undo for ten seconds.
+
 ## 0.30.0 – Ask your Mac
 
 ### New

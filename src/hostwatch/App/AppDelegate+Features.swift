@@ -117,7 +117,7 @@ extension AppDelegate {
             case "settings":
                 // HOSTWATCH_DEMO_PAGE=0…5: that Settings pane, for screenshots.
                 activityWindow?.orderOut(nil)
-                openSettings(SettingsPane(rawValue: Int(ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_PAGE"] ?? "") ?? 0))
+                openSettings(SettingsPage(rawValue: Int(ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_PAGE"] ?? "") ?? 0))
             case "access":
                 // The Full Disk Access window, for screenshots.
                 activityWindow?.orderOut(nil)

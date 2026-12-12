@@ -13,7 +13,7 @@ struct NotificationsPane: View {
     var body: some View {
         Pane {
             Section {
-                Toggle("Allow notifications", isOn: $alerts.choices.allowed).spotlight(.notifications)
+                Toggle("Allow notifications", isOn: $alerts.choices.allowed).spotlight(.notifications).changedMark("notifications.allowed")
                 if alerts.refusedByMacOS {
                     LabeledContent {
                         Button("Open System Settings…") { CriticalAlerts.openSystemSettings() }
@@ -39,18 +39,19 @@ struct NotificationsPane: View {
                             Image(systemName: kind.symbol).foregroundStyle(.secondary)
                         }
                     }
+                    .changedMark("notifications.\(kind.key)")
                 }
                 .disabled(!alerts.choices.allowed)
             } header: {
                 Text("Notify me about")
             }
             Section {
-                Toggle("Play Hostwatch's own sounds", isOn: $sounds)
+                Toggle("Play Hostwatch's own sounds", isOn: $sounds).changedMark("notifications.sounds")
             } header: {
                 Text("Sounds")
             } footer: {
                 Footnote("For a new story and for a question that waits for your answer. Questions always show. Urgent security "
-                         + "notices are in General, and the AI's notices in AI.")
+                         + "notices are in General, and the AI's notices in Checks and Suggestions.")
             }
         }
         .onAppear { alerts.checkPermission() }

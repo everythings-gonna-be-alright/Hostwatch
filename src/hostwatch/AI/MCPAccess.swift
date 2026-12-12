@@ -16,10 +16,10 @@ enum MCPAccess {
         var refusal: String? {
             switch self {
             case .allowed: return nil
-            case .off: return "Hostwatch MCP access is off. Turn it on in Hostwatch ▸ Settings ▸ AI."
+            case .off: return "Hostwatch MCP access is off. Turn it on in Hostwatch ▸ Settings ▸ Coding Agents."
             case .missingToken, .wrongToken:
                 return "Hostwatch MCP token is missing or no longer valid. Copy the command from "
-                    + "Hostwatch ▸ Settings ▸ AI (New Token) and run it again."
+                    + "Hostwatch ▸ Settings ▸ Coding Agents (New Token) and run it again."
             }
         }
     }
