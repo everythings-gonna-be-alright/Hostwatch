@@ -256,6 +256,8 @@ final class FirewallMonitor: ObservableObject {
     var aiCheck: (@Sendable (ActivityEvent) async -> LiveAICheck.Outcome?)?   // run in a task group, off the main actor
     /// The AI let one through this time: the notice says so.
     var onAIAllowed: ((FirewallPrompt, String) -> Void)?
+    /// The connections already in today's Decision Log as blocked without a question.
+    var blockMemo = BlockLogMemo()
     /// Whether the AI looks first (Settings ▸ AI ▸ Protection): the same switch as launches and files.
     var aiChecks: () -> Bool = { LiveAICheck.enabled() }
     /// Tells the collector: (key, pass, for how many seconds).

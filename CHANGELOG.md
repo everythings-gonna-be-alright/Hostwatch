@@ -13,6 +13,7 @@
 - **Always Allow in Folder** – a protected-file question allows the program in the file's folder, or one above it, not only this file.
 - **Pick what a call lists in the trace** – *Show* ▸ *What the Mac Saw*: processes, files or connections. A reply with hundreds of calls builds only what is on screen.
 
+- **Why it is blocked** – a red destination on the network map says who stopped it and why, and when, with *Show Pattern*. With the firewall off Ask and Strict it reads *Blocked Earlier*, and *Clear Blocked Mark* takes the red off. The Decision Log keeps what the firewall blocked without asking, and the assistant and MCP answer "why is gmail.com blocked?" (`blocked_connections`).
 - **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and changes nothing without you. *Settings ▸ AI* turns it off completely.
 - **Speak to the assistant** (⌥⌘S) – in English or Ukrainian. Your voice becomes text on this Mac, in a program without network access. *Settings ▸ AI ▸ Voice* picks the languages, whether a pause sends, or turns it off.
 - **UI commands** – *Open the firewall*, *Filter by curl*, *Select Slack*: typed or said, done at once by Hostwatch, with no AI and no chat. The chat lists them as UI commands.

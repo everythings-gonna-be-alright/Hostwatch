@@ -74,9 +74,17 @@ struct NetworkMapMenu: View {
                     Button("Block \(node.ref)") { store.setBlocked(address: node.ref, true) }
                 }
             } else if actions.domainBlocked(node.ref) {
-                Button("Unblock \(node.ref)") { actions.blockDomain(node.ref, false) }
+                Button("Unblock \(node.ref) for Every Program") { actions.blockDomain(node.ref, false) }
             } else {
-                Button("Block \(node.ref)") { actions.blockDomain(node.ref, true) }
+                // Red already, by a pattern: say why first, so the block below isn't read as undoing it.
+                if node.badge == .blocked {
+                    Text(node.block.map { "Blocked: \($0.why)" } ?? "Blocked before Hostwatch kept the reason")
+                    if let key = node.block?.patternKey { Button("Show Pattern") { actions.showPattern(key) } }
+                    // Off Ask and Strict nothing is stopped now: the red is history you may clear.
+                    if !actions.firewallStops() { Button("Clear Blocked Mark") { actions.forgetBlocked(node.ref) } }
+                    Divider()
+                }
+                Button("Block \(node.ref) for Every Program") { actions.blockDomain(node.ref, true) }
                 firewallNote
             }
         case .closedPorts:

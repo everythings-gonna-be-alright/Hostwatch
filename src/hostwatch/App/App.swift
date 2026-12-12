@@ -234,7 +234,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                 let decision = self.firewall.observe(event, status: self.signatures.status(for: event))
                 // Blocked only where the firewall stops it (Watch only says what it would do).
                 let stops = self.firewall.mode == .ask || self.firewall.mode == .strict
-                self.networkMap.observeOutgoing(event, blocked: stops && decision?.verdict == .block)
+                let why = stops ? decision.flatMap { $0.verdict == .block ? self.firewallBlocked(event, $0) : nil } : nil
+                self.networkMap.observeOutgoing(event, blocked: why != nil, why: why)
             }
         }
         model.intel = intel

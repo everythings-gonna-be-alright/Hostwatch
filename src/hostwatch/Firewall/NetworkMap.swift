@@ -290,7 +290,7 @@ final class NetworkMapStore: ObservableObject {
     }
 
     /// A connection out (every one the collector reports, allowed or not). This Mac talking to itself isn't drawn.
-    func observeOutgoing(_ e: ActivityEvent, blocked: Bool, now: Date = Date()) {
+    func observeOutgoing(_ e: ActivityEvent, blocked: Bool, why: MapBlock? = nil, now: Date = Date()) {
         guard e.kind == .net, let raw = e.remoteHost?.trimmingCharacters(in: CharacterSet(charactersIn: "[]")), !raw.isEmpty, raw != "?",
               !raw.hasPrefix("127."), raw != "::1", !raw.lowercased().hasPrefix("fe80:"), raw != "0.0.0.0" else { return }
         // A device on your network by its address (on this network), anything else (a VPN's 10.x included) by domain.
@@ -305,6 +305,7 @@ final class NetworkMapStore: ObservableObject {
         c.ip = raw
         c.lastSeen = now
         c.blocked = blocked
+        c.block = blocked ? why ?? c.block : nil
         c.hours[MapTime.hour(now), default: 0] += 1
         c.pid = e.pid; c.ppid = e.ppid; c.parent = e.parent; c.target = e.target; c.proto = e.extra; c.host = e.host
         if let port = Int(e.remotePort), port > 0 {
@@ -378,7 +379,7 @@ final class NetworkMapStore: ObservableObject {
             return MapOutgoing(program: c.program, path: c.path, group: c.group, ip: c.ip, count: n, firstSeen: c.firstSeen,
                                lastSeen: c.lastSeen, blocked: c.blocked,
                                isNew: c.network == nil && !isYours(c.group, &yours) && isNew(c.group),
-                               network: c.network, sent: sent, received: received, fresh: MapTime.fresh(c.hours, before: w.start),
+                               network: c.network, block: c.blocked ? c.block : nil, sent: sent, received: received, fresh: MapTime.fresh(c.hours, before: w.start),
                                ports: c.ports ?? [])
         }
         lastList = (key, list)
@@ -568,7 +569,7 @@ final class NetworkMapStore: ObservableObject {
     func forgetBlocked(_ matches: (MapConnection) -> Bool) {
         let ids = outgoing.values.filter { $0.blocked && matches($0) }.map(\.id)
         guard !ids.isEmpty else { return }
-        for id in ids { outgoing[id]?.blocked = false }
+        for id in ids { outgoing[id]?.blocked = false; outgoing[id]?.block = nil }
         revision += 1
         dirty = true
     }

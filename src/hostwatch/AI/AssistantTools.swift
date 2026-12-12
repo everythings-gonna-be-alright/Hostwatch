@@ -182,6 +182,7 @@ struct AssistantCall: Equatable, Sendable {
         case "protection_findings": return "Read what protection stopped"
         case "decision_log": return about("Read the decision log")
         case "network_devices": return "Looked at your network"
+        case "blocked_connections": return about("Looked at what was blocked")
         case "list_rules": return "Read your rules"
         case "threat_hits": return "Read the threat-list matches"
         case AssistantTools.open: return "Opened a page"
@@ -210,7 +211,7 @@ enum AssistantTools {
     /// something above all, isn't the assistant's until it is written here.
     static let lookups: [String] = ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story",
                                     "list_domains", "process_tree", "find_processes", "top_processes", "process_usage", "trace_process", "agent_sessions", "signing_info",
-                                    "protection_findings", "decision_log", "network_devices", "list_rules", "threat_hits"]
+                                    "protection_findings", "decision_log", "network_devices", "blocked_connections", "list_rules", "threat_hits"]
     /// What a small model with little room is told about. It may still ask for the others.
     static let essentials: Set<String> = ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story", "list_domains", "top_processes", "process_usage"]
 

@@ -38,6 +38,11 @@ enum NetworkMapBuilder {
         var selected: String?
     }
 
+    /// The newest reason among these connections: what a tile says about why it is red.
+    static func latest(_ list: [MapOutgoing]) -> MapBlock? {
+        list.compactMap(\.block).max { $0.at < $1.at }
+    }
+
     /// A blocked domain covers its subdomains.
     static func isBlocked(domain group: String, in blocked: Set<String>) -> Bool {
         blocked.contains(group) || blocked.contains { group.hasSuffix("." + $0) }
@@ -254,7 +259,7 @@ enum NetworkMapBuilder {
                 let blocked = input.blockedPrograms.contains(path)
                 return MapNode(id: "prog:" + path, kind: .program, title: list[0].program, count: list.reduce(0) { $0 + v($1) },
                                badge: blocked ? .blocked : input.now.timeIntervalSince(first) < NetworkMapPolicy.newFor ? .new : nil,
-                               ref: path, bytes: bytes, ports: list.flatMap(\.ports))
+                               ref: path, bytes: bytes, ports: list.flatMap(\.ports), block: Self.latest(list))
             }
             graph.columns[1].append(MapSection(key: "programs", title: "Programs going out", nodes: programs,
                                                more: max(0, candidates.count - programs.count), moreNoun: "programs"))
@@ -295,7 +300,8 @@ enum NetworkMapBuilder {
                                subtitle: isLocal ? d.group : "", dataSubtitle: isLocal, count: d.n,
                                badge: blocked ? .blocked : d.isNew ? .new : nil, ref: d.group, symbol: device?.symbol, bytes: bytes,
                                tags: Self.trafficTags((byDestination[d.group] ?? []).flatMap(\.ports)),
-                               ports: (byDestination[d.group] ?? []).flatMap(\.ports))
+                               ports: (byDestination[d.group] ?? []).flatMap(\.ports),
+                               block: blocked ? Self.latest(byDestination[d.group] ?? []) : nil)
             }, more: max(0, (focusDests ? focusGroups.count : ranked.count) - shownDest.count), moreNoun: "destinations"))
             let shownPrograms = Set(programs.map(\.id)), shownDests = Set(shownDest.map { "dst:" + $0.group })
             var ways: [String] = []

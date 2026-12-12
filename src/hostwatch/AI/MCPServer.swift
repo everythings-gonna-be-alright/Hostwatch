@@ -227,6 +227,7 @@ final class MCPServer {
             case "protection_findings": found = protectionFindings(args)
             case "decision_log": found = try decisionLog(args)
             case "network_devices": found = networkDevices()
+            case "blocked_connections": found = blockedConnections(args)
             case "list_rules": found = listRules()
             case "threat_hits": found = threatHits(args)
             default: throw ToolError("Unknown tool: \(name)")

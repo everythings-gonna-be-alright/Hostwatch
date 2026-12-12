@@ -170,7 +170,8 @@ import Foundation
     static func basics(_ question: String) -> [AssistantCall] {
         let q = question.lowercased()
         func about(_ words: String...) -> Bool { words.contains { q.contains($0) } }
-        let second = about("domain", "network", "connect", "website", "internet") ? AssistantCall(tool: "list_domains", arguments: #"{"limit":8,"only_new":true}"#)
+        let second = about("block", "stopp", "refus", "denied") ? AssistantCall(tool: "blocked_connections", arguments: #"{"limit":10}"#)
+            : about("domain", "network", "connect", "website", "internet") ? AssistantCall(tool: "list_domains", arguments: #"{"limit":8,"only_new":true}"#)
             : about("agent", "claude", "cursor", "codex", "gemini") ? AssistantCall(tool: "agent_sessions")
             : about("chart", "graph", "usage", "over time") ? AssistantCall(tool: "process_usage", arguments: about("memory", "ram") ? #"{"by":"memory"}"# : about("disk") ? #"{"by":"disk"}"# : "{}")
             : about("cpu", "memory", "ram", "slow", "fan", "disk") ? AssistantCall(tool: "top_processes", arguments: about("memory", "ram") ? #"{"by":"memory"}"# : about("disk") ? #"{"by":"disk"}"# : "{}")

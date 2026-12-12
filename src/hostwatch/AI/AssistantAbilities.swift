@@ -35,6 +35,7 @@ enum AssistantAbilities {
             .init(tool: "get_story", symbol: "text.book.closed", title: "One story in full", text: "Every step with its time and why it counts.", example: "Walk me through the latest story"),
             .init(tool: "list_domains", symbol: "globe", title: "Domains", text: "Where programs connected, and which domains are new.", example: "Which new domains were contacted, and by what?"),
             .init(tool: "network_devices", symbol: "wifi", title: "Devices and knocks", text: "Devices on your networks, and who tried to connect to this Mac.", example: "Who tried to connect to this Mac?"),
+            .init(tool: "blocked_connections", symbol: "nosign", title: "What was blocked", text: "Connections the firewall stopped, who decided and why.", example: "Why is gmail.com blocked?"),
             .init(tool: "threat_hits", symbol: "exclamationmark.shield", title: "Threat lists", text: "Connections and files that matched a list of known bad ones.", example: "Any threat-list matches this week?"),
             .init(tool: "top_processes", symbol: "chart.bar", title: "Top processes", text: "Most CPU, memory or disk, now or at any recorded moment.", example: "Show me the top 5 processes by CPU"),
             .init(tool: "process_usage", symbol: "chart.xyaxis.line", title: "Use as a chart", text: "An app's CPU, memory or disk over time, or two apps compared.", example: "Compare Chrome and Slack by memory today"),

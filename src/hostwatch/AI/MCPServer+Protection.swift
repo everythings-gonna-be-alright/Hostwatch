@@ -75,6 +75,29 @@ extension MCPServer {
             }])
     }
 
+    /// Connections the firewall stopped without asking, with why and who decided: "who blocked gmail.com, and when".
+    func blockedConnections(_ args: [String: Any]) -> MCPAnswer {
+        struct Map: Decodable { var outgoing: [MapConnection]? }
+        let query = (args["query"] as? String ?? "").lowercased()
+        let list = (saved("network-map.json", Map.self, dates: .secondsSince1970)?.outgoing ?? [])
+            .filter { $0.blocked && (query.isEmpty || [$0.program, $0.path, $0.group, $0.ip].contains { $0.lowercased().contains(query) }) }
+            .sorted { ($0.block?.at ?? $0.lastSeen) > ($1.block?.at ?? $1.lastSeen) }
+        let mode = FirewallMode(rawValue: UserDefaults.standard.string(forKey: "firewallMode") ?? "")
+        let stops = mode == .ask || mode == .strict
+        var out = [list.isEmpty ? "No connection was blocked\(query.isEmpty ? "" : " matching \"\(query)\"") in the last 7 days."
+                   : "\(list.count) blocked connection(s), newest first" + (stops ? ":" : ". The firewall is not on Ask or Strict now, so these were blocked earlier:")]
+        out += list.prefix(count(args)).map { c in
+            "\(c.program) → \(c.group)\(c.group == c.ip ? "" : " (\(c.ip))")  · \(c.block?.why ?? "blocked before Hostwatch kept the reason")"
+                + "  · last \(show(c.block?.at ?? c.lastSeen))"
+        }
+        return MCPAnswer(text: out.joined(separator: "\n"), data: [
+            "total": list.count, "firewall_stops_now": stops,
+            "connections": list.prefix(count(args)).map { c -> [String: Any] in
+                ["program": c.program, "destination": c.group, "address": c.ip, "why": c.block?.why ?? "",
+                 "last_blocked": stamp(c.block?.at ?? c.lastSeen), "pattern": c.block?.patternKey ?? ""]
+            }])
+    }
+
     func listRules() -> MCPAnswer {
         let rules = saved("rules.json", [LearnedRule].self, dates: .iso8601) ?? []
         guard !rules.isEmpty else { return MCPAnswer(text: "No rules yet.", data: ["rules": [Any]()]) }

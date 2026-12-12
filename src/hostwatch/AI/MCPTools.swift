@@ -128,6 +128,7 @@ extension MCPShape {
     static let decision = of(["time": .date, "area": .text, "action": .text, "subject": .text, "place": .text, "allowed?": .flag, "by": .text])
     static let device = of(["name": .text, "kind": .text, "address": .text, "here": .flag, "yours": .flag, "blocked": .flag,
                             "first_seen": .date, "last_seen": .date])
+    static let blocked = of(["program": .text, "destination": .text, "address": .text, "why": .text, "last_blocked": .date, "pattern": .text])
     static let attempt = of(["remote": .text, "port": .whole, "program": .text, "count": .whole, "refused": .whole, "first_seen": .date, "last_seen": .date])
     static let rule = of(["name": .text, "action": .text, "kind": .text, "program": .text, "pattern": .text, "active": .flag, "paused_because?": .text,
                           "why": .text])
@@ -243,6 +244,10 @@ extension MCPServer {
         MCPTool(name: "network_devices", title: "Network devices",
                 description: "Devices seen on this Mac's networks, and who tried to connect to this Mac: address, port, program listening, tries and refusals.",
                 output: .of(["devices": .list(.device), "attempts": .list(.attempt), "truncated?": .flag])),
+        MCPTool(name: "blocked_connections", title: "Blocked connections",
+                description: "Connections the firewall stopped in the last 7 days, and why: who decided (the person, a rule, the AI, a pattern's status) and when. Use it for \"why is X blocked\".",
+                properties: ["query": ["type": "string", "description": "A program, domain or address."], "limit": limit],
+                output: .of(["total": .whole, "firewall_stops_now": .flag, "connections": .list(.blocked), "truncated?": .flag])),
         MCPTool(name: "list_rules", title: "List rules",
                 description: "The person's approved pattern rules: what each matches, what it decides, and whether it is paused.",
                 output: .of(["rules": .list(.rule), "truncated?": .flag])),

@@ -163,7 +163,13 @@ private struct DecisionRow: View, @MainActor Equatable {
     static func == (a: Self, b: Self) -> Bool { a.decision == b.decision && a.open == b.open && a.time == b.time }
 
     private var symbol: String {
-        if let by = decision.by { return by == .ai ? "sparkles" : "clock.badge.exclamationmark" }
+        if let by = decision.by {
+            return switch by {
+            case .ai: "sparkles"
+            case .automatic: "gearshape.fill"
+            case .noAnswer, .away: "clock.badge.exclamationmark"
+            }
+        }
         return switch decision.allow {
         case true?: "checkmark.circle.fill"
         case false?: "nosign"
