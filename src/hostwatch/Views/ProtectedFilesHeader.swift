@@ -6,7 +6,6 @@ struct ProtectedFilesHeader: View {
     @ObservedObject var protection: ProtectionMonitor
     let go: (RulesSegment) -> Void
     @AppStorage("protectionChartRange") private var rangeRaw = ProtectionTimeline.Range.day.rawValue
-    @StateObject private var help = ExpandState()
 
     private var mode: ProtectionMode { protection.fileMode }
     private var state: AreaState { AreaState(paused: protection.paused, off: mode == .off, enforces: mode.enforces) }
@@ -19,11 +18,13 @@ struct ProtectedFilesHeader: View {
         let range = ProtectionTimeline.Range(rawValue: rangeRaw) ?? .day
         VStack(alignment: .leading, spacing: 18) {
             AreaHero(symbol: "lock.doc.fill", title: "Files", accent: AreaAccent.files, state: state, sentence: sentence, facts: facts(found)) {
-                AreaModePicker(title: "Files", mode: ProtectionConfirm.mode("Files", get: { mode }, isOff: { $0 == .off },
-                                                                           set: { protection.setMode($0, for: .files) }),
-                               modes: ProtectionMode.allCases.map { ($0, $0.short) })
-                HelpLink { help.open.toggle() }
-                    .popover(isPresented: $help.open, arrowEdge: .bottom) { howItWorks }
+                AreaControls(mode: ProtectionConfirm.mode("Files", get: { mode }, isOff: { $0 == .off },
+                                                          set: { protection.setMode($0, for: .files) }),
+                             modes: ProtectionMode.allCases.map { ($0, $0.short) }, helpTitle: "How file protection decides") {
+                    howItWorks
+                } more: {
+                    Button("Review in Found") { go(.protectionFound) }
+                }
             } notice: {
                 EmptyView()
             }
@@ -86,18 +87,11 @@ struct ProtectedFilesHeader: View {
         ]
     }
 
-    private var howItWorks: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("How file protection decides").font(.headline)
-            Text("An app's own rules first, the most specific place. Then its Every protected place. Then the global "
-                 + "rules: your decision on the pattern, the programs expected in the place, and the place's choice for "
-                 + "any other program, Ask me or Block.")
-                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Divider()
-            Text(protection.enforcer.text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        }
-        .font(.callout)
-        .padding(16)
-        .frame(width: 340)
+    @ViewBuilder private var howItWorks: some View {
+        Text("An app's own rules first, the most specific place. Then its Every protected place. Then the global "
+             + "rules: your decision on the pattern, the programs expected in the place, and the place's choice for "
+             + "any other program, Ask me or Block.")
+        Divider()
+        Text(protection.enforcer.text)
     }
 }

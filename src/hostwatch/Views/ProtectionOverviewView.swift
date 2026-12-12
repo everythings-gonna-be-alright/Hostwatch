@@ -449,15 +449,7 @@ private struct AreaCard: View {
         }
     }
 
-    /// "Kinds: 5 allowed" says Ask is quieter than its sentence, at a glance.
-    private var kindsTitle: String {
-        let c = protection.launchKinds, allowed = c.allowing, blocked = LaunchKind.allCases.count - c.asking - allowed
-        let parts = [allowed > 0 ? "\(allowed) allowed" : nil, blocked > 0 ? "\(blocked) blocked" : nil].compactMap { $0 }
-        return parts.isEmpty ? "Kinds: all ask" : "Kinds: " + parts.joined(separator: ", ")
-    }
-
     var body: some View {
-        let findings = protection.toReview.filter { $0.area == area }.count
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 KindTile(kind: area == .launches ? .exec : .file, size: 22)
@@ -491,9 +483,9 @@ private struct AreaCard: View {
                                 yMax: ProtectionTimeline.sharedMax([buckets]), height: chartHeight)
             }
             Spacer(minLength: 0)
-            CardFooter(title: "Found", count: findings) { go(.protectionFound) }
-            if area == .launches, mode == .watch || mode == .ask {
-                CardFooter(title: kindsTitle) { go(.launchKinds) }
+            // Every card ends the same way: its own page, named as in the sidebar. Found has its badge there.
+            CardFooter(title: area == .launches ? "Launches" : "Protected Files and Folders") {
+                go(area == .launches ? .launchKinds : .protectedFiles)
             }
             if area == .launches, let list = protection.notWatched { NotWatchedFooter(list: list) }
         }

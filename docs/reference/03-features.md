@@ -1415,12 +1415,16 @@ Protection can stop a launch, or a program reading places like your SSH keys, be
 
 ##### The pages
 
-The Protection sidebar has five pages.
+The Protection sidebar has six pages.
 
 - **Overview:** the state at a glance, the one next step and a card per area. The shield is grey when off, purple
   while rehearsing, green while protecting and orange while paused.
+- **Launches:** the launches area, with its activity, its kinds and your folders.
 - **Protected Files and Folders:** the files area, with its activity, Global rules and App rules.
 - **Network Firewall:** the firewall, built the same way.
+
+The three area pages share one header: the mode, *?* for how the area decides, and *…* for the page's other actions
+(*Review in Found* on each).
 - **Found:** what the rehearsal found that nobody decided yet.
 - **Decision Log:** every decision you made, and what was decided without you.
 
@@ -1433,8 +1437,7 @@ The one next step comes first: **Start Watching** turns on Watch everywhere when
 Minutes** or **Resume**. Pause stops everything, rehearsal included.
 
 Below it is a card per area (Launches, Files, Network) with its four modes, what the chosen one does, today's numbers,
-how many it found, and links to the other pages. *Found* there shows both numbers the sidebar uses: what would be
-stopped, and everything to review. The Help button explains the modes and how quickly Ask and Strict act.
+and one footer to its own page. Found keeps its count in the sidebar. The Help button explains the modes and how quickly Ask and Strict act.
 
 Each card has a chart: what was stopped (or would be) in red, what was asked about (or would be) in grey. *24 Hours |
 7 Days | 30 Days* above the cards switches all of them: the last 24 hours by hour, or the last week or month by day.
@@ -1483,8 +1486,8 @@ resume.
 ##### New launches by kind
 
 In Ask, a new launch nothing decided yet can be settled by its kind instead of a question. *Protection ▸ Launches*
-sets each kind to Allow, Ask or Block, and the Overview's Launches card links there. Every kind asks until you change it. **Ask Less** allows the usual kinds
-at once (ADR 0043).
+sets each kind to Allow, Ask or Block. Every kind asks until you change it. *…* ▸ **Ask Less** allows the usual kinds at
+once (ADR 0043).
 
 | Kind | What it is |
 |---|---|

@@ -54,7 +54,7 @@ struct ProtectionView: View {
         GlassEffectContainer(spacing: 12) {
             VStack(alignment: .leading, spacing: 22) {
                 switch page {
-                case .launchKinds: LaunchKindsView(protection: protection)
+                case .launchKinds: LaunchKindsView(protection: protection, go: go)
                 case .protectedFiles: files
                 case .protectionFound:
                     FoundPage(protection: protection, firewall: firewall, connections: connections,

@@ -212,6 +212,35 @@ struct AreaModePicker<Mode: Hashable>: View {
     }
 }
 
+/// An area page's header controls, the same on Launches, Files and Network: its mode, how it decides behind "?", and
+/// the page's other actions in "…". One order and one look, so a page reads like its siblings.
+struct AreaControls<Mode: Hashable, Help: View, More: View>: View {
+    @Binding var mode: Mode
+    let modes: [(Mode, String)]
+    let helpTitle: String
+    @ViewBuilder let help: () -> Help
+    @ViewBuilder let more: () -> More
+    @StateObject private var popover = ExpandState()
+
+    var body: some View {
+        AreaModePicker(title: "Mode", mode: $mode, modes: modes)
+        HelpLink { popover.open.toggle() }
+            .popover(isPresented: $popover.open, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(helpTitle).font(.headline)
+                    help().foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.callout)
+                .padding(DS.Space.l)
+                .frame(width: 360)
+            }
+        Menu { more() } label: { Image(systemName: "ellipsis.circle") }
+            .menuStyle(.borderlessButton).fixedSize()
+            .help("More")
+            .accessibilityLabel("More")
+    }
+}
+
 /// An area's activity: its two numbers and chart over the chosen range, beside what it found most, and the way to
 /// Found. Side by side when the window is wide, one above the other when it isn't.
 struct AreaActivity<Item: Identifiable, Row: View>: View {

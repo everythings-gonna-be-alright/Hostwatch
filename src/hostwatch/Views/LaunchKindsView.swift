@@ -1,31 +1,55 @@
 import AppKit
 import SwiftUI
 
-/// Protection ▸ Launches: the Launches area's mode, then what Ask does with each kind of new launch (ADR 0043).
+/// Protection ▸ Launches: the area's state and mode with five facts and its activity, as Files and Network show theirs,
+/// then what Ask does with each kind of new launch (ADR 0043).
 struct LaunchKindsView: View {
     @ObservedObject var protection: ProtectionMonitor
+    var go: (RulesSegment) -> Void = { _ in }
+    @AppStorage("protectionChartRange") private var rangeRaw = ProtectionTimeline.Range.day.rawValue
 
     private var mode: ProtectionMode { protection.launchMode }
     private var state: AreaState { AreaState(paused: protection.paused, off: mode == .off, enforces: mode.enforces) }
 
     var body: some View {
         let _ = protection.revision
+        let found = protection.findings.values.filter { $0.area == .launches }
+        let range = ProtectionTimeline.Range(rawValue: rangeRaw) ?? .day
         VStack(alignment: .leading, spacing: 18) {
             AreaHero(symbol: "play.fill", title: "Launches", accent: AreaAccent.launches, state: state, sentence: sentence,
-                     facts: facts) {
-                AreaModePicker(title: "Launches", mode: ProtectionConfirm.mode("Launches", get: { mode }, isOff: { $0 == .off },
-                                                                              set: { protection.setMode($0, for: .launches) }),
-                               modes: ProtectionMode.allCases.map { ($0, $0.short) })
-                HeaderButton(title: "Ask Less", symbol: "speaker.wave.1",
-                             help: "Allow apps from identified developers, Apple's tools, package-manager tools, scripts in your folders, scripts your coding agent wrote and what your builds make") {
-                    protection.launchKinds.askLess()
+                     facts: facts(found)) {
+                AreaControls(mode: ProtectionConfirm.mode("Launches", get: { mode }, isOff: { $0 == .off },
+                                                          set: { protection.setMode($0, for: .launches) }),
+                             modes: ProtectionMode.allCases.map { ($0, $0.short) }, helpTitle: "How launch protection decides") {
+                    Text("Your decision on the pattern first, then threat lists and risk, then macOS's own programs pass. "
+                         + "In Ask, a new launch nothing decided goes by its kind below. Shells, curl and python are judged "
+                         + "by what they run.")
+                    Divider()
+                    Text(protection.enforcer.text)
+                } more: {
+                    Button("Ask Less") { protection.launchKinds.askLess() }
+                    Button("Ask About All") { protection.launchKinds.askAll() }
+                    Divider()
+                    Button("Review in Found") { go(.protectionFound) }
                 }
-                HeaderButton(title: "Ask About All", symbol: "questionmark.bubble") { protection.launchKinds.askAll() }
             } notice: {
                 if mode == .strict {
                     Label("Strict ignores kinds: only what's allowed runs.", systemImage: "info.circle")
                         .font(.callout).foregroundStyle(.secondary)
                 }
+            }
+            AreaActivity(rangeRaw: $rangeRaw,
+                         buckets: mode == .off ? [] : ProtectionTimeline.buckets(protection.hourly, area: .launches, range: range),
+                         stopLabel: mode.enforces ? "stopped" : "would stop", askLabel: mode == .watch ? "would ask" : "asked",
+                         off: mode == .off, turnOn: { protection.setMode(.watch, for: .launches) },
+                         offText: "Watch shows, hour by hour, which launches would be stopped or asked about. It stops nothing.",
+                         topTitle: "Found most", topEmpty: "Nothing yet. A new launch nobody decided shows here.",
+                         items: Array(found.sorted { ($0.count, $0.lastSeen) > ($1.count, $1.lastSeen) }.prefix(5)),
+                         footer: "Review in Found", footerCount: protection.toReview.filter { $0.area == .launches }.count,
+                         action: { go(.protectionFound) }) { f in
+                ActivityTopRow(program: f.program, name: f.name, detail: f.pattern,
+                               verdict: f.verdict == .block ? (f.enforced ? "Stopped" : "Would stop") : "Would ask",
+                               blocks: f.verdict == .block, count: f.count)
             }
             GlassSection(symbol: "checkmark.seal.fill", tint: .green, title: "Usually Yours",
                          subtitle: "Code you or your tools chose. Allow keeps them from asking.") {
@@ -35,13 +59,13 @@ struct LaunchKindsView: View {
                          subtitle: "Ask or Block only. Allowing them would trust a shell or interpreter for anything.") {
                 rows(LaunchKind.allCases.filter { !$0.mayAllow })
             }
-            GlassSection(symbol: "folder.fill", tint: AreaAccent.launches, title: "Your Folders",
-                         subtitle: "Where a script counts as yours: a repository you committed in, or a folder here for a week.") {
-                folders
-            }
             GlassSection(symbol: "ellipsis.circle.fill", tint: .gray, title: "Everything Else",
                          subtitle: "A new launch that is none of the above.") {
                 rows([.other])
+            }
+            GlassSection(symbol: "folder.fill", tint: AreaAccent.launches, title: "Your Folders",
+                         subtitle: "Where a script counts as yours: a repository you committed in, or a folder here for a week.") {
+                folders
             }
             Label("Threat lists, patterns you blocked and unsigned code from temp or Downloads are always stopped. "
                   + "Your decision on a pattern comes before its kind.", systemImage: "lock.fill")
@@ -58,22 +82,24 @@ struct LaunchKindsView: View {
             if mode == .strict { return "Only what's allowed runs. Kinds apply in Ask." }
             let doing = mode == .watch ? "would ask" : "asks"
             return c.allowing == 0 && c.asking == LaunchKind.allCases.count
-                ? "Every new launch \(doing) about. Ask Less allows the kinds that are usually yours."
+                ? "Every new launch \(doing) about. More ▸ Ask Less allows the kinds that are usually yours."
                 : "A new launch nothing decided \(doing) only if its kind is set to Ask."
         }
     }
 
-    private var facts: [StatusFact] {
+    private func facts(_ found: [ProtectionFinding]) -> [StatusFact] {
         let c = protection.launchKinds, blocked = LaunchKind.allCases.count - c.asking - c.allowing
         let waiting = protection.prompts.filter { $0.area == .launches }.count
+        let last = found.filter { $0.verdict == .block }.max { $0.lastSeen < $1.lastSeen }
         return [
             StatusFact(symbol: "checkmark.circle", title: "Allowed kinds", value: "\(c.allowing)", detail: "run without asking"),
             StatusFact(symbol: "questionmark.circle", title: "Asking kinds", value: "\(c.asking)", detail: "ask you first"),
             StatusFact(symbol: "nosign", title: "Blocked kinds", value: "\(blocked)", detail: "stopped unasked"),
-            StatusFact(symbol: "bubble.left", title: mode == .watch ? "Would ask today" : "Asked today",
-                       value: protection.count(.launches, .ask).formatted(), detail: "new launches"),
+            StatusFact(symbol: "hand.raised", title: last?.enforced == true ? "Last stopped" : "Last would stop",
+                       value: last.map { $0.name.isEmpty ? $0.program : $0.name } ?? "Nothing yet",
+                       detail: last.map { $0.lastSeen.formatted(.relative(presentation: .named)) } ?? "Nothing stopped so far"),
             StatusFact(symbol: "hourglass", title: "Waiting for you", value: waiting == 0 ? "Nothing" : waiting.formatted(),
-                       detail: "launch questions"),
+                       detail: waiting == 0 ? "No questions open" : waiting == 1 ? "1 question open" : "\(waiting) questions open"),
         ]
     }
 
