@@ -16,8 +16,11 @@ struct AgentTraceView: View {
     let actions: HUDActions
     @ObservedObject var state: AgentsState
 
+    /// Nothing worth a look: the filter has nothing to keep, so it is neither shown nor applied.
+    private var anyFlagged: Bool { turns.contains(where: \.flagged) }
+
     private var shown: [TraceTurn] {
-        state.onlyWorthALook ? turns.filter(\.flagged) : turns
+        state.onlyWorthALook && anyFlagged ? turns.filter(\.flagged) : turns
     }
 
     var body: some View {
@@ -125,7 +128,6 @@ struct AgentTraceView: View {
         case .none, .read: break
         }
         if filtered { return "Nothing in this session matches the search." }
-        if state.onlyWorthALook { return "Nothing in this session was worth a look." }
         return "The transcript has no prompts yet."
     }
 
@@ -133,8 +135,10 @@ struct AgentTraceView: View {
 
     private var toolbar: some View {
         HStack(spacing: DS.Space.m) {
-            Toggle(isOn: $state.onlyWorthALook) { Label("Worth a Look", systemImage: "exclamationmark.triangle") }
-                .help("Only the prompts where something was worth a look")
+            if anyFlagged {
+                Toggle(isOn: $state.onlyWorthALook) { Label("Worth a Look", systemImage: "exclamationmark.triangle") }
+                    .help("Only the prompts where something was worth a look")
+            }
             Menu {
                 Toggle("Reasoning", isOn: $state.showReasoning)
                 Toggle("Replies", isOn: $state.showReplies)

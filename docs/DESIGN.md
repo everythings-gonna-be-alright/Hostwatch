@@ -190,7 +190,8 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `TokenTag` | A model's token use as a quiet figure: a step's read and written, or a total, the cache spelled out on hover |
 | `AgentLookPanel` | A review above a page: one thing at a time on a card with its buttons always shown, *1 of 4* and arrows to step, *Show All* for the list, keys, *Undo*, then *All reviewed*. Nothing when clean |
 | `KeyedTitle` | A button's title with its key beside it, quieter (*Fine F*), where the keys work while the view has focus |
-| `AgentChangesView` | Files beside their difference: a tile for created, edited or deleted, green and red lines with the changed words darker (`WordDiff`) and code in colour (`CodeInk`), unchanged stretches as one row |
+| `DiffStat` | Lines added and removed as git shows them: *+12 −4* and five blocks in proportion (`bar: false` in a tight row) |
+| `AgentChangesView` | Files beside their difference, or all of them in one scroll with pinned headers (`AllChangesView`): a tile for created, edited or deleted, green and red lines with the changed words darker (`WordDiff`) and code in colour (`CodeInk`), unchanged stretches as one row |
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
 | `QuickAskView` | A double-click's quick answer: a small window by the pointer, the verdict card, *Open Full Answer…* |

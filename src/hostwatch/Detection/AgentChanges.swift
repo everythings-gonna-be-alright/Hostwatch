@@ -63,11 +63,14 @@ struct AgentChange: Identifiable, Equatable, Sendable {
     /// Its repository and the commit the session started from, nil outside a repository.
     var repo: String?
     var base: String?
-    var added = 0
-    var removed = 0
+    /// Lines added and removed since the session started, nil until counted or for a file that can't be compared.
+    var added: Int?
+    var removed: Int?
 
     var id: String { write.path }
     var path: String { write.path }
+    /// Created, edited or deleted: what the lists show first and count.
+    var changed: Bool { state != .same && state != .ignored }
 }
 
 enum AgentChanges {
@@ -102,6 +105,11 @@ enum AgentChanges {
             out.append(AgentChange(write: w, state: looseState(w, since: since), outside: outside(w.path)))
         }
         return ordered(out)
+    }
+
+    /// Every counted file's lines added and removed, together.
+    static func total(_ list: [AgentChange]) -> (added: Int, removed: Int) {
+        list.reduce((0, 0)) { ($0.0 + ($1.added ?? 0), $0.1 + ($1.removed ?? 0)) }
     }
 
     /// Outside the project first, then the latest.
@@ -176,19 +184,7 @@ struct LineDiff: Equatable, Sendable {
     /// Nil for a file that isn't text or is too long to compare. `name` picks the colours.
     static func make(old: Data, new: Data, name: String = "") -> LineDiff? {
         guard let a = lines(old), let b = lines(new), a.count <= lineLimit, b.count <= lineLimit else { return nil }
-        // What is the same at both ends needs no comparing: most changes are small.
-        var head = 0
-        while head < min(a.count, b.count), a[head] == b[head] { head += 1 }
-        var tail = 0
-        while tail < min(a.count, b.count) - head, a[a.count - 1 - tail] == b[b.count - 1 - tail] { tail += 1 }
-        let change = Array(b[head..<(b.count - tail)]).difference(from: Array(a[head..<(a.count - tail)]))
-        var gone: Set<Int> = [], fresh: Set<Int> = []
-        for c in change {
-            switch c {
-            case .remove(let offset, _, _): gone.insert(offset + head)
-            case .insert(let offset, _, _): fresh.insert(offset + head)
-            }
-        }
+        let (gone, fresh) = changed(a, b)
         var all: [Line] = []
         var i = 0, j = 0
         while i < a.count || j < b.count {
@@ -215,6 +211,32 @@ struct LineDiff: Equatable, Sendable {
             out.lines.append(Line(id: -all.count - 1, kind: .gap, text: "\(skipped) unchanged line\(skipped == 1 ? "" : "s")", number: 0))
         }
         return out
+    }
+
+    /// Lines added and removed, and nothing else: what the files list shows for every file, counted again as it
+    /// changes. Nil as for `make`.
+    static func count(old: Data, new: Data) -> (added: Int, removed: Int)? {
+        guard let a = lines(old), let b = lines(new), a.count <= lineLimit, b.count <= lineLimit else { return nil }
+        let (gone, fresh) = changed(a, b)
+        return (fresh.count, gone.count)
+    }
+
+    /// The old file's lines that went and the new file's that came.
+    private static func changed(_ a: [String], _ b: [String]) -> (gone: Set<Int>, fresh: Set<Int>) {
+        // What is the same at both ends needs no comparing: most changes are small.
+        var head = 0
+        while head < min(a.count, b.count), a[head] == b[head] { head += 1 }
+        var tail = 0
+        while tail < min(a.count, b.count) - head, a[a.count - 1 - tail] == b[b.count - 1 - tail] { tail += 1 }
+        let change = Array(b[head..<(b.count - tail)]).difference(from: Array(a[head..<(a.count - tail)]))
+        var gone: Set<Int> = [], fresh: Set<Int> = []
+        for c in change {
+            switch c {
+            case .remove(let offset, _, _): gone.insert(offset + head)
+            case .insert(let offset, _, _): fresh.insert(offset + head)
+            }
+        }
+        return (gone, fresh)
     }
 
     /// Colours every line, shown or not: a comment may open far above. The old file and the new one each keep their own

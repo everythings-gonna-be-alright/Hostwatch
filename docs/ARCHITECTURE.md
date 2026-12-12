@@ -72,7 +72,7 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
   `AgentBrief.swift`: a session in one sentence. `AgentLook.swift`: the inbox's rows and keys: both pure.
   `AgentTurn.swift`: whether a turn is over, read from the transcript's end: pure.
   `AgentUndo.swift`: taking back Fine and Block, with ⌘Z. The menu bar's agents and View ▸ Agent View are in `App/AppDelegate+AgentsMenu.swift`.
-  `AgentPause.swift`: pause and stop for its whole tree. `AgentChanges.swift`: what it changed, with git as a reader
+  `AgentPause.swift`: pause and stop for its whole tree. `AgentChanges.swift`: what it changed and each file's lines added and removed, with git as a reader
   that runs nothing, `WordDiff.swift` (the changed words) and `CodeInk.swift` (code colours): pure. `AgentTokens.swift`: every session's tokens.
 - `NetSignals.swift`, `Domains.swift`, `DomainDetails.swift` — beaconing, raw IPs, first-seen domains, risk score.
 - `ThreatIntel.swift` — threat lists, matched locally. `Hold.swift` — holding a process while you decide.

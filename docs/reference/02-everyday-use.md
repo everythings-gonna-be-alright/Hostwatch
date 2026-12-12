@@ -359,7 +359,8 @@ shows a warning sign and a count while a session did something worth a look.
   - **Not from a tool call** closes a card: what the Mac saw in that turn that no call explains (the agent's own
     reads, hooks, servers it runs). Click it, or its count, to list them. Anything worth a look there shows without a
     click. Look here first.
-  - *Worth a Look* keeps only the prompts where something was. Double-click a call for a quick AI answer.
+  - *Worth a Look* keeps only the prompts where something was. It shows only when something was. Double-click a call
+    for a quick AI answer.
   - Codex, Cursor agent and Gemini CLI keep no transcript Hostwatch reads. Their trace offers the timeline.
   - **A long transcript** shows its latest steps first, the rest a moment later. Over 16 MB, the earliest prompts are
     left out.
@@ -373,7 +374,8 @@ shows a warning sign and a count while a session did something worth a look.
     triangle for something worth a look.
   - **Folded lanes** draw everything below them. Click a lane's arrow to open what it started, the folders it read
     and wrote, and where it connected, a lane each. *Open All* opens them all.
-  - **Click a command's name** to find it in the trace: the call that ran it opens, outlined, what you clicked
+  - **Click a command's name** to find it in the trace. Under the pointer it lights up, with the trace's sign beside
+    it. The call that ran it opens, outlined, what you clicked
     marked in what the Mac saw. A script run three times lands on its last run. What no call ran lands in *Not from
     a tool call*. Without a transcript the name opens the lane.
   - **Running now:** a pulsing dot on a lane's icon and a light around its name while it moved in the last seconds.
@@ -387,7 +389,8 @@ shows a warning sign and a count while a session did something worth a look.
     something was worth a look. Drag its frame to move the window. *Back to Now* follows the latest calls again.
   - **The conversation** (Claude Code): two rows above the lanes. Your prompts with their first words, the agent's
     reasoning and replies as dots. Its tool calls as bars from call to result, labelled with what each was for, calls
-    at the same time on a track each. Click a dot or a bar to read it in the trace, a prompt to see its stretch.
+    at the same time on a track each. Click a dot or a bar to read it in the trace, a prompt to see its stretch. A bar
+    under the pointer lights up with the trace's sign at its end.
   - **The key** to the marks sits in the strip under the lanes. No stripes: the row under the pointer is lit.
   - **Point at the lanes:** a line follows the pointer with its time, and a card beside it reads the call under it.
     Click a mark to keep it in the strip below, with *Show in Trace*, *Ask AI…* and *Launch Chain…*. Right-click a
@@ -492,6 +495,10 @@ An agent started in your home folder has no project, so nothing counts as outsid
 *Changes* lists the files the session created, edited or deleted, those outside the project first. Pick one to see the
 difference from the last commit before the session, so work it committed shows too.
 
+- **Lines added and removed,** as git counts them: *+12 −4* on each file and in all above the list, with five blocks
+  in proportion. They move as the agent writes.
+- **All Files** shows every changed file in one scroll, as `git diff` prints them. A file's header stays on top while
+  you read it. Click it to fold the file. *One File* shows the picked file beside the list.
 - **The exact words** that changed are darker than the rest of their line, and code has its colours.
 - **Claude Code's transcript counts too,** so files it edited before Hostwatch was restarted are listed.
 - **Folded below:** files git ignores, and files that are back as they were.
