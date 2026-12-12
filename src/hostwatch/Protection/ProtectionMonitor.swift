@@ -97,6 +97,10 @@ struct ProtectionAsk: Identifiable, Sendable {
 @MainActor
 final class ProtectionMonitor: ObservableObject {
     @Published var launchMode: ProtectionMode { didSet { defaults.set(launchMode.rawValue, forKey: Keys.launch); changed() } }
+    /// What Ask does with each kind of new launch (ADR 0043). Every kind asks until you change it.
+    @Published var launchKinds: LaunchKindChoices {
+        didSet { defaults.set(try? JSONEncoder().encode(launchKinds), forKey: Keys.kinds); changed() }
+    }
     @Published var fileMode: ProtectionMode { didSet { defaults.set(fileMode.rawValue, forKey: Keys.file); changed() } }
     @Published var groups: [String: ProtectedGroupSetting] {
         didSet { defaults.set(try? JSONEncoder().encode(groups), forKey: Keys.groups); changed() }
@@ -182,6 +186,7 @@ final class ProtectionMonitor: ObservableObject {
         static let launch = "protectionLaunchMode", file = "protectionFileMode", groups = "protectionGroups"
         static let since = "protectionSince", custom = "protectionCustomPlaces", rules = "protectionAccessRules"
         static let destinations = "protectionDestinations", appFiles = "protectionAppFiles", onlyYours = "protectionOnlyYourPlaces"
+        static let kinds = "protectionLaunchKinds"
     }
 
     init(defaults: UserDefaults = .standard,
@@ -193,6 +198,8 @@ final class ProtectionMonitor: ObservableObject {
         // Watch by default: it stops nothing, and it is how you learn what Ask would do before turning it on.
         launchMode = defaults.string(forKey: Keys.launch).flatMap(ProtectionMode.init) ?? .watch
         fileMode = defaults.string(forKey: Keys.file).flatMap(ProtectionMode.init) ?? .watch
+        launchKinds = defaults.data(forKey: Keys.kinds).flatMap { try? JSONDecoder().decode(LaunchKindChoices.self, from: $0) }
+            ?? LaunchKindChoices()
         groups = defaults.data(forKey: Keys.groups).flatMap { try? JSONDecoder().decode([String: ProtectedGroupSetting].self, from: $0) } ?? [:]
         onlyYourPlaces = defaults.bool(forKey: Keys.onlyYours)
         customPlaces = defaults.data(forKey: Keys.custom).flatMap { try? JSONDecoder().decode([CustomPlace].self, from: $0) } ?? []
@@ -323,8 +330,13 @@ final class ProtectionMonitor: ObservableObject {
         switch e.kind {
         case .exec:
             guard launchMode != .off else { return nil }
+            let kinds = launchMode == .strict ? nil : launchKinds    // Strict: only what's allowed runs
             return (.launches, ProtectionPolicy.decideLaunch(target: e.target, status: status, risk: e.signatureRisk,
-                                                             riskReason: e.signatureReason, knownBad: e.knownBad))
+                                                             riskReason: e.signatureReason, knownBad: e.knownBad) {
+                guard let kinds else { return nil }
+                let k = Self.launchKind(e)
+                return (k, kinds[k])
+            })
         case .file:
             guard fileMode != .off else { return nil }
             let writes = e.signaturePattern.split(separator: " ").first?.contains("w") == true || e.extra.contains("w")
@@ -334,6 +346,11 @@ final class ProtectionMonitor: ObservableObject {
         case .net:
             return nil
         }
+    }
+
+    nonisolated static func launchKind(_ e: ActivityEvent, signing: SigningCache = .shared) -> LaunchKind {
+        let facts = LaunchKinds.Facts(identity: signing.identity(e.target), parentIsApple: signing.identity(e.parent)?.apple == true)
+        return LaunchKinds.kind(target: e.target, args: e.args, parent: e.parent, facts: facts)
     }
 
     /// Hostwatch's own call to Claude (the AI check, Ask AI, suggestions): Claude Code started by Hostwatch itself.

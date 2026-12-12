@@ -432,6 +432,7 @@ private struct AreaCard: View {
     let yMax: Int
     let chartHeight: CGFloat
     let go: (RulesSegment) -> Void
+    @StateObject private var kinds = ExpandState()
 
     private var mode: ProtectionMode { protection.mode(area) }
 
@@ -447,6 +448,13 @@ private struct AreaCard: View {
         case (.files, .ask): "Stops programs you blocked. Pauses unexpected ones and asks you."
         case (.files, .strict): "Stops every program not expected in a protected place."
         }
+    }
+
+    /// "Kinds: 5 allowed" says Ask is quieter than its sentence, at a glance.
+    private var kindsTitle: String {
+        let c = protection.launchKinds, allowed = c.allowing, blocked = LaunchKind.allCases.count - c.asking - allowed
+        let parts = [allowed > 0 ? "\(allowed) allowed" : nil, blocked > 0 ? "\(blocked) blocked" : nil].compactMap { $0 }
+        return parts.isEmpty ? "Kinds: all ask" : "Kinds: " + parts.joined(separator: ", ")
     }
 
     var body: some View {
@@ -485,6 +493,10 @@ private struct AreaCard: View {
             }
             Spacer(minLength: 0)
             CardFooter(title: "Found", count: findings) { go(.protectionFound) }
+            if area == .launches, mode == .watch || mode == .ask {
+                CardFooter(title: kindsTitle) { kinds.open.toggle() }
+                    .popover(isPresented: $kinds.open, arrowEdge: .trailing) { LaunchKindsView(protection: protection) }
+            }
             if area == .launches, let list = protection.notWatched { NotWatchedFooter(list: list) }
         }
         .modifier(OverviewCard())

@@ -780,7 +780,7 @@ def act() -> Diagram:
     acts = [
         ("Hold", "pause", ["Freezes your process on a strong sign until you allow or kill it. Safe is never held."], "Hold.consider"),
         ("Agent limits", "funnel", ["A project's limits on its coding agents, before every other rule."], "AgentLimitGuard"),
-        ("Protection", "lock", ["Launches and protected files. Ask and Strict stop them in macOS."], "ProtectionMonitor"),
+        ("Protection", "lock", ["Launches and protected files. Ask and Strict stop them in macOS. Ask may settle a launch by its kind."], "ProtectionMonitor, LaunchKinds"),
         ("Firewall", "wall", ["Connections. Ask and Strict stop them in the relay."], "FirewallMonitor"),
         ("Story fired", "flame", ["Its patterns reopen, it notifies with a sound and shows in Stories."], "stories.onFired"),
     ]

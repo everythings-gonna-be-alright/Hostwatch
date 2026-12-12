@@ -2287,6 +2287,30 @@ resume.
 > Strict for launches stops every launch nobody decided yet, builds included. Watch first: its counts on the
 > Overview show what Ask and Strict would do.
 
+##### New launches by kind
+
+In Ask, a new launch nothing decided yet can be settled by its kind instead of a question. *Protection ▸ Launches ▸
+Kinds* sets each kind to Allow, Ask or Block. Every kind asks until you change it. **Ask Less** allows the usual kinds
+at once (ADR 0043).
+
+| Kind | What it is |
+|---|---|
+| Apps from identified developers | Signed with a Developer ID, not a shell or interpreter |
+| Apple's own tools | Signed by Apple: `codesign`, `ditto`, Xcode's tools |
+| Package-manager tools | From Homebrew, cargo, go, npm and the like, and their scripts |
+| Scripts in your folders | `python3 scripts/x.py`, `bash ./plan.sh`, in your home folder |
+| Scripts your coding agent wrote | In Claude Code's own temp folder, while only you can write to it |
+| What your builds make | SwiftPM manifests, programs in `.build`, `DerivedData` or `target` |
+| Inline code | `python3 -c`, `bash -c`, `osascript -e`, code piped in. Ask or Block only |
+| Scripts from temp or Downloads | Ask or Block only |
+| Unsigned programs | Outside temp and Downloads. Ask or Block only |
+| Starts at login | `launchctl load` or `bootstrap`, `crontab`, login items. Ask or Block only |
+| Reads passwords | `security find-generic-password` and keychain exports. Ask or Block only |
+| Everything else | Any other new launch |
+
+A kind never overrides more specific facts. Your decision on the pattern, threat lists and high-risk launches come first. Strict
+ignores the kinds: only what's allowed runs. Watch counts by them, so it shows what Ask would do.
+
 ##### Answering a question
 
 The question offers four answers:
@@ -2302,7 +2326,6 @@ place. The program may then open every file there, and its other questions in th
 place on the program's card in *Protected Files and Folders*. Python, shells and other programs that run whatever they
 are told get a card of their own, so the app around them (Xcode for its Python) isn't allowed too.
 
-macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked.
 macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked. A
 program your test run started (`swift test`, `xctest`) goes on instead, still watched (ADR 0042).
 
@@ -2456,7 +2479,8 @@ It is kept in `decisions.jsonl`, sealed and only ever added to.
 ##### How protection decides
 
 It decides the way the firewall does. Your decision on the pattern comes first, then its risk, then macOS's own
-programs pass. Shells, curl and other programs that run whatever they're told are judged by what they run.
+programs pass, then the launch's kind in Ask. Shells, curl and other programs that run whatever they're told are judged
+by what they run.
 
 What Hostwatch can settle by itself never waits:
 

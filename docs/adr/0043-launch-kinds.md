@@ -1,0 +1,27 @@
+# 0043 New launches by kind
+
+**Context.** Ask on Launches asked about every new command. In one day it would have asked 483 times. Most were scripts
+in Claude Code's temp folder (329), scripts in projects (63) and Apple's `codesign` and `ditto` (48). People went back to
+Watch within minutes.
+
+**Decision.**
+
+1. **Kinds settle what would be a question.** A new launch nothing decided gets a kind (`LaunchKinds.kind`), and your
+   choice for that kind answers it in Ask. Your pattern decisions, threat lists, high risk and macOS's own programs
+   come first. Strict ignores kinds. Watch counts by them.
+2. **Every kind asks by default.** Nothing that asked before runs unasked until you choose. **Ask Less** allows apps from
+   identified developers, Apple's tools, package-manager tools, scripts in your folders, scripts your coding agent
+   wrote and what your builds make. On that day it left 34 questions.
+3. **Risky kinds never allow.** Inline code, scripts from temp or Downloads, unsigned programs, starting at login and
+   reading passwords offer only Ask or Block. Allowing them would trust an interpreter or a persistence tool broadly
+   (ADR 0003).
+4. **The agent's folder is checked, not assumed.** `/tmp/claude-<uid>` counts only while you own it and nobody else may
+   write in it. Anyone can create a folder in /tmp first.
+
+**Rejected.** *A fifth mode between Watch and Ask*: one more word to learn, and Ask with choices says the same.
+*Kinds as Safe marks on patterns*: a kind is a setting you can take back, not a decision on each pattern.
+*Ask Less on by default*: protection never loosens by itself.
+
+**Consequences.** With Ask Less, a script you or your agent run from your folders runs unasked, so a poisoned repository's
+script would too. Install scripts stay under the package guard. A relative script path counts as yours, since the
+launch doesn't carry its folder. Kinds don't mark patterns, so turning a kind back to Ask brings its questions back.
