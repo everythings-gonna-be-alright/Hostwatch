@@ -15,7 +15,7 @@ Hostwatch groups similar events into one pattern, such as "Slack connects to its
 ![The Patterns tab.](../images/site/patterns.webp)
 
 - **Where:** the *Patterns* tab (⌘2), with *Needs You* for what waits for you.
-- **You do:** mark a pattern Safe, Suspicious or Dangerous, or let the baseline and your rules decide.
+- **You do:** mark a pattern Safe, Suspicious or Blocked, or let the baseline and your rules decide.
 - **Kinds:** a program starting another, a program connecting somewhere, a program reading or writing files.
 
 ::: details
@@ -45,7 +45,7 @@ Hover a pattern in the app to read it in plain words.
 
 ##### Status and risk of a pattern
 
-Each pattern has a status: **New / Safe / Suspicious / Dangerous**. It also records who set it (you,
+Each pattern has a status: **New / Safe / Suspicious / Blocked**. It also records who set it (you,
 Claude, auto or baseline) and a short reason.
 
 **Risk.** Each new pattern gets a local risk level, computed only from what is in the pattern. Some terms used below:
@@ -76,7 +76,7 @@ Most patterns turn out routine, so only a small share ever waits for you.
 
 ##### One-offs
 
-A one-off is a pattern seen only once that is not high risk, not Suspicious or Dangerous, and not
+A one-off is a pattern seen only once that is not high risk, not Suspicious or Blocked, and not
 decided by you or your rules. Examples: a command typed once, a one-time connection. It is recorded like any other,
 so detection works the first time.
 
@@ -98,7 +98,7 @@ The combined pattern must cover every chosen pattern and stay specific (the gene
 refused). What happens next:
 
 - **Merging:** every existing pattern it covers is merged too. Counts add up, and first and last seen span them.
-- **Status:** the most serious status wins (Dangerous, then Suspicious, and New when Safe and New are mixed).
+- **Status:** the most serious status wins (Blocked, then Suspicious, and New when Safe and New are mixed).
 - **New activity:** from then on, activity whose own pattern it matches joins it instead of creating a new one.
   Rows already on screen follow it.
 - **Undo:** *Separate Combined Pattern* undoes it. New activity makes its own patterns again.
@@ -205,7 +205,7 @@ The general rule, for every program: no pattern covers a whole area.
 - **Deep trees:** patterns name the file's folder. For apps, trees deeper than 4 folders below home (5 elsewhere) end
   in `/**` there (`~/Projects/app/node_modules/a/**`). Interpreters and shells always get the exact folder.
 - **Never allowed:** `r *`, `r ~/*`, `r ~/Documents/**`, `r /*`, `r /tmp/*` or `r /Users/**` never exist and can't
-  be a learned Safe rule. *Mark All … From This Process ▸ Safe* is always greyed out. Suspicious or Dangerous for a whole
+  be a learned Safe rule. *Mark All … From This Process ▸ Safe* is always greyed out. Suspicious or Blocked for a whole
   program still work.
 
 Labelled places:
@@ -244,7 +244,7 @@ How the HUD, Events and the Patterns tab show patterns, and what you can do with
 - **Show filter:** one setting that decides what the HUD, Events and Patterns show, all together. It is the same
   control on the Events and Patterns tabs and in the menu (*View ▸ Show*). The choices:
   - *All Activity*.
-  - *Only New (not reviewed)*: unclassified, plus Suspicious/Dangerous decided only by an AI or the baseline.
+  - *Only New (not reviewed)*: unclassified, plus Suspicious/Blocked decided only by an AI or the baseline.
   - *Only Important*: flagged plus new high-risk.
 - **First sighting:** the event that first shows a pattern is tagged ✦ (Events) or **FIRST** (HUD). The *New*
   status means the pattern isn't decided yet.
@@ -282,7 +282,7 @@ its corner folds it to a slim rail. It shows:
 - who decided it and why, and the AI's suggestion
 - count and exact first/last times, and the last example it was seen in
 - the program's signature
-- Safe / Suspicious / Dangerous buttons
+- Safe / Suspicious / Blocked buttons
 
 With several rows selected it marks them all. Clicking the selected row again deselects it (Escape clears the
 selection), and an empty list says why.
@@ -652,13 +652,13 @@ Claude's own verdicts are deliberately not used, so rules don't amplify the AI.
 
 Your **Safe** decisions are sent only for **regular** patterns: seen at least 5 times, the first and last time at
 least an hour apart. A Safe rule stops questions for good, so it must stand on behaviour that keeps happening.
-Dangerous and Suspicious decisions are always sent, because something that ran once may be exactly what to catch
+Blocked and Suspicious decisions are always sent, because something that ran once may be exactly what to catch
 again.
 
 ##### What comes back, and the checks
 
 Up to 8 rules come back. Each has a kind (exec/net/file/any), a program and a pattern (`*` and `?` as
-wildcards, case-insensitive) and an action (Safe/Suspicious/Dangerous), with a short rationale.
+wildcards, case-insensitive) and an action (Safe/Suspicious/Blocked), with a short rationale.
 
 Every proposal is checked on your Mac before you see it:
 
@@ -862,7 +862,7 @@ process tree is one program and the processes it started.
   `$TMPDIR` plus `curl` stays quiet. Score 5 is enough when one program reads a credential and reaches a new domain.
 - **Dangerous:** at score ≥ 8, or autostart + network, or quarantine removal + running the file.
 - **Everyday signs don't count:** a pattern seen for three days or more and at least ten times is everyday on this
-  Mac, unless it is in doubt. In doubt means Suspicious, Dangerous or sent back to you. Its weaker signs are shown in
+  Mac, unless it is in doubt. In doubt means Suspicious, Blocked or sent back to you. Its weaker signs are shown in
   the chain as *Everyday on this Mac, not counted*. Threat matches, swapped or unsigned binaries, autostart writes
   and quarantine removal always count.
 - **Once a day:** the same threat-list match for the same program joins the story already told that day, quietly.
@@ -1246,7 +1246,7 @@ The *Network Firewall* page has your rules in two sections built the same way.
 - **A card** has its own **Everywhere** (Firewall decides, Allow or Block) and its own domains and addresses, each
   Allow or Block. Click its bar to open or close it: closed, it reads like "Blocked everywhere · 2 allowed".
   *Always Block* and *Allow Anyway* in a firewall question add the destination to the app's card.
-- **Also on the card:** the program's connection patterns you blocked (Suspicious or Dangerous, with the port and who
+- **Also on the card:** the program's connection patterns you blocked (Suspicious or Blocked, with the port and who
   did it, each with *Unblock*) and the destinations you asked to be asked about again. A program with only those
   still gets a card. Removing a card takes all of it back.
 
@@ -1309,7 +1309,7 @@ wins:
    but the ones you always allow there.
 3. Local network (loopback, LAN, link-local, multicast) passes.
 4. A known malware address blocks, even if Safe.
-5. A pattern marked Suspicious or Dangerous blocks.
+5. A pattern marked Suspicious or Blocked blocks.
 6. Safe passes.
 7. Then by risk: high-risk blocks, and routine (macOS, trusted developers) passes.
 8. A sealed macOS binary that isn't a shell or tool passes.
@@ -1468,7 +1468,7 @@ resume.
 
 The question offers four answers:
 
-- **Always Block:** marks the pattern Dangerous.
+- **Always Block:** marks the pattern Blocked.
 - **Block Once:** stops it this time only.
 - **Allow Once:** lets it go on this time only. The second time you allow the same pattern, it reads **Allow for This
   Session**: no more questions about it until Hostwatch quits. Nothing is decided for good.
@@ -1593,7 +1593,7 @@ decided yet. It is where Watch's rehearsal waits for you before you turn on Ask.
   questions, the program found most and the oldest entry.
 - **Narrow it down:** filter by *Launches*, *Files* or *Connections* and by *Would Stop* or *Questions*. Search by
   program, pattern or destination. Sort by how often, how recently or by name.
-- **One entry:** *Allow* marks the pattern Safe. *Block* marks it Dangerous (a connection blocks just that destination
+- **One entry:** *Allow* marks the pattern Safe. *Block* marks it Blocked (a connection blocks just that destination
   for that program). The × forgets it. The entry leaves at once, and the same actions are in its context menu.
 - **A whole program:** it shows its first five entries (*Show More* for the rest). *Decide All* allows, blocks or
   forgets all of them at once, but a threat list's match is never allowed in bulk.

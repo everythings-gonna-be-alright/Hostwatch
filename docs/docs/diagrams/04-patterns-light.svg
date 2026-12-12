@@ -179,9 +179,9 @@
 <rect x="193.54000000000002" y="582.5" width="99" height="25" rx="10" class="chip"/>
 <circle cx="208.04000000000002" cy="595" r="3.5" fill="#e5890a"/>
 <text x="217.0" y="599.5" class="ink" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Suspicious</text>
-<rect x="302.18000000000006" y="582.5" width="98" height="25" rx="10" class="chip"/>
+<rect x="302.18000000000006" y="582.5" width="81" height="25" rx="10" class="chip"/>
 <circle cx="316.68000000000006" cy="595" r="3.5" fill="#e5484d"/>
-<text x="325.7" y="599.5" class="ink" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Dangerous</text>
+<text x="325.7" y="599.5" class="ink" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="12" font-weight="500" text-anchor="start">Blocked</text>
 <rect x="48.5" y="626.5" width="722" height="212" rx="14" class="card"/>
 <path d="M48.5,694.5 V640.5 A14,14 0 0 1 62.5,626.5 H756.5 A14,14 0 0 1 770.5,640.5 V694.5 Z" class="band"/>
 <path d="M48.5,694.5 H770.5" class="rule" stroke-width="1"/>

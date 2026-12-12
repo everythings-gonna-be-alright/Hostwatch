@@ -83,7 +83,7 @@ The app's menus are available while a Hostwatch window is open.
 | *Edit* | Undo, Redo, Cut, Copy, Paste, Select All, Find (⌘F) |
 | *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), Agent View (⌥1 to ⌥4, Go to Needs a Look ⌥⌘N), Assistant (⌥⌘A), Assistant in Full Window (⇧⌥⌘A), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
 | *History* | Time Travel (⌥⌘T), Earlier (⌘[), Later (⌘]), Back to Now, Pause List (⌥⌘P), Clear List (⌘K) |
-| *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Dangerous / Unclassified, Pattern Composer… (⇧⌘P), Stop Watching… |
+| *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Blocked / Unclassified, Pattern Composer… (⇧⌘P), Stop Watching… |
 | *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Hold Suspicious Processes, Start/Stop Collector, Protection Overview |
 | *Window* | Hostwatch (⌘0), Held Processes |
 | *Help* | **Hostwatch Help** (these docs), Welcome Guide, Threat Model and Coverage, Collector Log, Full Disk Access Settings |
@@ -202,7 +202,7 @@ A tab badges only what needs you.
 It applies to the HUD, Events and Patterns. The choices are **All · New · Important**:
 
 - **New:** not decided yet.
-- **Important:** Suspicious and Dangerous, plus new high-risk items.
+- **Important:** Suspicious and Blocked, plus new high-risk items.
 - **Both:** new domains, beacons, raw IPs and known-bad matches count as both New and Important.
 
 Each choice shows how many rows it would list in that tab. On Events it counts events, taking the kind toggles, search
@@ -445,7 +445,7 @@ agent's everyday work and isn't listed by itself.
 
 - **Show in Trace** opens the prompt and the call it came from. An older one opens in Time Travel.
 - **Block** keeps this project's agents out of that place or site from now on ([Project Limits](#project-limits)). For
-  a command it marks the pattern Dangerous.
+  a command it marks the pattern Blocked.
 - **Fine** takes it off the list, now and in later sessions of the project. It changes nothing else: protection,
   patterns and stories stay as they are.
 - **Undo** shows for ten seconds after *Block* or *Fine*. ⌘Z works later too, and only takes back what you did there.

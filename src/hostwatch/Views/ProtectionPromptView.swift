@@ -67,7 +67,7 @@ struct ProtectionPromptView: View {
             // No answer in time: ProtectionQuestions expires it, shown or not.
             QuestionAnswers(alwaysBlock: { respond(.block) }, blockOnce: { respond(.blockOnce) },
                             allowOnce: { respond(.allowOnce) }, alwaysAllow: { respond(.alwaysAllow) },
-                            help: ("Stop it, and mark its pattern Dangerous: it's stopped every time",
+                            help: ("Stop it, and mark its pattern Blocked: it's stopped every time",
                                    "Stop it this time. Next time you're asked again",
                                    "Let it go on this time. Next time you're asked again",
                                    "Let it go on, and mark its pattern Safe"),

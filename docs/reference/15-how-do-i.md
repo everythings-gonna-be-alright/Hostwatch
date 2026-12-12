@@ -118,7 +118,7 @@ More in [Baseline: the learning day](03-features.md#baseline-the-learning-day).
 Mark its pattern.
 
 1. Select the event or the pattern.
-2. Choose *Selection ▸ Mark As* and pick Safe, Suspicious or Dangerous. A right-click offers the same.
+2. Choose *Selection ▸ Mark As* and pick Safe, Suspicious or Blocked. A right-click offers the same.
 
 More in [Patterns](03-features.md#patterns-learn-normal-surface-the-strange).
 

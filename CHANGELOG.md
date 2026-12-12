@@ -99,6 +99,7 @@
 - **Pattern Composer's button fits its bar** – it stood taller than the Patterns toolbar.
 - **Top processes by CPU** – no longer empty for a minute every half hour, when the newest process list was a full one.
 - **Fewer repeat questions** – the second *Allow Once* of a pattern offers *Allow for This Session*. A git fetch is one pattern per host, not per repository. A program your test run started goes on when you don't answer, still watched.
+- **Blocked, not Dangerous** – the status Always Block sets is called Blocked, which is what it does. Stories keep Dangerous.
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
 - **A clearer send button** – a true circle, solid with a white arrow when there is something to send and faint when not. The microphone beside it is the same size.
 - **No story from a Swift build** – an agent's long command that edits files and builds a Swift package was a dangerous story: the command was judged by where it was cut, and Swift's own build step taken for a dropped program.

@@ -40,7 +40,7 @@ them.
 
 #### Pattern status
 
-Where a pattern stands: New, Safe, Suspicious or Dangerous. It also records who decided.
+Where a pattern stands: New, Safe, Suspicious or Blocked. It also records who decided.
 
 #### Risk level
 
