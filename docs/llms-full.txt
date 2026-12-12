@@ -3292,6 +3292,18 @@ processes with their number and path.
 
 Hostwatch, parts of macOS and what runs as another user or the system stay, and the card says why. What you quit is in the decision log.
 
+##### Quiet the questions
+
+Say *Claude wrote tests for my app and now I get too many file questions, can you fix them?* A card lists each program
+that keeps asking in one of your protected folders, the folder that covers its files and how often it asked.
+
+1. **Untick** what you want to keep being asked about.
+2. **Press *Allow with Touch ID…*** and confirm. Each becomes Always Allow in Folder on the program's card.
+3. **Undo** puts the cards back.
+
+They stay watched and recorded, only the questions stop. Built-in sensitive places, programs run from Downloads or a temp
+folder, and whole areas like ~/Documents stay asked about, and the card says why.
+
 ##### Have it shown
 
 Say *highlight them*, *select those patterns* or *where do I turn off history?* The right page opens, a search or filter

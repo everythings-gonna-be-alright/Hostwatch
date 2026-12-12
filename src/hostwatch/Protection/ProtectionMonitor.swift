@@ -686,6 +686,26 @@ final class ProtectionMonitor: ObservableObject {
         }
     }
 
+    /// Always Allow in Folder for several at once, from the chat's card (ADR 0040). The way back puts the cards as they
+    /// were, unless you changed them meanwhile: then only these folders come off.
+    func allowInFolders(_ items: [NoisePlan.Item]) -> () -> Void {
+        let before = appFiles
+        var apps = appFiles
+        for item in items { AppFileRulesList.allow(item.program, in: item.folder, apps: &apps) }
+        let after = apps
+        if apps != appFiles { appFiles = apps }
+        return { [weak self] in
+            guard let self else { return }
+            if self.appFiles == after { self.appFiles = before; return }
+            var now = self.appFiles
+            for item in items {
+                guard let key = AppFileRulesList.rules(for: item.program, in: now)?.app, let i = now.firstIndex(where: { $0.app == key }) else { continue }
+                now[i].places.removeAll { $0.place == item.folder && $0.verdict == .allow }
+            }
+            self.appFiles = now
+        }
+    }
+
     /// The folders this question's Always Allow in Folder may name: none for a launch, or a copy or move that
     /// gives the file a name elsewhere.
     func folderChoices(_ ask: ProtectionAsk, home: String = NSHomeDirectory()) -> [String] {
