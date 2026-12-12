@@ -187,14 +187,16 @@ import Testing
 
     @Test func settingsKeepAtLeastOneLanguage() {
         let v = VoiceSettings(defaults: scratchDefaults("hw-voice-\(UUID().uuidString)"))
-        #expect(v.enabled && v.sendAfterPause && v.pause == 1.2 && v.argument == "en,uk,ru")
-        v.set(.ru, false); v.set(.en, false)
+        #expect(v.enabled && v.sendAfterPause && v.pause == 1.2 && v.argument == "en,uk")
+        v.set(.en, false)
         #expect(v.argument == "uk" && v.spoken == "Ukrainian")
         v.set(.uk, false)
         #expect(v.argument == "uk")
         v.set(.en, true)
         #expect(v.spoken == "English or Ukrainian")
-        #expect(VoiceSettings.read(["xx", "ru", "en"]) == [.en, .ru] && VoiceSettings.read([]) == VoiceLanguage.allCases)
+        #expect(VoiceSettings.read(["xx", "ru", "en"]) == [.en] && VoiceSettings.read([]) == VoiceLanguage.allCases)
+        // Russian saved before it was taken out: never passed to the helper, the rest stays as you set it.
+        #expect(VoiceSettings.read(["ru"]) == [.en, .uk] && VoiceSettings.read(["uk", "ru"]) == [.uk])
     }
 
     /// Send after a pause off: a pause sends nothing, it listens until you stop it.

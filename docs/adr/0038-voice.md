@@ -36,3 +36,6 @@ lawyer should confirm it before the first release with it.
 
 **Measured.** Four spoken test sentences by macOS voices, two in English, one in Ukrainian, one in Russian, came back
 exact with the language found by itself. Six seconds of sound took 1.8 s with loading. Real voices and rooms will do worse.
+
+**Later.** Russian was taken out of the app (2026-12-12). The model still holds it. Hostwatch asks only for English and
+Ukrainian.
