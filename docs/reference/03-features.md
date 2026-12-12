@@ -2479,8 +2479,8 @@ The arrows in the field and in the chat fill the window with the chat (⇧⌥⌘
 at the side. Going to a page does that too, so you see what you opened.
 
 Filling the window, the chat lists all it can do at the right: UI commands, what it can look up and what it can have
-done. Each has an example. Press one to try it. The sidebar button in the chat's header hides the list and
-brings it back. Hostwatch remembers which.
+done. Each has an example. Press one to try it. The sidebar button beside its title hides the list.
+*What It Can Do* in the chat's header brings it back. Hostwatch remembers which.
 
 ##### Speak instead of typing
 

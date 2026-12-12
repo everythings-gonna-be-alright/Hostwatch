@@ -11,7 +11,15 @@ struct AssistantAbilitiesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Space.xl) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("What It Can Do").font(.title3.weight(.semibold))
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("What It Can Do").font(.title3.weight(.semibold))
+                        Spacer()
+                        // The column's own switch, as a sidebar has: the chat's header keeps only what moves or closes it.
+                        Button { settings.abilities = false } label: { Image(systemName: "sidebar.trailing") }
+                            .buttonStyle(.borderless)
+                            .help("Hide what it can do")
+                            .accessibilityLabel("Hide what it can do")
+                    }
                     Text("Press an example to try it, or say it in your words.").font(.callout).foregroundStyle(.secondary)
                 }
                 ForEach(AssistantAbilities.groups) { group in
