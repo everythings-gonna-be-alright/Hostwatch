@@ -28,6 +28,9 @@ the ones a machine can check.
   text (`IconSegments`, the rail). The window's tab bar uses a Liquid Glass lens instead (`glassEffect`, moved with
   `glassEffectID`), as macOS's own toolbar controls do: still no accent colour. The user's accent can be graphite, which made accent-tinted selection
   look unselected.
+- **Several selected rows are one block** (`GlassRowView`, `SelectionRun`): the selection fill joined across the run,
+  rounded only at its ends, with a mark down its leading edge. One row alone keeps the glass lens. A lens per row
+  stacked into a grey wall.
 - **Status colours are reserved:** red for stopped, blocked or critical, orange for attention and warnings, green for
   allowed or safe (and the AI check's draining bar, which leads to "allowed"), grey for pending or a question.
   Never the accent colour for something that must be noticed: it can be graphite. Always with an icon or a word, never colour alone.
@@ -198,7 +201,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AssistantDock` | The assistant in the window: its field floating over the page, fixed to the window, its panel beside the page when both fit, over it as glass when not. Filling the window it is a page: no glass, text in a 760-point column, and it gives way when you go to a page |
 | `VoiceButton`, `VoiceLine` | The microphone beside a question field: pushed in while it listens, with a ring that follows the voice, and the line that says so or why it can't |
 | `AIGlowButton` | The one look for asking an AI: a glass capsule with a violet light inside, a circle with `iconOnly`. Pressed, it sinks and darkens with a violet edge, and `on` keeps it so while what it opens is open. With `iconOnly` and `lit` it is Send: a solid circle in the AI's colours with a white arrow, faint while there is nothing to send |
-| `CapsuleActionStyle` | A toolbar action beside `AIGlowButton`: the same glass capsule, type and fixed height, in the text colour (Pattern Composer, Tried to Connect). `iconOnly` makes a true circle as tall (Classify with AI's last run). Never a tinted fill: a status colour goes on the icon alone |
+| `CapsuleActionStyle` | A toolbar action beside `AIGlowButton`: the same glass capsule, type and fixed height, in the text colour (Pattern Composer, Tried to Connect). `iconOnly` makes a true circle as tall (`ClassifyListButton`, the same while Classify with AI runs and after). Never a tinted fill: a status colour goes on the icon alone |
 | `AskBarFlight`, `FlightAnchor` | The ask bar closing into the toolbar's Chat button and back: a clear window flies a glass capsule between two anchored views. Reduce Motion swaps them at once |
 | `spotlight(_:)`, `spotlit(_:)`, `SpotlightRow` | What the assistant points at: a comet and a violet wash round a control, a card or a table row, with `scrollsToSpotlight` on the list. A new control worth finding gets a case in `AssistantElement` |
 | `PatternComposerView` | Approving many things at once: the words or a kind, the list by program with ticks and what is left for you, what you are about to approve and how it is checked (on top while it runs), then what happened with *Undo*. A `StepStrip` on top says where you are, a `ComposerBar` at the bottom has the one prominent button |

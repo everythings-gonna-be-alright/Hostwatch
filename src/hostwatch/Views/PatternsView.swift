@@ -292,8 +292,23 @@ struct PatternsView: View {
                 bar(count: count, compact: true)                      // no captions, icons for the grouping and marking
                 ScrollView(.horizontal, showsIndicators: false) { bar(count: count, compact: true) }
             }
+            classifyButton
             composerButton
         }
+    }
+
+    /// Outside the bar, as Pattern Composer: its progress row is wider than the button, and inside the bar's last,
+    /// scrolling fallback it ran under Pattern Composer and cut Cancel off.
+    private var classifyButton: some View {
+        ClassifyAllButton(classifier: classifier, signatures: signatures, shown: { [list] in
+            Set(list.rows.flatMap { $0.children ?? [$0] }.filter { !$0.isGroup }.map(\.entry.id))
+        }, selected: { [signatures] in Set(signatures.keys(forSelection: signatures.selection)) },
+        selectShown: { [list, signatures] in
+            signatures.selection = Set(list.rows.flatMap { $0.children ?? [$0] }.filter { !$0.isGroup }.map(\.id))
+        }, active: active)
+        .controlSize(.small)
+        .fixedSize()
+        .padding(.trailing, DS.Space.s)
     }
 
     /// The page's main action: outside the bar, so it keeps its name at every width.
@@ -376,12 +391,6 @@ struct PatternsView: View {
             .disabled(signatures.selection.isEmpty)
             .fixedSize()
             Spacer()
-            ClassifyAllButton(classifier: classifier, signatures: signatures, shown: { [list] in
-                Set(list.rows.flatMap { $0.children ?? [$0] }.filter { !$0.isGroup }.map(\.entry.id))
-            }, selected: { [signatures] in Set(signatures.keys(forSelection: signatures.selection)) },
-            selectShown: { [list, signatures] in
-                signatures.selection = Set(list.rows.flatMap { $0.children ?? [$0] }.filter { !$0.isGroup }.map(\.id))
-            }, active: active)
         }
         .controlSize(.small)
         .buttonBorderShape(.capsule)                    // every toolbar button the shape of the Show and Group controls

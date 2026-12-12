@@ -78,6 +78,7 @@
 
 ### Fixes
 
+- **Several selected rows read as selected** – one block with a mark down its edge, not a stack of grey lenses. Classify with AI's progress fits beside Pattern Composer, and its list button looks the same while it runs and after.
 - **Stop in the chat** – the same round button as Send, not a wider glass one.
 - **Pattern Composer** – a kind of work adds its words to yours instead of replacing them, and every kind you name is searched, not only the first.
 - **Pattern Composer** – after you approve, its progress shows at the top of the page, not under the list. Patterns and the composer are purple instead of pink, and its button is smaller.

@@ -128,6 +128,8 @@ final class EventCellView: NSTableCellView {
 
 /// A plain row whose selection is Liquid Glass, as the window's tab bar (DESIGN.md: selection, not the accent colour:
 /// the system's accent fill isn't Liquid Glass, and with a graphite accent it was grey). The text keeps its colours.
+/// Several rows selected together are one block (`SelectionRun`): a lens per row stacked into a grey wall in which
+/// you couldn't tell selected from not.
 final class GlassRowView: NSTableRowView {
     static let identifier = NSUserInterfaceItemIdentifier("glassrow")
     /// The selection: real Liquid Glass behind the row's cells, as the tab bar's lens, a little larger than a stripe.
@@ -136,9 +138,19 @@ final class GlassRowView: NSTableRowView {
     override var isSelected: Bool {
         didSet { if isSelected != oldValue { updateLens() } }
     }
+    override var isPreviousRowSelected: Bool {
+        didSet { if isPreviousRowSelected != oldValue { updateLens() } }
+    }
+    override var isNextRowSelected: Bool {
+        didSet { if isNextRowSelected != oldValue { updateLens() } }
+    }
+
+    /// One row alone gets the lens. In a run the block is drawn (`drawSelection`), with no lens.
+    private var alone: Bool { isSelected && !isPreviousRowSelected && !isNextRowSelected }
 
     private func updateLens() {
-        guard isSelected else { lens?.removeFromSuperview(); lens = nil; return }
+        needsDisplay = true
+        guard alone else { lens?.removeFromSuperview(); lens = nil; return }
         guard lens == nil else { return }
         let glass = NSGlassEffectView(frame: bounds.insetBy(dx: 6, dy: -1))
         glass.cornerRadius = 8
@@ -154,17 +166,61 @@ final class GlassRowView: NSTableRowView {
 
     override func prepareForReuse() {
         super.prepareForReuse()
-        if !isSelected { lens?.removeFromSuperview(); lens = nil }
+        if !alone { lens?.removeFromSuperview(); lens = nil }
     }
 
-    /// The glass is the selection: nothing drawn.
-    override func drawSelection(in dirtyRect: NSRect) {}
+    /// A run of selected rows: one block in the selection fill, rounded only at its ends, with a mark down its leading
+    /// edge so a selected row reads as selected in a list of tiles that look alike.
+    override func drawSelection(in dirtyRect: NSRect) {
+        guard isSelected, !alone else { return }
+        // The run's first row is on top on screen: maxY, or minY in a flipped view.
+        let first = !isPreviousRowSelected, last = !isNextRowSelected
+        let run = isFlipped ? SelectionRun(top: last, bottom: first) : SelectionRun(top: first, bottom: last)
+        let block = run.rect(in: bounds)
+        NSColor.labelColor.withAlphaComponent(SelectionRun.fill).setFill()
+        run.path(block).fill()
+        NSColor.labelColor.withAlphaComponent(SelectionRun.mark).setFill()
+        let low: CGFloat = run.bottom ? 6 : 0, high: CGFloat = run.top ? 6 : 0
+        run.path(NSRect(x: block.minX + 3, y: block.minY + low, width: 3, height: block.height - low - high), radius: 1.5).fill()
+    }
 
     override var interiorBackgroundStyle: NSView.BackgroundStyle { .normal }
 
     /// Nothing of its own: the table draws the ground and the stripes under the rows (OutlineView.drawBackground). A
     /// row view fills itself with the table's ground colour and hid the stripes.
     override func drawBackground(in dirtyRect: NSRect) {}
+}
+
+/// Where a row stands in a run of selected rows, and the block's shape, with `top` meaning the maxY edge.
+struct SelectionRun {
+    var top: Bool
+    var bottom: Bool
+    /// `DS.selectionFill`'s strength, and the leading mark's.
+    static let fill: CGFloat = 0.16
+    static let mark: CGFloat = 0.75
+
+    /// The row's part of the block: inset at the sides as the lens is, a gap only where the run starts or ends.
+    func rect(in bounds: NSRect) -> NSRect {
+        let gapTop: CGFloat = top ? 1 : 0, gapBottom: CGFloat = bottom ? 1 : 0
+        return NSRect(x: bounds.minX + 6, y: bounds.minY + gapBottom, width: bounds.width - 12,
+                      height: bounds.height - gapTop - gapBottom)
+    }
+
+    /// Rounded at the run's ends only, so rows in the middle join.
+    func path(_ r: NSRect, radius: CGFloat = 8) -> NSBezierPath {
+        let p = NSBezierPath()
+        let tr = top ? radius : 0, br = bottom ? radius : 0
+        p.move(to: NSPoint(x: r.minX, y: r.minY + br))
+        if br > 0 { p.appendArc(withCenter: NSPoint(x: r.minX + br, y: r.minY + br), radius: br, startAngle: 180, endAngle: 270) }
+        p.line(to: NSPoint(x: r.maxX - br, y: r.minY))
+        if br > 0 { p.appendArc(withCenter: NSPoint(x: r.maxX - br, y: r.minY + br), radius: br, startAngle: 270, endAngle: 360) }
+        p.line(to: NSPoint(x: r.maxX, y: r.maxY - tr))
+        if tr > 0 { p.appendArc(withCenter: NSPoint(x: r.maxX - tr, y: r.maxY - tr), radius: tr, startAngle: 0, endAngle: 90) }
+        p.line(to: NSPoint(x: r.minX + tr, y: r.maxY))
+        if tr > 0 { p.appendArc(withCenter: NSPoint(x: r.minX + tr, y: r.maxY - tr), radius: tr, startAngle: 90, endAngle: 180) }
+        p.close()
+        return p
+    }
 }
 
 /// A group row: the band itself, with the same SwiftUI band the other lists draw, laid across the row past the
