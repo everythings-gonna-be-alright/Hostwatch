@@ -340,6 +340,14 @@ struct AssistantMessageView: View, @MainActor Equatable {      // an answer bein
 
     /// What was looked up. With something to show, it is a button that unfolds it.
     @ViewBuilder private func stepLine(_ step: Assistant.Step) -> some View {
+        if step.state == .done, step.call?.tool == AssistantTools.highlight, let target = step.call?.target {
+            HighlightLine(title: step.title) { _ = assistant.open(target) }
+        } else {
+            plainStep(step)
+        }
+    }
+
+    @ViewBuilder private func plainStep(_ step: Assistant.Step) -> some View {
         let line = HStack(spacing: 6) {
             switch step.state {
             case .running: ProgressView().controlSize(.mini)
@@ -460,5 +468,26 @@ struct UICommandLine: View {
         .overlay(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("UI command: \(said). \(done). No AI was asked.")
+    }
+}
+
+/// "Highlighted Hostwatch in Running Now": what the assistant lit, in the light's own violet, with a way to light it
+/// again once it has faded. A grey "Pointed at it" among the lookups didn't say anything happened on screen.
+struct HighlightLine: View {
+    static let symbol = "sparkle.magnifyingglass"
+    let title: String
+    let again: () -> Void
+
+    var body: some View {
+        HStack(spacing: DS.Space.s) {
+            Image(systemName: Self.symbol).foregroundStyle(Color(nsColor: AIWorkingGlow.violet))
+            Text(title).font(.callout).lineLimit(2)
+            Spacer(minLength: 0)
+            Button("Show Again", action: again).buttonStyle(CapsuleActionStyle()).controlSize(.small).fixedSize()
+                .help("Light it up again on its page")
+        }
+        .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+        .background(SpotlightGlow.wash, in: RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }

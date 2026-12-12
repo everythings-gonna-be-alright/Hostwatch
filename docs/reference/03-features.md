@@ -2530,7 +2530,9 @@ Hostwatch, parts of macOS and what runs as another user or the system stay, and 
 ##### Have it shown
 
 Say *highlight them*, *select those patterns* or *where do I turn off history?* The right page opens, a search or filter
-that hid it goes, and what you asked for is lit for half a minute:
+that hid it goes, and what you asked for is lit for half a minute. A light goes round it once to catch your eye, then
+a violet outline stays. In the chat the step says what was lit, with *Show Again*, and a result that can be lit has a
+*Highlight* button:
 
 - **Processes** in Running Now, sorted by what you asked about.
 - **Patterns** in their list, selected, so the buttons there work on them.

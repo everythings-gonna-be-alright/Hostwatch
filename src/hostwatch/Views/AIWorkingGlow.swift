@@ -10,8 +10,11 @@ import SwiftUI
 struct AIWorkingGlow: NSViewRepresentable {
     /// The shape's corner radius. `.infinity` for a capsule.
     var cornerRadius: CGFloat
+    /// One lap from this moment, then gone: a highlight shows where to look once and stays still (`SpotlightGlow`).
+    /// A row scrolled away and back resumes the same lap, or shows none once it is over. Nil: round and round.
+    var once: Date? = nil
 
-    func makeNSView(context: Context) -> CometView { CometView(cornerRadius: cornerRadius) }
+    func makeNSView(context: Context) -> CometView { CometView(cornerRadius: cornerRadius, once: once) }
     func updateNSView(_ view: CometView, context: Context) {}
 
     /// One stroke of the comet: its colour, how much of the way round it reaches behind the head, how wide and how
@@ -68,6 +71,7 @@ struct AIWorkingGlow: NSViewRepresentable {
 
     final class CometView: NSView {
         private let cornerRadius: CGFloat
+        private let once: Date?
         private let comet = CALayer()
         private let bloom = CALayer()
         private var strokes: [(CAShapeLayer, Stroke)] = []
@@ -75,8 +79,9 @@ struct AIWorkingGlow: NSViewRepresentable {
         /// Room outside the shape for the bloom's blur, which is cut off at its layer's edge.
         private let room: CGFloat = 26
 
-        init(cornerRadius: CGFloat) {
+        init(cornerRadius: CGFloat, once: Date?) {
             self.cornerRadius = cornerRadius
+            self.once = once
             super.init(frame: .zero)
             wantsLayer = true
             layerUsesCoreImageFilters = true
@@ -131,6 +136,9 @@ struct AIWorkingGlow: NSViewRepresentable {
             let path = Self.clockwise(edge, radius: radius)
             let around = Self.perimeter(edge, radius: radius)
             let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            let elapsed = once.map { Date().timeIntervalSince($0) } ?? 0
+            let over = once != nil && (elapsed >= AIWorkingGlow.lap || still)
+            comet.isHidden = over
             for (shape, stroke) in strokes {
                 let inBloom = shape.superlayer === bloom
                 shape.frame = inBloom ? CGRect(x: room, y: room, width: bounds.width, height: bounds.height) : bounds
@@ -141,17 +149,30 @@ struct AIWorkingGlow: NSViewRepresentable {
                 shape.lineDashPattern = [NSNumber(value: Double(length)), NSNumber(value: Double(around - length))]
                 shape.lineDashPhase = length
                 shape.removeAnimation(forKey: "run")
-                guard !still else { continue }
+                guard !still, !over else { continue }
                 let run = CABasicAnimation(keyPath: "lineDashPhase")
                 run.fromValue = length
                 run.toValue = length - around
                 run.duration = AIWorkingGlow.lap
-                run.repeatCount = .infinity
+                run.repeatCount = once == nil ? .infinity : 1
+                run.timeOffset = once == nil ? 0 : elapsed
                 run.isRemovedOnCompletion = false
                 shape.add(run, forKey: "run")
             }
             CATransaction.commit()
-            if comet.animation(forKey: "appear") == nil {
+            if once != nil, !over {
+                // The lap's end: the comet fades where it stopped, as it set off.
+                let left = AIWorkingGlow.lap - elapsed
+                let fade = CABasicAnimation(keyPath: "opacity")
+                fade.fromValue = 1
+                fade.toValue = 0
+                fade.beginTime = CACurrentMediaTime() + max(0, left - 0.35)
+                fade.duration = 0.35
+                fade.fillMode = .forwards
+                fade.isRemovedOnCompletion = false
+                comet.add(fade, forKey: "fade")
+            }
+            if !over, elapsed < 0.4, comet.animation(forKey: "appear") == nil {
                 let appear = CABasicAnimation(keyPath: "opacity")
                 appear.fromValue = 0
                 appear.toValue = 1

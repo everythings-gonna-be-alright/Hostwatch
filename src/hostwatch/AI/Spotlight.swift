@@ -119,7 +119,8 @@ enum AssistantHighlight: Hashable, Sendable {
 /// out by itself.
 @MainActor final class Spotlight: ObservableObject {
     static let shared = Spotlight()
-    struct Shown: Equatable { var what: AssistantHighlight; var turn: Int }
+    /// `at`: when it was lit, so its comet runs one lap from then wherever it is drawn.
+    struct Shown: Equatable { var what: AssistantHighlight; var turn: Int; var at = Date() }
 
     @Published private(set) var shown: Shown?
     private var turn = 0

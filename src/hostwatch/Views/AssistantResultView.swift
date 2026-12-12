@@ -59,8 +59,15 @@ struct AssistantResultView: View {
             if result.rows.count > 1 { Text("\(result.rows.count)").font(.callout).monospacedDigit().foregroundStyle(.secondary) }
             Spacer(minLength: 0)
             if let page = result.page {
-                Button { open(page) } label: { Image(systemName: "arrow.up.forward.app") }
-                    .buttonStyle(.borderless).help("Show this on its page").accessibilityLabel("Show this on its page")
+                if case .highlight = page {
+                    // Said in words: lighting these up on their page is something the chat can do, not a mystery icon.
+                    Button { open(page) } label: { Label("Highlight", systemImage: HighlightLine.symbol) }
+                        .buttonStyle(CapsuleActionStyle()).controlSize(.small).fixedSize()
+                        .help("Open the page and light these up on it")
+                } else {
+                    Button { open(page) } label: { Image(systemName: "arrow.up.forward.app") }
+                        .buttonStyle(.borderless).help("Show this on its page").accessibilityLabel("Show this on its page")
+                }
             }
         }
     }

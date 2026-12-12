@@ -78,6 +78,7 @@
 
 ### Fixes
 
+- **A highlight catches the eye once** – the light goes round once, then a still outline stays. The chat says what it lit, with *Show Again* and a *Highlight* button on results.
 - **⌘A no longer freezes the window** – selecting every row on Patterns or Events stays quick with thousands of them.
 - **Several selected rows read as selected** – one block with a check on each row, not a stack of grey lenses, and *12 Selected ×* in the toolbar. Classify with AI's progress fits beside Pattern Composer, and its list button looks the same while it runs and after.
 - **Stop in the chat** – the same round button as Send, not a wider glass one.
