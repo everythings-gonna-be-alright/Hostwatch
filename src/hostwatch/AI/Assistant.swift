@@ -368,7 +368,7 @@ import Foundation
                 if opened > Self.opensPerQuestion {
                     found = Found(text: "That is enough pages for one question.", failed: true)
                 } else if let target = call.target, let name = open(target) {
-                    let did = call.tool == AssistantTools.open ? "Opened" : "Highlighted"
+                    let did = call.tool == AssistantTools.open ? "Opened" : call.tool == AssistantTools.watch ? "Started" : "Highlighted"
                     found = Found(text: "\(did) \(name).")
                     retitle(step, "\(did) \(AssistantTools.plain(name, 80))")
                 } else {

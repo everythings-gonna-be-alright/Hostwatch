@@ -1776,7 +1776,7 @@ Record a program and everything it starts for a minute, then read a plain summar
 
 ![Watch Closely: what a program called CleanMyDisk did in a minute.](../images/site/watch.webp)
 
-- **Where:** right-click an event, or *Activity ▸ Watch Selected Process Closely…* (⌥⌘W).
+- **Where:** right-click an event, *Activity ▸ Watch Selected Process Closely…* (⌥⌘W), or ask the assistant.
 - **You do:** read *What stands out*, *Ask* for an explanation, or *Watch Again*.
 - **Default:** 1 minute, from 30 seconds to 5 minutes. Only the summary is kept.
 
@@ -2491,6 +2491,9 @@ It glances around now and then, hops and waves when an answer is done, and start
 - **Events at a moment, with their CPU:** *What did node run this morning, and how much CPU did it use?* Each event shows
   its process's CPU at that moment, and a chart shows the busiest of their processes. Press an event to see it in Time
   Travel. *Take me back to 10 am* opens Time Travel there.
+- **What a process does:** *Why does node use so much CPU? What does mds_stores do?* It traces the process and draws a
+  map, with why it uses CPU and memory in plain words.
+- **Watch one live:** *Watch node closely for a minute.* It opens Watch Closely on the running process.
 - **What happened in a time range:** *What ran between 2 and 3 pm? What connected to the internet yesterday 9:30 to 10?*
   Times are this Mac's. The ⓘ on an event shows it in full: the second it happened, the command, the process and its
   parent, where it connected.

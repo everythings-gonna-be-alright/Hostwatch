@@ -95,6 +95,13 @@ extension AppDelegate {
         case .moment(let date):
             showInTimeline(date)
             return "Time Travel at \(date.formatted(date: .abbreviated, time: .standard))"
+        case .watch(let pid, let seconds):
+            let path = ProcessList.path(pid)
+            guard !path.isEmpty else { return nil }
+            let name = (path as NSString).lastPathComponent
+            openWatch(for: ActivityEvent(kind: .exec, time: "", pid: pid, ppid: ProcessList.parent(pid), name: name, proc: path, target: path,
+                                         extra: "", parent: ""), seconds: Double(seconds))
+            return "Watch Closely on \(name) (\(pid)) for \(seconds) s. Its window draws the map when the recording ends"
         }
     }
 
@@ -167,6 +174,10 @@ extension AppDelegate {
             return nil
         case .moment(let date):
             return .init(target: target, title: date.formatted(date: .abbreviated, time: .standard), detail: "Open Time Travel here", symbol: "clock.arrow.circlepath")
+        case .watch(let pid, _):
+            let name = (ProcessList.path(pid) as NSString).lastPathComponent
+            guard !name.isEmpty else { return nil }
+            return .init(target: target, title: name, detail: "Watch Closely", symbol: "binoculars")
         }
     }
 
