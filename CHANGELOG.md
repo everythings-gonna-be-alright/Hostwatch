@@ -111,6 +111,7 @@
 - **Claude's own icon on agent sessions** – the installed Claude app's, small and on the line with where and when, so the topic gets the row's width. It replaces a large tile with an A.
 
 - **Changes shows work in a worktree under /tmp** – an agent's edits there were taken for temporary files and left out.
+- **Running Now has no footer** – the charts above the list already show CPU, memory and network.
 
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
 - **A clearer send button** – a true circle, solid with a white arrow when there is something to send and faint when not. The microphone beside it is the same size.
