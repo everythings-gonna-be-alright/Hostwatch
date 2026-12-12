@@ -16,6 +16,8 @@ struct WorkloadProposal: Equatable, Sendable {
         var facts: String
         /// The program's path: what a "Leave out:" line names.
         var path = ""
+        /// What you decided before about this program's patterns of this kind: "You marked 9 like it Safe".
+        var precedent: String?
     }
     struct Left: Equatable, Identifiable, Sendable {
         var id: String
@@ -131,6 +133,36 @@ enum WorkloadRules {
         var inStory = false
         var warnings: [String] = []
         var now = Date()
+    }
+
+    /// Your decisions on one program's patterns of one kind ("exec|/usr/bin/git"), counted.
+    struct Precedent: Equatable, Sendable {
+        var safe = 0
+        var stopped = 0
+    }
+
+    static func precedents(_ yours: [SignatureEntry]) -> [String: Precedent] {
+        var out: [String: Precedent] = [:]
+        for e in yours {
+            if e.status == .safe { out["\(e.kind.rawValue)|\(e.process)", default: Precedent()].safe += 1 }
+            if e.status == .suspicious || e.status == .dangerous { out["\(e.kind.rawValue)|\(e.process)", default: Precedent()].stopped += 1 }
+        }
+        return out
+    }
+
+    /// What your history says about one pattern in a list: why it is left for you (you stopped one like it, went back
+    /// on it, answered Block to it), or a note for its row (you marked ones like it Safe, answered Allow each time).
+    static func history(_ e: SignatureEntry, _ p: [String: Precedent], _ h: DecisionHistory) -> (left: String?, note: String?) {
+        if let t = h.tally(e.id), t.takenBack > 0 { return ("you took it back before", nil) }
+        if h.doubted(e.id) { return ("you changed your mind about it before", nil) }
+        if h.answered(e.id) == false { return ("you answered Block each time it asked", nil) }
+        let mine = p["\(e.kind.rawValue)|\(e.process)"] ?? Precedent()
+        if mine.stopped > 0 { return ("you marked \(mine.stopped) like it Suspicious or Dangerous", nil) }
+        var notes: [String] = []
+        if mine.safe > 0 { notes.append("You marked \(mine.safe) like it Safe") }
+        if h.answered(e.id) == true, let n = h.tally(e.id)?.allowOnce { notes.append("you answered Allow \(n) times") }
+        guard !notes.isEmpty else { return (nil, nil) }
+        return (nil, notes.joined(separator: ", "))
     }
 
     /// Why this pattern can't be approved in a list, or nil. Stricter than what an AI may do alone (`aiSafeRefusal`):

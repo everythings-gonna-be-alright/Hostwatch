@@ -313,6 +313,10 @@ private struct ComposerItems: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(item.does).lineLimit(1)
                 Text(item.pattern).font(DS.Face.data).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                if let precedent = item.precedent {
+                    Label(precedent, systemImage: "person.fill.checkmark").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .help("From your own decisions and answers in the Decision Log")
+                }
             }
             Spacer(minLength: DS.Space.s)
             Text("\(item.count.formatted())×").font(.caption).monospacedDigit().foregroundStyle(.secondary).help("Times seen")
