@@ -258,8 +258,6 @@ struct RunningProcessesView: View {
     let actions: HUDActions
     var grouping = EventGrouping.none
     var sessions: [EventItem.SessionHeader] = []
-    /// The window's resource strip (CPU, memory, network, disk), as under the Events list.
-    var strip: AnyView? = nil
     /// CPU, memory and network charts above the list (live only).
     var charts: AnyView? = nil
     @StateObject private var groups = GroupExpansion()
@@ -286,7 +284,6 @@ struct RunningProcessesView: View {
                     detail(row, launchEvent).listCard().liftsAskBar().transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            if !running.rows.isEmpty, !(running.showInfo && running.selected != nil) { footer(rows) }
         }
         .animation(.smooth(duration: 0.2), value: running.showInfo)
     }
@@ -451,21 +448,6 @@ struct RunningProcessesView: View {
         Button("Copy Command Line") { copy(row.info.args.isEmpty ? row.info.path : row.info.args) }
         Button("Copy Path") { copy(row.info.path) }.disabled(row.info.path.isEmpty)
         Button("Copy PID") { copy(String(row.pid)) }
-    }
-
-    private func footer(_ grouped: [RunningRow]) -> some View {
-        let rows = grouped.flatMap { $0.children ?? [$0] }
-        return HStack(spacing: 12) {
-            if let strip { strip; Text("·") }
-            Text("\(rows.count) processes").monospacedDigit()
-            Spacer()
-            Text("Double-click a process for its information")
-                .foregroundStyle(.tertiary)
-        }
-        .font(.system(size: 11))                       // the same footer as under the Events list
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 4)                      // under the card, lined up as the Events list's
-        .padding(.vertical, 6)
     }
 
     // MARK: Detail
