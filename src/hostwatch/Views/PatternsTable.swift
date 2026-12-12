@@ -155,19 +155,22 @@ struct PatternsTable: NSViewRepresentable {
 
         /// The columns fill the visible width exactly: the Pattern column gets what is left, and when it is at its
         /// least the others give up room down to theirs, right to left. Only when all are at their least does the list
-        /// scroll sideways.
+        /// scroll sideways. Measured from the laid-out columns: the inset style pads both sides, and adding up widths
+        /// and spacing missed that padding and cut off the last column.
         func fit() {
             guard let outline, let room = outline.enclosingScrollView?.contentView.bounds.width, room > 0 else { return }
             let columns = outline.tableColumns
             let fillID = parent.twoLine ? "process" : "pattern"
-            guard let fill = columns.first(where: { $0.identifier.rawValue == fillID }) else { return }
-            let spacing = outline.intercellSpacing.width * CGFloat(columns.count)
-            let others = columns.filter { $0 !== fill }.reduce(0) { $0 + $1.width }
-            var want = room - spacing - others
-            fill.width = min(max(want, fill.minWidth), fill.maxWidth)
-            want -= fill.width
-            guard want < 0 else { return }
-            var over = -want
+            guard !columns.isEmpty, let fill = columns.first(where: { $0.identifier.rawValue == fillID }) else { return }
+            outline.tile()
+            let used = outline.rect(ofColumn: columns.count - 1).maxX + outline.rect(ofColumn: 0).minX
+            var spare = (room - used).rounded(.down)
+            guard abs(spare) >= 1 else { return }
+            let width = min(max(fill.width + spare, fill.minWidth), fill.maxWidth)
+            spare -= width - fill.width
+            fill.width = width
+            guard spare < 0 else { return }
+            var over = -spare
             for c in columns.reversed() where c !== fill && over > 0 {
                 let give = min(over, c.width - c.minWidth)
                 c.width -= give
