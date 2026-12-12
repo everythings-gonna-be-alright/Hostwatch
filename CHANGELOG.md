@@ -112,6 +112,7 @@
 
 - **Changes shows work in a worktree under /tmp** – an agent's edits there were taken for temporary files and left out.
 - **Running Now has no footer** – the charts above the list already show CPU, memory and network.
+- **Swift builds start again under Protection** – SwiftPM's package manifest runs from a temp folder and was blocked unasked as a dropper. Started by Apple's swift tool, it is now an ordinary launch your mode decides.
 
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
 - **A clearer send button** – a true circle, solid with a white arrow when there is something to send and faint when not. The microphone beside it is the same size.
