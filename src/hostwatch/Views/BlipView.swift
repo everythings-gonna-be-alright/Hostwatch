@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// Blip: a soft little robot with a terminal visor for a face and an antenna light. One Canvas, drawn on a 120-point
-/// grid and scaled. Frames run only while thinking, for a moment after its mood changes (a hop, a start), and in the
+/// grid and scaled. Thinking, its eyes read across the visor and the antenna sends out rings. Going through records
+/// (crunching), data streams across the visor, its arms type and it hums. Both read at the field's 26 points, where
+/// the thought dots of the large ones are too small. Frames run only while thinking or crunching, for a moment after its mood changes (a hop, a start), and in the
 /// large ones, which float. A small one otherwise moves on a timer: a blink, a glance. Reduce Motion: still.
 struct BlipView: View {
     var mood: BlipMood = .idle
@@ -15,7 +17,7 @@ struct BlipView: View {
     private var floats: Bool { lively && size >= 40 }
 
     var body: some View {
-        let running = !still && (mood == .thinking || floats || eyes.reacting)
+        let running = !still && (mood.busy || floats || eyes.reacting)
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !running)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             Canvas { g, canvas in
@@ -88,6 +90,8 @@ enum Blip {
         var pulse: Double = 1
         /// The waving arm's swing, -1...1, 0 at rest.
         var wave: Double = 0
+        /// Where thinking eyes read, -1...1. The arms' typing, -1...1. The antenna ring's spread, 0...1.
+        var scan: Double = 0, typing: Double = 0, ring: Double = 0
         static let rest = Motion()
     }
 
@@ -97,6 +101,14 @@ enum Blip {
         case .thinking:
             m.dy = sin(t * 2.4) * 2.5
             m.pulse = 0.55 + 0.45 * sin(t * 4)
+            m.scan = sin(t * 1.9)
+            m.ring = (t * 0.8).truncatingRemainder(dividingBy: 1)
+        case .crunching:                                                       // quick and busy: a hum, typing, a fast light
+            m.dy = sin(t * 9) * 1.4
+            m.dx = sin(t * 23) * 0.5
+            m.pulse = 0.5 + 0.5 * abs(sin(t * 7))
+            m.typing = sin(t * 14)
+            m.ring = (t * 1.7).truncatingRemainder(dividingBy: 1)
         default:
             if floats { m.dy = sin(t * 1.6) * 2; m.pulse = 0.78 + 0.22 * sin(t * 1.8) }
         }
@@ -109,7 +121,7 @@ enum Blip {
         case .alert:
             if since < 0.6 { m.dx = sin(since * 42) * 3 * (1 - since / 0.6) }       // a start
             m.pulse = 0.5 + 0.5 * abs(cos(since * 9))                               // the light flashes
-        case .thinking, .idle: break
+        case .thinking, .crunching, .idle: break
         }
         return m
     }
@@ -125,14 +137,20 @@ enum Blip {
         let light = mood == .alert ? warm : .white
         g.fill(Path(ellipseIn: CGRect(x: 51, y: 2, width: 18, height: 18)), with: .color(light.opacity(0.25 * pulse)))
         g.fill(Path(ellipseIn: CGRect(x: 54, y: 5, width: 12, height: 12)), with: .color(light.opacity(0.6 + 0.4 * pulse)))
+        if mood.busy {                                                         // a signal going out, ring after ring
+            let r = 7 + 9 * motion.ring
+            g.stroke(Path(ellipseIn: CGRect(x: 60 - r, y: 11 - r, width: 2 * r, height: 2 * r)),
+                     with: .color(glow.opacity(0.7 * (1 - motion.ring))), lineWidth: 2.2)
+        }
 
         // Arms behind the body: the right one waves when content.
-        var left = Path(); left.move(to: CGPoint(x: 21, y: 78)); left.addQuadCurve(to: CGPoint(x: 12, y: 92), control: CGPoint(x: 10, y: 80))
+        let tapL = 7 * max(0, motion.typing), tapR = 7 * max(0, -motion.typing)          // typing: one arm, then the other
+        var left = Path(); left.move(to: CGPoint(x: 21, y: 78)); left.addQuadCurve(to: CGPoint(x: 12, y: 92 - tapL), control: CGPoint(x: 10, y: 80))
         var right = Path(); right.move(to: CGPoint(x: 99, y: 78))
         if mood == .happy {
             right.addQuadCurve(to: CGPoint(x: 110 + 5 * motion.wave, y: 58 + 2 * abs(motion.wave)), control: CGPoint(x: 112, y: 74))
         }
-        else { right.addQuadCurve(to: CGPoint(x: 108, y: 92), control: CGPoint(x: 110, y: 80)) }
+        else { right.addQuadCurve(to: CGPoint(x: 108, y: 92 - tapR), control: CGPoint(x: 110, y: 80)) }
         g.stroke(left, with: .color(violet), style: StrokeStyle(lineWidth: 6, lineCap: .round))
         g.stroke(right, with: .color(pink), style: StrokeStyle(lineWidth: 6, lineCap: .round))
 
@@ -145,7 +163,7 @@ enum Blip {
         let visor = Path(roundedRect: CGRect(x: 33, y: 47, width: 54, height: 32), cornerRadius: 14)
         g.fill(visor, with: .color(screen))
         g.stroke(visor, with: .color(.white.opacity(0.2)), lineWidth: 1)
-        eyes(in: &g, mood: mood, blink: blink, look: look, pulse: pulse)
+        eyes(in: &g, mood: mood, blink: blink, look: look, pulse: pulse, scan: motion.scan, t: t, visor: visor)
 
         if mood == .happy {
             g.fill(Path(ellipseIn: CGRect(x: 23, y: 76, width: 10, height: 10)), with: .color(cheek.opacity(0.75)))
@@ -153,7 +171,7 @@ enum Blip {
         }
         guard detail else { return }
         g.translateBy(x: -motion.dx, y: -bob)
-        if mood == .thinking {
+        if mood.busy {
             for i in 0..<3 {
                 let on = 0.3 + 0.7 * max(0, sin(t * 5 - Double(i) * 0.9))
                 g.fill(Path(ellipseIn: CGRect(x: 84 + Double(i) * 10 - 3, y: 26 - Double(i) * 3 - 3, width: 6.4, height: 6.4)), with: .color(violet.opacity(on)))
@@ -163,7 +181,8 @@ enum Blip {
         if mood == .happy { g.fill(spark(at: CGPoint(x: 18, y: 26), 0.6), with: .color(warm)) }
     }
 
-    private static func eyes(in g: inout GraphicsContext, mood: BlipMood, blink: Bool, look: CGFloat, pulse: Double) {
+    private static func eyes(in g: inout GraphicsContext, mood: BlipMood, blink: Bool, look: CGFloat, pulse: Double,
+                             scan: Double, t: Double, visor: Path) {
         let on = GraphicsContext.Shading.color(glow)
         switch mood {
         case .happy:
@@ -171,9 +190,24 @@ enum Blip {
             p.move(to: CGPoint(x: 45, y: 66)); p.addQuadCurve(to: CGPoint(x: 57, y: 66), control: CGPoint(x: 51, y: 57))
             p.move(to: CGPoint(x: 63, y: 66)); p.addQuadCurve(to: CGPoint(x: 75, y: 66), control: CGPoint(x: 69, y: 57))
             g.stroke(p, with: on, style: StrokeStyle(lineWidth: 3.4, lineCap: .round))
-        case .thinking:                                                      // a block cursor and a line being typed
-            g.fill(Path(roundedRect: CGRect(x: 46, y: 59, width: 9, height: 9), cornerRadius: 2), with: on)
-            g.fill(Path(roundedRect: CGRect(x: 62, y: 65, width: 13, height: 3.6), cornerRadius: 1.5), with: .color(glow.opacity(0.4 + 0.6 * pulse)))
+        case .thinking:                                                      // eyes reading across, half closed in thought
+            let x = 6 * scan
+            g.fill(Path(roundedRect: CGRect(x: 46 + x, y: 58, width: 8, height: 7), cornerRadius: 2.5), with: on)
+            g.fill(Path(roundedRect: CGRect(x: 66 + x, y: 58, width: 8, height: 7), cornerRadius: 2.5), with: on)
+            g.fill(Path(roundedRect: CGRect(x: 52, y: 70, width: 16, height: 2.6), cornerRadius: 1.3), with: .color(glow.opacity(0.25 + 0.5 * pulse)))
+        case .crunching:                                                     // rows of data streaming past
+            var screen = g
+            screen.clip(to: visor)
+            for row in 0..<3 {
+                let speed = 22.0 + Double(row) * 13
+                for k in 0..<6 {
+                    let w = 3 + Double((k * 7 + row * 3) % 5) * 1.6
+                    let x = 30 + (Double(k) * 11 + t * speed).truncatingRemainder(dividingBy: 66)
+                    let lit = 0.35 + 0.65 * Double((k + row) % 3) / 2
+                    screen.fill(Path(roundedRect: CGRect(x: x, y: 53 + Double(row) * 8, width: w, height: 3.6), cornerRadius: 1.4),
+                                with: .color(glow.opacity(lit)))
+                }
+            }
         case .alert:
             g.fill(Path(roundedRect: CGRect(x: 45, y: 54, width: 10, height: 15), cornerRadius: 3.5), with: on)
             g.fill(Path(roundedRect: CGRect(x: 65, y: 54, width: 10, height: 15), cornerRadius: 3.5), with: on)
@@ -209,4 +243,9 @@ enum Blip {
         p.closeSubpath()
         return p
     }
+}
+
+extension BlipMood {
+    /// At work: frames run, the antenna sends rings.
+    var busy: Bool { self == .thinking || self == .crunching }
 }

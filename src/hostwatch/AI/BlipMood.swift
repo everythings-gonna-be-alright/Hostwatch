@@ -3,11 +3,12 @@ import Foundation
 /// Blip, the assistant's companion, shows how the assistant is: waiting, looking, done, or done with something to look
 /// at. Decided from what the chat holds, never from the model's words: a calm face can't be talked into.
 enum BlipMood: Equatable, Sendable {
-    case idle, thinking, alert, happy
+    /// `thinking`: the model is at work. `crunching`: lookups run, going through Hostwatch's records.
+    case idle, thinking, crunching, alert, happy
 
     /// How Blip looks beside one message. `working`: that message is being written.
     static func of(_ message: Assistant.Message?, working: Bool = false) -> BlipMood {
-        if working { return .thinking }
+        if working { return message?.steps.contains { $0.state == .running } == true ? .crunching : .thinking }
         guard let message else { return .idle }
         switch message.kind {
         case .command: return .happy

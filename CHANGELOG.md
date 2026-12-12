@@ -4,7 +4,7 @@
 
 ### New
 
-- **Blip** – the assistant's companion, a little robot with a terminal face. It types while it looks, hops and waves when done, and starts with its antenna lit when it found something worth a look.
+- **Blip** – the assistant's companion, a little robot with a terminal face. Thinking, its eyes read across its screen and its antenna sends out rings. Going through records, data streams past and it types. It hops and waves when done, and starts with its antenna lit when it found something worth a look.
 - **Events in a time range, in full** – ask for *between 2 and 3 pm* or *yesterday 9:30* in this Mac's time. The ⓘ on an event in the chat shows all its details.
 - **Events with their CPU** – the assistant finds events at any moment with each one's CPU then and a chart of their processes, in the app and in MCP hosts. An event opens Time Travel at its moment.
 - **What the assistant can do** – the full-window chat lists it at the right: UI commands, every lookup and action, each with an example to press.

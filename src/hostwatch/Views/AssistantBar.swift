@@ -15,7 +15,7 @@ struct AssistantBar: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s) {
-            BlipView(mood: assistant.working ? .thinking : .idle, size: 26, lively: true)
+            BlipView(mood: assistant.working ? BlipMood.of(assistant.messages.last, working: true) : .idle, size: 26, lively: true)
             TextField("Ask about this Mac", text: $assistant.draft, prompt: Text(settings.commandsOnly ? "Say what to open, filter or select" : "Ask about this Mac, or say what to open"))
                 .textFieldStyle(.plain)
                 .focused($typing)

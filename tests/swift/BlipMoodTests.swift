@@ -16,6 +16,9 @@ import Testing
     @Test func eachMood() {
         #expect(BlipMood.of(nil) == .idle && BlipMood.of(M(kind: .question, text: "hi")) == .idle)
         #expect(BlipMood.of(answer(), working: true) == .thinking)
+        let looking = M(kind: .answer, steps: [Assistant.Step(title: "Looking up events", state: .running)])
+        #expect(BlipMood.of(looking, working: true) == .crunching)            // going through records
+        #expect(BlipMood.of(M(kind: .answer), working: true) == .thinking)
         #expect(BlipMood.of(answer([row(nil), row(.quiet), row(.good)])) == .happy)
         #expect(BlipMood.of(answer([row(.quiet), row(.danger)])) == .alert && BlipMood.of(answer([row(.attention)])) == .alert)
         #expect(BlipMood.of(answer(problem: "Claude couldn't be reached")) == .idle)   // a failure isn't a finding
@@ -37,6 +40,15 @@ import Testing
     @Test func foundSomethingStartsThenSettles() {
         #expect(Blip.motion(mood: .alert, t: 0, since: 0.05, floats: false).dx != 0)
         #expect(Blip.motion(mood: .alert, t: 0, since: 2, floats: false) == .rest)
+    }
+
+    /// Thinking reads across and sends rings, crunching types and hums: both move at any size, and never at rest.
+    @Test func thinkingAndCrunchingMove() {
+        let a = Blip.motion(mood: .thinking, t: 0.2, since: -1, floats: false), b = Blip.motion(mood: .thinking, t: 1.0, since: -1, floats: false)
+        #expect(a.scan != b.scan && a.ring != b.ring && a.typing == 0)
+        let c = Blip.motion(mood: .crunching, t: 0.11, since: -1, floats: false)
+        #expect(c.typing != 0 && c.ring > 0 && c.scan == 0)
+        #expect(BlipMood.crunching.busy && BlipMood.thinking.busy && !BlipMood.idle.busy)
     }
 
     @Test func onlyTheLargeOnesFloat() {
