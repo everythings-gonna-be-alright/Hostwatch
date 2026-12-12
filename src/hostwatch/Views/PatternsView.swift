@@ -298,11 +298,15 @@ struct PatternsView: View {
 
     /// The page's main action: outside the bar, so it keeps its name at every width.
     private var composerButton: some View {
-        // The bar's small size, in the page's own colour: regular blue stood out larger than anything else on the page.
+        // Classify with AI's twin: the same capsule and size, the page's colour only in the icon.
         Button(action: actions.openComposer) {
-            Label("Pattern Composer", systemImage: "checklist").labelStyle(.titleAndIcon).fontWeight(.semibold)
+            HStack(spacing: 6) {
+                Image(systemName: "checklist").foregroundStyle(AreaAccent.patterns)
+                Text("Pattern Composer").lineLimit(1)
+            }
         }
-            .buttonStyle(.glassProminent).buttonBorderShape(.capsule).controlSize(.small).tint(AreaAccent.patterns)
+            .buttonStyle(CapsuleActionStyle()).controlSize(.small)
+            .accessibilityLabel("Pattern Composer")
             .fixedSize()
             .help("Say what work you do, and approve its new patterns together (⇧⌘P)")
             .spotlight(.patternComposer, radius: .infinity, room: 0)

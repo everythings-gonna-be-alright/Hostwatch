@@ -247,3 +247,25 @@ enum SecondaryWindow {
                       height: max(min(size.height, screen.height - DS.Space.xl * 2), least.height))
     }
 }
+
+/// A toolbar capsule beside Classify with AI: the same glass, size and type, the colour only in its icon. A prominent
+/// tinted capsule there read larger than it and, in purple on the bar's glass, an alarming pink.
+struct CapsuleActionStyle: ButtonStyle {
+    /// Callout in 11 × 4 at small, body in 14 × 6 at regular: shared with `AIGlowButtonStyle`.
+    static func padding(small: Bool) -> (h: CGFloat, v: CGFloat) { small ? (11, 4) : (14, 6) }
+    @Environment(\.controlSize) private var size
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let small = size == .small || size == .mini, pad = Self.padding(small: small)
+        configuration.label
+            .font(small ? .callout : .body)
+            .imageScale(.medium)
+            .frame(minHeight: small ? 16 : 17)                  // the sparkles' line: other symbols are a point shorter
+            .padding(.horizontal, pad.h).padding(.vertical, pad.v)
+            .glassEffect(.regular.interactive(), in: Capsule())
+            .overlay { if configuration.isPressed { Capsule().fill(.black.opacity(0.18)).allowsHitTesting(false) } }
+            .opacity(enabled ? 1 : 0.55)
+            .contentShape(Capsule())
+    }
+}
