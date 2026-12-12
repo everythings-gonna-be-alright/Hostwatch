@@ -2163,6 +2163,19 @@ With Claude, Hostwatch runs Claude Code in the background (`claude -p`):
 - **Privacy and cost:** evidence you send goes to Anthropic. A typical question takes about 10 s and costs about
   $0.02–0.05.
 
+##### Codex, Gemini or an API instead
+
+*Settings ▸ Models ▸ Strong model* picks who answers in Claude's place. Prompts and answers are the same. Messages name
+the provider. Each runs with the least it allows (ADR 0044):
+
+| Provider | How it runs | Pays |
+|----------|-------------|------|
+| **Codex** | `codex exec` in its read-only sandbox, nothing kept. It can't turn its tools off, so it could read files | your ChatGPT plan |
+| **Gemini CLI** | `gemini -p` with every tool and MCP server denied, Hostwatch's own instructions | your Google account |
+| **OpenAI API**, **Google Gemini API**, another server | text in, text out, no tools | your API key, stored encrypted |
+
+Only Claude Code streams its answer and may read files for Ask AI.
+
 :::
 
 :::
@@ -2192,7 +2205,8 @@ Pick the AI. Apple's on-device model keeps everything on your Mac. Claude is str
   vLLM or a cloud endpoint. Enter its address and model (*Load Models* lists them) and an API key if it needs one. The
   key is stored encrypted. *Test* runs one real triage. A server on this Mac keeps everything on it. A server elsewhere
   receives the pattern facts and Ask AI evidence, secrets masked, and Settings says where they go.
-- **Claude model:** Haiku by default, or Sonnet, Opus or Claude Code's own default, for every Claude call.
+- **Strong model:** Claude Code with Haiku by default (or Sonnet, Opus or its own default), or Codex, Gemini CLI or
+  an API instead. See *Codex, Gemini or an API instead*.
 
 `Hostwatch --triage-benchmark` compares local models on your own decisions (see Advanced and command line).
 

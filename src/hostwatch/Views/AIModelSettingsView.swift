@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Settings ▸ AI: which model each engine uses. The local model (Apple's or a custom server), Apple's model, and the
-/// Claude model. A custom server is tested from here before it classifies anything.
+/// Settings ▸ Models: the local model (Apple's or a custom server) and the agents' plain words. A custom server is
+/// tested from here before it classifies anything. The strong model is `StrongModelSettings`.
 struct AIModelSettings: View {
     @StateObject private var state = AIModelSettingsState()
     /// The assistant can use the server while patterns stay with Apple's model, so its fields show for either.
@@ -66,15 +66,79 @@ struct AIModelSettings: View {
                      ? "A short sentence under each command in the agent graph and timeline. Claude Code's own come first. The rest are written by the server at \(state.config.host): the commands are sent there, secrets masked."
                      : "A short sentence under each command in the agent graph and timeline. Claude Code's own come first. The rest are written by the local model, on this Mac.")
         }
+    }
+
+    /// What it's used for, where the evidence goes, and what the model can do besides writing text.
+    static func strongNote(_ p: AIProvider) -> String {
+        let use = "Ask AI, the assistant, classifying new patterns and Suggest Rules use it when the engine includes it. "
+            + "Evidence goes to \(p.receiver), secrets masked."
+        switch p {
+        case .claudeCode: return use + " Claude Code runs with no tools, unless Ask AI may read files."
+        case .codex: return use + " Codex runs in its read-only sandbox. It has no switch to turn its tools off, so it could still read files on this Mac while it answers."
+        case .geminiCLI: return use + " Gemini CLI runs with every tool and MCP server denied."
+        case .openAI, .gemini, .custom: return use + " An API only writes text back. Ask AI can't read files with it."
+        }
+    }
+}
+
+/// Settings ▸ Models: who answers when the engine includes the strong model, right under the engine's choice.
+/// `changed` lets the page name the new model at once: the engine's options and the flow say who it is.
+struct StrongModelSettings: View {
+    @StateObject private var state = AIModelSettingsState()
+    var changed: () -> Void = {}
+
+    var body: some View {
         Section {
-            Picker("Claude model", selection: $state.claude) {
-                ForEach(ClaudeModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
+            Picker("Strong model", selection: $state.provider) {
+                ForEach(AIProvider.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .changedMark("models.provider")
+            switch state.provider {
+            case .claudeCode:
+                Picker("Claude model", selection: $state.claude) {
+                    ForEach(ClaudeModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+            case .codex, .geminiCLI:
+                LabeledContent("Program") {
+                    Text(state.provider.path ?? "Not installed").foregroundStyle(state.provider.path == nil ? .orange : .secondary)
+                        .font(.system(.callout, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                }
+                TextField("Model", text: $state.cliModel, prompt: Text("its own default"))
+            case .openAI, .gemini, .custom:
+                if state.provider == .custom {
+                    TextField("Server", text: $state.strong.baseURL, prompt: Text("https://example.com/v1"))
+                        .font(.system(.body, design: .monospaced))
+                }
+                HStack {
+                    if state.strongModels.isEmpty {
+                        TextField("Model", text: $state.strong.model, prompt: Text(state.provider == .gemini ? "e.g. gemini-2.5-pro" : "e.g. gpt-5"))
+                    } else {
+                        Picker("Model", selection: $state.strong.model) {
+                            if !state.strongModels.contains(state.strong.model) {
+                                Text(state.strong.model.isEmpty ? "Choose…" : state.strong.model).tag(state.strong.model)
+                            }
+                            ForEach(state.strongModels, id: \.self) { Text($0).tag($0) }
+                        }
+                    }
+                    Button("Load Models") { state.loadStrongModels() }
+                }
+                SecureField("API key", text: $state.strong.apiKey)
+            }
+            if state.provider != .claudeCode {
+                HStack {
+                    Button(state.strongTesting ? "Testing…" : "Test") { state.testStrong() }.disabled(state.strongTesting)
+                    if !state.strongResult.isEmpty {
+                        Text(state.strongResult).font(.callout).foregroundStyle(state.strongOK ? .green : .orange)
+                            .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
         } header: {
-            Text("Claude")
+            Text("Strong model")
         } footer: {
-            Footnote("Used by Ask AI, the assistant, classifying new patterns and Suggest Rules when the engine includes Claude.")
+            Footnote(AIModelSettings.strongNote(state.provider))
         }
+        .onChange(of: state.provider) { changed() }
     }
 }
 
@@ -84,6 +148,20 @@ final class AIModelSettingsState: ObservableObject {
     @Published var local = LocalModelChoice.current { didSet { UserDefaults.standard.set(local.rawValue, forKey: LocalModelChoice.key) } }
     @Published var apple = AppleModelChoice.current { didSet { UserDefaults.standard.set(apple.rawValue, forKey: AppleModelChoice.key) } }
     @Published var claude = ClaudeModelChoice.current { didSet { UserDefaults.standard.set(claude.rawValue, forKey: ClaudeModelChoice.key) } }
+    @Published var provider = AIProvider.current {
+        didSet {
+            UserDefaults.standard.set(provider.rawValue, forKey: AIProvider.key)
+            strong = provider.apiConfig(); cliModel = provider.cliModel; strongModels = []; strongResult = ""
+        }
+    }
+    @Published var strong = AIProvider.current.apiConfig() {
+        didSet { if strong != oldValue, !provider.isCLI { strong.save(); strongResult = "" } }
+    }
+    @Published var cliModel = AIProvider.current.cliModel { didSet { provider.cliModel = cliModel } }
+    @Published var strongModels: [String] = []
+    @Published var strongResult = ""
+    @Published var strongOK = false
+    @Published var strongTesting = false
     @Published var config = CustomAIConfig.load() { didSet { if config != oldValue { config.save(); result = "" } } }
     @Published var plainWords = CommandExplainer.isOn { didSet { CommandExplainer.isOn = plainWords } }
     @Published var models: [String] = []
@@ -109,6 +187,40 @@ final class AIModelSettingsState: ObservableObject {
                 result = "Can't reach the server: \(error.localizedDescription)"
                 ok = false
             }
+        }
+    }
+
+    func loadStrongModels() {
+        let config = strong
+        Task {
+            do {
+                strongModels = try await CustomAIModel.models(config)
+                if strong.model.isEmpty, let first = strongModels.first { strong.model = first }
+                strongResult = strongModels.isEmpty ? "No models listed." : "\(strongModels.count) models"
+                strongOK = !strongModels.isEmpty
+            } catch {
+                strongResult = "Can't reach it: \(error.localizedDescription)"
+                strongOK = false
+            }
+        }
+    }
+
+    /// One short real question: proves the program or key, the model and that an answer comes back.
+    func testStrong() {
+        let provider = self.provider
+        strongTesting = true
+        Task {
+            let start = Date()
+            do {
+                let text = try await StrongAI.complete(system: "Answer with one word.", prompt: "Reply with the word OK.",
+                                                       provider: provider, maxTokens: 200)
+                strongOK = !text.isEmpty
+                strongResult = String(format: "Works: answered in %.1f s", Date().timeIntervalSince(start))
+            } catch {
+                strongOK = false
+                strongResult = error.localizedDescription
+            }
+            strongTesting = false
         }
     }
 

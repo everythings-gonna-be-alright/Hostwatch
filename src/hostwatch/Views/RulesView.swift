@@ -434,7 +434,7 @@ struct RulesView: View {
                      : "No learned rules yet. Mark at least two patterns Safe or Suspicious yourself, then ask for suggestions.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 if classifier.engine == .onDevice {
-                    Text("Suggest Rules needs Claude: choose an engine with Claude in Settings ▸ AI.")
+                    Text("Suggest Rules needs the strong model: choose an engine with it in Settings ▸ Models.")
                         .font(.callout).foregroundStyle(.orange)
                 }
             } else {

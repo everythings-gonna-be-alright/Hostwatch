@@ -134,16 +134,18 @@ The firewall is set in *Protection*, next to launch and file protection, not in 
 
 On top, where evidence goes: this Mac, the local model, the strong model. What leaves the Mac has an orange edge.
 
-- **Classifying new patterns and Ask AI:** choose the engine: hybrid (the default), the local model or Claude. The
-  page also shows the local model's status.
-- **Claude usage:** the tokens and cost Hostwatch has used, all-time. The tooltip breaks them down per feature. A Reset
+- **Classifying new patterns and Ask AI:** choose the engine: hybrid (the default), the local model or the strong
+  model. The options name the strong model you chose. The page also shows the local model's status.
+- **Strong model:** right under the engine, who answers when the engine includes it. Claude Code (Haiku by default,
+  or Sonnet, Opus or its own default), Codex, Gemini CLI, the OpenAI API, the Google Gemini API or another
+  OpenAI-compatible server. Each has its model, an API key where it needs one, and *Test*.
+- **Claude usage:** with Claude Code, the tokens and cost Hostwatch has used, all-time. The tooltip breaks them down per feature. A Reset
   button clears the count.
 - **Local model:** Apple On-Device (*General* or *Content Tagging*) or a custom OpenAI-compatible server, with its
   address, model, API key and a *Test* button.
 - **Agents:** *Plain words for agent commands*, a short sentence under each command in the agent graph and timeline.
   On by default with Apple's model or a server on this Mac. With a server elsewhere it starts off, as the commands
   would be sent there.
-- **Claude:** which Claude model to use: Haiku (the default), Sonnet, Opus or Claude Code's own default.
 
 ### Settings: Assistant and Voice
 

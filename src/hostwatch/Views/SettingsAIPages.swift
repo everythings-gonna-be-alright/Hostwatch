@@ -3,11 +3,14 @@ import SwiftUI
 
 // Settings ▸ Models, Checks and Suggestions, and Coding Agents.
 
-/// Where evidence goes with the engine and local model chosen now.
+/// Where evidence goes with the engine, local model and strong model chosen now.
 @MainActor func currentAIFlow(_ engine: AIEngine) -> [AIFlowNode] {
     let local = LocalModelChoice.current
     let server = CustomAIConfig.load()
-    return AIFlow.nodes(engine: engine, local: local, server: local == .custom ? server.host : nil, serverIsLocal: server.isLocal)
+    let strong = AIProvider.current
+    let strongLeaves = strong != .custom || !CustomAIConfig.load(slot: strong.slot).isLocal
+    return AIFlow.nodes(engine: engine, local: local, server: local == .custom ? server.host : nil, serverIsLocal: server.isLocal,
+                        strong: strong.name, strongCompany: strong.receiver, strongLeaves: strongLeaves)
 }
 
 struct ModelsPane: View {
@@ -29,12 +32,13 @@ struct ModelsPane: View {
                     Label(status.label, systemImage: status.isReady ? "checkmark.circle.fill" : "exclamationmark.circle")
                         .foregroundStyle(status.isReady ? .green : .orange)
                 }
-                ClaudeUsageRow(usage: usage)
+                if AIProvider.current == .claudeCode || usage.totals.all.runs > 0 { ClaudeUsageRow(usage: usage) }
             } header: {
                 Text("Classifying new patterns and Ask AI")
             } footer: {
                 Footnote(classifier.engine.help)
             }
+            StrongModelSettings { ui.objectWillChange.send() }.id(ui.revision)
             AIModelSettings().id(ui.revision)
         }
     }

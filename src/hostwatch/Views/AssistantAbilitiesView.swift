@@ -27,7 +27,7 @@ struct AssistantAbilitiesView: View {
                     VStack(alignment: .leading, spacing: DS.Space.s) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(group.title).font(.headline)
-                            Text(off ? "Needs the AI assistant. Settings ▸ AI turns it on." : group.caption)
+                            Text(off ? "Needs the AI assistant. Settings ▸ Assistant and Voice turns it on." : group.caption)
                                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
                         VStack(spacing: 0) {

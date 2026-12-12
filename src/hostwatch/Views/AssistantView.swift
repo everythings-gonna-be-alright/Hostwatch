@@ -433,7 +433,7 @@ struct AssistantEnginePicker: View {
             }
             .pickerStyle(.radioGroup)
             Text(settings.engine.help + " " + settings.engine.privacy(CustomAIConfig.address())
-                 + (settings.engine == .server ? " Set its address in Settings ▸ AI." : ""))
+                 + (settings.engine == .server ? " Set its address in Settings ▸ Models." : ""))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

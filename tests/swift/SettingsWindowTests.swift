@@ -56,6 +56,12 @@ import Testing
         let remote = AIFlow.nodes(engine: .onDevice, local: .custom, server: "gpu.example", serverIsLocal: false)
         #expect(remote.last?.leavesMac == true)
         #expect(AIFlow.nodes(engine: .claude, local: .apple, server: nil, serverIsLocal: true).map(\.title) == ["This Mac", "Claude"])
+        let codex = AIFlow.nodes(engine: .claude, local: .apple, server: nil, serverIsLocal: true, strong: "Codex", strongCompany: "OpenAI")
+        #expect(codex.last == AIFlowNode(title: "Codex", detail: "sent to OpenAI", leavesMac: true))
+        let ownServer = AIFlow.nodes(engine: .hybrid, local: .apple, server: nil, serverIsLocal: true, strong: "127.0.0.1",
+                                     strongCompany: "127.0.0.1", strongLeaves: false)
+        #expect(ownServer.last == AIFlowNode(title: "127.0.0.1", detail: "the rest, on this Mac", leavesMac: false))
+        #expect(SettingsIndex.search("codex").first?.title == "Strong model")
     }
 
     private func facts(collector: Bool = true, fda: Bool = true, update: String? = nil) -> SettingsFacts {

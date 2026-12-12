@@ -153,7 +153,7 @@ enum SettingsIndex {
         .learningDay: ["learn", "baseline", "first day", "training"],
         .knownThreats: ["threat", "malware", "blocklist", "blacklist", "hagezi", "feodo", "abuse.ch", "threatfox"],
         .vulnerabilities: ["cve", "kev", "cisa", "exploit", "patch", "macos update"],
-        .aiEngine: ["model", "claude", "llm", "local", "on-device", "anthropic"],
+        .aiEngine: ["model", "llm", "local", "on-device", "hybrid"],
         .assistant: ["chat", "ask", "question"],
         .aiSuggestions: ["classify", "suggest", "auto"],
         .acceptAI: ["auto accept", "approve", "verdict"],
@@ -178,6 +178,7 @@ enum SettingsIndex {
         .init(title: "Marked not a threat", page: .learning, words: ["ignored", "stories", "not a threat"]),
         .init(title: "ThreatFox and MalwareBazaar", page: .threats, words: ["key", "api key", "password", "abuse.ch", "hashes"]),
         .init(title: "Local model", page: .models, words: ["ollama", "lm studio", "llama", "server", "apple intelligence", "foundation"]),
+        .init(title: "Strong model", page: .models, words: ["claude", "codex", "gemini", "openai", "chatgpt", "google", "api", "provider", "gpt"]),
         .init(title: "Claude model", page: .models, words: ["opus", "sonnet", "haiku"]),
         .init(title: "Plain words for agent commands", page: .models, words: ["explain", "agent commands"]),
         .init(title: "Claude usage", page: .models, words: ["tokens", "cost", "dollars", "price", "spend"]),
@@ -223,7 +224,7 @@ struct AIFlowNode: Equatable, Sendable {
 enum AIFlow {
     /// This Mac, then the local model when the engine uses it, then the strong model when it does.
     static func nodes(engine: AIEngine, local: LocalModelChoice, server: String?, serverIsLocal: Bool,
-                      strong: String = "Claude", strongCompany: String = "Anthropic") -> [AIFlowNode] {
+                      strong: String = "Claude", strongCompany: String = "Anthropic", strongLeaves: Bool = true) -> [AIFlowNode] {
         var nodes = [AIFlowNode(title: "This Mac", detail: "secrets masked", leavesMac: false)]
         if engine.usesOnDevice {
             nodes.append(local == .apple
@@ -232,8 +233,8 @@ enum AIFlow {
                              leavesMac: !serverIsLocal))
         }
         if engine.usesClaude {
-            nodes.append(AIFlowNode(title: strong, detail: engine.usesOnDevice ? "the rest, sent to \(strongCompany)" : "sent to \(strongCompany)",
-                                    leavesMac: true))
+            let to = strongLeaves ? "sent to \(strongCompany)" : "on this Mac"
+            nodes.append(AIFlowNode(title: strong, detail: engine.usesOnDevice ? "the rest, \(to)" : to, leavesMac: strongLeaves))
         }
         return nodes
     }
