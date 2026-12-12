@@ -3648,7 +3648,7 @@ On top, where evidence goes: this Mac, the local model, the cloud model. What le
 
 ### Settings: Assistant and Voice
 
-- **Assistant:** on by default. Off removes it from the app: the field, the button, the menu items and the shortcut.
+- **Ask Hostwatch in words:** on by default. Off removes the assistant from the app: the field, the button, the menu items and the shortcut.
   Choose who answers: the cloud model (recommended) and its provider, the on-device model or your server. See
   [Assistant](03-features.md#assistant).
 - **Voice:** speak to the assistant, the languages it listens for, and whether a pause sends. Your voice never leaves
