@@ -12,7 +12,7 @@
 - **Quiet the questions from the chat** – say what got noisy, and a card offers each program and folder, and each exact command, to allow, found from your latest answers. Touch ID approves it.
 - **Always Allow in Folder** – a protected-file question allows the program in the file's folder, or one above it, not only this file.
 - **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and changes nothing without you. *Settings ▸ AI* turns it off completely.
-- **Speak to the assistant** (⌥⌘S) – in English, Ukrainian or Russian. Your voice becomes text on this Mac, in a program without network access. *Settings ▸ AI ▸ Voice* picks the languages, whether a pause sends, or turns it off.
+- **Speak to the assistant** (⌥⌘S) – in English or Ukrainian. Your voice becomes text on this Mac, in a program without network access. *Settings ▸ AI ▸ Voice* picks the languages, whether a pause sends, or turns it off.
 - **UI commands** – *Open the firewall*, *Filter by curl*, *Select Slack*: typed or said, done at once by Hostwatch, with no AI and no chat. The chat lists them as UI commands.
 - **Things to have done** – an empty chat offers UI commands and actions for the page beside its questions. The eraser clears the chat.
 - **Commands only** – keep the Ask field and the voice for UI commands, with no AI and nothing leaving the Mac. The welcome guide asks which you want: the AI assistant is recommended, not needed.

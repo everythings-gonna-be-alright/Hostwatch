@@ -21,7 +21,7 @@ tinyasr comes from one commit ([tinyasr.commit](tinyasr.commit)), and every file
 
 ## How Hostwatch talks to it
 
-Arguments: `--langs en,uk,ru`. `--samples` takes 16 kHz mono 32-bit floats from standard input instead of the microphone.
+Arguments: `--langs en,uk`. The model also knows `ru`: Hostwatch never passes it. `--samples` takes 16 kHz mono 32-bit floats from standard input instead of the microphone.
 
 It writes one JSON object a line:
 

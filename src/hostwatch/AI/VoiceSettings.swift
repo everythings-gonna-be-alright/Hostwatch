@@ -1,14 +1,13 @@
 import Foundation
 
-/// A language Hostwatch Voice can listen for.
+/// A language Hostwatch Voice can listen for. The model also knows Russian: Hostwatch never asks it for that.
 enum VoiceLanguage: String, CaseIterable, Identifiable, Sendable {
-    case en, uk, ru
+    case en, uk
     var id: String { rawValue }
     var title: String {
         switch self {
         case .en: "English"
         case .uk: "Ukrainian"
-        case .ru: "Russian"
         }
     }
 }
@@ -38,7 +37,7 @@ enum VoiceLanguage: String, CaseIterable, Identifiable, Sendable {
         pause = Self.pauses.contains(saved) ? saved : 1.2
     }
 
-    /// Saved codes in the order of `allCases`, unknown ones dropped, all three when none is left.
+    /// Saved codes in the order of `allCases`, unknown ones dropped (a saved "ru" too), all of them when none is left.
     nonisolated static func read(_ codes: [String]?) -> [VoiceLanguage] {
         let chosen = Set((codes ?? []).compactMap(VoiceLanguage.init))
         let list = VoiceLanguage.allCases.filter(chosen.contains)
@@ -55,7 +54,7 @@ enum VoiceLanguage: String, CaseIterable, Identifiable, Sendable {
     /// What the helper is given: `--langs en,uk`.
     var argument: String { languages.map(\.rawValue).joined(separator: ",") }
 
-    /// "English, Ukrainian or Russian", for help text.
+    /// "English or Ukrainian", for help text.
     var spoken: String {
         let names = languages.map(\.title)
         return names.count < 2 ? names.joined() : names.dropLast().joined(separator: ", ") + " or " + names.last!

@@ -3288,7 +3288,7 @@ Press the microphone beside the question, or ⌥⌘S, and talk. The words appear
 - **Press the microphone again** to stop and keep the words, to change them before you send.
 - **Esc** drops them.
 
-It understands English, Ukrainian and Russian, and finds out which by itself. The first time, macOS asks whether *Hostwatch
+It understands English and Ukrainian, and finds out which by itself. The first time, macOS asks whether *Hostwatch
 Voice* may use the microphone. That is a small program inside Hostwatch that turns speech into text on this Mac. It has no network access
 and keeps no sound. The text then goes where a typed question goes.
 
