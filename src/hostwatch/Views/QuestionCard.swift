@@ -154,6 +154,9 @@ struct QuestionAnswers: View {
     var help: (alwaysBlock: String, blockOnce: String, allowOnce: String, alwaysAllow: String)
     /// A word under Always Allow when it covers far more than this, or can't be offered (`AnswerScope`).
     var scope: AnswerScope.Lines? = nil
+    /// A file question's folders, nearest first: Always Allow in Folder allows the program in the one you pick.
+    var folders: [String] = []
+    var allowFolder: (String) -> Void = { _ in }
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
@@ -174,6 +177,7 @@ struct QuestionAnswers: View {
                     .buttonStyle(.glassProminent)
                     .disabled(scope?.allowOffered == false)
                     .help(scope?.allowOffered == false ? AnswerScope.unknownAllow : help.alwaysAllow)
+                if !folders.isEmpty { folderMenu }
                 if let scope, let note = scope.allow {
                     // Wider than this destination: the one fact that must not read as fine print.
                     caption(scope.allowIsWide ? Text("\(Image(systemName: "exclamationmark.triangle.fill")) \(note)") : Text(note),
@@ -184,6 +188,20 @@ struct QuestionAnswers: View {
         .buttonStyle(.glass)
         .fixedSize(horizontal: false, vertical: true)
         .controlSize(.large)
+    }
+
+    /// Every file in a folder, not only this one: the folder named in full, as it is what you decide.
+    private var folderMenu: some View {
+        Menu {
+            ForEach(folders, id: \.self) { folder in
+                Button(AccessRules.display(folder)) { allowFolder(folder) }
+            }
+        } label: {
+            Text("Always Allow in Folder").frame(maxWidth: .infinity)
+        }
+        .menuStyle(.button)
+        .help("Let it go on, and allow this program every file in the folder you pick, for good")
+        .accessibilityLabel("Always Allow in Folder")
     }
 
     private func caption(_ text: Text, warn: Bool = false) -> some View {

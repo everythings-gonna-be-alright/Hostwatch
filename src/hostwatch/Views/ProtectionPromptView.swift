@@ -10,6 +10,8 @@ struct ProtectionPromptView: View {
     var place: String? = nil
     /// Paused the Ctrl+Z way, from your shell: say how to bring it back after Allow.
     var fgHint = false
+    /// Folders Always Allow in Folder may name, nearest first (`ProtectionMonitor.folderChoices`).
+    var folders: [String] = []
     let respond: (ProtectionMonitor.PromptAnswer) -> Void
 
     /// "curl wants to run", "python3 wants to read SSH keys": also the deck's "Next:" line.
@@ -68,7 +70,8 @@ struct ProtectionPromptView: View {
                             help: ("Stop it, and mark its pattern Dangerous: it's stopped every time",
                                    "Stop it this time. Next time you're asked again",
                                    "Let it go on this time. Next time you're asked again",
-                                   "Let it go on, and mark its pattern Safe"))
+                                   "Let it go on, and mark its pattern Safe"),
+                            folders: folders, allowFolder: { respond(.allowFolder($0)) })
         }
     }
 }

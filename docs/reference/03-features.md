@@ -1465,6 +1465,11 @@ The question offers four answers:
 - **Allow Once:** lets it go on this time only.
 - **Always Allow:** marks the pattern Safe.
 
+A file question also offers **Always Allow in Folder**: pick the file's folder or one above it, up to the protected
+place. The program may then open every file there, and its other questions in that folder are answered too. It is a
+place on the program's card in *Protected Files and Folders*. Python, shells and other programs that run whatever they
+are told get a card of their own, so the app around them (Xcode for its Python) isn't allowed too.
+
 macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked.
 
 Launch and file questions share one window, like the firewall's, with the same split card. When more wait they stack
@@ -2527,6 +2532,23 @@ processes with their number and path.
 3. **If it stays open,** *Force Quit* ends it after you confirm again. What isn't saved is lost.
 
 Hostwatch, parts of macOS and what runs as another user or the system stay, and the card says why. What you quit is in the decision log.
+
+##### Quiet the questions
+
+Say *Claude wrote tests for my app and now I get too many file questions, can you fix them?* A card lists each program
+that keeps asking in one of your protected folders, the folder that covers its files and how often it asked. Commands
+that keep asking to run, such as an agent's hook script, are on it too, each exactly as it ran.
+
+Hostwatch reads your latest answers in the decision log, so the folder holds exactly the files you were asked about, and the card
+shows the last one. A folder where you last answered Block stays asked about.
+
+1. **Untick** what you want to keep being asked about.
+2. **Press *Allow with Touch ID…*** and confirm. A folder becomes Always Allow in Folder on the program's card, a command
+   a Safe pattern in Patterns.
+3. **Undo** puts them back.
+
+They stay watched and recorded, only the questions stop. Built-in sensitive places, programs run from Downloads or a temp
+folder, whole areas like ~/Documents, and high-risk commands stay asked about, and the card says why.
 
 ##### Have it shown
 

@@ -187,6 +187,7 @@ struct AssistantCall: Equatable, Sendable {
         case AssistantTools.open: return "Opened a page"
         case AssistantTools.highlight: return "Pointed at it"
         case AssistantTools.quit: return "Asked you to quit"
+        case AssistantTools.quiet: return "Looked for what keeps asking"
         case AssistantTools.propose: return "Looked for the patterns of your work"
         default: return "Asked for something Hostwatch doesn't offer"
         }
@@ -200,7 +201,9 @@ enum AssistantTools {
     static let propose = "propose_safe"
     /// Puts processes to quit in front of the person, who does it with Touch ID or doesn't (ADR 0039).
     static let quit = "quit_processes"
-    static func asks(_ name: String) -> Bool { name == propose || name == quit }
+    /// Puts programs to allow in their folders in front of the person, to quiet protection's questions (ADR 0040).
+    static let quiet = "quiet_noise"
+    static func asks(_ name: String) -> Bool { name == propose || name == quit || name == quiet }
     static func shows(_ name: String) -> Bool { name == open || name == highlight }
 
     /// The lookups, by name. A list of its own on purpose: a tool added to the MCP server later, one that changes
@@ -269,6 +272,12 @@ enum AssistantTools {
         to show, highlight, point at, select or find something on screen, or where a setting is. Arguments, one of: \
         processes (list of pids, with sort cpu, memory or disk when they were ranked), patterns (text to find in them), \
         domains (list), stories (list of ids), agents (list of pids), device (address)\(brief ? "" : ", element (\(AssistantElement.allCases.map(\.rawValue).joined(separator: ", ")))").\(brief ? "\n- To mark the patterns of someone's work Safe, open pattern_composer: the person says the work there and approves." : proposing)
+        - \(quiet): Shows the person a card to quiet protection's questions: each program that keeps asking in one of their \
+        protected folders, to allow there, and each exact command that keeps asking to run, to always allow. Hostwatch reads its findings and the person's latest answers in the decision log, so \
+        it finds the exact program, files and folder: don't guess them. Use it only when the person says something now asks or \
+        notifies too often, such as after an agent or a build wrote many files. Arguments: since (when it started, default 2h), \
+        program (optional, a name from a result or their words). They allow it there with Touch ID and it stays watched. You \
+        can't: say in a sentence what is on it, naming the last file it asked about.
         \(quitting(brief))
         Times (since, until, time): "30m", "24h", "7d", "today", "yesterday", or this Mac's local time as the person says it: \
         "14:00", "3 pm", "yesterday 9:30", "2026-12-11 14:00". For a range ("between 2 and 3 pm") give both since and until.
