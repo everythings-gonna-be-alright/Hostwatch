@@ -2970,6 +2970,19 @@ With Claude, Hostwatch runs Claude Code in the background (`claude -p`):
 - **Privacy and cost:** evidence you send goes to Anthropic. A typical question takes about 10 s and costs about
   $0.02–0.05.
 
+##### Codex, Gemini or an API instead
+
+*Settings ▸ AI ▸ Strong model* picks who answers in Claude's place. Prompts and answers are the same. Messages name
+the provider. Each runs with the least it allows (ADR 0044):
+
+| Provider | How it runs | Pays |
+|----------|-------------|------|
+| **Codex** | `codex exec` in its read-only sandbox, nothing kept. It can't turn its tools off, so it could read files | your ChatGPT plan |
+| **Gemini CLI** | `gemini -p` with every tool and MCP server denied, Hostwatch's own instructions | your Google account |
+| **OpenAI API**, **Google Gemini API**, another server | text in, text out, no tools | your API key, stored encrypted |
+
+Only Claude Code streams its answer and may read files for Ask AI.
+
 :::
 
 :::
@@ -2999,7 +3012,8 @@ Pick the AI. Apple's on-device model keeps everything on your Mac. Claude is str
   vLLM or a cloud endpoint. Enter its address and model (*Load Models* lists them) and an API key if it needs one. The
   key is stored encrypted. *Test* runs one real triage. A server on this Mac keeps everything on it. A server elsewhere
   receives the pattern facts and Ask AI evidence, secrets masked, and Settings says where they go.
-- **Claude model:** Haiku by default, or Sonnet, Opus or Claude Code's own default, for every Claude call.
+- **Strong model:** Claude Code with Haiku by default (or Sonnet, Opus or its own default), or Codex, Gemini CLI or
+  an API instead. See *Codex, Gemini or an API instead*.
 
 `Hostwatch --triage-benchmark` compares local models on your own decisions (see Advanced and command line).
 
@@ -3661,7 +3675,9 @@ This pane controls how Hostwatch uses AI and how Claude Code can work with it.
 - **Agents:** *Plain words for agent commands*, a short sentence under each command in the agent graph and timeline.
   On by default with Apple's model or a server on this Mac. With a server elsewhere it starts off, as the commands
   would be sent there.
-- **Claude:** which Claude model to use: Haiku (the default), Sonnet, Opus or Claude Code's own default.
+- **Strong model:** who answers when the engine includes it. Claude Code (Haiku by default, or Sonnet, Opus or its
+  own default), Codex, Gemini CLI, the OpenAI API, the Google Gemini API or another OpenAI-compatible server. Each has
+  its model, an API key where it needs one, and *Test*.
 - **Suggestions:** *Suggest for new patterns automatically* and *Accept AI suggestions without asking*.
 - **Protection:** *Check new launches, file access and connections with AI first*. Then how its notices at the top
   right show: *Cards* (one for each check, the default), *One line* (every check in one small line, each outcome as a
@@ -3882,7 +3898,8 @@ What Hostwatch keeps and where, what leaves your Mac, how it protects itself, an
 
 Hostwatch keeps what it learns on your Mac. Nothing is sent anywhere, with these exceptions:
 
-- **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac. With the assistant,
+- **An AI you chose:** what you send to Claude, Codex, Gemini, the OpenAI API or a custom AI server that isn't on
+  this Mac. With the assistant,
   that is your questions and what it looks up to answer them. Nothing is sent before you ask and say who answers.
   Your voice never leaves: speech becomes text on this Mac, in a program without network access, and no sound is kept.
 - **Update check:** a daily anonymous check, if it is on.

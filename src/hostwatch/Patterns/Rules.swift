@@ -205,6 +205,7 @@ final class RuleBook: ObservableObject {
     private let store: SignatureStore
     private let fileURL: URL
     private var process: Process?
+    private var task: Task<Void, Never>?
     /// Your Decision Log, read when rules are suggested or checked. Set by AppDelegate.
     var history: () -> DecisionHistory = { DecisionHistory() }
 
@@ -368,16 +369,34 @@ final class RuleBook: ObservableObject {
                 : "Mark at least two patterns yourself first: rules are learned from your decisions."
             return
         }
-        guard let claude = ClaudeLocator.path else { message = "Claude Code CLI not found."; return }
+        let provider = AIProvider.current
+        if let problem = provider.problem { message = problem; return }
         running = true
         startedAt = Date()
         sentDecisions = decisions.count + answered.count
         lastResult = nil
-        message = "Asking Claude for rules from your \(sentDecisions) decisions…"
+        message = "Asking \(provider.name) for rules from your \(sentDecisions) decisions…"
         // Chains you muted and signs you marked Not a Threat: what you said isn't worth a story.
         let ignored = (UserDefaults.standard.stringArray(forKey: "ignoredStories") ?? [])
             + (UserDefaults.standard.stringArray(forKey: StoryEvidence.exceptionsKey) ?? [])
         let prompt = Self.prompt(decisions: decisions, rules: rules, ignoredChains: ignored, answered: answered, doubted: doubted)
+        guard provider == .claudeCode, let claude = ClaudeLocator.path else {
+            task = Task { [weak self] in
+                let result: Result<String, Error>
+                do { result = .success(try await StrongAI.complete(system: Self.systemPrompt, prompt: prompt, provider: provider)) }
+                catch { result = .failure(error) }
+                guard let self, !Task.isCancelled, self.running else { return }
+                self.running = false
+                self.task = nil
+                self.startedAt = nil
+                switch result {
+                case .success(let text): self.propose(from: text, by: provider.name, cost: "")
+                case .failure(let error): self.message = error.localizedDescription
+                }
+                self.lastResult = self.message
+            }
+            return
+        }
 
         let process = Process()
         process.executableURL = URL(fileURLWithPath: claude)
@@ -408,6 +427,8 @@ final class RuleBook: ObservableObject {
     }
 
     func cancel() {
+        task?.cancel()
+        task = nil
         process?.terminate()
         process = nil
         running = false
@@ -429,13 +450,18 @@ final class RuleBook: ObservableObject {
             return
         }
         let cost = (obj["total_cost_usd"] as? Double).map { String(format: " · $%.3f", $0) } ?? ""
+        propose(from: text, by: "Claude", cost: cost)
+    }
+
+    /// A strong model's rules, each checked against your decisions before it's shown.
+    private func propose(from text: String, by name: String, cost: String) {
         let all = store.allEntries, hist = history()
         let fresh = RuleProposalParser.parse(text).filter { new in
             !rules.contains { $0.kind == new.kind && $0.process == new.process && $0.pattern == new.pattern }
         }
         proposals = fresh.map { RuleProposal(rule: $0, evaluation: RuleEvaluation.evaluate($0, entries: all, history: hist)) }
         let ok = proposals.filter(\.evaluation.approvable).count
-        message = proposals.isEmpty ? "Claude found no rule that generalises your decisions well\(cost)."
+        message = proposals.isEmpty ? "\(name) found no rule that generalises your decisions well\(cost)."
             : "\(proposals.count) proposal\(proposals.count == 1 ? "" : "s"), \(ok) approvable after checking\(cost)."
     }
 }

@@ -6,7 +6,8 @@ What Hostwatch keeps and where, what leaves your Mac, how it protects itself, an
 
 Hostwatch keeps what it learns on your Mac. Nothing is sent anywhere, with these exceptions:
 
-- **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac. With the assistant,
+- **An AI you chose:** what you send to Claude, Codex, Gemini, the OpenAI API or a custom AI server that isn't on
+  this Mac. With the assistant,
   that is your questions and what it looks up to answer them. Nothing is sent before you ask and say who answers.
   Your voice never leaves: speech becomes text on this Mac, in a program without network access, and no sound is kept.
 - **Update check:** a daily anonymous check, if it is on.

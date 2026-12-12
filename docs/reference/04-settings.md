@@ -111,7 +111,9 @@ This pane controls how Hostwatch uses AI and how Claude Code can work with it.
 - **Agents:** *Plain words for agent commands*, a short sentence under each command in the agent graph and timeline.
   On by default with Apple's model or a server on this Mac. With a server elsewhere it starts off, as the commands
   would be sent there.
-- **Claude:** which Claude model to use: Haiku (the default), Sonnet, Opus or Claude Code's own default.
+- **Strong model:** who answers when the engine includes it. Claude Code (Haiku by default, or Sonnet, Opus or its
+  own default), Codex, Gemini CLI, the OpenAI API, the Google Gemini API or another OpenAI-compatible server. Each has
+  its model, an API key where it needs one, and *Test*.
 - **Suggestions:** *Suggest for new patterns automatically* and *Accept AI suggestions without asking*.
 - **Protection:** *Check new launches, file access and connections with AI first*. Then how its notices at the top
   right show: *Cards* (one for each check, the default), *One line* (every check in one small line, each outcome as a
