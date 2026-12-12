@@ -1516,7 +1516,9 @@ with its conclusion beside the answers. The pattern stays New for your own decis
 A glass notice at the top right shows each check while it runs, whether or not a window is open. It reads like a
 macOS notification:
 
-- **The program:** its icon, badged with its kind (launch, file, network), and *Checking node* as the title.
+- **What it is about,** on the first line in its colour, as a notification names its app: *Network connection*,
+  *Program launch* or *Protected file*.
+- **The program:** its icon and *Checking node* as the title. The outcome later badges the icon.
 - **The AI:** which one is looking, and the seconds left where a notification shows its time, while a comet of light
   runs round the card's edge.
 - **What it wants:** the command, the file or the destination.
