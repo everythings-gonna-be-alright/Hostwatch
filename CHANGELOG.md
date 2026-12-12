@@ -8,7 +8,7 @@
 
 ### Fixes
 
-- **One header for Launches, Files and Network** – the mode, *?* and *…* in the same place on each, and every Overview card ends with its own page.
+- **One header for Launches, Files and Network** – the mode and *?* in the same place on each, no *…* menu, and every Overview card ends with its own page.
 - **Counts on corners stay whole** – the Agents rail no longer cuts a session's count.
 
 ## 0.30.0 – Ask your Mac

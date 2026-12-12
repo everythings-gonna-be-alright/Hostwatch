@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 /// Network Firewall, above its rules: the firewall's state and mode with five facts, then what it found over time beside
@@ -8,7 +7,6 @@ struct NetworkFirewallHeader: View {
     let found: [(FirewallEntry, FirewallDecision)]
     var protection: ProtectionMonitor? = nil
     var networkMap: NetworkMapStore? = nil
-    let showNetwork: () -> Void
     let openFound: () -> Void
     @AppStorage("protectionChartRange") private var rangeRaw = ProtectionTimeline.Range.day.rawValue
 
@@ -29,8 +27,6 @@ struct NetworkFirewallHeader: View {
                                                           set: { firewall.mode = $0 }),
                              modes: FirewallMode.allCases.map { ($0, $0.short) }, helpTitle: "How the firewall decides") {
                     howItDecides
-                } more: {
-                    more
                 }
             } notice: {
                 if let f = firewall.fallback {
@@ -109,22 +105,6 @@ struct NetworkFirewallHeader: View {
         default: return StatusFact(symbol: "arrow.triangle.branch", title: "Relay", value: "Starting",
                                    detail: "Waiting for the collector")
         }
-    }
-
-    /// Out of the way, and said plainly: it forgets what was seen, never a rule.
-    @ViewBuilder private var more: some View {
-        Button("Review in Found", action: openFound)
-        Button("Show All in Network…", action: showNetwork)
-        Button("Forget Seen Connections…") {
-            let alert = NSAlert()
-            alert.messageText = "Forget the connections seen so far?"
-            alert.informativeText = "The list and its counts start again. Your rules stay as they are: blocks, "
-                + "exceptions and every Allow or Block you made."
-            alert.addButton(withTitle: "Forget")
-            alert.addButton(withTitle: "Cancel")
-            if alert.runModal() == .alertFirstButtonReturn { firewall.clear() }
-        }
-        .disabled(firewall.entries.isEmpty)
     }
 
     @ViewBuilder private var howItDecides: some View {

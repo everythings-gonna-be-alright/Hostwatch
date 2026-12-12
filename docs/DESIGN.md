@@ -77,7 +77,8 @@ the ones a machine can check.
   the overhang part of the frame. `.offset` never pushes a mark out of its frame: a scroll view or a card's clip cuts
   it (the Agents rail's count did). `DesignRules` fails the gate on an offset mark.
 - **Sibling pages share one header.** Launches, Files and Network show the same controls in the same order:
-  `AreaControls` (the mode, how it decides behind ?, the page's other actions under …), then `AreaActivity`. An
+  `AreaControls` (the mode, then how it decides behind ?), then `AreaActivity`. No … menu: an action sits where its
+  subject is. An
   Overview card ends with one footer, its own page by its sidebar name.
 
 ## 5. Liquid Glass
@@ -184,7 +185,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AreaHero` | An area page's header: tile, name with `StatePill`, one sentence, controls, then the `FactStrip` |
 | `HeaderActions` | The controls at a header's trailing edge, all at one size (`AreaHero` wraps its controls in it) |
 | `HeaderButton` | A header's action: a glass capsule with an icon, a spinner and "…ing" while it works |
-| `AreaControls` | An area page's header controls: `AreaModePicker`, how it decides behind ?, and … for the rest |
+| `AreaControls` | An area page's header controls: `AreaModePicker`, then how it decides behind ? |
 | `AreaModePicker` | The Off / Watch / Ask / Strict switch of an area |
 | `cornerMark` | A count, badge or dot on a corner, its overhang inside the frame in every state |
 | `AreaActivity`, `ActivityTopRow` | An area's chart beside what it found most |

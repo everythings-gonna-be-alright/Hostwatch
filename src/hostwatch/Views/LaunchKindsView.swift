@@ -26,11 +26,6 @@ struct LaunchKindsView: View {
                          + "by what they run.")
                     Divider()
                     Text(protection.enforcer.text)
-                } more: {
-                    Button("Ask Less") { protection.launchKinds.askLess() }
-                    Button("Ask About All") { protection.launchKinds.askAll() }
-                    Divider()
-                    Button("Review in Found") { go(.protectionFound) }
                 }
             } notice: {
                 if mode == .strict {
@@ -51,6 +46,15 @@ struct LaunchKindsView: View {
                                verdict: f.verdict == .block ? (f.enforced ? "Stopped" : "Would stop") : "Would ask",
                                blocks: f.verdict == .block, count: f.count)
             }
+            HStack(spacing: DS.Space.s) {
+                Text("Each kind of new launch").font(.headline)
+                Spacer()
+                Button("Ask Less") { protection.launchKinds.askLess() }
+                    .help("Allow the kinds that are usually yours")
+                Button("Ask About All") { protection.launchKinds.askAll() }
+                    .help("Every kind asks again")
+            }
+            .buttonStyle(.glass).controlSize(.small)
             GlassSection(symbol: "checkmark.seal.fill", tint: .green, title: "Usually Yours",
                          subtitle: "Code you or your tools chose. Allow keeps them from asking.") {
                 rows(LaunchKind.allCases.filter { $0.mayAllow && $0 != .other })
@@ -82,7 +86,7 @@ struct LaunchKindsView: View {
             if mode == .strict { return "Only what's allowed runs. Kinds apply in Ask." }
             let doing = mode == .watch ? "would ask" : "asks"
             return c.allowing == 0 && c.asking == LaunchKind.allCases.count
-                ? "Every new launch \(doing) about. More ▸ Ask Less allows the kinds that are usually yours."
+                ? "Every new launch \(doing) about. Ask Less allows the kinds that are usually yours."
                 : "A new launch nothing decided \(doing) only if its kind is set to Ask."
         }
     }

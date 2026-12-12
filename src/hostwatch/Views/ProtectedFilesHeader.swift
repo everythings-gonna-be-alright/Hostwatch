@@ -22,8 +22,6 @@ struct ProtectedFilesHeader: View {
                                                           set: { protection.setMode($0, for: .files) }),
                              modes: ProtectionMode.allCases.map { ($0, $0.short) }, helpTitle: "How file protection decides") {
                     howItWorks
-                } more: {
-                    Button("Review in Found") { go(.protectionFound) }
                 }
             } notice: {
                 EmptyView()
