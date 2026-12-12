@@ -81,9 +81,11 @@ struct SettingsWindowView: View {
         VStack(alignment: .leading, spacing: 1) {
             row(.overview)
             ForEach(SettingsPage.Group.allCases, id: \.self) { group in
+                // A rule and a headline, so a category reads as a break between pages, not as one more row.
+                Divider().padding(.top, DS.Space.m).padding(.horizontal, 6)
                 Text(group.rawValue)
-                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    .padding(.top, DS.Space.m).padding(.bottom, DS.Space.hairline).padding(.leading, 6)
+                    .font(.headline)
+                    .padding(.top, DS.Space.s).padding(.bottom, DS.Space.xs).padding(.leading, 6)
                     .accessibilityAddTraits(.isHeader)
                 ForEach(SettingsPage.allCases.filter { $0.group == group }) { row($0) }
             }

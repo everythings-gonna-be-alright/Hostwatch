@@ -3705,7 +3705,7 @@ On top, where evidence goes: this Mac, the local model, the cloud model. What le
   API key where it needs one, and *Test*.
 - **Claude usage:** with Claude Code, the tokens and cost Hostwatch has used, all-time. The tooltip breaks them down per feature. A Reset
   button clears the count.
-- **Local model:** Apple On-Device (*General* or *Content Tagging*) or a custom OpenAI-compatible server, with its
+- **Local provider and model:** Apple On-Device (*General* or *Content Tagging*) or a custom OpenAI-compatible server, with its
   address, model, API key and a *Test* button.
 - **Agents:** *Plain words for agent commands*, a short sentence under each command in the agent graph and timeline.
   On by default with Apple's model or a server on this Mac. With a server elsewhere it starts off, as the commands

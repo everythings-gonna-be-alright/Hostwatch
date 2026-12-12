@@ -90,7 +90,7 @@ enum SettingsDefaults {
 
             .make("models.engine", .models, "Engine", default: AIEngine.hybrid,
                   get: { c.classifier.engine }, set: { c.classifier.engine = $0 }),
-            .make("models.local", .models, "Local model", default: LocalModelChoice.apple,
+            .make("models.local", .models, "Local provider", default: LocalModelChoice.apple,
                   get: { LocalModelChoice.current }, set: { d.set($0.rawValue, forKey: LocalModelChoice.key) }),
             .make("models.provider", .models, "Cloud provider", default: AIProvider.claudeCode,
                   get: { AIProvider.current }, set: { d.set($0.rawValue, forKey: AIProvider.key) }),

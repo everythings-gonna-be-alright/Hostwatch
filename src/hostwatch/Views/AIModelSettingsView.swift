@@ -17,13 +17,13 @@ struct AIModelSettings: View {
 
     var body: some View {
         Section {
-            Picker("Local model", selection: $state.local) {
+            Picker("Provider", selection: $state.local) {
                 ForEach(LocalModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .changedMark("models.local")
             .onChange(of: revision) { state.reload() }
             if state.local == .apple {
-                Picker("Apple model", selection: $state.apple) {
+                Picker("Model", selection: $state.apple) {
                     ForEach(AppleModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             }
@@ -53,7 +53,7 @@ struct AIModelSettings: View {
                 }
             }
         } header: {
-            Text("Local model")
+            Text("Local provider and model")
         } footer: {
             Footnote(!serverUsed ? state.apple.help
                      : state.config.isLocal
