@@ -23,6 +23,8 @@ final class AICheckNotices: ObservableObject {
 
         var eventKind: EventKind { kind == .launch ? .exec : kind == .file ? .file : .net }
         var verb: String { kind == .launch ? "run" : kind == .file ? "open" : "connect to" }
+        /// What it is about, as the questions name it: the banner's first line.
+        var kindTitle: String { kind == .launch ? "Program launch" : kind == .file ? "Protected file" : "Network connection" }
 
         static func ask(_ ask: ProtectionAsk) -> Item {
             let e = ask.event
@@ -299,8 +301,8 @@ private struct StackedBehind: View {
     }
 }
 
-/// One check, in the shape of a macOS notification banner: the program's icon with a badge (its kind while the AI
-/// looks, the outcome after), a bold title, which AI and what it decided in grey, then what waits or why. The time
+/// One check, in the shape of a macOS notification banner: what it is about on a quiet first line, the program's icon
+/// (with the outcome on its corner once there is one), a bold title, which AI and what it decided in grey, then what waits or why. The time
 /// sits top right, as a banner's "now". Neutral glass: the badge carries the colour (a wash across the card, a chip
 /// and an inset box made three colours and three shapes for one line of news).
 private struct AICheckCard: View {
@@ -327,17 +329,21 @@ private struct AICheckCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: DS.Space.m) {
-            ProgramBadge(path: item.path, kind: item.eventKind, state: item.state)
+            ProgramBadge(path: item.path, state: item.state)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
-                    Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                // As a macOS banner names its app on a quiet first line: here what it is about, in its colour.
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Image(systemName: item.eventKind.symbol).font(.system(size: 9, weight: .bold))
+                    Text(item.kindTitle.uppercased()).font(.system(size: 10, weight: .semibold)).tracking(0.4)
                     Spacer(minLength: DS.Space.s)
-                    if item.state == .checking {
-                        SecondsLeft(started: item.started)
-                    } else {
-                        Text("now").font(.system(size: 11)).foregroundStyle(.secondary)
+                    Group {
+                        if item.state == .checking { SecondsLeft(started: item.started) } else { Text("now").font(.system(size: 11)) }
                     }
+                    .foregroundStyle(.secondary)
                 }
+                .foregroundStyle(item.eventKind.color)
+                .padding(.bottom, 1)
+                Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.middle)
                 Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary)
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Group {
@@ -367,16 +373,15 @@ private struct AICheckCard: View {
     }
 }
 
-/// The program's icon with a badge on its corner: its kind (launch, file, network) in the questions' colours while
-/// the AI looks, then the outcome (allowed, or needs you).
+/// The program's icon, with the outcome (allowed, or needs you) on its corner once there is one.
 private struct ProgramBadge: View {
     let path: String
-    let kind: EventKind
     let state: AICheckNotices.Item.State
 
-    private var badge: (symbol: String, color: Color) {
+    /// The outcome only: the kind is the banner's first line, and saying it twice made the corner busy.
+    private var badge: (symbol: String, color: Color)? {
         switch state {
-        case .checking: (kind.symbol, kind.color)
+        case .checking: nil
         case .allowed: ("checkmark", .green)
         case .needsYou: ("hand.raised.fill", DS.attention)
         }
@@ -385,6 +390,7 @@ private struct ProgramBadge: View {
     var body: some View {
         Image(nsImage: ProcessIcons.icon(path)).resizable().frame(width: 38, height: 38)
             .overlay(alignment: .bottomTrailing) {
+                if let badge {
                 Image(systemName: badge.symbol)
                     .font(.system(size: 8.5, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 18, height: 18)
@@ -392,6 +398,8 @@ private struct ProgramBadge: View {
                     .overlay(Circle().strokeBorder(.white.opacity(0.7), lineWidth: 1))
                     .contentTransition(.symbolEffect(.replace))
                     .offset(x: 4, y: 4)
+                    .transition(.scale.combined(with: .opacity))
+                }
             }
             .accessibilityHidden(true)
     }
