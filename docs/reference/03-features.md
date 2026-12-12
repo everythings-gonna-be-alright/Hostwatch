@@ -371,8 +371,8 @@ Each step after the first can only take patterns off the list.
 - **Risky patterns:** high risk, sensitive places, wide patterns, and what shells and other run-anything tools do.
 - **Doubtful programs:** replaced, quarantined, with a broken signature, or that nobody vouches for.
 - **Anything from an open story.** Those are under *Left for You*, to decide one by one. Safe asks for Touch ID each time.
-- **What your own history speaks against:** a pattern you took back or changed your mind about, one you answered
-  *Block Once* each time, or a program whose patterns of that kind you marked Suspicious or Dangerous.
+- **What your own history speaks against.** A pattern you took back, changed your mind about, or answered *Block
+  Once* each time. Also a program whose patterns of that kind you marked Suspicious or Dangerous.
 - **What wasn't seen yet.** When the work brings more, find again.
 - **An AI's list without a second check.** It needs Claude or your server. The on-device model is too small for it.
 
