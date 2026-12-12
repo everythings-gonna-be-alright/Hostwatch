@@ -69,6 +69,8 @@
 
 ### Fixes
 
+- **Swift builds start again under Protection** – SwiftPM's package manifest runs from a temp folder and was blocked unasked as a dropper. Started by Apple's swift tool, it is now an ordinary launch your mode decides.
+
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
 - **The send button is round** – an icon alone sits in a true circle, not an oval.
 - **No story from a Swift build** – an agent's long command that edits files and builds a Swift package was a dangerous story: the command was judged by where it was cut, and Swift's own build step taken for a dropped program.

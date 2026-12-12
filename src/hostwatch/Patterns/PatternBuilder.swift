@@ -284,6 +284,16 @@ enum SignatureBuilder {
         path.contains("/Library/Developer/CoreSimulator/Devices/") && path.contains("/data/Containers/Bundle/Application/")
     }
 
+    /// SwiftPM's package manifest: Apple's swift tool compiles Package.swift into `$TMPDIR/TemporaryDirectory.*/<name>-manifest`,
+    /// signs it ad-hoc and runs it at once, on every first build of a package. Read as a dropper, it was blocked
+    /// unasked and no build could start. It stays an ordinary new launch: your mode decides, nothing trusts it.
+    static func isSwiftPMManifest(_ path: String, parent: String, parentIsApple: Bool) -> Bool {
+        let file = (path as NSString).lastPathComponent, folder = ((path as NSString).deletingLastPathComponent as NSString).lastPathComponent
+        let tool = (parent as NSString).lastPathComponent
+        return parentIsApple && ["swift-build", "swift-package", "swift-run", "swift-test"].contains(tool)
+            && file.hasSuffix("-manifest") && file.count > "-manifest".count && folder.hasPrefix("TemporaryDirectory.")
+    }
+
     static func isDropZone(_ normalized: String) -> Bool {
         ["/tmp", "$TMPDIR", "/private/var/folders", "~/Downloads", "/Users/Shared", "/Volumes"]
             .contains { under(normalized, $0) }
@@ -772,7 +782,9 @@ enum SignatureBuilder {
             s.risk = .high; s.reason = "binary replaced: \(why)"
         } else if id.valid == false {
             s.risk = .high; s.reason = "signature does not match the binary (modified?)"
-        } else if id.untrustedCode, id.quarantined || isDropZone(normalize(subject)) {
+        } else if id.untrustedCode, id.quarantined || isDropZone(normalize(subject)),
+                  !(e.kind == .exec && !id.quarantined
+                    && isSwiftPMManifest(subject, parent: e.parent, parentIsApple: cache.identity(e.parent)?.apple == true)) {
             // Unsigned/ad-hoc code is everyday on a dev Mac (Homebrew, builds, bundled runtimes);
             // it only matters when it came from a download or temp folder.
             s.risk = .high; s.reason = "\(id.label.lowercased()) code from a download/temp folder"

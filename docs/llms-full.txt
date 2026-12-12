@@ -1200,6 +1200,8 @@ flag. Its signature is fully validated in the background, and checked again when
 
 - **Unsigned or ad-hoc code that is quarantined or runs from a download/temp folder** → high. Unsigned code
   elsewhere (Homebrew, your builds, bundled runtimes) is left to the path rules.
+  One exception: SwiftPM's package manifest, which Apple's swift tool builds in a temp folder and runs on each first
+  build. It is an ordinary new launch, so your mode decides.
 - **Apple or a trusted developer** doing non-sensitive things → routine. Sensitive places, autostart writes and
   starting shells and system tools keep their rules.
 - **Signature no longer matches the binary** (modified) → high.
