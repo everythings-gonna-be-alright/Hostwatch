@@ -120,7 +120,8 @@ struct LastRunButton: View {
     var body: some View {
         if !live.steps.isEmpty {
             Button(action: open) { Image(systemName: "list.bullet.rectangle") }
-                .buttonStyle(.glass)
+                .buttonStyle(CapsuleActionStyle(iconOnly: true))
+                .accessibilityLabel("Last Classify with AI")
                 .help("What the last Classify with AI did, pattern by pattern")
         }
     }

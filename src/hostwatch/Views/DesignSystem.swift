@@ -255,16 +255,18 @@ struct CapsuleActionStyle: ButtonStyle {
     /// height, not padding round the label: each symbol's own height made the two capsules differ by a point or two.
     static func padding(small: Bool) -> CGFloat { small ? 11 : 14 }
     static func height(small: Bool) -> CGFloat { small ? 24 : 30 }
+    /// An icon alone: a true circle as tall as the capsule beside it (padding round a symbol made an oval).
+    var iconOnly = false
     @Environment(\.controlSize) private var size
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
-        let small = size == .small || size == .mini, pad = Self.padding(small: small)
+        let small = size == .small || size == .mini, pad = Self.padding(small: small), side = Self.height(small: small)
         configuration.label
             .font(small ? .callout : .body)
             .imageScale(.medium)
-            .padding(.horizontal, pad)
-            .frame(height: Self.height(small: small))
+            .padding(.horizontal, iconOnly ? 0 : pad)
+            .frame(width: iconOnly ? side : nil, height: side)
             .glassEffect(.regular.interactive(), in: Capsule())
             .overlay { if configuration.isPressed { Capsule().fill(.black.opacity(0.18)).allowsHitTesting(false) } }
             .opacity(enabled ? 1 : 0.55)

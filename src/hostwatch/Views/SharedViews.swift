@@ -105,9 +105,9 @@ struct ClassifyAllButton: View {
                     Text("Classifying \(run.done.formatted()) of \(run.total.formatted())").font(.callout.monospacedDigit())
                         .foregroundStyle(.secondary)
                     Button { ui.live.toggle() } label: { Label("Show", systemImage: "list.bullet.rectangle") }
-                        .buttonStyle(.glass)
+                        .buttonStyle(CapsuleActionStyle())
                         .help("Which patterns are being classified, live")
-                    Button("Cancel") { classifier.cancelAll() }.buttonStyle(.glass)
+                    Button("Cancel") { classifier.cancelAll() }.buttonStyle(CapsuleActionStyle())
                 }
             } else {
                 HStack(spacing: 6) {
