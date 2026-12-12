@@ -76,6 +76,8 @@
 
 ### Fixes
 
+- **Claude's own mark on agent sessions** – the starburst, at the size of the text beside it, instead of a large tile with an A.
+
 - **Changes shows work in a worktree under /tmp** – an agent's edits there were taken for temporary files and left out.
 
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
