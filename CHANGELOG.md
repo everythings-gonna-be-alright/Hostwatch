@@ -78,7 +78,8 @@
 
 ### Fixes
 
-- **Several selected rows read as selected** – one block with a mark down its edge, not a stack of grey lenses. Classify with AI's progress fits beside Pattern Composer, and its list button looks the same while it runs and after.
+- **⌘A no longer freezes the window** – selecting every row on Patterns or Events stays quick with thousands of them.
+- **Several selected rows read as selected** – one block with a check on each row, not a stack of grey lenses, and *12 Selected ×* in the toolbar. Classify with AI's progress fits beside Pattern Composer, and its list button looks the same while it runs and after.
 - **Stop in the chat** – the same round button as Send, not a wider glass one.
 - **Pattern Composer** – a kind of work adds its words to yours instead of replacing them, and every kind you name is searched, not only the first.
 - **Pattern Composer** – after you approve, its progress shows at the top of the page, not under the list. Patterns and the composer are purple instead of pink, and its button is smaller.

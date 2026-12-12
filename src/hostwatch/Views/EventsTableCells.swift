@@ -179,9 +179,18 @@ final class GlassRowView: NSTableRowView {
         let block = run.rect(in: bounds)
         NSColor.labelColor.withAlphaComponent(SelectionRun.fill).setFill()
         run.path(block).fill()
-        NSColor.labelColor.withAlphaComponent(SelectionRun.mark).setFill()
-        let low: CGFloat = run.bottom ? 6 : 0, high: CGFloat = run.top ? 6 : 0
-        run.path(NSRect(x: block.minX + 3, y: block.minY + low, width: 3, height: block.height - low - high), radius: 1.5).fill()
+        // A check on each row where the row leaves room before its first cell (a program's patterns, indented),
+        // as Mail and Finder mark what a command will act on. Else a mark down the run's leading edge.
+        if numberOfColumns > 0, let first = view(atColumn: 0) as? NSView, first.frame.minX >= SelectionRun.checkRoom,
+           let check = SelectionRun.check {
+            let side = check.size
+            check.draw(in: NSRect(x: block.minX + (first.frame.minX - block.minX - side.width) / 2,
+                                  y: bounds.midY - side.height / 2, width: side.width, height: side.height))
+        } else {
+            NSColor.labelColor.withAlphaComponent(SelectionRun.mark).setFill()
+            let low: CGFloat = run.bottom ? 6 : 0, high: CGFloat = run.top ? 6 : 0
+            run.path(NSRect(x: block.minX + 3, y: block.minY + low, width: 3, height: block.height - low - high), radius: 1.5).fill()
+        }
     }
 
     override var interiorBackgroundStyle: NSView.BackgroundStyle { .normal }
@@ -198,6 +207,12 @@ struct SelectionRun {
     /// `DS.selectionFill`'s strength, and the leading mark's.
     static let fill: CGFloat = 0.16
     static let mark: CGFloat = 0.75
+    /// The space before the first cell a check needs: its own width and a little air on each side.
+    static let checkRoom: CGFloat = 24
+    /// In the text colour, as all selection here (never the accent, which can be graphite).
+    static let check: NSImage? = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: "Selected")?
+        .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
+            .applying(NSImage.SymbolConfiguration(hierarchicalColor: .labelColor)))
 
     /// The row's part of the block: inset at the sides as the lens is, a gap only where the run starts or ends.
     func rect(in bounds: NSRect) -> NSRect {

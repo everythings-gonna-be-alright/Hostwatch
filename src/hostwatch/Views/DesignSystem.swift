@@ -273,3 +273,25 @@ struct CapsuleActionStyle: ButtonStyle {
             .contentShape(Capsule())
     }
 }
+
+/// "12 Selected ×" in a list's toolbar, from two selected rows: how many a command will act on, and a way out (Esc
+/// does the same). The bar's capsule in the text colour.
+struct SelectionChip: View {
+    let count: Int
+    let clear: () -> Void
+
+    var body: some View {
+        if count > 1 {
+            Button(action: clear) {
+                HStack(spacing: 6) {
+                    Text("\(count.formatted()) Selected").monospacedDigit().lineLimit(1)
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                }
+            }
+            .buttonStyle(CapsuleActionStyle())
+            .fixedSize()
+            .help("Clear the selection (Esc)")
+            .accessibilityLabel("\(count) selected. Clear the selection")
+        }
+    }
+}

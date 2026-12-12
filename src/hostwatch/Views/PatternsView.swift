@@ -292,6 +292,8 @@ struct PatternsView: View {
                 bar(count: count, compact: true)                      // no captions, icons for the grouping and marking
                 ScrollView(.horizontal, showsIndicators: false) { bar(count: count, compact: true) }
             }
+            SelectionChip(count: signatures.keys(forSelection: signatures.selection).count) { signatures.selection = [] }
+                .controlSize(.small).padding(.trailing, DS.Space.s)
             classifyButton
             composerButton
         }

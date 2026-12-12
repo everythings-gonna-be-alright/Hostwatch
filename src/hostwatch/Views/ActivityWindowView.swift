@@ -645,6 +645,7 @@ struct ActivityWindowView: View {
                         .buttonStyle(.glass).controlSize(.small).font(.system(size: 11))
                 }
                 Spacer(minLength: 0)
+                SelectionChip(count: model.eventSelection.count) { model.eventSelection = [] }
                 // The patterns of the events the list shows: its filters, search and kinds decide.
                 ClassifyAllButton(classifier: classifier, signatures: signatures, shown: {
                     let rows = (traveling ? travelDerived : liveDerived).rows

@@ -192,11 +192,12 @@ struct PatternsTable: NSViewRepresentable {
             guard current != parent.selection else { return }
             applyingSelection = true
             defer { applyingSelection = false }
+            // Rows by id in one pass, not a lookup per selected row (⌘A selects them all).
+            var rows: [String: Int] = [:]
+            rows.reserveCapacity(outline.numberOfRows)
+            for row in 0..<outline.numberOfRows { if let id = outline.item(atRow: row) as? NSString { rows[id as String] = row } }
             var indexes = IndexSet()
-            for id in parent.selection {
-                let row = outline.row(forItem: id as NSString)
-                if row >= 0 { indexes.insert(row) }
-            }
+            for id in parent.selection { if let row = rows[id] { indexes.insert(row) } }
             outline.selectRowIndexes(indexes, byExtendingSelection: false)
             if scroll, let first = indexes.first { outline.scrollRowToVisible(first) }
         }
