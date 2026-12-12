@@ -311,6 +311,7 @@ final class AIAnalysis: ObservableObject {
     func ask() {
         guard state == .ready || state == .done || isFailed else { return }
         if engine == .onDevice { askOnDevice(); return }
+        if AIProvider.current != .claudeCode { askProvider(AIProvider.current); return }
         guard let claude = ClaudeLocator.path else {
             state = .failed("Claude Code CLI not found. Install it (https://claude.com/claude-code) or put `claude` in ~/.local/bin.")
             return
@@ -369,11 +370,38 @@ final class AIAnalysis: ObservableObject {
         }
     }
 
+    /// Codex, Gemini or an API: the same instructions and evidence, the whole answer at once. It reads no files: what
+    /// Claude Code may look up on disk isn't offered to a tool that can't be held to reading only.
+    private func askProvider(_ provider: AIProvider) {
+        answer = ""
+        verdict = nil
+        footer = ""
+        state = .asking
+        let prompt = lead + "Is this activity dangerous? Evidence collected on the Mac:\n\n" + context
+        let instructions = self.instructions
+        let start = Date()
+        localTask = Task { [weak self] in
+            do {
+                let text = try await StrongAI.complete(system: instructions, prompt: prompt, provider: provider)
+                guard let self, !Task.isCancelled else { return }
+                self.answer = text
+                self.updateVerdict()
+                self.footer = String(format: "%@ · %.1fs · evidence sent to %@, secrets masked",
+                                     provider.strongName, Date().timeIntervalSince(start), provider.receiver)
+                self.state = .done
+                if let verdict = self.verdict { self.onVerdict?(verdict, self.summaryLine) }
+            } catch {
+                guard let self, !Task.isCancelled else { return }
+                self.state = .failed(error.localizedDescription)
+            }
+        }
+    }
+
     /// Same answer shape as Claude (VERDICT line first), from Apple's on-device model.
     private func askOnDevice() {
         let model = LocalModelChoice.model()
         let status = model.status()
-        guard status.isReady else { state = .failed(status.label + ". Switch the engine to Claude."); return }
+        guard status.isReady else { state = .failed(status.label + ". Switch the engine to \(AIProvider.current.name)."); return }
         answer = ""
         verdict = nil
         footer = ""

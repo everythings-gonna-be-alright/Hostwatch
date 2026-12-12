@@ -134,7 +134,7 @@ import Foundation
     var makeBrain: (AssistantEngine) -> AssistantBrain = { Assistant.brain($0) }
     static func brain(_ engine: AssistantEngine) -> AssistantBrain {
         switch engine {
-        case .claude: ClaudeBrain()
+        case .claude: AIProvider.current == .claudeCode ? ClaudeBrain() : ProviderBrain(AIProvider.current)
         case .onDevice: OnDeviceBrain()
         case .server: ServerBrain(CustomAIConfig.load())
         }
