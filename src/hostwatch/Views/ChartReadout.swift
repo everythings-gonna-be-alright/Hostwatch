@@ -62,14 +62,21 @@ struct ChartReadout: ViewModifier {
     let span: TimeInterval
     let reading: ChartReading?
     let hover: ChartHover
+    /// The peak in words above the chart. Off where the card already says it.
+    var peakWords = true
 
     static let width: CGFloat = 200
+    /// The scale's column at the right: its labels never cover the data.
+    static let gutter: CGFloat = 60
 
     func body(content: Content) -> some View {
         // The peak's words sit above the chart, never on its lines. Always there, so the chart never moves.
         VStack(alignment: .leading, spacing: 3) {
-            peakLine
-            plotted(content)
+            if peakWords { peakLine }
+            HStack(spacing: 6) {
+                plotted(content)
+                labels
+            }
         }
     }
 
@@ -114,17 +121,37 @@ struct ChartReadout: ViewModifier {
             }
     }
 
+    /// The scale's lines across the chart: thin and dashed, what means something ("all 11 cores") a little stronger.
     private func scale(_ width: CGFloat, _ zero: CGFloat, _ y: @escaping (Double) -> CGFloat) -> some View {
         ForEach(model.marks(top), id: \.value) { m in
-            let at = y(m.value)
-            if !m.words.isEmpty { Rectangle().fill(Color.primary.opacity(0.4)).frame(width: width, height: 1).offset(y: at) }
-            Text(model.format(abs(m.value)) + (m.words.isEmpty ? "" : " · " + m.words))
-                .font(.caption2.weight(m.words.isEmpty ? .regular : .semibold)).monospacedDigit()
-                .foregroundStyle(m.words.isEmpty ? .secondary : .primary)
-                .padding(.horizontal, 4).frame(height: 14)
-                .background(.background.opacity(0.6), in: Capsule())
-                .offset(x: 2, y: max(at + (at < 16 ? 2 : -15), 0))
+            Path { $0.move(to: .zero); $0.addLine(to: CGPoint(x: width, y: 0)) }
+                .stroke(Color.primary.opacity(m.words.isEmpty ? 0.16 : 0.38), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                .frame(width: width, height: 1)
+                .offset(y: y(m.value))
         }
+    }
+
+    /// The scale in words, beside the chart, each at its line's height. Received is above a mirrored chart's middle.
+    private var labels: some View {
+        GeometryReader { geo in
+            let height = geo.size.height - ResourcePlot.axisHeight
+            let zero = model.mirrored ? height / 2 : height
+            ForEach(model.marks(top), id: \.value) { m in
+                let at = zero - CGFloat(m.value / top) * zero
+                let arrow = model.mirrored ? (m.value < 0 ? "↑ " : "↓ ") : ""
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(arrow + model.format(abs(m.value))).font(.caption2.weight(m.words.isEmpty ? .regular : .semibold))
+                        .foregroundStyle(m.words.isEmpty ? .secondary : .primary)
+                    if !m.words.isEmpty { Text(m.words).font(.caption2).foregroundStyle(.secondary) }
+                }
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
+                .frame(width: Self.gutter, height: m.words.isEmpty ? 14 : 28, alignment: .leading)
+                // Centred on its line, kept inside the chart's height.
+                .position(x: Self.gutter / 2, y: min(max(at, m.words.isEmpty ? 7 : 14), height - (m.words.isEmpty ? 7 : 14)))
+            }
+        }
+        .frame(width: Self.gutter)
+        .accessibilityHidden(true)
     }
 
     /// The highest point, a ring while the pointer is elsewhere. Its words are in the line above the chart.

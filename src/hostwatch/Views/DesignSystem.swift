@@ -247,3 +247,51 @@ enum SecondaryWindow {
                       height: max(min(size.height, screen.height - DS.Space.xl * 2), least.height))
     }
 }
+
+/// A toolbar capsule beside Classify with AI: the same glass, height and type, in the text colour. A tinted capsule
+/// or icon there read louder than it and, on the bar's glass, an alarming pink.
+struct CapsuleActionStyle: ButtonStyle {
+    /// Callout 24 high at small, body 30 at regular, 11 or 14 at the sides: shared with `AIGlowButtonStyle`. A fixed
+    /// height, not padding round the label: each symbol's own height made the two capsules differ by a point or two.
+    static func padding(small: Bool) -> CGFloat { small ? 11 : 14 }
+    static func height(small: Bool) -> CGFloat { small ? 24 : 30 }
+    /// An icon alone: a true circle as tall as the capsule beside it (padding round a symbol made an oval).
+    var iconOnly = false
+    @Environment(\.controlSize) private var size
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let small = size == .small || size == .mini, pad = Self.padding(small: small), side = Self.height(small: small)
+        configuration.label
+            .font(small ? .callout : .body)
+            .imageScale(.medium)
+            .padding(.horizontal, iconOnly ? 0 : pad)
+            .frame(width: iconOnly ? side : nil, height: side)
+            .glassEffect(.regular.interactive(), in: Capsule())
+            .overlay { if configuration.isPressed { Capsule().fill(.black.opacity(0.18)).allowsHitTesting(false) } }
+            .opacity(enabled ? 1 : 0.55)
+            .contentShape(Capsule())
+    }
+}
+
+/// "12 Selected ×" in a list's toolbar, from two selected rows: how many a command will act on, and a way out (Esc
+/// does the same). The bar's capsule in the text colour.
+struct SelectionChip: View {
+    let count: Int
+    let clear: () -> Void
+
+    var body: some View {
+        if count > 1 {
+            Button(action: clear) {
+                HStack(spacing: 6) {
+                    Text("\(count.formatted()) Selected").monospacedDigit().lineLimit(1)
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                }
+            }
+            .buttonStyle(CapsuleActionStyle())
+            .fixedSize()
+            .help("Clear the selection (Esc)")
+            .accessibilityLabel("\(count) selected. Clear the selection")
+        }
+    }
+}

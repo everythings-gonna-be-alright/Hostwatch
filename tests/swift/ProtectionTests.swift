@@ -148,6 +148,30 @@ import Testing
         #expect(file.covers("/etc/hosts") && file.covers("/private/etc/hosts") && !file.covers("/etc/hosts.bak"))
     }
 
+    /// Only the places you add: the built-in cards act as off, for the app and the collector alike, and keep their settings.
+    @Test func onlyYourPlacesLeavesTheBuiltInCardsOut() {
+        let suite = "only-yours-\(UUID().uuidString)"
+        let m = ProtectionMonitor(defaults: UserDefaults(suiteName: suite)!,
+                                  fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(suite))
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(suite, isDirectory: true)
+        m.addPlaces([dir])
+        m.groups["ssh"] = ProtectedGroupSetting(on: true, others: .block)
+        func ids() -> [String] { (m.collectorConfig(home: "/Users/me")["groups"] as? [[String: Any]])?.compactMap { $0["id"] as? String } ?? [] }
+        let before = ids()
+        m.onlyYourPlaces = true
+        #expect(before.count > 1 && ids() == [m.customPlaces[0].groupID])
+        #expect(m.groups["ssh"] == ProtectedGroupSetting(on: true, others: .block))
+        let ssh = ProtectionPolicy.decideFileAccess(path: "/Users/me/.ssh/id_ed25519", actor: "/tmp/stealer", pattern: "r ~/.ssh/*  [SSH keys]",
+                                                    status: .unclassified, risk: .high, writes: false, settings: m.activeGroups,
+                                                    places: m.customPlaces, apps: [], home: "/Users/me")
+        #expect(ssh == nil)
+        let mine = ProtectionPolicy.decideFileAccess(path: dir.appendingPathComponent("a.txt").path, actor: "/tmp/stealer", pattern: "r ~/x/*",
+                                                     status: .unclassified, risk: .normal, writes: false, settings: m.activeGroups,
+                                                     places: m.customPlaces, apps: [])
+        #expect(mine?.verdict == .ask)
+        #expect(UserDefaults(suiteName: suite)!.bool(forKey: "protectionOnlyYourPlaces"))
+    }
+
     @Test func addingAndRemovingPlaces() {
         let suite = "custom-\(UUID().uuidString)"
         let m = ProtectionMonitor(defaults: UserDefaults(suiteName: suite)!,

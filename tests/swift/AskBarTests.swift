@@ -48,7 +48,7 @@ import Testing
 
     /// The toolbar's Ask button says what it is, as high as HUD and Settings beside it.
     @Test func theToolbarButtonIsTheToolbarsHeight() {
-        func size(_ iconOnly: Bool) -> CGSize { NSHostingView(rootView: AIGlowButton(title: "Ask", iconOnly: iconOnly, side: DS.toolbarButton) {}).fittingSize }
+        func size(_ iconOnly: Bool) -> CGSize { NSHostingView(rootView: AIGlowButton(title: "Chat", iconOnly: iconOnly, side: DS.toolbarButton) {}).fittingSize }
         #expect(size(false).height == 36 && size(false).width > 60 && size(false).width < 90)
         #expect(size(true) == CGSize(width: 36, height: 36))
     }
@@ -100,6 +100,32 @@ import Testing
         }
     }
 
+    /// Back and forth between the side and the whole window, on screen, while it settles in: nothing breaks.
+    @Test func theChatGoesFullAndBackOnScreen() {
+        let a = Assistant(settings: settings())
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1400, height: 800), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentViewController = NSHostingController(rootView: Dock(assistant: a))
+        window.orderFront(nil)
+        defer { window.orderOut(nil) }
+        func spin(_ s: Double) { let end = Date().addingTimeInterval(s); while Date() < end { window.layoutIfNeeded(); RunLoop.main.run(until: Date().addingTimeInterval(0.016)) } }
+        a.panel.show(full: false); spin(0.4)
+        for gap in [0.5, 0.1, 0.03, 0.5] {
+            a.panel.full = true; spin(gap)
+            a.panel.full = false; spin(gap)
+        }
+        // Back at the side, it is drawn: a fade once left it blank there.
+        a.panel.full = false; spin(0.6)
+        let v = window.contentView!, side = NSRect(x: v.bounds.maxX - 360, y: 0, width: 340, height: v.bounds.height)
+        let rep = v.bitmapImageRepForCachingDisplay(in: side)!
+        v.cacheDisplay(in: side, to: rep)
+        let colours = Set((0..<40).flatMap { x in (0..<40).map { y in rep.colorAt(x: x * rep.pixelsWide / 40, y: y * rep.pixelsHigh / 40) } })
+        #expect(colours.count > 3)
+        a.panel.show(full: true); spin(0.2)
+        a.panel.shown = false; spin(0.4)
+        #expect(!a.panel.shown)
+    }
+
     /// Filling the window or at its side, the chat never makes the window's least size larger.
     @Test func theChatFitsTheSmallestWindow() {
         let a = Assistant(settings: settings())
@@ -146,5 +172,39 @@ import Testing
         let bar = try #require(window.toolbar)
         #expect(bar.visibleItems?.count == bar.items.count && bar.items.count == 8)
         #expect(ActivityWindowView.minSize.width == 1240 && ToolbarSearchField.roomyWindow == 1320)      // the widths above
+    }
+}
+
+/// The answer above the Ask field: read without opening the chat.
+@MainActor @Suite struct AssistantPeekTests {
+    private func assistant() -> Assistant {
+        let s = AssistantSettings(defaults: scratchDefaults("hw-peek"))
+        s.commandsOnly = true                       // an answer with no model asked: the commands-only note
+        return Assistant(settings: s)
+    }
+
+    @Test func itShowsTheLastQuestionAndItsAnswer() {
+        let a = assistant()
+        #expect(AssistantPeek.latest(a.messages).isEmpty)
+        _ = a.send("what ran today")
+        _ = a.send("and yesterday")
+        let shown = AssistantPeek.latest(a.messages)
+        #expect(shown.map(\.kind) == [.question, .note] && shown.first?.text == "and yesterday")
+    }
+
+    @Test func itIsAsTallAsTheAnswerUpToItsMost() {
+        let a = assistant()
+        _ = a.send("what ran today")
+        let host = NSHostingView(rootView: AssistantPeek(assistant: a, panel: a.panel).frame(width: 680))
+        for _ in 0..<3 { host.layoutSubtreeIfNeeded(); RunLoop.main.run(until: Date().addingTimeInterval(0.02)) }
+        let h = host.fittingSize.height
+        #expect(h > 60 && h < AssistantPeek.most + 80)
+    }
+
+    @Test func openingTheChatHidesIt() {
+        let a = assistant()
+        a.panel.peek = true
+        a.panel.show(full: false)
+        #expect(!a.panel.peek && a.panel.shown)
     }
 }

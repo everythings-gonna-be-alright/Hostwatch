@@ -100,15 +100,21 @@ struct ClassifyAllButton: View {
     var body: some View {
         Group {
             if let run = classifier.bulk {
-                HStack(spacing: 8) {
-                    ProgressView(value: Double(run.done), total: Double(max(run.total, 1))).frame(width: 110)
-                    Text("Classifying \(run.done.formatted()) of \(run.total.formatted())").font(.callout.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                    Button { ui.live.toggle() } label: { Label("Show", systemImage: "list.bullet.rectangle") }
-                        .buttonStyle(.glass)
-                        .help("Which patterns are being classified, live")
-                    Button("Cancel") { classifier.cancelAll() }.buttonStyle(.glass)
+                // As wide as the idle buttons, near enough: a wider row ran under Pattern Composer and cut Cancel off.
+                HStack(spacing: 6) {
+                    ClassifyListButton(help: "Which patterns are being classified, live") { ui.live.toggle() }
+                    HStack(spacing: DS.Space.s) {
+                        ProgressView(value: Double(run.done), total: Double(max(run.total, 1))).frame(width: 64)
+                        Text("\(run.done.formatted()) of \(run.total.formatted())").font(.callout.monospacedDigit())
+                            .foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    .help("Classifying with AI")
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Classifying \(run.done.formatted()) of \(run.total.formatted())")
+                    Button("Cancel") { classifier.cancelAll() }.buttonStyle(CapsuleActionStyle())
+                        .help("Stop classifying. What was decided so far stays")
                 }
+                .fixedSize()
             } else {
                 HStack(spacing: 6) {
                     LastRunButton(live: classifier.live) { ui.live = true }

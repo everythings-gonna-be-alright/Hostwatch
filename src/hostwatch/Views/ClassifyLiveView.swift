@@ -119,9 +119,20 @@ struct LastRunButton: View {
 
     var body: some View {
         if !live.steps.isEmpty {
-            Button(action: open) { Image(systemName: "list.bullet.rectangle") }
-                .buttonStyle(.glass)
-                .help("What the last Classify with AI did, pattern by pattern")
+            ClassifyListButton(help: "What the last Classify with AI did, pattern by pattern", action: open)
         }
+    }
+}
+
+/// The list of what Classify with AI does or did: one round button, the same while it runs and after.
+struct ClassifyListButton: View {
+    let help: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Image(systemName: "list.bullet.rectangle") }
+            .buttonStyle(CapsuleActionStyle(iconOnly: true))
+            .accessibilityLabel("Classify with AI, pattern by pattern")
+            .help(help)
     }
 }

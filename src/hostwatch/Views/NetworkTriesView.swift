@@ -24,12 +24,17 @@ struct NetworkTriesButton: View {
     var body: some View {
         let unseen = store.badge.count
         if !store.inbound.isEmpty || tries.open {
+            // The bar's capsule in the text colour, the warning in the icon alone: an orange fill shouted louder than
+            // anything else on the page for what is often a printer saying hello.
             Button { tries.open.toggle() } label: {
-                Label(unseen > 0 ? "\(unseen) Tried to Connect" : "Incoming Tries",
-                      systemImage: unseen > 0 ? "exclamationmark.circle" : "arrow.down.left.circle")
+                Label {
+                    Text(unseen > 0 ? "\(unseen) Tried to Connect" : "Incoming Tries")
+                } icon: {
+                    Image(systemName: unseen > 0 ? "exclamationmark.circle.fill" : "arrow.down.left.circle")
+                        .foregroundStyle(unseen > 0 ? AnyShapeStyle(.orange) : AnyShapeStyle(.primary))
+                }
             }
-            .buttonStyle(.glass)
-            .tint(unseen > 0 ? .orange : nil)
+            .buttonStyle(CapsuleActionStyle())
             .fixedSize()
             .help(unseen > 0 ? "Show who tried to connect to this Mac since you last looked" : "Show who tried to connect to this Mac")
             .popover(isPresented: $tries.open, arrowEdge: .bottom) { list(unseen).hostwatchStyle() }

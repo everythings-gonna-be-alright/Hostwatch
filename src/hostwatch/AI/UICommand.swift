@@ -4,6 +4,8 @@ import Foundation
 /// asked and nothing leaves the Mac, so it is instant and works with any engine. The chat shows it as a UI command.
 /// Anything longer or vaguer than these is a question for the assistant.
 enum UICommand: Equatable, Sendable {
+    /// What stands for a UI command in the list of what the assistant can do: none of the model's tools.
+    static let tool = "ui_command"
     case open(AssistantPlace)
     /// "" clears the filter.
     case filter(AssistantPlace, String)

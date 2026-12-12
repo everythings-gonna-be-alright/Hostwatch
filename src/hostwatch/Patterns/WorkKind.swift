@@ -13,7 +13,7 @@ struct WorkKind: Identifiable, Equatable, Sendable {
     let cues: [String]
 
     static let all: [WorkKind] = [
-        .init(id: "apple", title: "iOS and Mac Apps", symbol: "iphone.gen3", words: "I build iOS and Mac apps with Xcode and use simulators.",
+        .init(id: "apple", title: "iOS and Mac Apps", symbol: "apps.iphone", words: "I build iOS and Mac apps with Xcode and use simulators.",
               terms: ["coresimulator", "simulator", "simctl", "xcode", "xcodebuild", "xctest", "swiftpm", "swift-build", "sourcekit", "instruments", "testflight", "cocoapods"],
               cues: ["ios", "iphone", "ipad", "xcode", "swift", "simulator", "simulators", "watchos", "visionos", "cocoapods"]),
         .init(id: "android", title: "Android Apps", symbol: "candybarphone", words: "I build Android apps with Android Studio and its emulator.",
@@ -21,30 +21,30 @@ struct WorkKind: Identifiable, Equatable, Sendable {
         .init(id: "web", title: "Web Development", symbol: "globe", words: "I build websites and web apps with Node.js.",
               terms: ["node_modules", "nodejs", "npm", "pnpm", "yarn", "vite", "webpack", "esbuild", "playwright", "chromium", "registry.npmjs.org"],
               cues: ["web", "website", "websites", "node", "nodejs", "npm", "react", "vue", "typescript", "javascript", "frontend"]),
-        .init(id: "containers", title: "Containers", symbol: "shippingbox", words: "I run containers with Docker.",
+        .init(id: "containers", title: "Containers", symbol: "shippingbox.fill", words: "I run containers with Docker.",
               terms: ["docker", "orbstack", "colima", "podman", "containerd", "lima", "buildkit"], cues: ["docker", "container", "containers", "orbstack", "podman", "colima"]),
-        .init(id: "vm", title: "Virtual Machines", symbol: "desktopcomputer", words: "I run virtual machines on this Mac.",
+        .init(id: "vm", title: "Virtual Machines", symbol: "macwindow.on.rectangle", words: "I run virtual machines on this Mac.",
               terms: ["parallels", "vmware", "virtualbox", "utm", "qemu", "virtualization", "vagrant"], cues: ["vm", "vms", "virtual", "parallels", "vmware", "virtualbox", "utm"]),
-        .init(id: "devops", title: "DevOps", symbol: "arrow.triangle.2.circlepath", words: "I do DevOps: clusters, deployments and pipelines.",
+        .init(id: "devops", title: "DevOps", symbol: "infinity", words: "I do DevOps: clusters, deployments and pipelines.",
               terms: ["kubectl", "helm", "k9s", "argocd", "flux", "terraform", "ansible", "docker", "gitlab", "jenkins", "grafana", "prometheus"],
               cues: ["devops", "sre", "gitops", "pipeline", "pipelines", "deployment", "deployments", "cluster", "clusters", "cicd"]),
-        .init(id: "cloud", title: "Cloud and Infrastructure", symbol: "cloud", words: "I manage cloud infrastructure with Terraform and Kubernetes.",
+        .init(id: "cloud", title: "Cloud and Infrastructure", symbol: "cloud.fill", words: "I manage cloud infrastructure with Terraform and Kubernetes.",
               terms: ["terraform", "tofu", "kubectl", "helm", "k9s", "flux", "argocd", "awscli", "amazonaws", "gcloud", "ansible"],
               cues: ["cloud", "terraform", "kubernetes", "k8s", "kubectl", "helm", "aws", "gcp", "azure", "infrastructure", "ansible"]),
-        .init(id: "python", title: "Python and Data", symbol: "chart.xyaxis.line", words: "I write Python and work with data in notebooks.",
+        .init(id: "python", title: "Python and Data", symbol: "chart.line.uptrend.xyaxis", words: "I write Python and work with data in notebooks.",
               terms: ["python", "pypi", "conda", "jupyter", "site-packages", "virtualenv", "poetry", "pythonhosted"], cues: ["python", "jupyter", "pandas", "conda", "notebook", "notebooks"]),
-        .init(id: "systems", title: "Go, Rust and C++", symbol: "gearshape.2", words: "I build software in Go, Rust and C++.",
+        .init(id: "systems", title: "Go, Rust and C++", symbol: "chevron.left.forwardslash.chevron.right", words: "I build software in Go, Rust and C++.",
               terms: ["golang", "go-build", "gopls", "cargo", "rustc", "rustup", "rust-analyzer", "cmake", "clang", "clangd", "ninja"], cues: ["golang", "rust", "cargo", "cmake", "clang"]),
-        .init(id: "databases", title: "Databases", symbol: "cylinder.split.1x2", words: "I run databases on this Mac for development.",
+        .init(id: "databases", title: "Databases", symbol: "cylinder.split.1x2.fill", words: "I run databases on this Mac for development.",
               terms: ["postgres", "mysql", "mariadb", "redis", "mongod", "mongodb", "clickhouse", "tableplus", "dbeaver"], cues: ["database", "databases", "postgres", "mysql", "redis", "mongodb", "sql"]),
-        .init(id: "localai", title: "Local AI Models", symbol: "cpu", words: "I run AI models on this Mac.",
+        .init(id: "localai", title: "Local AI Models", symbol: "brain", words: "I run AI models on this Mac.",
               terms: ["ollama", "lm studio", "lmstudio", "huggingface", "llama", "comfyui", "diffusion"], cues: ["ollama", "llm", "llms", "huggingface", "models", "lmstudio"]),
-        .init(id: "games", title: "Games", symbol: "gamecontroller", words: "I make and play games on this Mac.",
+        .init(id: "games", title: "Games", symbol: "gamecontroller.fill", words: "I make and play games on this Mac.",
               terms: ["unity", "unityhub", "unreal", "godot", "steam", "steamapps", "blender", "epicgames"], cues: ["game", "games", "gaming", "unity", "unreal", "godot", "steam"]),
-        .init(id: "media", title: "Video and Audio", symbol: "film", words: "I edit video and audio.",
+        .init(id: "media", title: "Video and Audio", symbol: "film.stack", words: "I edit video and audio.",
               terms: ["final cut", "davinci", "resolve", "premiere", "after effects", "logic pro", "ableton", "ffmpeg", "handbrake", "obs"],
               cues: ["video", "audio", "film", "music", "podcast", "editing", "premiere", "davinci"]),
-        .init(id: "design", title: "Design", symbol: "paintbrush.pointed", words: "I design with Figma, Sketch and Adobe apps.",
+        .init(id: "design", title: "Design", symbol: "paintpalette.fill", words: "I design with Figma, Sketch and Adobe apps.",
               terms: ["figma", "sketch", "adobe", "photoshop", "illustrator", "creative cloud", "affinity", "lightroom"], cues: ["design", "figma", "sketch", "photoshop", "illustrator", "adobe"]),
     ]
 
@@ -70,7 +70,12 @@ struct WorkKind: Identifiable, Equatable, Sendable {
     static func terms(for text: String) -> [String] {
         let kinds = named(in: text), cues = Set(kinds.flatMap(\.cues))
         let own = split(text).filter { $0.count >= 4 && !chatter.contains($0) && !cues.contains($0) }
-        return WorkloadRules.terms(own.prefix(6) + kinds.flatMap(\.terms))
+        return WorkloadRules.terms(own.prefix(6) + turns(kinds.map(\.terms)))
+    }
+
+    /// Each kind's first term, then each one's second: with only so many terms, the first kind can't take them all.
+    static func turns(_ lists: [[String]]) -> [String] {
+        (0..<(lists.map(\.count).max() ?? 0)).flatMap { i in lists.compactMap { i < $0.count ? $0[i] : nil } }
     }
 
     /// New patterns of each kind. Each pattern's words are searched once for all kinds.

@@ -269,7 +269,7 @@ extension AppDelegate {
         case #selector(exportEvents):
             return !model.history.isEmpty
         case #selector(launchChainOfSelection):
-            return selectedEvents.count == 1
+            return hasSelectedEvents && selectedEvents.count == 1
         case #selector(toggleKindItem(_:)):
             mi.state = model.visibleKinds.contains { $0.rawValue == mi.representedObject as? String } ? .on : .off
             return model.windowTab == 0                                         // an Events filter
@@ -303,12 +303,18 @@ extension AppDelegate {
         case #selector(checkForUpdates):
             return !updates.checking
         case #selector(askAboutSelection), #selector(markSelection(_:)), #selector(excludeSelection), #selector(watchSelection):
-            return !selectedEvents.isEmpty || (model.windowTab == 1 && !signatures.selection.isEmpty
+            // Asked for every item each time a menu opens: whether anything is selected, not the events themselves
+            // (after ⌘A, a filter over the whole history per item).
+            return hasSelectedEvents || (model.windowTab == 1 && !signatures.selection.isEmpty
                                                && mi.action == #selector(markSelection(_:)))
         default:
             break
         }
         return true
+    }
+
+    var hasSelectedEvents: Bool {
+        activityWindow?.isKeyWindow == true && model.windowTab == 0 && !model.eventSelection.isEmpty
     }
 
     /// Events selected in the Events tab (newest first).

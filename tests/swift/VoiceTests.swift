@@ -57,7 +57,8 @@ import Testing
         #expect(h.stops == 1 && b.got.isEmpty)
         await say(h, #"{"event":"final","text":"What ran today?"}"#)
         await until { !b.got.isEmpty && !a.working }
-        #expect(b.got.count == 1 && b.got[0].contains("What ran today?") && a.draft.isEmpty && a.panel.shown && !a.voice.on)
+        #expect(b.got.count == 1 && b.got[0].contains("What ran today?") && a.draft.isEmpty && !a.voice.on)
+        #expect(a.panel.peek && !a.panel.shown)              // the answer shows above the field, the chat stays closed
     }
 
     /// More words after the pause began: it isn't over.

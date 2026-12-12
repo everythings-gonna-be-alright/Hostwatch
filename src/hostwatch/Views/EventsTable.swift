@@ -60,7 +60,7 @@ struct EventsTable: NSViewRepresentable {
         outline.backgroundColor = RowBand.ground             // the list's ground, as Patterns has (RowBand.GroundView)
         outline.allowsMultipleSelection = true
         outline.allowsColumnReordering = false
-        outline.indentationPerLevel = 12
+        outline.indentationPerLevel = 0     // a lone row and a grouped one line up: the heading marks the group
         outline.floatsGroupRows = true
         for c in Self.columns {
             let column = NSTableColumn(identifier: .init(c.id))
@@ -249,21 +249,32 @@ struct EventsTable: NSViewRepresentable {
         /// The binding's selection into the view, when they differ (a reveal from elsewhere selects a row).
         /// `reveal`: open a folded group to show a selected event in it (a selection made elsewhere). Not after a
         /// batch: a group you folded stays folded.
+        static func rowsByID(_ outline: NSOutlineView) -> [UUID: Int] {
+            var rows: [UUID: Int] = [:]
+            rows.reserveCapacity(outline.numberOfRows)
+            for row in 0..<outline.numberOfRows { if let id = outline.item(atRow: row) as? NSUUID { rows[id as UUID] = row } }
+            return rows
+        }
+
         private func syncSelection(scroll: Bool, reveal: Bool = true) {
             guard let outline else { return }
             let current = Set(outline.selectedRowIndexes.compactMap { (outline.item(atRow: $0) as? NSUUID).map { $0 as UUID } })
             guard current != parent.selection else { return }
             applyingSelection = true
             defer { applyingSelection = false }
-            var indexes = IndexSet()
-            for id in parent.selection {
-                var row = outline.row(forItem: NSUUID(uuidString: id.uuidString)!)
-                if reveal, row < 0, let group = children.first(where: { $0.value.contains(NSUUID(uuidString: id.uuidString)!) })?.key {
-                    outline.expandItem(NSUUID(uuidString: group.uuidString)!)
-                    row = outline.row(forItem: NSUUID(uuidString: id.uuidString)!)
-                }
-                if row >= 0 { indexes.insert(row) }
+            // Rows by id in one pass: after ⌘A, a lookup per selected row (and a search of every group for each one
+            // not on screen) ran on every live update and froze the window.
+            var rows = Self.rowsByID(outline)
+            let missing = parent.selection.filter { rows[$0] == nil }
+            if reveal, !missing.isEmpty {
+                var groupOf: [UUID: UUID] = [:]
+                for (group, kids) in children { for kid in kids { groupOf[kid as UUID] = group } }
+                let groups = Set(missing.compactMap { groupOf[$0] })
+                for group in groups { outline.expandItem(NSUUID(uuidString: group.uuidString)!) }
+                if !groups.isEmpty { rows = Self.rowsByID(outline) }
             }
+            var indexes = IndexSet()
+            for id in parent.selection { if let row = rows[id] { indexes.insert(row) } }
             outline.selectRowIndexes(indexes, byExtendingSelection: false)
             if scroll, let first = indexes.first { outline.scrollRowToVisible(first) }
         }

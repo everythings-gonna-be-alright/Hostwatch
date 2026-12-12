@@ -796,26 +796,12 @@ final class SignatureStore: ObservableObject {
     /// A session's pattern keys, by its id (wired by the app; the store doesn't know sessions).
     var sessionKeys: (Int) -> Set<String> = { _ in [] }
 
-    /// A selection as pattern keys: a program's row (grouped) stands for its listed patterns.
-    func keys(forSelection ids: Set<String>) -> [String] {
-        var out: [String] = []
-        let searching = !search.trimmingCharacters(in: .whitespaces).isEmpty
-        for id in ids {
-            if id.hasPrefix(PatternItem.groupPrefix) {
-                let name = String(id.dropFirst(PatternItem.groupPrefix.count))
-                out += entries.values.filter { displayProcessName($0.process) == name && listed($0, searching: searching) }.map(\.id)
-            } else if id.hasPrefix(PatternItem.sessionPrefix) {
-                let keys = Int(id.dropFirst(PatternItem.sessionPrefix.count)).map(sessionKeys) ?? []
-                out += entries.values.filter { keys.contains($0.id) && listed($0, searching: searching) }.map(\.id)
-            } else {
-                out.append(id)
-            }
-        }
-        return Array(Set(out)).sorted()
-    }
+    /// A selection as pattern keys: a program's row (grouped) stands for its listed patterns (`PatternStore+Selection`).
+    func keys(forSelection ids: Set<String>) -> [String] { selectedKeys(ids) }
+    var selectionMemo: SelectionMemo?
 
     /// One-offs are listed when asked for, or when you search or look at a scope.
-    private func listed(_ e: SignatureEntry, searching: Bool) -> Bool {
+    func listed(_ e: SignatureEntry, searching: Bool) -> Bool {
         showSeenOnce || searching || scope != nil || !isOneOff(e)
     }
 

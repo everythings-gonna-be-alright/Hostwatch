@@ -59,7 +59,7 @@ struct ProtectedFilesHeader: View {
     }
 
     private func facts(_ found: [ProtectionFinding]) -> [StatusFact] {
-        let groups = ProtectedGroup.all.filter { (protection.groups[$0.id] ?? ProtectedGroupSetting()).on }.count
+        let groups = ProtectedGroup.all.filter { (protection.activeGroups[$0.id] ?? ProtectedGroupSetting()).on }.count
         let yours = protection.customPlaces.filter(\.on).count
         let apps = protection.appFiles
         let blocked = apps.flatMap(\.places).filter { $0.on && $0.verdict == .block }.count

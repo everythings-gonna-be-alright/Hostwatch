@@ -168,7 +168,7 @@ struct ResourceCharts: View {
                                  window: window, version: version)
     }
 
-    /// Live, the window glides over a sample's interval. In Time Travel it follows the playhead without delay.
+    /// Live, the window moves on by a sample's interval with each sample. In Time Travel it follows the playhead without delay.
     private func glide(_ seconds: TimeInterval) -> TimeInterval { traveling ? 0 : seconds }
 
     private var empty: String { traveling ? "Nothing recorded here" : "Measuring…" }
@@ -250,6 +250,8 @@ struct NoDataBand: View {
 
 /// How far a chart has slid towards its newest sample, 0 to 1 (no @State macro with the command line tools).
 final class ChartSlide: ObservableObject {
+    /// How long a new sample takes to slide in. Between samples nothing moves.
+    static let glide: TimeInterval = 0.6
     @Published var progress: CGFloat = 1
     /// The newest moment drawn.
     @Published var end: Date?
@@ -331,7 +333,7 @@ struct ResourceCardModel {
     let scale: (_ peak: Double, _ stacked: Bool) -> Double
     let format: (Double) -> String
     let detail: String
-    /// Seconds between samples: the window glides over exactly this long, so it never stops or jumps (0 in Time
+    /// Seconds between samples: the window moves on by exactly this much with each one, so it never jumps (0 in Time
     /// Travel, where it doesn't glide).
     let interval: TimeInterval
     /// How often a point comes (a bucket on long windows): a longer silence is a gap, drawn hatched.
@@ -431,6 +433,7 @@ private struct ResourceCard: View {
     @AppStorage("resourceLegendOrder") private var order = ResourceLegendOrder.name.rawValue
     @StateObject private var hover = ChartHover()
     @StateObject private var slide = ChartSlide()
+    @Environment(\.accessibilityReduceMotion) private var calm
 
     /// The chosen program's line here, or nil to show them all (also when this card doesn't list it).
     private var focused: ResourceLine? { focus.program.flatMap { name in model.lines.first { $0.name == name } } }
@@ -482,7 +485,8 @@ private struct ResourceCard: View {
     private var words: String {
         func peak(_ v: Double, _ at: Date?) -> String { at.map { "peak \(model.format(v)) at \(model.time($0))" } ?? "" }
         let parts = focused.map { ["\($0.name) only", $0.sentPeak > $0.peak ? peak($0.sentPeak, $0.sentPeakAt) : peak($0.peak, $0.peakAt)] }
-            ?? (model.mirrored ? [model.detail] : [model.detail, peak(model.stackPeak, model.stackPeakAt)])
+            ?? (model.mirrored ? ["↓ above, ↑ below", model.stackSentPeak > model.stackPeak ? peak(model.stackSentPeak, model.stackSentPeakAt) : peak(model.stackPeak, model.stackPeakAt)]
+                : [model.detail, peak(model.stackPeak, model.stackPeakAt)])
         return parts.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
@@ -496,7 +500,7 @@ private struct ResourceCard: View {
     }
 
     /// The chart slides as one picture. It is drawn one sample wider than the card, starting one interval earlier,
-    /// and moved left over exactly that interval: when the next sample comes, the picture is redrawn one interval on
+    /// and moved left by exactly that interval, in a short glide: when the next sample comes, the picture is redrawn one interval on
     /// and put back, which shows the very same view, so nothing jumps. Animating the chart's own scale instead
     /// redrew every mark on the way, and the old and new shapes blended into a ghost on every other update.
     private func sliding(_ reading: ChartReading?) -> some View {
@@ -521,18 +525,21 @@ private struct ResourceCard: View {
         .clipped()
         // What is visible: the drawn span, less the part the slide has moved past.
         .modifier(ChartReadout(model: model, lines: lines, top: top, from: start.addingTimeInterval(lead * Double(slide.progress)),
-                               span: max(window + lead * (1 - Double(slide.progress)), 1), reading: reading, hover: hover))
+                               span: max(window + lead * (1 - Double(slide.progress)), 1), reading: reading, hover: hover,
+                               peakWords: false))
         .onChange(of: end, initial: true) { old, new in
             var still = Transaction()
             still.disablesAnimations = true
-            // Live, a newer sample: draw up to it, start one interval back, and slide over that interval. Anything
+            // Live, a newer sample: draw up to it, start one interval back, and glide over that interval. Anything
             // else (the first look, Time Travel, a jump back) shows the moment as it is.
             guard lead > 0, slide.end != nil, new > old, new.timeIntervalSince(old) <= lead * 3 else {
                 withTransaction(still) { slide.end = new; slide.progress = 1 }
                 return
             }
-            withTransaction(still) { slide.end = new; slide.progress = 0 }
-            DispatchQueue.main.async { withAnimation(.linear(duration: lead)) { slide.progress = 1 } }
+            withTransaction(still) { slide.end = new; slide.progress = calm ? 1 : 0 }
+            // A short glide, then still: sliding over the whole interval kept all three charts redrawing every frame,
+            // for good, as the next sample started the next slide.
+            if !calm { DispatchQueue.main.async { withAnimation(.easeInOut(duration: ChartSlide.glide)) { slide.progress = 1 } } }
         }
     }
 

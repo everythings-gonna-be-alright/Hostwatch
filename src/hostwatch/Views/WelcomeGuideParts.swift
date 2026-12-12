@@ -16,6 +16,7 @@ struct WelcomeTheme {
         WelcomeTheme(top: .teal, bottom: .blue),
         WelcomeTheme(top: .mint, bottom: .teal),
         WelcomeTheme(top: .cyan, bottom: .indigo),
+        WelcomeTheme(top: .purple, bottom: .indigo),
         WelcomeTheme(top: Color(white: 0.62), bottom: grey),
         WelcomeTheme(top: .blue, bottom: .indigo),
     ]

@@ -21,8 +21,8 @@ struct PatternComposerView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            StepStrip(steps: composer.screens)
-                .padding(.horizontal, DS.Space.xl).padding(.vertical, DS.Space.m)
+            StepStrip(steps: composer.screens, tint: AreaAccent.patterns)
+                .padding(.horizontal, DS.Space.xl).padding(.top, DS.Space.xl).padding(.bottom, DS.Space.l)
                 .frame(maxWidth: .infinity)
             Divider()
             Group {
@@ -74,10 +74,13 @@ struct PatternComposerView: View {
                 .cardSurface()
                 if let note = composer.note { Label(note, systemImage: "info.circle").font(.callout).foregroundStyle(.secondary) }
                 VStack(alignment: .leading, spacing: DS.Space.m) {
-                    Text("Or Start From a Kind of Work").font(.headline)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Add Kinds of Work").font(.headline)
+                        Text("Their words join yours. Find Patterns looks for all of it together.").font(.callout).foregroundStyle(.secondary)
+                    }
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: DS.Space.m)], spacing: DS.Space.m) {
                         ForEach(kinds) { k in
-                            WorkKindCard(kind: k, count: composer.counts[k.id] ?? 0) { composer.pick(k) }.disabled(finding)
+                            WorkKindCard(kind: k, count: composer.counts[k.id] ?? 0, on: composer.picked(k)) { composer.pick(k) }.disabled(finding)
                         }
                     }
                 }
@@ -99,28 +102,55 @@ struct PatternComposerView: View {
 }
 
 /// One kind of work: what it is, and how many new patterns carry its names.
-private struct WorkKindCard: View {
+struct WorkKindCard: View {
     let kind: WorkKind
     let count: Int
+    let on: Bool
     let pick: () -> Void
+
+    /// Each kind its own colour, so the grid is read by colour and symbol at a glance. Never red or green: those are
+    /// status colours. Grey when there is nothing new.
+    static func colour(_ id: String) -> Color {
+        switch id {
+        case "apple": .blue
+        case "android": .mint
+        case "web": .teal
+        case "containers": .brown
+        case "vm": .gray
+        case "devops": .orange
+        case "cloud": .cyan
+        case "python": .yellow
+        case "systems": .indigo
+        case "databases": .purple
+        case "localai": .pink
+        case "games": .purple
+        case "media": .orange
+        case "design": .pink
+        default: AreaAccent.patterns
+        }
+    }
 
     var body: some View {
         Button(action: pick) {
             HStack(spacing: DS.Space.m) {
-                SymbolTile(symbol: kind.symbol, color: count > 0 ? AreaAccent.patterns : .secondary, size: 32)
+                SymbolTile(symbol: kind.symbol, color: count > 0 ? Self.colour(kind.id) : .secondary, size: 32)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(kind.title).lineLimit(1)
                     Text(count == 0 ? "Nothing new" : "\(count.formatted()) new pattern\(count == 1 ? "" : "s")")
                         .font(.caption).monospacedDigit().foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
+                Image(systemName: on ? "checkmark.circle.fill" : "plus.circle")
+                    .foregroundStyle(on ? AnyShapeStyle(AreaAccent.patterns) : AnyShapeStyle(.tertiary)).imageScale(.large)
             }
             .padding(DS.Space.m)
             .cardSurface(DS.Radius.inset)
+            .overlay(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).strokeBorder(on ? AreaAccent.patterns.opacity(0.7) : .clear, lineWidth: 1.5))
             .contentShape(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
         }
         .buttonStyle(.plain)
-        .help("“\(kind.words)”")
+        .help(on ? "Take “\(kind.words)” out of your words" : "Add “\(kind.words)” to your words")
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -338,7 +368,18 @@ private struct ComposerResult: View {
                         ComposerPrograms(items: composer.list.items.filter { marked.contains($0.id) })
                         reasons(kept)
                     case .takenBack: head("arrow.uturn.backward.circle.fill", .secondary, "Taken Back", "The patterns are New again.")
-                    case .stopped(let why): head("exclamationmark.triangle.fill", DS.attention, "Stopped", why)
+                    case .stopped(let why):
+                        head("exclamationmark.triangle.fill", DS.attention, "Stopped", why)
+                        if !composer.suspects.isEmpty {
+                            VStack(alignment: .leading, spacing: DS.Space.s) {
+                                Text("What It Stopped On").font(.headline)
+                                Text("Leave these out and the list is made again without them. A line in your words keeps them off next time. "
+                                     + "Or change your words to say the work more exactly. If you know one is yours, mark it Safe yourself, with Touch ID.")
+                                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                ComposerLeft(composer: composer, items: composer.doubted)
+                                    .frame(height: min(CGFloat(composer.doubted.count) * 72 + 24, 280)).listCard()
+                            }
+                        }
                     default: EmptyView()
                     }
                 }
@@ -354,9 +395,19 @@ private struct ComposerResult: View {
                 case .takenBack:
                     Button("Back to the List") { composer.review() }
                     Button("Compose Another") { composer.startOver() }
+                case .stopped:
+                    Button("Back to the List") { composer.review() }
+                    Button("Change Your Words") { composer.edit() }.help("Say the work more exactly, then find again")
                 default: Button("Back to the List") { composer.review() }
                 }
-                Button("Done", action: close).buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
+                if case .stopped = composer.stage, !composer.suspects.isEmpty {
+                    Button("Done", action: close)
+                    Button(composer.suspects.count == 1 ? "Leave It Out" : "Leave Them Out") { composer.leaveOutSuspects() }
+                        .buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
+                        .help("Make the list again without what the second check stopped on")
+                } else {
+                    Button("Done", action: close).buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
+                }
             }
             .buttonStyle(.glass)
         }

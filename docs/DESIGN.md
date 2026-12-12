@@ -28,6 +28,15 @@ the ones a machine can check.
   text (`IconSegments`, the rail). The window's tab bar uses a Liquid Glass lens instead (`glassEffect`, moved with
   `glassEffectID`), as macOS's own toolbar controls do: still no accent colour. The user's accent can be graphite, which made accent-tinted selection
   look unselected.
+- **Several selected rows are one block** (`GlassRowView`, `SelectionRun`): the selection fill joined across the run,
+  rounded only at its ends, outlined round the whole run, one mark down its leading edge at the same place on every
+  row. One row alone keeps the glass lens. A lens per row stacked into a grey wall. From two rows the toolbar shows
+  `SelectionChip` ("12 Selected ×"), which clears them.
+- **A group is a heading, never a tile** (`GroupRowView`): its band on the list's ground under a hairline, as Mail
+  and Finder group. A filled tile is what selection looks like. Rows in a group are not indented: a lone row and a
+  grouped one keep their columns in one line.
+- **Page colours are calm:** a page's backdrop (`PageBackdrop`, `AreaAccent`) never wears red or pink, which read as
+  alarm on a page you spend long on.
 - **Status colours are reserved:** red for stopped, blocked or critical, orange for attention and warnings, green for
   allowed or safe (and the AI check's draining bar, which leads to "allowed"), grey for pending or a question.
   Never the accent colour for something that must be noticed: it can be graphite. Always with an icon or a word, never colour alone.
@@ -192,17 +201,21 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AgentChangesView` | Files beside their difference: a tile for created, edited or deleted, green and red lines with the changed words darker (`WordDiff`) and code in colour (`CodeInk`), unchanged stretches as one row |
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
+| `BlipView`, `BlipMood` | The assistant's companion: idle, thinking, found something, done. One Canvas. Frames run only while thinking, for 1.6 s after a change of mood (a hop and wave, a start) and in large ones (≥ 40 pt, a float). A small one otherwise moves on timers (a blink, a glance). Still with Reduce Motion. Its mood comes from the records' tones, never the model's words |
+| `AssistantAbilitiesView` | Beside the full-window chat: all the assistant can do from `AssistantAbilities`, in groups, each with an example chip to press |
 | `QuickAskView` | A double-click's quick answer: a small window by the pointer, the verdict card, *Open Full Answer…* |
 | `AssistantDock` | The assistant in the window: its field floating over the page, fixed to the window, its panel beside the page when both fit, over it as glass when not. Filling the window it is a page: no glass, text in a 760-point column, and it gives way when you go to a page |
 | `VoiceButton`, `VoiceLine` | The microphone beside a question field: pushed in while it listens, with a ring that follows the voice, and the line that says so or why it can't |
-| `AIGlowButton` | The one look for asking an AI: a glass capsule with a violet light inside, a circle with `iconOnly`. Pressed, it sinks and darkens with a violet edge, and `on` keeps it so while what it opens is open |
-| `AskBarFlight`, `FlightAnchor` | The ask bar closing into the toolbar's Ask and back: a clear window flies a glass capsule between two anchored views. Reduce Motion swaps them at once |
+| `AIGlowButton` | The one look for asking an AI: a glass capsule with a violet light inside, a circle with `iconOnly`. Pressed, it sinks and darkens with a violet edge (on a light window a clear violet tint and a thin violet edge, never grey), and `on` keeps it so while what it opens is open. With `iconOnly` and `lit` it is Send: a solid circle in the AI's colours with a white arrow, faint while there is nothing to send |
+| `CapsuleActionStyle` | A toolbar action beside `AIGlowButton`: the same glass capsule, type and fixed height, in the text colour (Pattern Composer, Tried to Connect). `iconOnly` makes a true circle as tall (`ClassifyListButton`, the same while Classify with AI runs and after). Never a tinted fill: a status colour goes on the icon alone |
+| `SelectionChip` | "12 Selected ×" in a list's toolbar from two selected rows: the count a command acts on, and Clear (Esc) |
+| `AskBarFlight`, `FlightAnchor` | The ask bar closing into the toolbar's Chat button and back: a clear window flies a glass capsule between two anchored views. Reduce Motion swaps them at once |
 | `spotlight(_:)`, `spotlit(_:)`, `SpotlightRow` | What the assistant points at: a comet and a violet wash round a control, a card or a table row, with `scrollsToSpotlight` on the list. A new control worth finding gets a case in `AssistantElement` |
-| `PatternComposerView` | Approving many things at once: the words or a kind, the list by program with ticks and what is left for you, what you are about to approve and how it is checked, then what happened with *Undo*. A `StepStrip` on top says where you are, a `ComposerBar` at the bottom has the one prominent button |
+| `PatternComposerView` | Approving many things at once: the words or a kind, the list by program with ticks and what is left for you, what you are about to approve and how it is checked (on top while it runs), then what happened with *Undo*. A `StepStrip` on top says where you are, a `ComposerBar` at the bottom has the one prominent button |
 | `StepStrip` | A few steps that run one after another, side by side: done, where you are, working, waiting, stopped, skipped. `StepStrip.Mark` draws one in a list. Shown before the start, so you know what will happen |
 | `AssistantResultView` | What a lookup found: figures, a chart, filter chips, five rows and *Show All*, each row opens its page or asks about itself |
 | `AssistantQuitCard` | Something the assistant asks you to end: macOS's facts, what stays and why, one button that asks for Touch ID, and *Force Quit* only for what stayed |
-| `ChartReadout` | Over every resource chart: the scale in words with what 100% is, the peak as a ring on the line with its words above the chart (never over the lines), and under the pointer the moment, the program there, its value and its peak |
+| `ChartReadout` | Over every resource chart: the scale in a column at its right with what 100% is (never over the data), dashed lines across, the peak as a ring on the line with its words above the chart where the card doesn't say them, and under the pointer the moment, the program there, its value and its peak |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
 | `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |
 

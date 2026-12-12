@@ -4,10 +4,19 @@
 
 ### New
 
+- **Blip** – the assistant's companion, a little robot with a terminal face. Thinking, its eyes read across its screen and its antenna sends out rings. Going through records, data streams past and it types. It hops and waves when done, and starts with its antenna lit when it found something worth a look.
+- **Events in a time range, in full** – ask for *between 2 and 3 pm* or *yesterday 9:30* in this Mac's time. The ⓘ on an event in the chat shows all its details.
+- **Events with their CPU** – the assistant finds events at any moment with each one's CPU then and a chart of their processes, in the app and in MCP hosts. An event opens Time Travel at its moment.
+- **What the assistant can do** – the full-window chat lists it at the right: UI commands, every lookup and action, each with an example to press. The sidebar button hides it, with a short slide.
+- **Double-click Chat** – opens the chat in the whole window.
 - **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and changes nothing without you. *Settings ▸ AI* turns it off completely.
 - **Speak to the assistant** (⌥⌘S) – in English, Ukrainian or Russian. Your voice becomes text on this Mac, in a program without network access. *Settings ▸ AI ▸ Voice* picks the languages, whether a pause sends, or turns it off.
 - **UI commands** – *Open the firewall*, *Filter by curl*, *Select Slack*: typed or said, done at once by Hostwatch, with no AI and no chat. The chat lists them as UI commands.
-- **Close the Ask field** – it flies into *Ask* in the toolbar, and back when you press it. In the chat, *Fold* puts it back in the field at the bottom, and × leaves only *Ask*.
+- **Things to have done** – an empty chat offers UI commands and actions for the page beside its questions. The eraser clears the chat.
+- **Commands only** – keep the Ask field and the voice for UI commands, with no AI and nothing leaving the Mac. The welcome guide asks which you want: the AI assistant is recommended, not needed.
+- **Protect only the places you add** – in Protected Files and Folders, leave the built-in sensitive places out and protect only your own folders and files.
+- **Answers above the Ask field** – read the answer where you asked, without opening the chat. *Open in Chat* has the whole conversation.
+- **Close the Ask field** – it flies into *Chat* in the toolbar, which opens the chat. In the chat, *Fold* puts it back in the field at the bottom, and × leaves only *Chat*.
 - **The assistant in the whole window** (⇧⌥⌘A) – for long answers. It goes back to the side when you open a page.
 - **Pattern Composer** (⇧⌘P, in Patterns) – say what work you do or pick a kind, and approve its new patterns together with Touch ID. Four screens in one window, from your work to what was marked. Works without AI, with a strict second check for tricks if you want one. The assistant can prepare the list.
 - **"Highlight it"** – the assistant lights up processes, patterns, domains, stories, sessions, buttons and settings on their own pages.
@@ -65,12 +74,27 @@
 
 ### Faster and lighter
 
+- **Running Now's charts rest between samples** – a new sample slides in for 0.6 s. The charts slid all the time, so the app drew every frame while the page was open.
 - **Automatic suggestions every ten minutes or so** – not every 90 seconds, so they spend far less of your Claude plan. A random one to three minutes is added each time.
 
 ### Fixes
 
+- **Patterns and Events line up** – a pattern on its own and one in a group start their columns at the same place.
+
+- **A held AI button on a light window** – Chat and the other AI buttons show a clear violet tint with a thin edge, not a muddy grey.
+
+- **A highlight catches the eye once** – the light goes round once, then a still outline stays. The chat says what it lit, with *Show Again* and a *Highlight* button on results.
+- **⌘A no longer freezes the window** – selecting every row on Patterns or Events stays quick with thousands of them.
+- **Calmer Patterns** – a slate blue page instead of pink, and groups as headings under a line, not grey tiles that looked selected.
+- **Several selected rows read as selected** – one outlined block with a mark down its edge, not a stack of grey lenses, and *12 Selected ×* in the toolbar. Classify with AI's progress fits beside Pattern Composer, and its list button looks the same while it runs and after.
+- **Stop in the chat** – the same round button as Send, not a wider glass one.
+- **Pattern Composer** – a kind of work adds its words to yours instead of replacing them, and every kind you name is searched, not only the first.
+- **Pattern Composer** – after you approve, its progress shows at the top of the page, not under the list. Patterns and the composer are purple instead of pink, and its button is smaller.
+- **Chart scales beside the chart** – *100% · all 11 cores* and the other labels are in a column at the right, no longer on the data. The peak is said once.
+- **A stopped Pattern Composer offers a way on** – leave out what the second check stopped on, change your words, or mark a doubted pattern Safe yourself with Touch ID. A *Leave out:* line keeps it off.
+- **Pattern Composer's button fits its bar** – it stood taller than the Patterns toolbar.
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
-- **The send button is round** – an icon alone sits in a true circle, not an oval.
+- **A clearer send button** – a true circle, solid with a white arrow when there is something to send and faint when not. The microphone beside it is the same size.
 - **No story from a Swift build** – an agent's long command that edits files and builds a Swift package was a dangerous story: the command was judged by where it was cut, and Swift's own build step taken for a dropped program.
 - **A long agent session shows at once** – its latest steps first, the rest in under a second instead of four or more. Going back to one is instant.
 - **Agents sort by who works** – *Working First* replaces *Running First*, which looked the same as *Newest First*.

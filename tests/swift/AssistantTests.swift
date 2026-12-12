@@ -72,6 +72,23 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         #expect(AssistantSettings(defaults: before).chosen)
     }
 
+    /// Commands only: UI commands still work, anything else gets a note and never reaches a model, even one you chose.
+    @Test func commandsOnlyNeverAsksAModel() async {
+        let defaults = scratchDefaults("hw-assistant-commands-\(UUID().uuidString)")
+        let brain = ScriptedBrain(["hello"])
+        let a = assistant(brain)
+        a.settings.commandsOnly = true
+        a.open = { _ in "x" }
+        await ask(a, "open the firewall")
+        await ask(a, "what ran today?")
+        #expect(brain.got.isEmpty && a.held == nil)
+        #expect(a.messages.map(\.kind) == [.command, .question, .note] && a.messages.last!.text == Assistant.commandsOnlyNote)
+        let saved = AssistantSettings(defaults: defaults)
+        #expect(!saved.commandsOnly)                                            // off unless you choose it
+        saved.commandsOnly = true
+        #expect(AssistantSettings(defaults: defaults).commandsOnly)
+    }
+
     /// The list is written out here too: a tool that changes something can't slip in with the MCP server's next one.
     @Test func onlyTheseLookupsAndAllReadOnly() {
         #expect(AssistantTools.lookups == ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story", "list_domains",

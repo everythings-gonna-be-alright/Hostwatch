@@ -36,7 +36,8 @@ enum AreaAccent {
     /// Found is all attention, so it wears the attention colour itself.
     static let found = Color.orange
     static let events = Color.blue
-    static let patterns = Color.pink
+    /// A calm slate blue: the pink read as red, an alarm on a page you spend long on.
+    static let patterns = Color(red: 0.42, green: 0.52, blue: 0.82)
 }
 
 /// A page's pools of colour behind its glass, as the Protection pages have them: the page's own colour at the top,

@@ -21,8 +21,11 @@ extension Assistant {
             guard let self, self.draft == self.spoken else { return }
             if !words.isEmpty { self.draft = whole(words) }
             guard send else { self.panel.focus += 1; return }
-            // A UI command is its own answer, done on the page. Any other needs the chat.
-            if !self.send() { self.panel.shown = true }
+            // A UI command is its own answer, done on the page. Any other shows above the Ask field, or in the chat
+            // when the field is closed or who answers is still to be chosen.
+            if self.send() { self.panel.peek = false }
+            else if self.panel.shown || !self.settings.bar || self.held != nil { self.panel.shown = true; self.panel.peek = false }
+            else { self.panel.peek = true }
         }
         voice.start()
     }

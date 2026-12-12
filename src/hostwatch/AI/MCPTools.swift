@@ -104,7 +104,7 @@ struct MCPTool {
 
 extension MCPShape {
     static let event = of(["time": .date, "kind": .one(["exec", "net", "file"]), "process": .text, "pid": .whole, "parent_pid": .whole,
-                           "path": .text, "detail": .text, "host?": .text, "inferred?": .flag])
+                           "path": .text, "detail": .text, "host?": .text, "inferred?": .flag, "cpu_percent?": .number])
     static let story = of(["id": .text, "number?": .whole, "severity": .text, "title": .text, "summary": .text, "score": .whole, "steps": .whole,
                            "first_seen": .date, "last_seen": .date, "dismissed": .flag])
     static let step = of(["time": .date, "stage": .text, "process": .text, "pid": .whole, "parent_pid": .whole, "detail": .text, "note": .text])
@@ -140,7 +140,7 @@ extension MCPShape {
 extension MCPServer {
     // The descriptions are constants built once, never changed, read by the one request loop.
     nonisolated(unsafe) static let since: [String: Any] = ["type": "string",   // constant
-        "description": "Start of the time range: relative (\"30m\", \"24h\", \"7d\"), \"today\", \"yesterday\" or an ISO 8601 date. Default 24h."]
+        "description": "Start: \"30m\", \"7d\", \"today\", \"yesterday\", local \"14:00\" or \"yesterday 9:30\", or ISO 8601. Default 24h."]
     nonisolated(unsafe) static let until: [String: Any] = ["type": "string", "description": "End of the time range (same formats). Default now."]   // constant
     nonisolated(unsafe) static let limit: [String: Any] = ["type": "integer", "description": "Maximum results (default 50, max 300)."]   // constant
 
@@ -152,12 +152,14 @@ extension MCPServer {
                              "open_stories": .whole, "latest_story?": .story, "domains": .whole, "new_domains": .whole,
                              "history_since?": .date, "history_bytes": .whole, "ai_engine": .text])),
         MCPTool(name: "search_events", title: "Search events",
-                description: "Recorded events (process starts with command lines, file opens, network connections with hostnames), newest first. Text matches process name, path, target, host or command line; ~ is your home folder.",
+                description: "Recorded events (process starts with command lines, file opens, network connections with hostnames), newest first, each with its process's CPU at that moment, and a CPU chart of the busiest of their processes. Text matches process name, path, target, host or command line; ~ is your home folder.",
                 properties: ["query": ["type": "string", "description": "Text to find, e.g. \"curl\", \"~/.ssh\", \"github.com\"."],
                              "kind": ["type": "string", "enum": ["exec", "net", "file"], "description": "Only this kind."],
                              "pid": ["type": "integer", "description": "Only events of this process id."],
                              "since": since, "until": until, "limit": limit],
-                output: .of(["since": .date, "until": .date, "events": .list(.event), "older_until?": .date, "truncated?": .flag])),
+                output: .of(["since": .date, "until": .date, "events": .list(.event), "older_until?": .date, "truncated?": .flag,
+                             "by?": .one(["cpu"]), "step_seconds?": .whole, "cores?": .whole, "times?": .list(.date),
+                             "series?": .list(.of(["name": .text, "cpu_percent": .list(.number), "memory_bytes": .list(.whole), "written_bytes_per_second": .list(.whole)]))])),
         MCPTool(name: "search_patterns", title: "Search patterns",
                 description: "Learned behaviour patterns (who did what, where) with status (new/safe/suspicious/dangerous), local risk (routine/normal/high), counts and who decided.",
                 properties: ["query": ["type": "string", "description": "Text in the process or pattern."],

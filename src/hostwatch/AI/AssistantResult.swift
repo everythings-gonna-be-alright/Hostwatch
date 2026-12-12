@@ -26,6 +26,14 @@ struct AssistantResult: Equatable, Sendable {
         var live: Int?
         /// The record as it was read, for a question about it. Evidence, never the person's words.
         var record = ""
+        /// What the row opens to show, from the record: label, value, and whether the value is data (monospaced).
+        var facts: [Fact] = []
+    }
+
+    struct Fact: Equatable, Sendable {
+        var label: String
+        var value: String
+        var data = false
     }
 
     struct Figure: Equatable, Identifiable, Sendable {
@@ -90,7 +98,7 @@ struct AssistantResult: Equatable, Sendable {
 
 extension AssistantResult {
     /// One record, read as text that shows on one honest line whatever a program put into it.
-    private struct Fields {
+    struct Fields {
         let o: [String: Any]
         func text(_ key: String, _ limit: Int = 300) -> String { AssistantTools.plain(o[key] as? String ?? "", limit) }
         func int(_ key: String) -> Int { (o[key] as? NSNumber)?.intValue ?? 0 }
@@ -107,7 +115,12 @@ extension AssistantResult {
         let f = Fields(o: o)
         switch tool {
         case "hostwatch_overview": self = Self.overview(f)
-        case "search_events": self.init(title: "Events", rows: f.list("events").map(Self.event), page: .place(.events, search: ""), next: ["Is any of this unusual?"])
+        case "search_events":
+            self.init(title: "Events", rows: f.list("events").map(Self.event), page: .place(.events, search: ""), next: ["Is any of this unusual?"])
+            // Their processes' CPU across the time they cover: a list of times is its own range.
+            if let times = Self.times(f), let first = times.first, let last = times.last, first < last {
+                chart = Self.chart(f, times: times, since: first, until: last.addingTimeInterval(max(60, f.double("step_seconds"))))
+            }
         case "search_patterns":
             self.init(title: "Patterns", rows: f.list("patterns").map(Self.pattern), total: f.int("total"), page: .place(.patterns, search: ""),
                       next: ["Which of these should I look at first?"])
@@ -149,10 +162,30 @@ extension AssistantResult {
 
     private static func target(_ kind: String, _ value: String) -> AssistantTarget? { AssistantTarget(kind: kind, value: value) }
 
+    /// An event opens Time Travel at its moment, where it happened among everything else. Its CPU, when its process
+    /// ran across two minute lists, is in the badge.
     private static func event(_ f: Fields) -> Row {
-        let kind = EventKind(rawValue: f.text("kind"))
-        return Row(symbol: kind?.symbol ?? "circle", title: f.text("process", 60), detail: f.text("detail"), date: f.date("time"),
-                   group: kind?.title ?? "", target: target("process", String(f.int("pid"))), record: f.record)
+        let kind = EventKind(rawValue: f.text("kind")), date = f.date("time")
+        let cpu = (f.o["cpu_percent"] as? NSNumber)?.doubleValue
+        return Row(symbol: kind?.symbol ?? "circle", title: f.text("process", 60), detail: f.text("detail"), date: date,
+                   badge: cpu.map { Badge(text: String(format: $0 < 10 ? "%.1f%% CPU" : "%.0f%% CPU", $0), tone: $0 >= 80 ? .attention : .quiet) },
+                   group: kind?.title ?? "", target: date.map(AssistantTarget.moment) ?? target("process", String(f.int("pid"))), record: f.record,
+                   facts: eventFacts(f, kind: kind, date: date, cpu: cpu))
+    }
+
+    /// An event in full, in the words of the Events page: when to the second, what, who, its parent, where it went.
+    static func eventFacts(_ f: Fields, kind: EventKind?, date: Date?, cpu: Double?) -> [Fact] {
+        let what = switch kind { case .exec: "Started"; case .net: "Connected to"; case .file: "Opened"; default: "Did" }
+        var out: [Fact] = []
+        if let date { out.append(Fact(label: "When", value: date.formatted(date: .abbreviated, time: .standard))) }
+        out.append(Fact(label: what, value: f.text("detail", 600), data: true))
+        if !f.text("host").isEmpty { out.append(Fact(label: "Host", value: f.text("host", 253), data: true)) }
+        out.append(Fact(label: "Process", value: "\(f.text("process", 120)) (\(f.int("pid")))"))
+        if !f.text("path").isEmpty { out.append(Fact(label: "Path", value: f.text("path", 400), data: true)) }
+        if f.int("parent_pid") > 0 { out.append(Fact(label: "Parent", value: String(f.int("parent_pid")))) }
+        if let cpu { out.append(Fact(label: "CPU then", value: String(format: "%.1f%% of one core", cpu))) }
+        if f.flag("inferred") { out.append(Fact(label: "Note", value: "Inferred: the system didn't report it directly")) }
+        return out
     }
 
     private static func status(_ word: String) -> Badge {
@@ -225,22 +258,31 @@ extension AssistantResult {
 
     private static func use(_ f: Fields) -> AssistantResult {
         let by = f.text("by", 10), found = f.list("processes"), live = found.filter { $0.flag("running") }.map { $0.int("pid") }
-        let times = (f.o["times"] as? [String] ?? []).compactMap { Fields(o: ["t": $0]).date("t") }
-        func numbers(_ s: Fields, _ key: String) -> [Double] { (s.o[key] as? [NSNumber] ?? []).map(\.doubleValue) }
-        let lines = f.list("series").map {
-            Usage.Line(name: $0.text("name", 60), cpu: numbers($0, "cpu_percent"), memory: numbers($0, "memory_bytes"), disk: numbers($0, "written_bytes_per_second"))
-        }
-        // A list that was cut to fit would put values at the wrong time: then the rows alone.
-        let whole = !times.isEmpty && !lines.isEmpty && lines.allSatisfy { [$0.cpu, $0.memory, $0.disk].allSatisfy { $0.count == times.count } }
         var out = AssistantResult(title: f.text("title", 120), rows: found.map { p in
             var row = heavy(p, by: by)
             row.group = p.text("series", 60)
             return row
         }, total: f.int("total"), page: live.isEmpty ? nil : .highlight(.processes(live, by: by)), next: ["Is this normal for these programs?"])
-        if whole, let since = f.date("since"), let until = f.date("until"), since < until {
-            out.chart = Usage(by: by, since: since, until: until, step: max(60, f.double("step_seconds")), cores: max(1, f.int("cores")), times: times, lines: lines)
+        if let times = times(f), let since = f.date("since"), let until = f.date("until"), since < until {
+            out.chart = chart(f, times: times, since: since, until: until)
         }
         return out
+    }
+
+    private static func times(_ f: Fields) -> [Date]? {
+        let times = (f.o["times"] as? [String] ?? []).compactMap { Fields(o: ["t": $0]).date("t") }
+        return times.isEmpty ? nil : times
+    }
+
+    /// The lines of `series`, nil when one was cut to fit: it would put values at the wrong time, so the rows alone.
+    private static func chart(_ f: Fields, times: [Date], since: Date, until: Date) -> Usage? {
+        func numbers(_ s: Fields, _ key: String) -> [Double] { (s.o[key] as? [NSNumber] ?? []).map(\.doubleValue) }
+        let lines = f.list("series").map {
+            Usage.Line(name: $0.text("name", 60), cpu: numbers($0, "cpu_percent"), memory: numbers($0, "memory_bytes"), disk: numbers($0, "written_bytes_per_second"))
+        }
+        guard !lines.isEmpty, lines.allSatisfy({ [$0.cpu, $0.memory, $0.disk].allSatisfy { $0.count == times.count } }) else { return nil }
+        return Usage(by: f.text("by", 10).isEmpty ? "cpu" : f.text("by", 10), since: since, until: until, step: max(60, f.double("step_seconds")),
+                     cores: max(1, f.int("cores")), times: times, lines: lines)
     }
 
     private static func trace(_ f: Fields) -> AssistantResult {

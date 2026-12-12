@@ -5,6 +5,8 @@ struct VoiceButton: View {
     @ObservedObject var assistant: Assistant
     @ObservedObject var voice: VoiceInput
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.controlSize) private var size
+    @StateObject private var hover = AIGlowHover()
 
     var body: some View {
         if voice.available {
@@ -14,9 +16,11 @@ struct VoiceButton: View {
                     if voice.state == .starting || voice.state == .finishing { ProgressView().controlSize(.small) }
                     else { Image(systemName: on ? "mic.fill" : "mic").foregroundStyle(on ? AnyShapeStyle(AIGlow.iconGradient) : AnyShapeStyle(.secondary)) }
                 }
-                .font(.body)
-                .frame(width: 24, height: 24)
+                .font(size == .small || size == .mini ? .callout : .body)
+                // The size of Send beside it, with a faint circle under the pointer.
+                .frame(width: size == .small || size == .mini ? 24 : 28, height: size == .small || size == .mini ? 24 : 28)
                 .background {
+                    if !on && hover.on { Circle().fill(Color.primary.opacity(0.08)) }
                     if on {
                         Circle().strokeBorder(AIGlow.iconGradient, lineWidth: 1.5)
                         Circle().fill(AIGlow.iconGradient).opacity(0.12 + 0.3 * voice.level).scaleEffect(still ? 1 : 1 + 0.35 * voice.level)
@@ -25,6 +29,7 @@ struct VoiceButton: View {
                 .contentShape(Circle())
             }
             .buttonStyle(.plain)
+            .onHover { inside in withAnimation(.easeOut(duration: 0.15)) { hover.on = inside } }
             .animation(still ? nil : .easeOut(duration: 0.12), value: voice.level)
             .disabled(assistant.working || voice.state == .finishing)
             .help(on ? "Stop, and keep the words (⌥⌘S). Esc drops them." : "Speak your question (⌥⌘S). \(voice.settings.spoken), on this Mac.")

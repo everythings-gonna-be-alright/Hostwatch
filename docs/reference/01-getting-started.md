@@ -35,8 +35,9 @@ Optional. Two commands show that the file and the app are the real ones.
 
 ### The first day
 
-1. **A short welcome guide.** Five pages say what Hostwatch does, what each tab is for, how decisions work, what the
-   learning day is and how Protection starts. *Help ▸ Welcome Guide* opens it again.
+1. **A short welcome guide.** It says what Hostwatch does, what each tab is for, how decisions work and what the
+   learning day is. You choose who classifies, and how you talk to Hostwatch: the AI assistant (recommended, not
+   needed), commands only on this Mac, or neither. *Help ▸ Welcome Guide* opens it again.
 2. **Hostwatch learns by itself.** For a day it sorts what it sees, in waves at 5, 15 and 60 minutes, then every
    hour. The normal activity of apps signed by Apple, or by the developers of your installed apps, is marked Safe
    without asking you.

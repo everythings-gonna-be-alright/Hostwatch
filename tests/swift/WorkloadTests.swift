@@ -256,6 +256,42 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         }
     }
 
+    /// Stopped on a program: leave it out and the list comes back without it, with a line in your words that keeps it off.
+    @Test func whatTheCheckStoppedOnCanBeLeftOut() async {
+        let world = World(), (c, _) = make([#"{"trick":"b poses as Xcode","suspects":[2],"patterns":[{"n":1,"ok":true},{"n":2,"ok":false}]}"#], world: world)
+        await found(c); c.checker = .claude
+        await approve(c)
+        #expect(c.suspects.map(\.id) == ["b"] && world.marked.isEmpty)
+        c.leaveOutSuspects(); await settled(c)
+        #expect(c.stage == .review && c.list.items.map(\.id) == ["a"] && c.text.hasSuffix("\nLeave out: b") && c.suspects.isEmpty)
+        #expect(world.terms.count == 2 && world.terms[0] == world.terms[1])          // the same names, not "Leave out"
+        c.find(); await settled(c)
+        #expect(c.list.items.map(\.id) == ["a"])                                    // the line keeps it off
+    }
+
+    /// The check's doubt is yours to overrule, one pattern at a time, with Touch ID. Then it isn't left out.
+    @Test func aDoubtedPatternIsYoursToMarkWithTouchID() async {
+        let world = World(), (c, _) = make([#"{"trick":"b poses as Xcode","suspects":[2],"patterns":[{"n":1,"ok":true},{"n":2,"ok":false,"why":"unknown signer"}]}"#], world: world)
+        await found(c); c.checker = .claude
+        await approve(c)
+        #expect(c.doubted.map(\.why) == ["unknown signer"] && world.asked == 1)
+        c.decide("b", .safe); await settled(c)
+        #expect(world.asked == 2 && world.alone["b"] == .safe && c.decided["b"] == .safe)
+        c.leaveOutSuspects(); await settled(c)
+        #expect(!c.text.contains("Leave out"))
+    }
+
+    @Test func leaveOutLinesAreReadApart() {
+        let (words, out) = WorkloadRules.leftOut("I build iOS apps\nleave out: /Applications/Grok Build.app/Contents/MacOS/Cursor Helper\nLeave out:")
+        #expect(words == "I build iOS apps" && out == ["/Applications/Grok Build.app/Contents/MacOS/Cursor Helper"])
+        let real = WorkloadProposal.Item(id: "x", kind: .exec, program: "Cursor Helper", pattern: "", does: "", count: 1, facts: "", path: "/Applications/Cursor.app/Contents/MacOS/Cursor Helper")
+        let fake = WorkloadProposal.Item(id: "y", kind: .exec, program: "Cursor Helper", pattern: "", does: "", count: 1, facts: "", path: "/Applications/Grok Build.app/Contents/MacOS/Cursor Helper")
+        #expect(!WorkloadRules.isLeftOut(real, out) && WorkloadRules.isLeftOut(fake, out))
+        #expect(WorkloadRules.leaveOutLines([fake, fake, real]).count == 2)
+        // Said without numbers, it is about those it didn't let through.
+        #expect(WorkloadCheck.read(#"{"trick":"odd","patterns":[{"n":1,"ok":true},{"n":2,"ok":false}]}"#, count: 2)?.suspects == [2])
+    }
+
     @Test func nothingTickedNothingAsked() async {
         let world = World(), (c, _) = make([], world: world)
         await found(c)
@@ -280,6 +316,18 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
         while c.stage == .finding { await settled(c); await Task.yield() }
         #expect(c.byAI && world.terms.count == 2 || c.note != nil)                        // the list of names may be full already
         #expect(brain.got.count == 1 && brain.got[0].1 == "> I started iOS development and need simulators")
+    }
+
+    /// A kind of work joins what you wrote instead of replacing it, and a second press takes it out again.
+    @Test func aKindJoinsYourWords() throws {
+        let c = PatternComposer(), kind = try #require(WorkKind.all.first)
+        c.text = "I also run a local Postgres"
+        c.pick(kind)
+        #expect(c.text == "I also run a local Postgres\n" + kind.words && c.picked(kind) && c.stage == .describe)
+        let terms = WorkKind.terms(for: c.text)
+        #expect(terms.contains("postgres") && terms.contains("xcode"))                    // both kinds searched, not only the first
+        c.pick(kind)
+        #expect(c.text == "I also run a local Postgres" && !c.picked(kind))
     }
 
     @Test func noModelIsChosenForYou() {
@@ -429,5 +477,16 @@ private let simulator = "/Library/Developer/PrivateFrameworks/CoreSimulator.fram
             let fit = host.fittingSize
             #expect(fit.width == fit.height && fit.width >= 24, "\(symbol) \(size): \(fit)")
         }
+    }
+}
+
+/// Each kind of work is drawn with a symbol macOS has, and in a colour of its own on screen.
+@MainActor @Suite struct WorkKindLooks {
+    @Test func everySymbolExists() {
+        for kind in WorkKind.all { #expect(NSImage(systemSymbolName: kind.symbol, accessibilityDescription: nil) != nil, "\(kind.id): \(kind.symbol)") }
+    }
+
+    @Test func noStatusColours() {
+        for kind in WorkKind.all { #expect(![Color.red, .green].contains(WorkKindCard.colour(kind.id)), "\(kind.id)") }
     }
 }

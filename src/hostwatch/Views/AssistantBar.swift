@@ -2,11 +2,11 @@ import SwiftUI
 
 /// The assistant's question field: the one place to ask or to say where to go. It floats over every page as glass,
 /// fixed to the window (`AskBarSpace` keeps rows reachable under it), and gives way to the panel once that is open.
-/// Closed, it goes into the toolbar's Ask button.
+/// Closed, it goes into the toolbar's Chat button.
 struct AssistantBar: View {
     @ObservedObject var assistant: Assistant
     @ObservedObject var panel: AssistantPanelState
-    let settings: AssistantSettings
+    @ObservedObject var settings: AssistantSettings
     @ObservedObject var flight: AskBarFlight
     let page: AssistantPlace
     @ObservedObject var voice: VoiceInput
@@ -15,8 +15,8 @@ struct AssistantBar: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s) {
-            Image(systemName: "sparkles").font(.title3).foregroundStyle(AIGlow.iconGradient).accessibilityHidden(true)
-            TextField("Ask about this Mac", text: $assistant.draft, prompt: Text("Ask about this Mac, or say what to open"))
+            BlipView(mood: assistant.working ? BlipMood.of(assistant.messages.last, working: true) : .idle, size: 26, lively: true)
+            TextField("Ask about this Mac", text: $assistant.draft, prompt: Text(settings.commandsOnly ? "Say what to open, filter or select" : "Ask about this Mac, or say what to open"))
                 .textFieldStyle(.plain)
                 .focused($typing)
                 .onSubmit { ask(nil) }
@@ -25,7 +25,7 @@ struct AssistantBar: View {
             } else if assistant.working {
                 Text("Looking…").font(.callout).foregroundStyle(.secondary)
             } else if assistant.draft.isEmpty {
-                if let first = page.starters.first {
+                if let first = settings.commandsOnly ? page.actions.first(where: { UICommand.parse($0, on: page) != nil }) : page.starters.first {
                     Button { ask(first) } label: {
                         Text(first).font(.callout).lineLimit(1)
                             .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.xs)
@@ -36,9 +36,10 @@ struct AssistantBar: View {
                     .help("Ask this")
                 }
             }
-            if !assistant.messages.isEmpty, assistant.draft.isEmpty {
-                Button { open() } label: { Image(systemName: "bubble.left.and.text.bubble.right") }
-                    .buttonStyle(.borderless).help("Show the chat (⌥⌘A)").accessibilityLabel("Show the chat")
+            if !assistant.messages.isEmpty, assistant.draft.isEmpty, !panel.peek {
+                // The last answer back above the field, the chat a click further.
+                Button { panel.peek = true } label: { Image(systemName: "text.bubble") }
+                    .buttonStyle(.borderless).help("Show the last answer").accessibilityLabel("Show the last answer")
             }
             VoiceButton(assistant: assistant, voice: voice)
             if !assistant.draft.isEmpty, !voice.on {
@@ -71,23 +72,24 @@ struct AssistantBar: View {
         .contentShape(Capsule())                        // only the bar takes clicks, the rows beside it keep theirs
         .onHover { inside in withAnimation(.easeOut(duration: 0.25)) { hover.on = inside } }
         .padding(.horizontal, DS.Space.xl)
-        .onExitCommand { if voice.on { assistant.unspeak() } else { typing = false } }
+        .onExitCommand { if voice.on { assistant.unspeak() } else if panel.peek { panel.peek = false } else { typing = false } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Assistant")
     }
 
-    /// The answer needs the panel. A UI command doesn't: the page itself is the answer.
+    /// The answer shows above the field. A UI command needs nothing: the page itself is the answer. Choosing who answers
+    /// needs the chat.
     private func ask(_ text: String?) {
         let words = text ?? assistant.draft
         guard !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return open() }
-        if !assistant.send(text) { open() }
+        if assistant.send(text) { panel.peek = false } else if assistant.held != nil { open() } else { panel.peek = true }
     }
 
-    private func open() { panel.shown = true; panel.focus += 1 }
+    private func open() { panel.peek = false; panel.shown = true; panel.focus += 1 }
 }
 
-/// The toolbar's way in while the bar is away: the app's AI button, as high as the buttons beside it. It brings the bar
-/// back, or stands pushed in while the panel is open and closes that. With the bar on screen its place is kept empty,
+/// The toolbar's way in while the bar is away: the app's AI button, as high as the buttons beside it. It opens the chat,
+/// or stands pushed in while the chat is open and closes that. With the bar on screen its place is kept empty,
 /// so nothing beside it moves and the bar has somewhere to go.
 struct AssistantToolbarButton: View {
     @ObservedObject var assistant: Assistant
@@ -97,12 +99,15 @@ struct AssistantToolbarButton: View {
 
     var body: some View {
         let here = (panel.shown || !settings.bar) && !flight.flying
-        AIGlowButton(title: "Ask", on: panel.shown, side: DS.toolbarButton) {
-            if panel.shown { panel.shown = false } else { flight.open(settings) }
+        AIGlowButton(title: "Chat", on: panel.shown, side: DS.toolbarButton) {
+            // The chat itself, not the field: pressing Chat to get a field at the bottom read as the button failing.
+            // A double click's second press arrives after the first opened the side: it fills the window instead of closing.
+            if (NSApp.currentEvent?.clickCount ?? 1) >= 2 { panel.peek = false; panel.shown = true; panel.full = true; panel.focus += 1 }
+            else if panel.shown { panel.shown = false } else { panel.peek = false; panel.shown = true; panel.focus += 1 }
         }
         .background(FlightAnchor { flight.button = $0 })
         .overlay { if assistant.working { AIWorkingGlow(cornerRadius: .infinity).allowsHitTesting(false) } }
-        .help(panel.shown ? "Close the assistant (⌥⌘A)" : "Ask about this Mac and open pages")
+        .help(panel.shown ? "Close the assistant (⌥⌘A)" : "Open the chat: ask about this Mac and open pages (⌥⌘A). Double-click to fill the window.")
         .spotlight(.ask, radius: .infinity, room: 0)
         .accessibilityLabel("Assistant")
         .accessibilityValue(assistant.working ? "Working" : panel.shown ? "Open" : "Closed")
