@@ -8,18 +8,16 @@ struct HeavyProcessesPane: View {
     var body: some View {
         Pane {
             Section {
-                Toggle("Highlight heavy processes in Events", isOn: $ui.heavyHighlight).spotlight(.heavyProcesses).changedMark("holding.heavy")
+                Toggle("Highlight heavy processes in Events", isOn: $ui.heavyHighlight).spotlight(.heavyProcesses)
                 Picker("CPU (average over 30 s)", selection: $ui.heavyCPU) {
                     Text("25% of a core").tag(25.0); Text("50% of a core").tag(50.0)
                     Text("1 full core").tag(100.0); Text("2 cores").tag(200.0)
                 }
                 .disabled(!ui.heavyHighlight)
-                .changedMark("holding.cpu")
                 Picker("Memory", selection: $ui.heavyMemory) {
                     Text("500 MB").tag(0.5); Text("1 GB").tag(1.0); Text("2 GB").tag(2.0); Text("4 GB").tag(4.0)
                 }
                 .disabled(!ui.heavyHighlight)
-                .changedMark("holding.memory")
             } header: {
                 Text("Heavy processes")
             } footer: {
@@ -43,7 +41,7 @@ struct LearningPane: View {
         let _ = ui.refresh
         Pane {
             Section {
-                Toggle("Trust new apps from developers you trust", isOn: $ui.baselineAutoRules).spotlight(.trustDevelopers).changedMark("learning.trust")
+                Toggle("Trust new apps from developers you trust", isOn: $ui.baselineAutoRules).spotlight(.trustDevelopers)
             } header: {
                 Text("Baseline")
             } footer: {
@@ -121,7 +119,7 @@ struct ThreatSections: View {
         let _ = intel.revision
         Group {
             Section {
-                Toggle("Check against known threats", isOn: $intel.enabled).spotlight(.knownThreats).changedMark("threats.known")
+                Toggle("Check against known threats", isOn: $intel.enabled).spotlight(.knownThreats)
                 ForEach([ThreatIntel.Feed.hagezi, .feodo]) { feed in feedRow(feed) }
                 keyedListsRow
                 LabeledContent("Lists") {
@@ -141,7 +139,7 @@ struct ThreatSections: View {
                          + "is a Dangerous story by itself, a HaGeZi or address-only match needs one more sign.")
             }
             Section {
-                Toggle("Watch for exploited macOS vulnerabilities", isOn: $intel.vulnerabilitiesEnabled).spotlight(.vulnerabilities).changedMark("threats.vulnerabilities")
+                Toggle("Watch for exploited macOS vulnerabilities", isOn: $intel.vulnerabilitiesEnabled).spotlight(.vulnerabilities)
                 feedRow(.kev)
                 LabeledContent("This Mac") {
                     Text(intel.pendingUpdate.map { "\(intel.osVersion) · \($0) is waiting" } ?? intel.osVersion)

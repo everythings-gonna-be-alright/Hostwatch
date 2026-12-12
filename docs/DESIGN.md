@@ -220,7 +220,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `ChartReadout` | Over every resource chart: the scale in a column at its right with what 100% is (never over the data), dashed lines across, the peak as a ring on the line with its words above the chart where the card doesn't say them, and under the pointer the moment, the program there, its value and its peak |
 | `Pane`, `Footnote`, `InfoButton` | A Settings page's grouped form, scrolling under its header, and the line under a section: short, with the rest behind ⓘ |
 | `SettingsTile` | A page's icon on a coloured tile, as System Settings draws its own: the colour names the page, never a state |
-| `changedMark(_:)`, `SettingValue` | A dot in the margin of a setting off its default. `SettingValue` reads, sets and restores it, for Restore Defaults and Undo |
+| `SettingValue` | Reads, sets and restores a setting, for Restore Defaults and Undo |
 | `DangerZone` | What erases, last on its page, in red, each action confirming what goes |
 | `AIFlowStrip` | Where evidence goes when an AI looks at it: this Mac, the local model, the strong model. What leaves the Mac has an orange edge and a globe |
 | `HUDPreview` | A setting with a look shows it: the HUD as set, over a desktop, with the latest rows |

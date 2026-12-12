@@ -62,7 +62,7 @@ extension AppDelegate {
     /// Room for the configured rows at the configured text size, plus header and padding.
     func overlaySize() -> NSSize {
         let s = model.overlayScale
-        let rows = CGFloat(model.overlayRows) * (rowHeight(s) + 1)
+        let rows = CGFloat(model.overlayRows) * rowPitch(s)
         return NSSize(width: model.overlayWidth + 2, height: (rows + model.overlayChrome(s)).rounded(.up))
     }
 

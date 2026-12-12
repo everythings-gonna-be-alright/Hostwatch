@@ -43,29 +43,6 @@ struct InfoButton: View {
     }
 }
 
-private struct ChangedMark: ViewModifier {
-    let id: String
-    @EnvironmentObject private var ui: SettingsState
-
-    func body(content: Content) -> some View {
-        content.overlay(alignment: .leading) {
-            if ui.isChanged(id) {
-                // Inside the row's own inset: further out, the card's edge cut the dot in half.
-                Circle().fill(Color.accentColor).frame(width: 6, height: 6)
-                    .offset(x: -9)
-                    .help("Changed from the default")
-                    .accessibilityLabel("Changed from the default")
-                    .transition(.scale.combined(with: .opacity))
-            }
-        }
-    }
-}
-
-extension View {
-    /// A dot in the margin while the setting `id` (a `SettingValue.id`) differs from its default.
-    func changedMark(_ id: String) -> some View { modifier(ChangedMark(id: id)) }
-}
-
 /// What erases: last on its page, in red, each action confirming what goes.
 struct DangerZone<Content: View>: View {
     var footer: String
@@ -179,8 +156,10 @@ struct HUDPreview: View {
                     if items.isEmpty {
                         Text("New activity shows here").font(.system(size: 11 * s)).foregroundStyle(HUDInk.secondary)
                     }
-                    ForEach(items) { item in
-                        EventRow(event: item.event, status: signatures.status(for: item.event), s: s, count: item.count)
+                    VStack(alignment: .leading, spacing: rowGap(s)) {
+                        ForEach(items) { item in
+                            EventRow(event: item.event, status: signatures.status(for: item.event), s: s, count: item.count)
+                        }
                     }
                     if model.overlayShowResources {
                         Text("CPU · memory · network · events per second")

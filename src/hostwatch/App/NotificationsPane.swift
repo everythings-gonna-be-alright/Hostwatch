@@ -13,7 +13,7 @@ struct NotificationsPane: View {
     var body: some View {
         Pane {
             Section {
-                Toggle("Allow notifications", isOn: $alerts.choices.allowed).spotlight(.notifications).changedMark("notifications.allowed")
+                Toggle("Allow notifications", isOn: $alerts.choices.allowed).spotlight(.notifications)
                 if alerts.refusedByMacOS {
                     LabeledContent {
                         Button("Open System Settings…") { CriticalAlerts.openSystemSettings() }
@@ -39,14 +39,13 @@ struct NotificationsPane: View {
                             Image(systemName: kind.symbol).foregroundStyle(.secondary)
                         }
                     }
-                    .changedMark("notifications.\(kind.key)")
                 }
                 .disabled(!alerts.choices.allowed)
             } header: {
                 Text("Notify me about")
             }
             Section {
-                Toggle("Play Hostwatch's own sounds", isOn: $sounds).changedMark("notifications.sounds")
+                Toggle("Play Hostwatch's own sounds", isOn: $sounds)
             } header: {
                 Text("Sounds")
             } footer: {

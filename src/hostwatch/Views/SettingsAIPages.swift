@@ -27,7 +27,7 @@ struct ModelsPane: View {
                 Picker("Engine", selection: $classifier.engine) {
                     ForEach(AIEngine.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                .pickerStyle(.radioGroup).spotlight(.aiEngine).changedMark("models.engine")
+                .pickerStyle(.radioGroup).spotlight(.aiEngine)
                 LabeledContent("Local model") {
                     Label(status.label, systemImage: status.isReady ? "checkmark.circle.fill" : "exclamationmark.circle")
                         .foregroundStyle(status.isReady ? .green : .orange)
@@ -54,10 +54,10 @@ struct ChecksPane: View {
         Pane {
             AICheckSettingSection()
             Section {
-                Toggle("Suggest for new patterns automatically", isOn: $classifier.autoClassify).spotlight(.aiSuggestions).changedMark("checks.suggest")
+                Toggle("Suggest for new patterns automatically", isOn: $classifier.autoClassify).spotlight(.aiSuggestions)
                 Toggle("Accept AI suggestions without asking", isOn: Binding(
                     get: { signatures.autoAcceptAI },
-                    set: { signatures.autoAcceptAI = $0; ui.refresh += 1 })).spotlight(.acceptAI).changedMark("checks.accept")
+                    set: { signatures.autoAcceptAI = $0; ui.refresh += 1 })).spotlight(.acceptAI)
             } header: {
                 Text("Suggestions")
             } footer: {
@@ -212,13 +212,12 @@ struct AICheckSettingSection: View {
 
     var body: some View {
         Section {
-            Toggle("Check new launches, file access and connections with AI first", isOn: $on).spotlight(.aiCheck).changedMark("checks.aiCheck")
+            Toggle("Check new launches, file access and connections with AI first", isOn: $on).spotlight(.aiCheck)
             Picker("Notices while the AI checks", selection: $style) {
                 ForEach(AINoticePreference.Style.allCases, id: \.self) { Text($0.title).tag($0.rawValue) }
             }
             .pickerStyle(.segmented)
             .disabled(!on)
-            .changedMark("checks.style")
             if style != AINoticePreference.Style.off.rawValue {
                 LabeledContent("Show them for") {
                     HStack(spacing: DS.Space.l) {

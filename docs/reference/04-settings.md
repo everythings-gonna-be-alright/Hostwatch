@@ -4,10 +4,9 @@ Open Settings with ⌘,. A sidebar lists its pages in three groups: Hostwatch, P
 listed below with its default.
 
 - **Search:** ⌘F, or the field on top of the sidebar. It finds a setting by its name or the words people use for it
-  (*password* finds the abuse.ch key, *freeze* finds Hold). The arrows move through the results and ↩ opens one: the
+  (*password* finds the abuse.ch key, *miner* finds Heavy Processes). The arrows move through the results and ↩ opens one: the
   page opens and the setting lights up.
-- **Changed from the default:** a dot beside each setting you changed, and on its page in the sidebar. *Restore
-  Defaults* in a page's header puts that page back.
+- **Restore Defaults:** in a page's header while something on it differs from the default. It puts that page back.
 - **Undo:** each change shows a note at the bottom for ten seconds, with *Undo*.
 - **Danger Zone:** what erases sits last on its page, in red, and asks first.
 - **ⓘ:** a short line under a section, with the whole explanation behind ⓘ.

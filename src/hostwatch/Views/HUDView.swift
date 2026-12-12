@@ -86,7 +86,7 @@ struct HUDView: View {
                 }
                 .padding(.vertical, 8)
             } else {
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: rowGap(s)) {
                     // The panel's height is fixed (the rows you chose), so the list gives way to what's above it: each
                     // banner takes about two rows, the attention card a row per line and one for its padding. Repeats
                     // fold into one row (HUDFold).
@@ -173,7 +173,7 @@ struct HUDView: View {
 
     /// Panel height for the current rows, matching AppDelegate.overlaySize().
     private var contentHeight: CGFloat {
-        CGFloat(model.overlayRows) * (rowHeight(s) + 1) + model.overlayChrome(s)
+        CGFloat(model.overlayRows) * rowPitch(s) + model.overlayChrome(s)
     }
 
     private func beginResize() {
@@ -185,8 +185,8 @@ struct HUDView: View {
     private func resize(dx: CGFloat, dy: CGFloat) {
         let width = min(max(resizeStart.width + dx, HUDModel.widthRange.lowerBound), HUDModel.widthRange.upperBound)
         // Whole rows only after a full row of movement, so a sideways drag never changes the height.
-        let startRows = (resizeStart.height - model.overlayChrome(s)) / (rowHeight(s) + 1)
-        let rows = Int(startRows.rounded()) + Int((dy / (rowHeight(s) + 1)).rounded(.towardZero))
+        let startRows = (resizeStart.height - model.overlayChrome(s)) / rowPitch(s)
+        let rows = Int(startRows.rounded()) + Int((dy / rowPitch(s)).rounded(.towardZero))
         let clampedRows = min(max(rows, HUDModel.rowRange.lowerBound), HUDModel.rowRange.upperBound)
         if abs(width - model.overlayWidth) >= 1 { model.overlayWidth = width.rounded() }
         if clampedRows != model.overlayRows { model.overlayRows = clampedRows }
@@ -436,6 +436,9 @@ struct ResizeGrip: NSViewRepresentable {
 
 /// Height of one HUD row at a given text scale (shared with the panel sizing).
 func rowHeight(_ s: CGFloat) -> CGFloat { (16 * s).rounded(.up) }
+/// The space between rows, the same in the HUD and its preview in Settings.
+func rowGap(_ s: CGFloat) -> CGFloat { (4 * s).rounded() }
+func rowPitch(_ s: CGFloat) -> CGFloat { rowHeight(s) + rowGap(s) }
 
 
 enum HUDInk {
@@ -476,17 +479,14 @@ struct EventRow: View {
 
     var body: some View {
         HStack(spacing: 6) {
+            // A stripe only for what needs a look: a green one on every Safe row said nothing. Inside the row, not
+            // offset out of it: the HUD clips its list, and a stripe outside the row was cut off there.
+            Rectangle().fill(stripe ?? .clear)
+                .frame(width: 2 * s, height: rowHeight(s) - 2)
+                .padding(.trailing, -3 * s)
             KindTile(kind: event.kind, size: 12 * s)
                 .saturation(stripe == nil ? 0 : 1)              // a tinted icon only where there's a bar
                 .opacity(stripe == nil ? 0.5 : 1)
-                .overlay(alignment: .leading) {
-                    // A stripe only for what needs a look: a green one on every Safe row said nothing.
-                    if let stripe {
-                        Rectangle().fill(stripe)
-                            .frame(width: 2 * s, height: rowHeight(s) - 2)
-                            .offset(x: -5 * s)
-                    }
-                }
             // The name has the most room: it's what you recognise.
             Text(event.name)
                 .font(.system(size: 11.5 * s, weight: flagged ? .bold : quiet ? .regular : .semibold))

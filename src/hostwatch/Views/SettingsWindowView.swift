@@ -93,16 +93,11 @@ struct SettingsWindowView: View {
 
     private func row(_ page: SettingsPage) -> some View {
         let selected = ui.page == page
-        let changed = ui.changedCount(page)
         return Button { ui.open(page) } label: {
             HStack(spacing: DS.Space.s) {
                 SettingsTile(page: page)
                 Text(page.title).lineLimit(1)
                 Spacer(minLength: DS.Space.xs)
-                if changed > 0 {
-                    Circle().fill(Color.accentColor).frame(width: 6, height: 6)
-                        .help(changed == 1 ? "One setting changed from the default" : "\(changed) settings changed from the default")
-                }
             }
             .padding(.horizontal, 6)
             .frame(height: 30)
@@ -113,7 +108,6 @@ struct SettingsWindowView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
-        .accessibilityValue(changed > 0 ? "\(changed) changed" : "")
     }
 
     @ViewBuilder private var results: some View {

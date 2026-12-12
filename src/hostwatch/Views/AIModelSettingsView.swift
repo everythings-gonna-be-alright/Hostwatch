@@ -20,7 +20,6 @@ struct AIModelSettings: View {
             Picker("Provider", selection: $state.local) {
                 ForEach(LocalModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
             }
-            .changedMark("models.local")
             .onChange(of: revision) { state.reload() }
             if state.local == .apple {
                 Picker("Model", selection: $state.apple) {
@@ -96,7 +95,6 @@ struct StrongModelSettings: View {
     var body: some View {
         Section {
             CloudProviderPicker(selection: $state.provider)
-            .changedMark("models.provider")
             .onChange(of: state.provider) { changed() }
             .onChange(of: revision) { state.reload() }
             switch state.provider {

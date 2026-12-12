@@ -32,7 +32,7 @@ struct GeneralPane: View {
                          + "where you can also remove it.")
             }
             Section {
-                Toggle("Show agents in the menu bar menu", isOn: $ui.agentsInMenuBar).spotlight(.agentsInMenu).changedMark("general.agentsInMenu")
+                Toggle("Show agents in the menu bar menu", isOn: $ui.agentsInMenuBar).spotlight(.agentsInMenu)
             } header: {
                 Text("Agents")
             } footer: {
@@ -96,8 +96,8 @@ struct GeneralPane: View {
                         }
                     }
                 }
-                Toggle("Check for updates automatically", isOn: $updates.automatic).spotlight(.updates).changedMark("general.updates")
-                Toggle("Show urgent security notices", isOn: $notices.enabled).spotlight(.urgentNotices).changedMark("general.notices")
+                Toggle("Check for updates automatically", isOn: $updates.automatic).spotlight(.updates)
+                Toggle("Show urgent security notices", isOn: $notices.enabled).spotlight(.urgentNotices)
             } header: {
                 Text("Updates")
             } footer: {
@@ -182,9 +182,9 @@ struct HUDPane: View {
         Pane {
             Section { HUDPreview(model: model, signatures: signatures) }
             Section {
-                Toggle("Show HUD", isOn: $model.overlayEnabled).spotlight(.showHUD).changedMark("hud.show")
-                Toggle("Click-through", isOn: $model.overlayClickThrough).spotlight(.hudClickThrough).changedMark("hud.clickThrough")
-                Toggle("Show CPU, memory, network and events per second", isOn: $model.overlayShowResources).changedMark("hud.resources")
+                Toggle("Show HUD", isOn: $model.overlayEnabled).spotlight(.showHUD)
+                Toggle("Click-through", isOn: $model.overlayClickThrough).spotlight(.hudClickThrough)
+                Toggle("Show CPU, memory, network and events per second", isOn: $model.overlayShowResources)
             } footer: {
                 Footnote("Show or hide it from anywhere with ⌃⌥⌘H.",
                          more: "Turn off click-through to move it by its header, "
@@ -204,7 +204,6 @@ struct HUDPane: View {
                     Text(model.overlayBackground.detail).font(.callout).foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 4)
-                .changedMark("hud.background")
                 LabeledContent("Contrast") {
                     Slider(value: $model.overlayOpacity, in: 0...1) {
                         EmptyView()
@@ -216,14 +215,13 @@ struct HUDPane: View {
                     .frame(width: 260)
                 }
                 .help("How dark the background is under the HUD's white text")
-                .changedMark("hud.contrast")
                 if model.overlayOpacity < 0.25 {
                     Label("Low contrast: white text can be hard to read over bright windows.", systemImage: "eye")
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 Picker("Text size", selection: $model.overlayScale) {
                     ForEach(HUDModel.scaleOptions, id: \.1) { Text($0.0).tag($0.1) }
-                }.spotlight(.hudTextSize).changedMark("hud.textSize")
+                }.spotlight(.hudTextSize)
                 LabeledContent("Size and position") { Button("Reset", action: reset) }
             } header: {
                 Text("Appearance")
@@ -244,8 +242,8 @@ struct HistoryPane: View {
     var body: some View {
         Pane {
             Section {
-                Toggle("Record activity history", isOn: $history.enabled).spotlight(.recordHistory).changedMark("history.record")
-                Toggle("Leave out of history what isn't watched", isOn: $history.applyExclusions).changedMark("history.exclusions")
+                Toggle("Record activity history", isOn: $history.enabled).spotlight(.recordHistory)
+                Toggle("Leave out of history what isn't watched", isOn: $history.applyExclusions)
                 Picker("Maximum size", selection: Binding(
                     get: { history.maxBytes },
                     set: { if $0 < 0 { custom() } else { history.maxBytes = $0 } })) {
@@ -255,7 +253,7 @@ struct HistoryPane: View {
                     }
                     Divider()
                     Text("Custom…").tag(Int64(-1))
-                }.spotlight(.historySize).changedMark("history.size")
+                }.spotlight(.historySize)
             } footer: {
                 Footnote("Exclusions off: record everything the collector sees. Oldest files are removed past the "
                          + "maximum size. " + history.statusText)
