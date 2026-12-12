@@ -108,8 +108,6 @@ struct AgentsView: View {
     @Environment(\.accessibilityReduceMotion) private var still
     /// A row of All Sessions growing into the session's header. Reduce Motion: it is just there.
     private var grow: Animation? { still ? nil : .snappy(duration: 0.35) }
-    /// The sidebar's order, kept between launches.
-    @AppStorage("agentsSessionOrder") private var order = AgentSessionOrder.newest
     nonisolated static let sidebarKey = "agentsSidebar"
     static var sidebarOpen: Bool {
         get { UserDefaults.standard.object(forKey: sidebarKey) as? Bool ?? true }
@@ -204,7 +202,6 @@ struct AgentsView: View {
             HStack(alignment: .center) {
                 Text("Sessions").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 Spacer()
-                orderMenu
                 SidebarCollapseButton(collapsed: false) { toggleSidebar() }
             }
             .padding(.leading, 18)
@@ -213,8 +210,12 @@ struct AgentsView: View {
             List(selection: Binding<Int?>(get: { state.overview ? Self.all : current?.id }, set: choose)) {
                 Label("All Sessions", systemImage: "square.grid.2x2").font(.callout).padding(.vertical, 4).tag(Self.all)
                     .help("Every session on one page: working or waiting, time, tokens and what needs a look")
-                ForEach(ordered) { s in
-                    SessionRow(session: s, said: activity(s), paused: pausing.isPaused(s.id)).tag(s.id)
+                ForEach(sections, id: \.section) { group in
+                    Section(group.section.title) {
+                        ForEach(group.sessions) { s in
+                            SessionRow(session: s, said: activity(s), paused: pausing.isPaused(s.id)).tag(s.id)
+                        }
+                    }
                 }
             }
             .listStyle(.sidebar)
@@ -281,32 +282,14 @@ struct AgentsView: View {
         state.compact = false
     }
 
-    /// As you picked. By when each started holds still while agents work, by last activity they swapped places on every
-    /// call. Working First moves one only when it starts or ends a turn.
-    private var ordered: [AgentSession] {
-        order.sorted(sessions) { !pausing.isPaused($0.id) && (activity($0) ?? $0.activity()) == .working }
+    /// Who needs you on top, then who works, then who waits: the top of the list is always the next thing to do. Newest
+    /// first in each, so a session moves only when its state changes.
+    private var sections: [(section: AgentSidebarSection, sessions: [AgentSession])] {
+        AgentSidebarSection.group(sessions) { !pausing.isPaused($0.id) && (activity($0) ?? $0.activity()) == .working }
     }
 
-    private var orderMenu: some View {
-        Menu {
-            Picker("Sort Sessions", selection: $order) {
-                ForEach(AgentSessionOrder.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.inline)
-        } label: {
-            Image(systemName: "arrow.up.arrow.down")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .frame(width: SidebarCollapseButton.size.width, height: SidebarCollapseButton.size.height)
-                .contentShape(Rectangle())
-        }
-        .menuStyle(.button)
-        .buttonStyle(.borderless)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("Sort the sessions: \(order.title)")
-        .accessibilityLabel("Sort sessions, \(order.title)")
-    }
+    /// The sections in one list: the rail, All Sessions and the keys go by it.
+    private var ordered: [AgentSession] { sections.flatMap(\.sessions) }
 
     @ViewBuilder private var empty: some View {
         if looking { lookingNow } else { noneRunning }
@@ -389,8 +372,8 @@ struct AgentsView: View {
     }
 }
 
-/// One session in the sidebar: its maker's mark, topic and where it works, a dot while it runs, and a count of what is
-/// worth a look.
+/// One session in the sidebar: its topic in bold, then its maker's small mark with where it works and when, a dot while it runs, and a
+/// count of what is worth a look.
 private struct SessionRow: View {
     let session: AgentSession
     /// Its state from its transcript, for the one on screen.
@@ -399,11 +382,14 @@ private struct SessionRow: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s) {
-            AgentBadge(agent: session.agent, size: 18)
             VStack(alignment: .leading, spacing: 0) {
-                Text(session.topic).font(.callout).lineLimit(1).truncationMode(.tail)
-                Text(([session.workplace, Self.started(session.started)].filter { !$0.isEmpty }).joined(separator: " · "))
-                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                // The whole width for the topic: the maker's mark is small, on the line with where and when.
+                Text(session.topic).font(.callout.weight(.semibold)).lineLimit(1).truncationMode(.tail)
+                HStack(spacing: 4) {
+                    AgentBadge(agent: session.agent, size: 11)
+                    Text(([session.workplace, Self.started(session.started)].filter { !$0.isEmpty }).joined(separator: " · "))
+                        .font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                }
             }
             Spacer(minLength: 0)
             let n = session.warnings

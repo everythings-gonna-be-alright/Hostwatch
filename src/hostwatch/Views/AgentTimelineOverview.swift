@@ -351,8 +351,43 @@ struct TimelineConversation: View {
                 }
             }
         }
+        .overlay(alignment: .topLeading) {
+            ToolBarHover(list: list, tracks: tracks, width: width, x: x, now: now, hover: hover).allowsHitTesting(false)
+        }
         .modifier(NoteHover(list: list, width: width, origin: origin, x: x, now: now, tools: true, hover: hover, state: state,
                             tracks: tracks))
+    }
+}
+
+/// The tool call under the pointer, lit as the prompt pills are: a brighter bar, an edge, and the trace's sign at its
+/// end, so a bar reads as something that opens the trace and not as a drawing.
+private struct ToolBarHover: View {
+    let list: [TranscriptEntry]
+    let tracks: [Int]
+    let width: CGFloat
+    let x: (Double, CGFloat) -> CGFloat
+    let now: Double
+    @ObservedObject var hover: TimelineHover
+
+    var body: some View {
+        if let e = hover.note, e.kind == .tool, let i = list.firstIndex(where: { $0.id == e.id }) {
+            let x0 = max(0, x(e.ts, width)), x1 = min(width, x(e.end ?? now, width))
+            let y = 5 + CGFloat(tracks.indices.contains(i) ? tracks[i] : 0) * TimelineConversation.trackHeight
+            let rect = CGRect(x: x0, y: y, width: max(4, x1 - x0), height: TimelineConversation.trackHeight - 4)
+            let tint = AgentTraceTitles.tint(e.tool)
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(tint.opacity(0.18))
+                    .strokeBorder(Color.primary.opacity(0.7), lineWidth: 1.5)
+                    .frame(width: rect.width + 4, height: rect.height + 4)
+                    .offset(x: rect.minX - 2, y: rect.minY - 2)
+                Image(systemName: "text.book.closed.fill").font(DS.Face.mark).foregroundStyle(.primary)
+                    .padding(3)
+                    .background(Circle().fill(.regularMaterial))
+                    .offset(x: min(rect.maxX + 4, width - 16), y: rect.midY - 8)
+            }
+            .transition(.opacity)
+        }
     }
 }
 
@@ -415,6 +450,8 @@ private struct NoteHover: ViewModifier {
     var tracks: [Int] = []
     /// The talk row's prompts: a click on one's mark or words narrows the lanes to it.
     var prompts: [AgentTimeline.PromptSpan] = []
+    /// Over something a click opens: the pointer says so.
+    @StateObject private var clickable = ExpandState()
 
     func body(content: Content) -> some View {
         content
@@ -427,13 +464,17 @@ private struct NoteHover: ViewModifier {
                     if hover.event != nil { hover.event = nil }
                     let e = nearest(p)
                     if hover.note?.id != e?.id { hover.note = e }
+                    let opens = e != nil || prompt(at: p) != nil
+                    if clickable.open != opens { clickable.open = opens }
                     hover.point = CGPoint(x: p.x + origin.x, y: p.y + origin.y)
                 case .ended:
                     guard hover.laneID.hasPrefix("conv|") else { return }
                     hover.point = nil
                     hover.note = nil
+                    clickable.open = false
                 }
             }
+            .pointerStyle(clickable.open ? .link : nil)
             .onTapGesture(coordinateSpace: .local) { p in
                 if let span = prompt(at: p) {
                     withAnimation(.snappy(duration: 0.25)) { state.promptSpan = span }

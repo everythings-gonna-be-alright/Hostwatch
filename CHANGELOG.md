@@ -11,6 +11,8 @@
 - **Double-click Chat** – opens the chat in the whole window.
 - **Quiet the questions from the chat** – say what got noisy, and a card offers each program and folder, and each exact command, to allow, found from your latest answers. Touch ID approves it.
 - **Always Allow in Folder** – a protected-file question allows the program in the file's folder, or one above it, not only this file.
+- **Pick what a call lists in the trace** – *Show* ▸ *What the Mac Saw*: processes, files or connections. A reply with hundreds of calls builds only what is on screen.
+
 - **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and changes nothing without you. *Settings ▸ AI* turns it off completely.
 - **Speak to the assistant** (⌥⌘S) – in English or Ukrainian. Your voice becomes text on this Mac, in a program without network access. *Settings ▸ AI ▸ Voice* picks the languages, whether a pause sends, or turns it off.
 - **UI commands** – *Open the firewall*, *Filter by curl*, *Select Slack*: typed or said, done at once by Hostwatch, with no AI and no chat. The chat lists them as UI commands.
@@ -32,7 +34,12 @@
 - **Dive into one prompt** – click a prompt's button on the agent timeline and the lanes show only its stretch, the arrows step to the next.
 - **The agent graph is a tree** – the agent leads to your prompts, each prompt to its commands, and what no prompt asked for sits in its own box.
 - **A panel's hide button is on the panel** – the agent graph's details and the Patterns inspector fold to a slim rail from their own corner.
-- **Agent sessions in a sidebar** – on the left as on Protection, folding to a rail of agent marks (⌃⌘S), newest started first or sorted as you pick.
+- **Agent sessions in a sidebar** – on the left as on Protection, folding to a rail of agent marks (⌃⌘S), in sections: *Needs You*, *Working*, *Waiting*.
+- **Review an agent one finding at a time** – *Needs a Look* is a card with *Fine* (F), *Block* (B) and *Show in Trace* (↩) always shown, then *All reviewed*.
+- **Agent trace in Summary or Detail** – Summary shows a card per prompt with its last words and chips: what needs a look, files changed, commands, connections.
+- **Live +/− in Changes** – lines added and removed on each file and in all, as the agent writes. *All Files* shows every difference in one scroll, as `git diff` does.
+- **Plain words for agent commands in Settings** – the switch moved from the agent graph to *Settings ▸ AI ▸ Agents*.
+- **Clickable on the agent timeline** – a tool call's bar and a command's name light up under the pointer, with the trace's sign.
 - **The agent trace shows the newest step first** – *now* on top under your prompt, a time column beside it, each call in words before its command.
 - **New stories notify you** – a macOS notification with the chain and its signs. Click it to open the story.
 - **Attempts to reach this Mac notify you** – a port scan, a new device, or any try on a network you don't trust.
@@ -100,6 +107,10 @@
 - **Top processes by CPU** – no longer empty for a minute every half hour, when the newest process list was a full one.
 - **Fewer repeat questions** – the second *Allow Once* of a pattern offers *Allow for This Session*. A git fetch is one pattern per host, not per repository. A program your test run started goes on when you don't answer, still watched.
 - **Blocked, not Dangerous** – the status Always Block sets is called Blocked, which is what it does. Stories keep Dangerous.
+- **Claude's own icon on agent sessions** – the installed Claude app's, small and on the line with where and when, so the topic gets the row's width. It replaces a large tile with an A.
+
+- **Changes shows work in a worktree under /tmp** – an agent's edits there were taken for temporary files and left out.
+
 - **The assistant answers in your language** – the language of your question, not of what it looked up.
 - **A clearer send button** – a true circle, solid with a white arrow when there is something to send and faint when not. The microphone beside it is the same size.
 - **No story from a Swift build** – an agent's long command that edits files and builds a Swift package was a dangerous story: the command was judged by where it was cut, and Swift's own build step taken for a dropped program.

@@ -658,8 +658,33 @@ final class AgentSessions: ObservableObject {
     }
 }
 
-/// How the Agents sidebar lists its sessions. Newest First by default: a session holds its place, the one you just
-/// started is on top.
+/// The Agents sidebar's sections: who needs you on top, then who works, then who waits, then (Time Travel) who ended.
+/// Newest first in each, so a session holds its place until its state changes.
+enum AgentSidebarSection: Int, CaseIterable, Sendable {
+    case needsYou, working, waiting, ended
+
+    var title: String {
+        switch self {
+        case .needsYou: "Needs You"
+        case .working: "Working"
+        case .waiting: "Waiting"
+        case .ended: "Ended"
+        }
+    }
+
+    static func of(_ s: AgentSession, working: (AgentSession) -> Bool) -> Self {
+        s.warnings > 0 ? .needsYou : !s.isLive ? .ended : working(s) ? .working : .waiting
+    }
+
+    /// Only the sections that hold a session, in order.
+    static func group(_ sessions: [AgentSession], working: (AgentSession) -> Bool) -> [(section: Self, sessions: [AgentSession])] {
+        let newest = AgentSessionOrder.newest.sorted(sessions)
+        let by = Dictionary(grouping: newest) { of($0, working: working) }
+        return allCases.compactMap { c in by[c].map { (c, $0) } }
+    }
+}
+
+/// An order for a list of sessions: the menu bar's agents go newest first, a session holds its place.
 enum AgentSessionOrder: String, CaseIterable, Sendable {
     case newest, oldest, live, name
 

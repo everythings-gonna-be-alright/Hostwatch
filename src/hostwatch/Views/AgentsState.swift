@@ -31,6 +31,14 @@ final class AgentsState: ObservableObject {
     @Published var traceOpen: Set<String> = []
     @Published var showReasoning = true
     @Published var showReplies = true
+    /// What the Mac saw that the trace lists under a call: processes, files, connections. Never none.
+    @Published var seenKinds: Set<EventKind> = Set(EventKind.allCases)
+
+    func showKind(_ kind: EventKind) -> Binding<Bool> {
+        Binding(get: { self.seenKinds.contains(kind) }, set: { on in
+            if on { self.seenKinds.insert(kind) } else if self.seenKinds.count > 1 { self.seenKinds.remove(kind) }
+        })
+    }
     @Published var onlyWorthALook = false
     @Published var traceFocus: String?
     /// The scroll on its way there.
@@ -68,25 +76,28 @@ final class AgentsState: ObservableObject {
         traceJump += 1
         view = .trace
     }
-    /// Prompt cards opened or folded by hand. Untouched, the newest and those worth a look are open.
+    /// Prompt cards opened or folded by hand. Untouched, Summary folds them all to how they ended, Detail opens the
+    /// newest and those worth a look.
     @Published var turnsOpen: Set<String> = []
     @Published var turnsClosed: Set<String> = []
+    /// The trace's level: a card per prompt with its outcome (the default), or every step. Kept between launches.
+    @Published var summary = UserDefaults.standard.object(forKey: AgentsState.summaryKey) as? Bool ?? true {
+        didSet { UserDefaults.standard.set(summary, forKey: Self.summaryKey) }
+    }
+    nonisolated static let summaryKey = "agentTraceSummary"
 
     func isOpen(_ turn: TraceTurn, newest: Bool) -> Bool {
         if turnsClosed.contains(turn.id) { return false }
         if turnsOpen.contains(turn.id) { return true }
-        return newest || turn.flagged
+        return !summary && (newest || turn.flagged)
     }
 
-    /// Whether any of these prompts (the session on screen) is open: what Fold All and Open All go by.
-    func anyTurnOpen(_ turns: [TraceTurn]) -> Bool {
-        turns.contains { isOpen($0, newest: $0.id == turns.last?.id) }
-    }
-
-    /// Folds or opens these prompts, leaving other sessions' as they were.
-    func setTurns(_ turns: [TraceTurn], open: Bool) {
+    /// Switches the level: what you opened or folded by hand in these prompts goes back to the level's own.
+    func setSummary(_ on: Bool, turns: [TraceTurn]) {
         let ids = Set(turns.map(\.id))
-        if open { turnsClosed.subtract(ids); turnsOpen.formUnion(ids) } else { turnsOpen.subtract(ids); turnsClosed.formUnion(ids) }
+        turnsOpen.subtract(ids)
+        turnsClosed.subtract(ids)
+        summary = on
     }
 
     func toggleTurn(_ turn: TraceTurn, newest: Bool) {

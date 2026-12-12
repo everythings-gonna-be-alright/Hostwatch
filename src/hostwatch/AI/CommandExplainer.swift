@@ -61,7 +61,7 @@ final class CommandExplainer: ObservableObject {
     /// Why it can't explain now ("the model isn't ready"), for the switch's help.
     @Published private(set) var problem: String?
 
-    static let key = "explainAgentCommands"
+    nonisolated static let key = "explainAgentCommands"
     static let cap = 3_000
     private let fileURL: URL?
     private var queue: [String] = []
@@ -76,15 +76,21 @@ final class CommandExplainer: ObservableObject {
         }
     }
 
-    /// On by default only where the commands stay on this Mac (Apple's model, a server on this Mac).
-    var enabled: Bool {
+    /// Settings ▸ AI's switch. On by default only where the commands stay on this Mac (Apple's model, a server on
+    /// this Mac): elsewhere they would leave it.
+    nonisolated static var isOn: Bool {
         get {
-            if let set = UserDefaults.standard.object(forKey: Self.key) as? Bool { return set }
+            if let set = UserDefaults.standard.object(forKey: key) as? Bool { return set }
             return LocalModelChoice.model().staysOnMac
         }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+
+    var enabled: Bool {
+        get { Self.isOn }
         set {
             objectWillChange.send()
-            UserDefaults.standard.set(newValue, forKey: Self.key)
+            Self.isOn = newValue
             if !newValue { queue = [] }
         }
     }

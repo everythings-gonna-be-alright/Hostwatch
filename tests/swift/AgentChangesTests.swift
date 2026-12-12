@@ -80,6 +80,40 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: trap))
     }
 
+    /// Each file's +/− as git counts it, moving as the agent writes, and counted again only for a file that changed.
+    @Test func linesAddedAndRemovedFollowTheWrites() throws {
+        let r = try Repo(["a.txt": "one\ntwo\nthree\n", "b.txt": "keep\n"])
+        r.write("a.txt", "one\n2\nthree\nfour\n")
+        r.write("new.txt", "x\ny\n")
+        let writes = ["a.txt", "b.txt", "new.txt"].map { AgentWrite(path: r.root + "/" + $0, last: 1, program: "x") }
+        let since = Date().addingTimeInterval(-60)
+        let (first, known) = AgentChangesState.counted(AgentChanges.resolve(writes, project: r.root, since: since), known: [:])
+        let by = Dictionary(uniqueKeysWithValues: first.map { (($0.path as NSString).lastPathComponent, $0) })
+        #expect(by["a.txt"]?.added == 2 && by["a.txt"]?.removed == 1)
+        #expect(by["new.txt"]?.added == 2 && by["new.txt"]?.removed == 0)
+        #expect(by["b.txt"]?.added == nil)                                  // unchanged: not counted
+        #expect(AgentChanges.total(first) == (4, 1))
+        // A count kept for a file that didn't change is used as it is, even when it is wrong: proof nothing ran again.
+        var stale = known
+        let a = r.root + "/a.txt"
+        stale[a] = AgentChangesState.Counted(key: known[a]!.key, added: 99, removed: 0)
+        let again = AgentChangesState.counted(AgentChanges.resolve(writes, project: r.root, since: since), known: stale).0
+        #expect(again.first { $0.path == a }?.added == 99)
+        // Written again: counted again.
+        r.write("a.txt", "one\n2\nthree\nfour\nfive and more text\n")
+        let after = AgentChangesState.counted(AgentChanges.resolve(writes, project: r.root, since: since), known: stale).0
+        #expect(after.first { $0.path == a }?.added == 3)
+    }
+
+    @Test func fiveBlocksInProportion() {
+        #expect(DiffStat.blocks(added: 0, removed: 0) == (0, 0, 5))
+        #expect(DiffStat.blocks(added: 3, removed: 0) == (1, 0, 4))
+        #expect(DiffStat.blocks(added: 300, removed: 1) == (4, 1, 0))        // a removal always shows
+        #expect(DiffStat.blocks(added: 1, removed: 300) == (1, 4, 0))
+        #expect(DiffStat.blocks(added: 20, removed: 20) == (2, 2, 1))
+        #expect(LineDiff.count(old: Data("a\nb\n".utf8), new: Data("a\nc\nd\n".utf8))! == (2, 1))
+    }
+
     @Test func outsideTheProjectComesFirst() {
         func c(_ path: String, _ last: Double, outside: Bool) -> AgentChange {
             AgentChange(write: AgentWrite(path: path, last: last, program: ""), state: .edited, outside: outside)
@@ -95,6 +129,22 @@ import Testing
             AgentWrite.add(e, to: &list)
         }
         #expect(list.keys.sorted() == ["/p/a"] && list["/p/a"]?.count == 2)
+    }
+
+    /// A worktree under /tmp is work (its `.git` is a file there): its writes count, under either name of the folder.
+    /// The rest of /tmp stays temporary.
+    @Test func aWorktreeUnderTmpCounts() throws {
+        let tree = "/private/tmp/hostwatch-tree-\(UUID().uuidString)", loose = "/private/tmp/hostwatch-loose-\(UUID().uuidString)"
+        try FileManager.default.createDirectory(atPath: tree + "/src", withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(atPath: loose, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(atPath: tree); try? FileManager.default.removeItem(atPath: loose) }
+        try Data("gitdir: /elsewhere\n".utf8).write(to: URL(fileURLWithPath: tree + "/.git"))
+        var list: [String: AgentWrite] = [:]
+        for e in [file("/x/n", pid: 1, "w", tree + "/src/A.swift"), file("/x/n", pid: 1, "w", String(tree.dropFirst(8)) + "/src/A.swift"),
+                  file("/x/n", pid: 1, "w", loose + "/out.log")] {
+            AgentWrite.add(e, to: &list)
+        }
+        #expect(list.keys.sorted() == [tree + "/src/A.swift"] && list[tree + "/src/A.swift"]?.count == 2)
     }
 
     @Test func aDifferenceShowsTheChangeWithAFewLinesAround() throws {

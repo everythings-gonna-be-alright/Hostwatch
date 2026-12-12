@@ -42,9 +42,12 @@ struct AgentReviewView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: 14) {
-            AgentBadge(agent: s.agent, size: 52)
             VStack(alignment: .leading, spacing: 6) {
-                Text(s.topic).font(.title2.weight(.semibold)).lineLimit(2)
+                // The maker's mark at the size of the words beside it: a large tile outweighed the topic.
+                HStack(alignment: .firstTextBaseline, spacing: DS.Space.s) {
+                    AgentBadge(agent: s.agent, size: 18).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                    Text(s.topic).font(.title2.weight(.semibold)).lineLimit(2)
+                }
                 Text(facts).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 FlowLayout(spacing: 6) {
                     Chip(text: s.isLive ? "Live" : "Ended", symbol: s.isLive ? "circle.fill" : "stop.circle", color: .secondary)

@@ -273,6 +273,8 @@ private struct TimelineLaneRow: View {
     let hover: TimelineHover
     let actions: HUDActions
     @StateObject private var over = ExpandState()
+    /// The pointer on the name: a name that finds its call lights up like a button.
+    @StateObject private var onName = ExpandState()
 
     private var lane: AgentLane { row.lane }
     /// Folded, a lane draws what is below it too.
@@ -319,6 +321,16 @@ private struct TimelineLaneRow: View {
             .accessibilityHidden(lane.children.isEmpty)
             Button { findsCall ? state.show(inTrace: laneEvents) : toggle() } label: { name }
                 .buttonStyle(.plain)
+                .background {
+                    if findsCall, onName.open {
+                        RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(Color.primary.opacity(0.08))
+                            .strokeBorder(Color.primary.opacity(0.25), lineWidth: 0.5)
+                            .padding(.vertical, 3).padding(.horizontal, -4)
+                    }
+                }
+                .pointerStyle(findsCall ? .link : nil)
+                .onHover { onName.open = $0 }
+                .animation(.snappy(duration: 0.15), value: onName.open)
                 .help((words.map { $0 + "\n" } ?? "") + (lane.detail.isEmpty ? lane.title : lane.detail)
                       + (findsCall ? "\nClick to find the call that ran it in the trace" : ""))
                 .accessibilityLabel(accessibilityText)
@@ -363,7 +375,11 @@ private struct TimelineLaneRow: View {
                     .help("Worth a look: " + lane.reasons.sorted().joined(separator: ", "))
                     .accessibilityHidden(true)
             }
-            if !count.isEmpty {
+            if findsCall, onName.open {
+                // Where a click goes, as the prompt pills show their zoom sign.
+                Image(systemName: "text.book.closed").font(DS.Face.mark).foregroundStyle(.secondary)
+                    .transition(.opacity).accessibilityHidden(true)
+            } else if !count.isEmpty {
                 Text(count).font(.caption).monospacedDigit().foregroundStyle(.secondary).fixedSize()
             }
         }

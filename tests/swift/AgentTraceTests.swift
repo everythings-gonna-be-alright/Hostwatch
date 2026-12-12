@@ -202,12 +202,13 @@ import Testing
         #expect(railTime(12) == "+0:12" && railTime(100) == "+1:40" && railTime(3725) == "+62:05")
     }
 
-    @Test func aFoldedCardSaysItInOneLine() {
-        let g = AgentTrace.Gist(changed: ["/r/a.swift", "/r/b.swift", "/r/c.swift", "/r/d.swift"], commands: 1, connections: 2, failed: 1)
-        #expect(g.line(tools: 9) == "Changed a.swift, b.swift, c.swift and 1 more · ran 1 command · 2 connections · 1 failed")
-        #expect(AgentTrace.Gist(commands: 2).line(tools: 2) == "Ran 2 commands")
-        #expect(AgentTrace.Gist().line(tools: 4) == "Only read and searched")
-        #expect(AgentTrace.Gist().line(tools: 0).isEmpty)
+    @Test func aSummaryCardSaysItInChips() {
+        let g = AgentTrace.Gist(changed: ["/r/a.swift", "/r/b.swift", "/r/c.swift"], commands: 12, connections: 1, failed: 1)
+        let chips = AgentTrace.chips(g, flags: 2)
+        #expect(chips.map(\.text) == ["2 worth a look", "3 files changed", "12 commands", "1 connection", "1 failed"])
+        #expect(chips.filter(\.warns).map(\.text) == ["2 worth a look"])      // only what needs a look has colour
+        #expect(AgentTrace.chips(AgentTrace.Gist(changed: ["/r/a"]), flags: 0).map(\.text) == ["1 file changed"])
+        #expect(AgentTrace.chips(AgentTrace.Gist(), flags: 0).isEmpty)
     }
 
     /// One reply per line part, as Claude Code writes it: each part repeats the reply's usage.
@@ -299,21 +300,25 @@ extension AgentTraceTests {
     }
 }
 
-/// The fold buttons go by the session on screen, and touch only its prompts.
+/// Summary folds every prompt, Detail opens the newest and those worth a look. Switching resets only the session on
+/// screen.
 @MainActor @Suite struct TraceFoldTests {
     private func turn(_ id: String) -> TraceTurn {
         TraceTurn(prompt: TranscriptEntry(id: id, kind: .prompt, ts: 0), start: 0, end: 0)
     }
 
-    @Test func foldingOneSessionLeavesAnotherAsItWas() {
+    @Test func summaryFoldsAndDetailOpens() {
         let state = AgentsState()
+        state.summary = true
         let a = [turn("a1"), turn("a2")], b = [turn("b1"), turn("b2")]
-        #expect(state.anyTurnOpen(a) && state.anyTurnOpen(b))              // the newest of each is open
-        state.setTurns(a, open: false)
-        #expect(!state.anyTurnOpen(a))
-        #expect(state.anyTurnOpen(b))                                       // Fold All, not Open All, over here
-        state.setTurns(b, open: true)
-        #expect(!state.anyTurnOpen(a) && b.allSatisfy { state.isOpen($0, newest: false) })
+        #expect(!state.isOpen(a[1], newest: true))                          // Summary: even the newest is a card
+        state.toggleTurn(a[0], newest: false)
+        state.toggleTurn(b[0], newest: false)
+        #expect(state.isOpen(a[0], newest: false))                          // a click opens one
+        state.setSummary(false, turns: a)
+        #expect(state.isOpen(a[1], newest: true) && !state.isOpen(a[0], newest: false))
+        #expect(state.isOpen(b[0], newest: false))                          // the other session keeps what you opened
+        state.summary = true
     }
 
     @Test func aSessionIsWorkingOrIdle() {
@@ -329,3 +334,17 @@ extension AgentTraceTests {
     }
 }
 
+
+/// Show picks which of what the Mac saw a call lists: one kind alone, never none.
+@MainActor @Suite struct TraceKindsTests {
+    @Test func oneKindAloneNeverNone() {
+        let state = AgentsState()
+        state.showKind(.exec).wrappedValue = false
+        state.showKind(.net).wrappedValue = false
+        #expect(state.seenKinds == [.file])
+        state.showKind(.file).wrappedValue = false
+        #expect(state.seenKinds == [.file])
+        state.showKind(.net).wrappedValue = true
+        #expect(state.seenKinds == [.file, .net])
+    }
+}

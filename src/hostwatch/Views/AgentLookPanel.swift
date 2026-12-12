@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// What in a session needs a look, above its trace, as a short inbox: the most serious thing in full, the rest one line
-/// each. Show it, block it or call it fine, with the pointer or the keys. A clean session has no panel: the header
-/// says so.
+/// What in a session needs a look, above its trace, as a review: one thing at a time on a card, the most serious first.
+/// Call it fine, block it or show it, with the buttons or the keys, and the next one takes its place. Show All lists
+/// them. A clean session has no panel: the header says so.
 struct AgentLookPanel: View {
     let session: AgentSession
     let index: AgentLookIndex
@@ -23,7 +23,7 @@ struct AgentLookPanel: View {
 
     var body: some View {
         let rows = AgentLook.rows(stories: traveling ? [] : desk.stories(of: session), findings: session.findings ?? [], loose: index.loose)
-        let shown = state.lookAll ? rows : Array(rows.prefix(AgentLook.short))
+        let shown = state.lookAll ? rows : rows.filter { $0.id == AgentLook.current(state.lookSelected, in: rows.map(\.id)) }
         Group {
             if rows.isEmpty, offered == nil {
                 EmptyView()
@@ -32,9 +32,11 @@ struct AgentLookPanel: View {
                 EmptyView()                                     // scrolled into the trace: the header's line still counts them
             } else {
                 VStack(alignment: .leading, spacing: 0) {
-                    heading(rows.count)
+                    heading(rows.map(\.id))
                     if open, !rows.isEmpty {
-                        if state.lookAll, rows.count > 8 {
+                        if !state.lookAll, let row = shown.first {
+                            card(row)
+                        } else if rows.count > 8 {
                             ScrollViewReader { proxy in
                                 ScrollView { list(shown) }.frame(height: 300)
                                     .onChange(of: state.lookSelected) { _, id in if let id { proxy.scrollTo(id) } }
@@ -49,7 +51,7 @@ struct AgentLookPanel: View {
                 .focusable()
                 .focused($focused)
                 .focusEffectDisabled()                          // the selected row shows where the keys are
-                .onKeyPress(keys: [.upArrow, .downArrow, .return, .space, .escape, KeyEquivalent("f"), KeyEquivalent("b")]) { key in
+                .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow, .return, .space, .escape, KeyEquivalent("f"), KeyEquivalent("b")]) { key in
                     press(key, rows: rows, shown: shown)
                 }
                 .onAppear { takeKeys(rows) }
@@ -79,11 +81,12 @@ struct AgentLookPanel: View {
 
     private func press(_ key: KeyPress, rows: [AgentLookRow], shown: [AgentLookRow]) -> KeyPress.Result {
         guard key.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
-        let row = shown.first { $0.id == state.lookSelected }
+        let ids = rows.map(\.id)
+        let row = rows.first { $0.id == AgentLook.current(state.lookSelected, in: ids) }
         switch key.key {
-        case .upArrow, .downArrow:
+        case .upArrow, .downArrow, .leftArrow, .rightArrow:
             guard open else { return .ignored }
-            state.lookSelected = AgentLook.step(state.lookSelected, by: key.key == .upArrow ? -1 : 1, in: shown.map(\.id))
+            step(by: key.key == .upArrow || key.key == .leftArrow ? -1 : 1, in: ids)
             if state.lookPreview != nil { state.lookPreview = state.lookSelected }
         case .escape:
             guard state.lookSelected != nil else { return .ignored }
@@ -160,6 +163,12 @@ struct AgentLookPanel: View {
         }
     }
 
+    /// The previous or next thing to review. The card starts on the most serious, so a first step goes from there.
+    private func step(by n: Int, in ids: [String]) {
+        state.lookSelected = AgentLook.step(AgentLook.current(state.lookSelected, in: ids), by: n, in: ids)
+        if state.lookPreview != nil { state.lookPreview = state.lookSelected }
+    }
+
     private func show(_ seen: [ActivityEvent]) {
         if hasTranscript { state.show(inTrace: seen); return }
         guard let e = seen.max(by: { $0.ts < $1.ts }) else { return }
@@ -171,8 +180,10 @@ struct AgentLookPanel: View {
 
     // MARK: The list
 
-    private func heading(_ n: Int) -> some View {
-        HStack(spacing: DS.Space.s) {
+    private func heading(_ ids: [String]) -> some View {
+        let n = ids.count
+        let at = AgentLook.current(state.lookSelected, in: ids).flatMap(ids.firstIndex(of:)) ?? 0
+        return HStack(spacing: DS.Space.s) {
             if n > 0 {
                 Button { withAnimation(move) { open.toggle() } } label: {
                     HStack(spacing: DS.Space.s) {
@@ -180,12 +191,18 @@ struct AgentLookPanel: View {
                             .rotationEffect(.degrees(open ? 90 : 0))
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(DS.attention)
                         Text("Needs a Look").font(.callout.weight(.semibold))
-                        Text(n.formatted()).font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                        Text(open && !state.lookAll && n > 1 ? "\(at + 1) of \(n)" : n.formatted())
+                            .font(.callout).monospacedDigit().foregroundStyle(.secondary)
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(open ? "Fold the list" : "Show the list")
+                .help(open ? "Fold the review" : "Show the review")
+            } else if offered != nil {
+                // The last one answered: say so, with the way back still offered.
+                Label("All reviewed", systemImage: "checkmark.circle.fill")
+                    .font(.callout.weight(.semibold)).foregroundStyle(.green)
+                    .transition(.opacity)
             }
             if let act = offered {
                 HStack(spacing: DS.Space.s) {
@@ -195,58 +212,105 @@ struct AgentLookPanel: View {
                         .buttonStyle(.glass).controlSize(.small)
                         .help("Put it back as it was (⌘Z)")
                 }
-                .padding(.leading, n > 0 ? DS.Space.s : 0)
+                .padding(.leading, DS.Space.s)
                 .transition(.opacity)
             }
             Spacer(minLength: DS.Space.s)
             if focused, open, n > 0 {
-                Text("↩ Open   Space Preview   F Fine   B Block").font(.caption).foregroundStyle(.secondary).lineLimit(1).layoutPriority(-1)
+                Text(state.lookAll ? "↑↓ Move   Space Preview" : "← → Step   Space Preview").font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(1).layoutPriority(-1)
                     .accessibilityHidden(true)
             }
-            if open, n > AgentLook.short {
-                Button(state.lookAll ? "Show Fewer" : "Show All \(n)") { withAnimation(move) { state.lookAll.toggle() } }
+            if open, n > 1 {
+                if !state.lookAll {
+                    HStack(spacing: DS.Space.xs) {
+                        Button { withAnimation(move) { step(by: -1, in: ids) } } label: { Image(systemName: "chevron.left") }
+                            .disabled(at == 0).help("The previous one (←)").accessibilityLabel("Previous")
+                        Button { withAnimation(move) { step(by: 1, in: ids) } } label: { Image(systemName: "chevron.right") }
+                            .disabled(at == n - 1).help("The next one (→)").accessibilityLabel("Next")
+                    }
                     .buttonStyle(.glass).controlSize(.small)
+                }
+                Button(state.lookAll ? "One at a Time" : "Show All \(n)") { withAnimation(move) { state.lookAll.toggle() } }
+                    .buttonStyle(.glass).controlSize(.small)
+                    .help(state.lookAll ? "Review them one by one" : "Every one as a line")
             }
         }
         .padding(.horizontal, DS.Space.l).padding(.vertical, DS.Space.xs)
         .animation(move, value: offered?.id)
     }
 
+    /// The thing to review, in full: what happened, where, how often, and the three answers always in view. The way
+    /// onward is the prominent one: look before you judge.
+    private func card(_ row: AgentLookRow) -> some View {
+        let words = LookWords(row), can = choices(row)
+        return VStack(alignment: .leading, spacing: DS.Space.m) {
+            HStack(alignment: .top, spacing: DS.Space.m) {
+                SymbolTile(symbol: words.symbol, color: words.color, size: 24).frame(width: 28)
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: DS.Space.s) {
+                        Text(words.title).font(.headline).lineLimit(2)
+                        if words.unexplained { unexplained }
+                    }
+                    if !words.what.isEmpty {
+                        Text(words.what).font(words.data ? DS.Face.data : .callout).foregroundStyle(.secondary)
+                            .lineLimit(3).truncationMode(.middle).textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text(words.facts).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: DS.Space.s) {
+                Spacer(minLength: 0)
+                if can.blocked { Text("Blocked").font(.caption).foregroundStyle(.secondary) }
+                if let c = can.fine { Button { c.run() } label: { KeyedTitle(title: c.title, key: "F") }.help(c.help) }
+                if let c = can.block { Button { c.run() } label: { KeyedTitle(title: c.title, key: "B") }.help(c.help) }
+                if let c = can.open {
+                    Button { c.run() } label: { KeyedTitle(title: c.title, key: "↩") }.help(c.help).buttonStyle(.glassProminent)
+                }
+            }
+            .buttonStyle(.glass).controlSize(.small).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(DS.Space.m)
+        .background(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous).fill(DS.insetFill))
+        .padding(.horizontal, DS.Space.s).padding(.top, DS.Space.xs)
+        .contentShape(Rectangle())
+        .onTapGesture { focused = true }
+        .contextMenu {
+            ForEach(can.all, id: \.title) { c in Button(c.title) { c.run() } }
+            Divider()
+            Button("Preview") { state.lookSelected = row.id; state.lookPreview = row.id }
+        }
+        .popover(isPresented: Binding(get: { state.lookPreview == row.id }, set: { if !$0, state.lookPreview == row.id { state.lookPreview = nil } }),
+                 arrowEdge: .bottom) {
+            AgentLookPreview(words: words, events: index.events[row.id] ?? []) { state.lookPreview = nil }.hostwatchStyle()
+        }
+        .id(row.id)
+        .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(words.title)
+        .accessibilityActions { ForEach(can.all, id: \.title) { c in Button(c.title) { c.run() } } }
+    }
+
     private func list(_ rows: [AgentLookRow]) -> some View {
         VStack(spacing: DS.Space.hairline) {
-            ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in line(row, whole: i == 0) }
+            ForEach(rows) { row in line(row) }
         }
         .padding(.horizontal, DS.Space.s).padding(.top, DS.Space.xs)
     }
 
-    private func line(_ row: AgentLookRow, whole: Bool) -> some View {
+    /// Show All: a line each, the buttons where you point and on the row the keys act on.
+    private func line(_ row: AgentLookRow) -> some View {
         let words = LookWords(row), can = choices(row)
         let selected = state.lookSelected == row.id
-        // The first row keeps its buttons. The others show them where you point, and on the row the keys act on.
-        let buttons = whole || selected || hover.id == row.id
+        let buttons = selected || hover.id == row.id
         return HStack(spacing: DS.Space.m) {
-            SymbolTile(symbol: words.symbol, color: words.color, size: whole ? 20 : 16).frame(width: 20)
-            if whole {
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: DS.Space.s) {
-                        Text(words.title).font(.callout.weight(.medium)).lineLimit(1).truncationMode(.tail)
-                        if words.unexplained { unexplained }
-                    }
-                    HStack(spacing: 6) {
-                        Text(words.program).fixedSize()
-                        Text(words.what).font(words.data ? DS.Face.data : .caption).lineLimit(1).truncationMode(.middle)
-                        if words.count > 1 { Text("\(words.count.formatted()) times").monospacedDigit().fixedSize() }
-                        Text(words.when).fixedSize()
-                    }
-                    .font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: DS.Space.s)
-            } else {
-                Text(words.title).font(.callout).lineLimit(1).truncationMode(.tail).layoutPriority(1)
-                if words.unexplained { Image(systemName: "questionmark.circle").font(.caption).foregroundStyle(.secondary).help(Self.unexplainedHelp) }
-                Text(words.what).font(words.data ? DS.Face.data : .caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                Spacer(minLength: DS.Space.s)
-            }
+            SymbolTile(symbol: words.symbol, color: words.color, size: 16).frame(width: 20)
+            Text(words.title).font(.callout).lineLimit(1).truncationMode(.tail).layoutPriority(1)
+            if words.unexplained { Image(systemName: "questionmark.circle").font(.caption).foregroundStyle(.secondary).help(Self.unexplainedHelp) }
+            Text(words.what).font(words.data ? DS.Face.data : .caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            Spacer(minLength: DS.Space.s)
             if buttons {
                 HStack(spacing: DS.Space.s) {
                     ForEach(can.all, id: \.title) { c in Button(c.title) { c.run() }.help(c.help) }
@@ -259,7 +323,7 @@ struct AgentLookPanel: View {
             }
         }
         .padding(.horizontal, DS.Space.s)
-        .frame(height: whole ? 42 : 28)
+        .frame(height: 28)
         .background { if selected { RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(DS.selectionFill) } }
         .contentShape(Rectangle())
         .onHover { over in if over { hover.id = row.id } else if hover.id == row.id { hover.id = nil } }
@@ -328,6 +392,13 @@ private struct LookWords {
     }
 
     var when: String { RelativeDateTimeFormatter.short.localizedString(for: last, relativeTo: Date()) }
+
+    /// "python3 · 3 times, from 20:41 to 20:56", or "python3 · 20:56".
+    var facts: String {
+        let time = { (d: Date) in d.formatted(date: .omitted, time: .shortened) }
+        return count > 1 ? "\(program) · \(count.formatted()) times, from \(time(first)) to \(time(last))"
+            : "\(program) · \(time(last))"
+    }
 }
 
 /// Space on a row: all of it, without leaving the list.
@@ -345,7 +416,7 @@ private struct AgentLookPreview: View {
             }
             Text(words.what).font(words.data ? DS.Face.data : .callout).textSelection(.enabled).lineLimit(8)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(facts).font(.caption).foregroundStyle(.secondary)
+            Text(words.facts).font(.caption).foregroundStyle(.secondary)
             if words.unexplained { Text("No tool call in the agent's transcript explains it.").font(.caption).foregroundStyle(.secondary) }
             if !events.isEmpty {
                 Divider()
@@ -365,11 +436,5 @@ private struct AgentLookPreview: View {
         .focusable().focused($focused).focusEffectDisabled()
         .onKeyPress(.space) { close(); return .handled }
         .onAppear { focused = true }
-    }
-
-    private var facts: String {
-        let time = { (d: Date) in d.formatted(date: .omitted, time: .shortened) }
-        return words.count > 1 ? "\(words.program) · \(words.count.formatted()) times, from \(time(words.first)) to \(time(words.last))"
-            : "\(words.program) · \(time(words.last))"
     }
 }

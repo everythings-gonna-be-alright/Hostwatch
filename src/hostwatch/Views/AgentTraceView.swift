@@ -16,8 +16,11 @@ struct AgentTraceView: View {
     let actions: HUDActions
     @ObservedObject var state: AgentsState
 
+    /// Nothing worth a look: the filter has nothing to keep, so it is neither shown nor applied.
+    private var anyFlagged: Bool { turns.contains(where: \.flagged) }
+
     private var shown: [TraceTurn] {
-        state.onlyWorthALook ? turns.filter(\.flagged) : turns
+        state.onlyWorthALook && anyFlagged ? turns.filter(\.flagged) : turns
     }
 
     var body: some View {
@@ -125,7 +128,6 @@ struct AgentTraceView: View {
         case .none, .read: break
         }
         if filtered { return "Nothing in this session matches the search." }
-        if state.onlyWorthALook { return "Nothing in this session was worth a look." }
         return "The transcript has no prompts yet."
     }
 
@@ -133,18 +135,26 @@ struct AgentTraceView: View {
 
     private var toolbar: some View {
         HStack(spacing: DS.Space.m) {
-            Toggle(isOn: $state.onlyWorthALook) { Label("Worth a Look", systemImage: "exclamationmark.triangle") }
-                .help("Only the prompts where something was worth a look")
+            if anyFlagged {
+                Toggle(isOn: $state.onlyWorthALook) { Label("Worth a Look", systemImage: "exclamationmark.triangle") }
+                    .help("Only the prompts where something was worth a look")
+            }
             Menu {
                 Toggle("Reasoning", isOn: $state.showReasoning)
                 Toggle("Replies", isOn: $state.showReplies)
+                Section("What the Mac Saw") {
+                    ForEach([EventKind.exec, .file, .net], id: \.self) { kind in
+                        Toggle(kind.title, isOn: state.showKind(kind))
+                            .disabled(state.seenKinds == [kind])                 // one kind always shows
+                    }
+                }
             } label: {
                 Label("Show", systemImage: "line.3.horizontal.decrease")
             }
             .toggleStyle(.automatic)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Show or hide what the agent thought and what it wrote back")
+            .help("Show or hide what the agent thought, what it wrote back, and which of the processes, files and connections the Mac saw")
             Spacer(minLength: DS.Space.s)
             Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(1).layoutPriority(-1)
             let spent = AgentTranscript.usage(transcript.entries)
@@ -153,12 +163,12 @@ struct AgentTraceView: View {
                     .help("The session so far" + (transcript.skipped ? ", in the part of its transcript read" : "")
                           + ". " + TokenTag.words(spent, total: true))
             }
-            // This session's prompts only: the fold sets hold every session's.
-            let anyOpen = state.anyTurnOpen(turns)
-            Button(anyOpen ? "Fold All" : "Open All") {
-                withAnimation(.snappy(duration: 0.25)) { state.setTurns(turns, open: !anyOpen) }
-            }
-            .help(anyOpen ? "Fold every prompt to its gist" : "Open every prompt")
+            IconSegments(selection: Binding(get: { state.summary },
+                                            set: { on in withAnimation(.snappy(duration: 0.25)) { state.setSummary(on, turns: turns) } }), items: [
+                .init(value: true, title: "Summary", symbol: "rectangle.grid.1x2", help: "A card per prompt: what came of it and its figures"),
+                .init(value: false, title: "Detail", symbol: "list.bullet.indent", help: "Every reply, tool call and what the Mac saw"),
+            ])
+            .fixedSize()
         }
         .toggleStyle(.button)
         .buttonStyle(.glass)
@@ -291,19 +301,25 @@ private struct TraceTurnCard: View {
 
     // MARK: Folded
 
-    /// The turn in one glance: how it ended, then in one quiet line what changed, ran and reached.
+    /// The turn in one glance: how it ended, then a chip for each figure, what was worth a look first. Only that chip
+    /// has colour. A turn that only read says so.
     private var gist: some View {
         let g = AgentTrace.gist(turn)
-        return VStack(alignment: .leading, spacing: 4) {
+        let chips = AgentTrace.chips(g, flags: AgentTrace.flags(turn))
+        return VStack(alignment: .leading, spacing: DS.Space.s) {
             if let end = AgentTrace.outcome(turn) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Image(systemName: "flag.checkered").font(DS.Face.mark).foregroundStyle(.secondary).accessibilityHidden(true)
                     Text(end.text).font(.callout).foregroundStyle(.secondary).lineLimit(2)
                 }
             }
-            let line = g.line(tools: turn.tools)
-            if !line.isEmpty {
-                Text(line).font(.caption).foregroundStyle(.tertiary).lineLimit(1).truncationMode(.tail)
+            if !chips.isEmpty {
+                FlowLayout(spacing: 6) {
+                    ForEach(chips, id: \.text) { c in Chip(text: c.text, symbol: c.symbol, color: c.warns ? DS.attention : .secondary) }
+                }
+                .accessibilityElement(children: .combine)
+            } else if turn.tools > 0 {
+                Text("Only read and searched").font(.caption).foregroundStyle(.tertiary)
             }
         }
     }
@@ -399,11 +415,15 @@ struct TraceEventList: View {
     @ObservedObject var state: AgentsState
 
     var body: some View {
-        let list = onlyFlagged ? events.filter { AgentActivity.flagReason($0, project: project) != nil } : events
+        let kinds = state.seenKinds, every = kinds.count == EventKind.allCases.count
+        let list = events.filter { (every || kinds.contains($0.kind)) && (!onlyFlagged || AgentActivity.flagReason($0, project: project) != nil) }
         let shown = list.suffix(limit).reversed() + list.dropLast(limit).filter { marked.contains($0.id) }.reversed()
         VStack(alignment: .leading, spacing: 1) {
             ForEach(Array(shown.enumerated()), id: \.offset) { _, ev in
                 row(ev)
+            }
+            if list.isEmpty && !onlyFlagged {
+                Text("\(events.count) hidden by Show").font(.caption).foregroundStyle(.tertiary).padding(.leading, 6)
             }
             if list.count > limit {
                 Text("and \(list.count - limit) more, in the timeline").font(.caption).foregroundStyle(.secondary).padding(.leading, 6)

@@ -206,22 +206,30 @@ enum AgentTrace {
         var looks = 0
         var connections = 0
         var failed = 0
+    }
 
-        /// One quiet line under a folded card: "Changed App.swift, Store.swift and 2 more · ran 3 commands · 1 failed".
-        /// Empty when the turn made no calls.
-        func line(tools: Int) -> String {
-            var parts: [String] = []
-            if !changed.isEmpty {
-                parts.append("Changed " + changed.prefix(3).map { ($0 as NSString).lastPathComponent }.joined(separator: ", ")
-                             + (changed.count > 3 ? " and \(changed.count - 3) more" : ""))
-            }
-            if commands > 0 { parts.append("ran \(commands) command\(commands == 1 ? "" : "s")") }
-            if connections > 0 { parts.append("\(connections) connection\(connections == 1 ? "" : "s")") }
-            if failed > 0 { parts.append("\(failed) failed") }
-            if parts.isEmpty { return tools > 0 ? "Only read and searched" : "" }
-            parts[0] = parts[0].prefix(1).uppercased() + parts[0].dropFirst()
-            return parts.joined(separator: " · ")
-        }
+    /// A summary card's chips, each a figure in words: "3 files changed", "12 commands", "2 connections", "1 failed",
+    /// and how many things were worth a look, which stands out.
+    struct Figure: Equatable {
+        let text: String
+        let symbol: String
+        var warns = false
+    }
+
+    static func chips(_ g: Gist, flags: Int) -> [Figure] {
+        func n(_ count: Int, _ one: String, _ many: String) -> String { "\(count.formatted()) \(count == 1 ? one : many)" }
+        var out: [Figure] = []
+        if flags > 0 { out.append(Figure(text: n(flags, "worth a look", "worth a look"), symbol: "exclamationmark.triangle.fill", warns: true)) }
+        if !g.changed.isEmpty { out.append(Figure(text: n(g.changed.count, "file changed", "files changed"), symbol: "pencil")) }
+        if g.commands > 0 { out.append(Figure(text: n(g.commands, "command", "commands"), symbol: "terminal")) }
+        if g.connections > 0 { out.append(Figure(text: n(g.connections, "connection", "connections"), symbol: "network")) }
+        if g.failed > 0 { out.append(Figure(text: n(g.failed, "failed", "failed"), symbol: "xmark.circle")) }
+        return out
+    }
+
+    /// What in a turn was worth a look: each flagged step, and each reason no call explains.
+    static func flags(_ turn: TraceTurn) -> Int {
+        turn.steps.filter(\.flagged).count + turn.unexplainedReasons.count
     }
 
     static func gist(_ turn: TraceTurn) -> Gist {

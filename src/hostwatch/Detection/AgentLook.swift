@@ -26,9 +26,6 @@ struct AgentLookRow: Identifiable {
 }
 
 enum AgentLook {
-    /// Rows shown before Show All: the first in full, the rest one line each.
-    static let short = 4
-
     /// Open stories, then the findings, the most serious first. Within a kind, what no tool call explains leads.
     static func rows(stories: [Story], findings: [AgentFinding], loose: Set<String>) -> [AgentLookRow] {
         let ordered = AgentFindings.ordered(findings)
@@ -41,6 +38,11 @@ enum AgentLook {
     }
 
     /// The arrow keys: from nothing selected, down starts at the top and up at the bottom. It stops at both ends.
+    /// The row the review card shows: the one you moved to, else the most serious.
+    static func current(_ selected: String?, in ids: [String]) -> String? {
+        selected.flatMap { ids.contains($0) ? $0 : nil } ?? ids.first
+    }
+
     static func step(_ selected: String?, by n: Int, in ids: [String]) -> String? {
         guard !ids.isEmpty else { return nil }
         guard let selected, let i = ids.firstIndex(of: selected) else { return n > 0 ? ids.first : ids.last }

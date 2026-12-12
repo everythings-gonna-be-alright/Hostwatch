@@ -1,102 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// Files a session changed, read from the disk and git in the background.
-@MainActor
-final class AgentChangesState: ObservableObject {
-    @Published private(set) var changes: [AgentChange] = []
-    /// The first look at this session isn't done yet.
-    @Published private(set) var looking = true
-    @Published var selected: String?
-    /// You picked the file here: the other views open on it. The first one is only picked for you.
-    private(set) var yours = false
-    /// A file to select once the list is read.
-    private var wish: String?
-    /// Build output and files back as they were: folded.
-    @Published var quietOpen = false
-    @Published private(set) var diff: LineDiff?
-    /// Why there is no difference to show, in words.
-    @Published private(set) var noDiff: String?
-    private var session: Int?
-
-    func pick(_ id: String?) { selected = id; yours = id != nil }
-    func show(_ path: String) { wish = path }
-
-    /// What the next look reads, and the looks in progress.
-    private var next: (writes: [AgentWrite], session: AgentSession)?
-    private var looks: Task<Void, Never>?
-
-    /// Looks at these files, again whenever it is told of new ones while one look runs. A look is never cut short by
-    /// the next: a busy agent writes several times a second, and the list stayed empty for as long as it worked.
-    func follow(_ writes: [AgentWrite], session s: AgentSession, pause: TimeInterval = 2) {
-        if session != s.id {
-            looks?.cancel(); looks = nil
-            session = s.id; changes = []; looking = true; selected = nil; yours = false; diff = nil; noDiff = nil
-        }
-        grant()
-        next = (writes, s)
-        guard looks == nil else { return }
-        looks = Task { [weak self] in
-            while let self, let n = self.next {
-                self.next = nil
-                let began = Date()
-                await self.load(n.writes, session: n.session)
-                // Git runs for each look: the more it takes, the longer the rest, up to ten seconds. A look slowed by a
-                // busy Mac must not leave the list old for minutes.
-                try? await Task.sleep(for: .seconds(min(max(pause, Date().timeIntervalSince(began) * 5), pause * 5)))
-                if Task.isCancelled { return }
-            }
-            self?.looks = nil
-        }
-    }
-
-    private func load(_ writes: [AgentWrite], session s: AgentSession) async {
-        let project = s.cwd, since = s.started
-        let found = await Task.detached(priority: .userInitiated) { AgentChanges.resolve(writes, project: project, since: since) }.value
-        guard !Task.isCancelled, session == s.id else { return }
-        if found != changes { changes = found }
-        looking = false
-        grant()
-        if selected.map({ id in !found.contains { $0.id == id } }) ?? true {
-            selected = found.first { $0.state != .same && $0.state != .ignored }?.id
-        }
-    }
-
-    private func grant() {
-        guard let path = wish, changes.contains(where: { $0.path == path }) else { return }
-        if let c = changes.first(where: { $0.path == path }), c.state == .same || c.state == .ignored { quietOpen = true }
-        selected = path
-        wish = nil
-    }
-
-    func loadDiff(_ c: AgentChange?) async {
-        guard let c else { diff = nil; noDiff = nil; return }
-        let (made, why) = await Task.detached(priority: .userInitiated) { Self.diff(c) }.value
-        guard !Task.isCancelled else { return }
-        if made != diff { diff = made }
-        noDiff = why
-    }
-
-    nonisolated static func diff(_ c: AgentChange, git: GitReader? = GitReader()) -> (LineDiff?, String?) {
-        var old = Data()
-        if let repo = c.repo, let base = c.base, c.state == .edited || c.state == .deleted {
-            guard let data = git?.contents(String(c.path.dropFirst(repo.count + 1)), at: base, in: repo) else { return (nil, "Git has no earlier version to compare with.") }
-            old = data
-        } else if c.state == .edited {
-            return (nil, "This file isn't in a git repository, so there is no earlier version to compare with.")
-        }
-        var new = Data()
-        if c.state != .deleted {
-            guard let data = AgentChanges.contents(c.path) else { return (nil, "The file is too large to show, or can't be read.") }
-            new = data
-        } else if c.repo == nil {
-            return (nil, "The file is gone, and it wasn't in a git repository.")
-        }
-        guard old.count <= AgentChanges.sizeLimit, let d = LineDiff.make(old: old, new: new, name: c.path) else { return (nil, "Not a text file, or too long to compare.") }
-        return d.lines.isEmpty ? (nil, "The same text as before.") : (d, nil)
-    }
-}
-
 /// What a session changed: its files, those outside the project first, and the difference beside them.
 struct AgentChangesView: View {
     let session: AgentSession
@@ -111,20 +15,34 @@ struct AgentChangesView: View {
 
     var body: some View {
         let all = changes.changes.filter(matches)
-        let main = all.filter { $0.state != .same && $0.state != .ignored }
-        let quiet = all.filter { $0.state == .same || $0.state == .ignored }
+        let main = all.filter(\.changed)
+        let quiet = all.filter { !$0.changed }
         Group {
             if all.isEmpty {
                 empty.frame(maxWidth: .infinity, maxHeight: .infinity).listCard()
             } else {
                 HStack(alignment: .top, spacing: DS.Space.s) {
                     files(main, quiet).frame(width: 340).frame(maxHeight: .infinity).listCard()
-                    detail(all.first { $0.id == changes.selected }).frame(maxWidth: .infinity, maxHeight: .infinity).listCard()
+                    Group {
+                        if changes.allFiles {
+                            AllChangesView(files: main, changes: changes, folder: folder, showTrace: showTrace, reveal: reveal)
+                        } else {
+                            detail(all.first { $0.id == changes.selected })
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).listCard()
                 }
             }
         }
         .onChange(of: "\(session.id)|\(writes.count)|\(revision)", initial: true) { changes.follow(writes, session: session) }
         .task(id: diffKey(all)) { await changes.loadDiff(all.first { $0.id == changes.selected }) }
+        .task(id: allKey(main)) { if changes.allFiles { await changes.loadAll(main) } }
+    }
+
+    /// What All Files' differences are made from: a file's count moves when it is written.
+    private func allKey(_ main: [AgentChange]) -> String {
+        guard changes.allFiles else { return "" }
+        return main.prefix(AgentChangesState.allLimit).map { "\($0.id)|\($0.added ?? -1)|\($0.removed ?? -1)|\($0.write.last)" }.joined(separator: ",")
     }
 
     private func diffKey(_ all: [AgentChange]) -> String {
@@ -150,7 +68,32 @@ struct AgentChangesView: View {
 
     private func files(_ main: [AgentChange], _ quiet: [AgentChange]) -> some View {
         let outside = main.filter(\.outside), inside = main.filter { !$0.outside }
-        return List(selection: Binding(get: { changes.selected }, set: { changes.pick($0) })) {
+        return VStack(spacing: 0) {
+            filesBar(main)
+            Divider()
+            fileList(outside, inside, quiet)
+        }
+    }
+
+    /// How many files and lines changed in all, live, and how to read them: one file beside the list, or all of them
+    /// in one scroll as `git diff` prints them.
+    private func filesBar(_ main: [AgentChange]) -> some View {
+        let total = AgentChanges.total(main)
+        return HStack(spacing: DS.Space.s) {
+            Text("\(main.count.formatted()) file\(main.count == 1 ? "" : "s")").font(.callout.weight(.semibold))
+            DiffStat(added: total.added, removed: total.removed)
+            Spacer(minLength: DS.Space.s)
+            IconSegments(selection: $changes.allFiles, items: [
+                .init(value: false, title: "One File", symbol: "doc.text", help: "The selected file beside the list"),
+                .init(value: true, title: "All Files", symbol: "doc.on.doc", help: "Every changed file in one scroll, as git diff shows them"),
+            ], compact: true)
+            .fixedSize()
+        }
+        .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.s)
+    }
+
+    private func fileList(_ outside: [AgentChange], _ inside: [AgentChange], _ quiet: [AgentChange]) -> some View {
+        List(selection: Binding(get: { changes.selected }, set: { changes.pick($0) })) {
             if !outside.isEmpty {
                 Section { ForEach(outside) { row($0) } } header: { heading("Outside the Project", outside.count, attention: true) }
             }
@@ -196,6 +139,7 @@ struct AgentChangesView: View {
                 Text(folder(c)).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.head)
             }
             Spacer(minLength: 0)
+            if let a = c.added, let r = c.removed, a + r > 0 { DiffStat(added: a, removed: r, bar: false) }
         }
         .tag(c.id)
         .help("\(StateMark.words(c.state)): \(AgentActivity.shortPath(c.path))")
@@ -223,10 +167,7 @@ struct AgentChangesView: View {
                     StateMark(state: c.state)
                     Text(AgentActivity.shortPath(c.path)).font(DS.Face.dataLarge).lineLimit(1).truncationMode(.middle)
                         .textSelection(.enabled)
-                    if let d = changes.diff {
-                        Text("+\(d.added)").foregroundStyle(.green).font(.caption).monospacedDigit()
-                        Text("−\(d.removed)").foregroundStyle(.red).font(.caption).monospacedDigit()
-                    }
+                    if let d = changes.diff { DiffStat(added: d.added, removed: d.removed) }
                     Spacer(minLength: DS.Space.s)
                     Text("\(c.write.program) · \(Date(timeIntervalSince1970: c.write.last).formatted(date: .omitted, time: .shortened))")
                         .font(.caption).foregroundStyle(.secondary).fixedSize()
@@ -252,7 +193,7 @@ struct AgentChangesView: View {
 }
 
 /// A letter in a tile, as code editors mark files: A, M, D.
-private struct StateMark: View {
+struct StateMark: View {
     let state: AgentChange.State
 
     var body: some View {
@@ -278,7 +219,7 @@ private struct StateMark: View {
     }
 }
 
-private struct DiffLine: View {
+struct DiffLine: View {
     let line: LineDiff.Line
 
     /// Its code in colour, the changed words on a stronger ground than the line's.

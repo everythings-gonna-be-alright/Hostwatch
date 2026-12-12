@@ -21,7 +21,7 @@ struct AgentSessionHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             HStack(alignment: .center, spacing: DS.Space.m) {
-                AgentBadge(agent: session.agent, size: compact ? 20 : 28)
+                AgentBadge(agent: session.agent, size: compact ? 16 : 20)
                     .matchedGeometryEffect(id: AgentHero.badge(session.id), in: hero)
                 who.frame(minWidth: 300, maxWidth: .infinity, alignment: .leading).layoutPriority(-1)
                 // Whole with the sidebar folded, the views as icons beside it, all icons when it gets tighter still.

@@ -14,7 +14,7 @@ struct AgentBadge: View {
     var body: some View {
         Group {
             switch agent {
-            case .claude: AnthropicMark(tinted: tinted)
+            case .claude: ClaudeAgentMark(tinted: tinted)
             case .codex: OpenAIMark()
             case .gemini: GoogleMark()
             case .cursor: CursorMark()
@@ -27,29 +27,24 @@ struct AgentBadge: View {
 }
 
 /// Anthropic: a rounded terracotta tile with the slanted, cross-bar-less A.
-private struct AnthropicMark: View {
+/// Claude's own icon, as macOS shows it: the installed Claude app's. Without the app, the starburst drawn here, bare at
+/// text size, in a soft tile of its colour where the Events list's kind tiles are.
+private struct ClaudeAgentMark: View {
     var tinted = false
-    static let terracotta = Color(red: 0.85, green: 0.47, blue: 0.34)
+    /// Looked up once: the app doesn't move while Hostwatch runs, and every row asks.
+    static let appIcon: NSImage? = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.anthropic.claudefordesktop")
+        .map { NSWorkspace.shared.icon(forFile: $0.path) }
 
     var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width, h = geo.size.height
-            ZStack {
-                RoundedRectangle(cornerRadius: w * (tinted ? 0.28 : 0.24), style: .continuous)
-                    .fill(tinted ? Self.terracotta.opacity(0.18) : Self.terracotta)
-                // Anthropic's logomark (the published 24-unit outline), drawn at 62 % of the box.
-                Path { p in
-                    let s = w * (tinted ? 0.56 : 0.62) / 24, ox = (w - 24 * s) / 2, oy = (h - 24 * s) / 2
-                    func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: ox + x * s, y: oy + y * s) }
-                    p.move(to: pt(17.3041, 3.541)); p.addLine(to: pt(13.6323, 3.541)); p.addLine(to: pt(20.3283, 20.459))
-                    p.addLine(to: pt(24, 20.459)); p.closeSubpath()
-                    p.move(to: pt(6.6959, 3.541)); p.addLine(to: pt(0, 20.459)); p.addLine(to: pt(3.7442, 20.459))
-                    p.addLine(to: pt(5.1135, 16.9063)); p.addLine(to: pt(12.1187, 16.9063)); p.addLine(to: pt(13.488, 20.4591))
-                    p.addLine(to: pt(17.2322, 20.4591)); p.addLine(to: pt(10.5363, 3.5409)); p.closeSubpath()
-                    p.move(to: pt(6.3247, 13.7641)); p.addLine(to: pt(8.6161, 7.8185)); p.addLine(to: pt(10.9075, 13.7641)); p.closeSubpath()
-                }
-                .fill(tinted ? Self.terracotta : Color.white, style: FillStyle(eoFill: true))
+        if let icon = Self.appIcon {
+            Image(nsImage: icon).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+        } else if tinted {
+            GeometryReader { geo in                                // the kind tiles' corner, in proportion to the tile
+                RoundedRectangle(cornerRadius: geo.size.width * 0.28, style: .continuous).fill(ClaudeMark.color.opacity(0.18))
+                    .overlay { ClaudeMark().padding(geo.size.width * 0.16) }
             }
+        } else {
+            ClaudeMark()
         }
     }
 }
