@@ -29,9 +29,13 @@ the ones a machine can check.
   `glassEffectID`), as macOS's own toolbar controls do: still no accent colour. The user's accent can be graphite, which made accent-tinted selection
   look unselected.
 - **Several selected rows are one block** (`GlassRowView`, `SelectionRun`): the selection fill joined across the run,
-  rounded only at its ends, with a check on each row where it leaves room before its first cell (else a mark down
-  the run's edge). One row alone keeps the glass lens. A lens per row stacked into a grey wall. From two rows the
-  toolbar shows `SelectionChip` ("12 Selected ×"), which clears them.
+  rounded only at its ends, outlined round the whole run, one mark down its leading edge at the same place on every
+  row. One row alone keeps the glass lens. A lens per row stacked into a grey wall. From two rows the toolbar shows
+  `SelectionChip` ("12 Selected ×"), which clears them.
+- **A group is a heading, never a tile** (`GroupRowView`): its band on the list's ground under a hairline, as Mail
+  and Finder group. A filled tile is what selection looks like.
+- **Page colours are calm:** a page's backdrop (`PageBackdrop`, `AreaAccent`) never wears red or pink, which read as
+  alarm on a page you spend long on.
 - **Status colours are reserved:** red for stopped, blocked or critical, orange for attention and warnings, green for
   allowed or safe (and the AI check's draining bar, which leads to "allowed"), grey for pending or a question.
   Never the accent colour for something that must be noticed: it can be graphite. Always with an icon or a word, never colour alone.

@@ -21,4 +21,17 @@ import Testing
         let ends = SelectionRun(top: true, bottom: true).path(r)
         #expect(!ends.contains(NSPoint(x: 0.5, y: 0.5)) && !ends.contains(NSPoint(x: 99.5, y: 39.5)))
     }
+
+    /// The outline goes down both sides of every row, and across only where the run starts or ends: rows join.
+    @Test func theOutlineCrossesOnlyAtTheEnds() {
+        let r = NSRect(x: 0, y: 0, width: 100, height: 40)
+        let middle = SelectionRun(top: false, bottom: false).outline(r).bounds
+        #expect(middle.minX == 0 && middle.maxX == 100 && middle.minY == 0 && middle.maxY == 40)
+        let parts = { (run: SelectionRun) -> Int in
+            let p = run.outline(r)
+            return (0..<p.elementCount).filter { p.element(at: $0) == .moveTo }.count
+        }
+        #expect(parts(SelectionRun(top: false, bottom: false)) == 2)        // two sides, nothing across
+        #expect(parts(SelectionRun(top: true, bottom: true)) == 1)          // one line round the whole row
+    }
 }

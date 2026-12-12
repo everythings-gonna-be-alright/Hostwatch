@@ -169,8 +169,9 @@ final class GlassRowView: NSTableRowView {
         if !alone { lens?.removeFromSuperview(); lens = nil }
     }
 
-    /// A run of selected rows: one block in the selection fill, rounded only at its ends, with a mark down its leading
-    /// edge so a selected row reads as selected in a list of tiles that look alike.
+    /// A run of selected rows: one block in the selection fill, rounded only at its ends, outlined round the whole run
+    /// and with one mark down its leading edge, the same on every row whatever its indent. A filled tile alone read as
+    /// a group's band.
     override func drawSelection(in dirtyRect: NSRect) {
         guard isSelected, !alone else { return }
         // The run's first row is on top on screen: maxY, or minY in a flipped view.
@@ -179,18 +180,14 @@ final class GlassRowView: NSTableRowView {
         let block = run.rect(in: bounds)
         NSColor.labelColor.withAlphaComponent(SelectionRun.fill).setFill()
         run.path(block).fill()
-        // A check on each row where the row leaves room before its first cell (a program's patterns, indented),
-        // as Mail and Finder mark what a command will act on. Else a mark down the run's leading edge.
-        if numberOfColumns > 0, let first = view(atColumn: 0) as? NSView, first.frame.minX >= SelectionRun.checkRoom,
-           let check = SelectionRun.check {
-            let side = check.size
-            check.draw(in: NSRect(x: block.minX + (first.frame.minX - block.minX - side.width) / 2,
-                                  y: bounds.midY - side.height / 2, width: side.width, height: side.height))
-        } else {
-            NSColor.labelColor.withAlphaComponent(SelectionRun.mark).setFill()
-            let low: CGFloat = run.bottom ? 6 : 0, high: CGFloat = run.top ? 6 : 0
-            run.path(NSRect(x: block.minX + 3, y: block.minY + low, width: 3, height: block.height - low - high), radius: 1.5).fill()
-        }
+        NSColor.labelColor.withAlphaComponent(SelectionRun.edge).setStroke()
+        let edge = run.outline(block.insetBy(dx: 0.5, dy: 0))
+        edge.lineWidth = 1
+        edge.stroke()
+        NSColor.labelColor.withAlphaComponent(SelectionRun.mark).setFill()
+        let low: CGFloat = run.bottom ? 7 : 0, high: CGFloat = run.top ? 7 : 0
+        NSBezierPath(roundedRect: NSRect(x: block.minX + 4, y: block.minY + low, width: 3, height: block.height - low - high),
+                     xRadius: 1.5, yRadius: 1.5).fill()
     }
 
     override var interiorBackgroundStyle: NSView.BackgroundStyle { .normal }
@@ -204,21 +201,39 @@ final class GlassRowView: NSTableRowView {
 struct SelectionRun {
     var top: Bool
     var bottom: Bool
-    /// `DS.selectionFill`'s strength, and the leading mark's.
+    /// `DS.selectionFill`'s strength, the outline's and the leading mark's: all in the text colour, as all selection
+    /// here (never the accent, which can be graphite).
     static let fill: CGFloat = 0.16
-    static let mark: CGFloat = 0.75
-    /// The space before the first cell a check needs: its own width and a little air on each side.
-    static let checkRoom: CGFloat = 24
-    /// In the text colour, as all selection here (never the accent, which can be graphite).
-    static let check: NSImage? = NSImage(systemSymbolName: "checkmark.circle.fill", accessibilityDescription: "Selected")?
-        .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
-            .applying(NSImage.SymbolConfiguration(hierarchicalColor: .labelColor)))
+    static let edge: CGFloat = 0.4
+    static let mark: CGFloat = 0.8
 
     /// The row's part of the block: inset at the sides as the lens is, a gap only where the run starts or ends.
     func rect(in bounds: NSRect) -> NSRect {
         let gapTop: CGFloat = top ? 1 : 0, gapBottom: CGFloat = bottom ? 1 : 0
         return NSRect(x: bounds.minX + 6, y: bounds.minY + gapBottom, width: bounds.width - 12,
                       height: bounds.height - gapTop - gapBottom)
+    }
+
+    /// The run's edge without the lines where rows join: down both sides, across only at the run's ends.
+    func outline(_ r: NSRect, radius: CGFloat = 8) -> NSBezierPath {
+        let p = NSBezierPath()
+        let tr = top ? radius : 0, br = bottom ? radius : 0
+        p.move(to: NSPoint(x: r.minX, y: r.minY + br))
+        p.line(to: NSPoint(x: r.minX, y: r.maxY - tr))
+        if top {
+            p.appendArc(withCenter: NSPoint(x: r.minX + tr, y: r.maxY - tr), radius: tr, startAngle: 180, endAngle: 90, clockwise: true)
+            p.line(to: NSPoint(x: r.maxX - tr, y: r.maxY))
+            p.appendArc(withCenter: NSPoint(x: r.maxX - tr, y: r.maxY - tr), radius: tr, startAngle: 90, endAngle: 0, clockwise: true)
+        } else {
+            p.move(to: NSPoint(x: r.maxX, y: r.maxY))
+        }
+        p.line(to: NSPoint(x: r.maxX, y: r.minY + br))
+        if bottom {
+            p.appendArc(withCenter: NSPoint(x: r.maxX - br, y: r.minY + br), radius: br, startAngle: 0, endAngle: -90, clockwise: true)
+            p.line(to: NSPoint(x: r.minX + br, y: r.minY))
+            p.appendArc(withCenter: NSPoint(x: r.minX + br, y: r.minY + br), radius: br, startAngle: 270, endAngle: 180, clockwise: true)
+        }
+        return p
     }
 
     /// Rounded at the run's ends only, so rows in the middle join.
@@ -257,11 +272,17 @@ final class GroupRowView: NSTableRowView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    /// A soft rounded tile on the clear table, like the map's tiles, so a group reads as one block.
+    /// A section heading, as Mail and Finder group a list: no tile, a hairline above it. A grey tile read as a
+    /// selected row, and a run of selected rows as a group.
     override func drawBackground(in dirtyRect: NSRect) {
-        let tile = bounds.insetBy(dx: 6, dy: 2)
-        NSColor.labelColor.withAlphaComponent(0.06).setFill()
-        NSBezierPath(roundedRect: tile, xRadius: 10, yRadius: 10).fill()
+        if let table = superview as? NSTableView, table.row(for: self) == 0 { return }     // nothing above the first
+        let y = isFlipped ? bounds.minY + 0.5 : bounds.maxY - 0.5
+        NSColor.separatorColor.setStroke()
+        let line = NSBezierPath()
+        line.move(to: NSPoint(x: bounds.minX + 12, y: y))
+        line.line(to: NSPoint(x: bounds.maxX - 12, y: y))
+        line.lineWidth = 1
+        line.stroke()
     }
 
     func set(_ item: EventItem, links: [BandLink]) {
