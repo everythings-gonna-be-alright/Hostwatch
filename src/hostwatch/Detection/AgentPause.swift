@@ -47,7 +47,7 @@ enum AgentTree {
     /// the background) by pid and start time, so a pid that came back as someone else's program is never touched.
     /// The agent first, parents before children. Only yours, never the system's UI, terminals or Hostwatch.
     static func members(agent: Int32, known: [Int32: Double], in table: [KernelProcess], uid: uid_t = getuid(), own: Int32 = getpid(),
-                        isProtected: (String) -> Bool = { ProcessHold.isProtected($0) }) -> [KernelProcess] {
+                        isProtected: (String) -> Bool = { ProcessSafety.isProtected($0) }) -> [KernelProcess] {
         let byPid = Dictionary(table.map { ($0.pid, $0) }, uniquingKeysWith: { a, _ in a })
         let children = Dictionary(grouping: table, by: \.ppid)
         guard let root = byPid[agent] else { return [] }

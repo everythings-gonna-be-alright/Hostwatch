@@ -116,10 +116,6 @@ stop it.
 
 A place worth stealing from or hiding in, such as SSH keys, keychains, browser cookies and login items.
 
-#### Held process
-
-A process Hostwatch paused because it did something clearly dangerous. You choose whether it goes on or stops.
-
 #### Claude Code guard
 
 A check of each command Claude Code wants to run, which stops the dangerous ones before they happen.

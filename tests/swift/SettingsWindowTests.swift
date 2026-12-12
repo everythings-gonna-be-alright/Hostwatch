@@ -27,7 +27,7 @@ import Testing
 
     @Test func searchFindsSettingsByTheirOtherWords() {
         #expect(SettingsIndex.search("password").first?.title == "ThreatFox and MalwareBazaar")
-        #expect(SettingsIndex.search("freeze").first?.element == .hold)
+        #expect(SettingsIndex.search("miner").first?.element == .heavyProcesses)
         #expect(SettingsIndex.search("cpu").contains { $0.element == .heavyProcesses })
         #expect(SettingsIndex.search("microphone").first?.page == .assistant)
         #expect(SettingsIndex.search("   ").isEmpty)
@@ -35,7 +35,7 @@ import Testing
     }
 
     @Test func aTitleThatStartsWithTheQuestionComesFirst() {
-        #expect(SettingsIndex.search("hold").first?.title == "Hold suspicious processes")
+        #expect(SettingsIndex.search("highlight").first?.element == .heavyProcesses)
         #expect(SettingsIndex.search("history size").first?.element == .historySize)
         let all = SettingsIndex.search("e", limit: 500)
         #expect(Set(all.map { "\($0.page)|\($0.title)" }).count == all.count, "a result is listed twice")

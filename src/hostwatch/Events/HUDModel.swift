@@ -97,8 +97,6 @@ final class HUDModel: ObservableObject {
         didSet { UserDefaults.standard.set(eventGrouping.rawValue, forKey: "eventGrouping") }
     }
     let beacons = BeaconDetector()
-    /// Optional "hold suspicious processes" (set by the app; off unless you turn it on).
-    var hold: ProcessHold?
     weak var protection: ProtectionMonitor?
     /// Holds coding agents to their project's limits (ADR 0032).
     weak var agentLimits: AgentLimitGuard?
@@ -668,11 +666,10 @@ final class HUDModel: ObservableObject {
                 intel?.checkLaunch(event)       // untrusted programs: SHA-256 against the file lists
             }
             let safeByYou = signatures.markedSafeByYou(event)
-            let stages = stories.ingest(event, decidedSafe: safeByYou,
+            stories.ingest(event, decidedSafe: safeByYou,
                                         session: event.session > 0 ? sessions.session(event.session)?.name : nil,
                                         routine: signatures.isRoutine(event))
             let status = signatures.status(for: event)
-            hold?.consider(event, stages: stages, status: status)
             // A limit on the project's agents comes before every other rule: it is the narrowest thing you said.
             if event.session == 0 || agentLimits?.enforce(&event) != true { protection?.consider(&event, status: status) }
             if event.session > 0 {

@@ -153,50 +153,6 @@ extension AppDelegate {
         #endif
     }
 
-    // MARK: Hold
-
-    func setUpHold() {
-        model.hold = hold
-        hold.onAlwaysAllow = { [weak self] e in
-            self?.signatures.set(.safe, keys: [e.signatureKey], note: "allowed while held")
-        }
-        hold.onChange = { [weak self] in self?.refreshHeldPanel() }
-    }
-
-    /// The floating "Hostwatch paused a process" panel, shown while anything is held.
-    func refreshHeldPanel() {
-        guard !hold.held.isEmpty else {
-            heldPanel?.orderOut(nil)
-            return
-        }
-        if heldPanel == nil {
-            let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 520, height: 200),
-                                styleMask: [.titled, .fullSizeContentView, .nonactivatingPanel],
-                                backing: .buffered, defer: false)
-            panel.title = "Held by Hostwatch"
-            panel.titlebarAppearsTransparent = true
-            panel.level = .floating
-            panel.isReleasedWhenClosed = false
-            panel.hidesOnDeactivate = false
-            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-            let host = NSHostingController(rootView: HeldView(hold: hold) { [weak self] e in
-                self?.openAskAI(for: e)
-            }.hostwatchStyle())
-            host.sizingOptions = [.preferredContentSize]
-            panel.contentViewController = host
-            heldPanel = panel
-        }
-        guard let panel = heldPanel else { return }
-        if !panel.isVisible {
-            if let screen = NSScreen.main?.visibleFrame {
-                panel.setFrameTopLeftPoint(NSPoint(x: screen.maxX - panel.frame.width - 20, y: screen.maxY - 20))
-            }
-            panel.orderFrontRegardless()
-        }
-    }
-
-    @objc func toggleHold() { hold.enabled.toggle() }
-
     // MARK: Firewall
 
     func setUpFirewall() {

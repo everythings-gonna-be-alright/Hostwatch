@@ -256,7 +256,6 @@ extension AppDelegate {
     /// Quitting from anywhere (menu, overlay ×, full-screen Quit, Cmd-Q) stops
     /// the collector we started before the app exits.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        hold.releaseAll()                 // never leave a process frozen behind
         protection.releaseAll()
         agentDesk.pause.releaseAll()
         history.stop()

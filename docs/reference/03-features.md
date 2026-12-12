@@ -1716,60 +1716,6 @@ without a question. So making it is asked about as reading the file.
 
 :::
 
-#### Hold suspicious processes (opt-in)
-
-When a process does something clearly dangerous, Hostwatch pauses it and asks whether to let it go on or stop it.
-
-- **Where:** *Settings ▸ Holding and Alerts ▸ Hold suspicious processes*, or the menu bar icon.
-- **You do:** *Allow*, *Always Allow*, *Kill* or *Ask AI*.
-- **Default:** off. With no answer in 60 seconds, the process goes on.
-
-::: details
-
-##### How a hold works
-
-This gives you a chance to stop a harmful step before it finishes. Turn it on in
-*Settings ▸ Holding and Alerts ▸ Hold suspicious processes* or from the menu bar icon. It is off by default.
-
-When an event adds a strong story stage, Hostwatch pauses the process. A floating panel then asks you what to do:
-
-- **Allow:** the process goes on.
-- **Always Allow:** the process goes on, and the pattern is marked Safe.
-- **Kill:** the process is stopped for good.
-- **Ask AI:** an AI looks at the evidence and explains it.
-
-These strong stages trigger a hold:
-
-- a piped or encoded command
-- a credential read
-- a login item
-- quarantine removal
-- running a just-dropped file
-- a swapped binary
-
-A program that is a new high-risk pattern is held too.
-
-::: rules
-
-##### Limits and safeguards
-
-- **No answer in 60 s:** Hostwatch lets the process continue (the default) or kills it. You choose this with
-  *If No Answer in 60 s*.
-- **Only your processes:** it can't hold root's or other users' processes.
-- **Never held:** patterns marked Safe, Hostwatch itself, launchd, system UI (`/System/Library/CoreServices`,
-  `/System/Applications`), and terminals or editors.
-- **At most 5 holds at once.**
-- **Safe signalling:** if the process has exited and its pid now belongs to another program, that program is left
-  alone.
-- **Fails open:** a process can't stay frozen if Hostwatch quits or crashes, it resumes after about a minute.
-  Quitting or turning the hold off resumes everything.
-- **Best effort:** events arrive after the fact, so a quick `curl` can finish before it is stopped. Slower steps,
-  such as installers, scripts and long downloads, are caught.
-
-:::
-
-:::
-
 #### Watch Closely
 
 Record a program and everything it starts for a minute, then read a plain summary of its files, network and system changes.

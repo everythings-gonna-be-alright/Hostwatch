@@ -27,7 +27,7 @@ enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
         case .notifications: "Notifications"
         case .hud: "HUD"
         case .history: "History"
-        case .holding: "Holding and Alerts"
+        case .holding: "Heavy Processes"
         case .learning: "Learning This Mac"
         case .threats: "Threat Lists"
         case .models: "Models"
@@ -44,7 +44,7 @@ enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
         case .notifications: "What Hostwatch tells you about, and how."
         case .hud: "The live strip of activity over your desktop."
         case .history: "What is recorded, how much, and where."
-        case .holding: "Freezing what looks dangerous, and spotting heavy processes."
+        case .holding: "Programs that use a lot of CPU or memory, marked in Events."
         case .learning: "How Hostwatch learns what is usual on this Mac."
         case .threats: "Known bad domains, servers, files and macOS flaws."
         case .models: "Who reads the evidence, and where it goes."
@@ -60,7 +60,7 @@ enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
         case .notifications: "bell.badge.fill"
         case .hud: "rectangle.inset.topright.filled"
         case .history: "clock.arrow.circlepath"
-        case .holding: "hand.raised.fill"
+        case .holding: "gauge.with.dots.needle.67percent"
         case .learning: "graduationcap.fill"
         case .threats: "exclamationmark.shield.fill"
         case .models: "cpu.fill"
@@ -81,7 +81,7 @@ enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
         case .openAtLogin, .agentsInMenu, .collector, .fullDiskAccess, .updates, .urgentNotices, .reset: .general
         case .notifications: .notifications
         case .showHUD, .hudClickThrough, .hudTextSize: .hud
-        case .hold, .heavyProcesses: .holding
+        case .heavyProcesses: .holding
         case .trustDevelopers, .learningDay: .learning
         case .knownThreats, .vulnerabilities: .threats
         case .aiEngine: .models
@@ -118,7 +118,7 @@ struct SettingsSearchItem: Hashable, Sendable {
     /// Other words people use for it ("password" for the abuse.ch key, "dark" for Contrast).
     var words: [String] = []
 
-    /// "Protection ▸ Holding and Alerts".
+    /// "Protection ▸ Heavy Processes".
     var breadcrumb: String { page.group.rawValue + " ▸ " + page.title }
 }
 
@@ -143,7 +143,6 @@ enum SettingsIndex {
         .showHUD: ["overlay", "floating", "heads-up"],
         .hudClickThrough: ["mouse", "click", "pass through"],
         .hudTextSize: ["font", "bigger", "smaller", "scale"],
-        .hold: ["freeze", "pause", "suspend", "stop", "block"],
         .heavyProcesses: ["cpu", "memory", "ram", "fan", "slow", "miner", "battery"],
         .trustDevelopers: ["baseline", "signed", "developer", "auto rules"],
         .learningDay: ["learn", "baseline", "first day", "training"],
@@ -169,7 +168,6 @@ enum SettingsIndex {
         .init(title: "Sounds", page: .notifications, words: ["sound", "audio", "mute", "quiet"]),
         .init(title: "Leave out of history what isn't watched", page: .history, words: ["exclusions", "not watched"]),
         .init(title: "Location", page: .history, words: ["folder", "path", "move", "finder"]),
-        .init(title: "If you don't answer", page: .holding, words: ["timeout", "resume", "kill", "seconds"]),
         .init(title: "Domain learning", page: .learning, words: ["domains", "websites", "new domain"]),
         .init(title: "Marked not a threat", page: .learning, words: ["ignored", "stories", "not a threat"]),
         .init(title: "ThreatFox and MalwareBazaar", page: .threats, words: ["key", "api key", "password", "abuse.ch", "hashes"]),
@@ -193,7 +191,7 @@ enum SettingsIndex {
             let title = item.title.lowercased()
             let all = ([title, item.page.title.lowercased()] + item.words.map { $0.lowercased() }).joined(separator: " ")
             guard terms.allSatisfy({ all.contains($0) }) else { return nil }
-            // A setting before a page of the same rank: "hold" means the switch more than the page it is on.
+            // A setting before a page of the same rank: "heavy" means the switch more than the page it is on.
             let page = item.element == nil && item.title == item.page.title ? 1 : 0
             return (title.hasPrefix(q) ? 0 : title.contains(q) ? 2 : 4) + page
         }

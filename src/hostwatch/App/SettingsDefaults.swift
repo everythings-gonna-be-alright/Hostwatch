@@ -69,10 +69,6 @@ enum SettingsDefaults {
             .make("history.size", .history, "Maximum size", default: HistoryRecorder.defaultMaxBytes,
                   get: { c.history.maxBytes }, set: { c.history.maxBytes = $0 }),
 
-            .make("holding.hold", .holding, "Hold suspicious processes", default: false,
-                  get: { c.hold.enabled }, set: { c.hold.enabled = $0 }),
-            .make("holding.timeout", .holding, "If you don't answer", default: HoldTimeoutAction.resume,
-                  get: { c.hold.timeoutAction }, set: { c.hold.timeoutAction = $0 }),
             .make("holding.heavy", .holding, "Highlight heavy processes", default: true,
                   get: { [weak ui] in ui?.heavyHighlight ?? true }, set: { [weak ui] in ui?.heavyHighlight = $0 }),
             .make("holding.cpu", .holding, "CPU", default: 50.0,

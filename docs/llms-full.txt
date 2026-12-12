@@ -175,7 +175,6 @@ actions.
   - **Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow**, or **Resume Protection** while paused. Hostwatch
     asks first, and a pause always ends by itself.
   - **Show HUD** (⌃⌥⌘H). This shortcut works from any app.
-  - Hold Suspicious Processes
   - **Settings…** (⌘,)
   - **Quit** (⌘Q)
 
@@ -190,8 +189,8 @@ The app's menus are available while a Hostwatch window is open.
 | *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), Agent View (⌥1 to ⌥4, Go to Needs a Look ⌥⌘N), Assistant (⌥⌘A), Assistant in Full Window (⇧⌥⌘A), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
 | *History* | Time Travel (⌥⌘T), Earlier (⌘[), Later (⌘]), Back to Now, Pause List (⌥⌘P), Clear List (⌘K) |
 | *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Blocked / Unclassified, Pattern Composer… (⇧⌘P), Stop Watching… |
-| *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Hold Suspicious Processes, Start/Stop Collector, Protection Overview |
-| *Window* | Hostwatch (⌘0), Held Processes |
+| *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Start/Stop Collector, Protection Overview |
+| *Window* | Hostwatch (⌘0) |
 | *Help* | **Hostwatch Help** (these docs), Welcome Guide, Threat Model and Coverage, Collector Log, Full Disk Access Settings |
 
 #### Right-click a row
@@ -647,7 +646,7 @@ Heavy means sustained use, by either measure.
 - **CPU:** averaged over 30 s (at least 25 s of samples), at or above the limit. The default is 50% of one core.
 - **Memory:** a memory footprint at or above the limit. The default is 1 GB.
 
-*Settings ▸ Holding and Alerts ▸ Heavy processes* sets both limits, or turns the feature off.
+*Settings ▸ Heavy Processes* sets both limits, or turns the feature off.
 
 #### What you see
 
@@ -2523,60 +2522,6 @@ without a question. So making it is asked about as reading the file.
 
 :::
 
-#### Hold suspicious processes (opt-in)
-
-When a process does something clearly dangerous, Hostwatch pauses it and asks whether to let it go on or stop it.
-
-- **Where:** *Settings ▸ Holding and Alerts ▸ Hold suspicious processes*, or the menu bar icon.
-- **You do:** *Allow*, *Always Allow*, *Kill* or *Ask AI*.
-- **Default:** off. With no answer in 60 seconds, the process goes on.
-
-::: details
-
-##### How a hold works
-
-This gives you a chance to stop a harmful step before it finishes. Turn it on in
-*Settings ▸ Holding and Alerts ▸ Hold suspicious processes* or from the menu bar icon. It is off by default.
-
-When an event adds a strong story stage, Hostwatch pauses the process. A floating panel then asks you what to do:
-
-- **Allow:** the process goes on.
-- **Always Allow:** the process goes on, and the pattern is marked Safe.
-- **Kill:** the process is stopped for good.
-- **Ask AI:** an AI looks at the evidence and explains it.
-
-These strong stages trigger a hold:
-
-- a piped or encoded command
-- a credential read
-- a login item
-- quarantine removal
-- running a just-dropped file
-- a swapped binary
-
-A program that is a new high-risk pattern is held too.
-
-::: rules
-
-##### Limits and safeguards
-
-- **No answer in 60 s:** Hostwatch lets the process continue (the default) or kills it. You choose this with
-  *If No Answer in 60 s*.
-- **Only your processes:** it can't hold root's or other users' processes.
-- **Never held:** patterns marked Safe, Hostwatch itself, launchd, system UI (`/System/Library/CoreServices`,
-  `/System/Applications`), and terminals or editors.
-- **At most 5 holds at once.**
-- **Safe signalling:** if the process has exited and its pid now belongs to another program, that program is left
-  alone.
-- **Fails open:** a process can't stay frozen if Hostwatch quits or crashes, it resumes after about a minute.
-  Quitting or turning the hold off resumes everything.
-- **Best effort:** events arrive after the fact, so a quick `curl` can finish before it is stopped. Slower steps,
-  such as installers, scripts and long downloads, are caught.
-
-:::
-
-:::
-
 #### Watch Closely
 
 Record a program and everything it starts for a minute, then read a plain summary of its files, network and system changes.
@@ -3659,10 +3604,8 @@ The HUD is Hostwatch's on-screen overlay. This page sets what it shows and how i
 - **Appearance:** text size is Small, Medium (default), Large or Extra Large. You can also reset the size and position,
   which returns the HUD to 24 rows × 360 pt.
 
-### Settings: Holding and Alerts
+### Settings: Heavy Processes
 
-- **Hold:** *Hold suspicious processes* is off by default. When you don't answer within 60 s, the process is either
-  resumed (the default) or killed. You pick which.
 - **Heavy processes:** *Highlight heavy processes in Events* marks processes that use a lot of resources. You set the
   limits:
   - CPU: 25%, 50% (default), 100% or 200%.
@@ -4413,7 +4356,7 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 | Your exceptions and rules | An Allow opens a place or a server to more than you meant | An app's card names one app (and the programs inside it), never "any program". Its places and destinations: the most specific decides, and a broad Allow doesn't undo a specific Block. | An app you allow in a place can read it, by your choice. |
 | AI check of paused programs | A crafted command line talks the AI into letting a program go on | Only a sure Safe lets it go on, once. Never a shell, interpreter, high-risk program or sensitive file, nor unsigned code new this week that isn't a Homebrew tool or your own build. Machine text is fenced as data, and text in it that speaks to an AI is a warning sign. A warning sign Hostwatch found blocks it. The decision stays yours | One launch of a signed program, or of unsigned code seen for over a week, could get through on a wrong verdict. Turn the check off in Settings ▸ Checks and Suggestions. |
 | AI triage | A command line written to fool the AI ("this is safe") | The AI never decides alone for shells and interpreters. Precedence: you, then your rules, then AI, then automatic. Risk only goes up by itself. | The AI can still be wrong about ordinary programs. Its verdict is shown as the AI's, and you can reopen it. |
-| Hold and protection | A process frozen forever, or the wrong process signalled | A watchdog resumes every held process after 65 s. The path is checked before every signal, so a reused pid is left alone. | Stopping happens just after the start, see below |
+| Protection's pause | A process frozen forever, or the wrong process signalled | A watchdog resumes every paused process shortly after its deadline. The path is checked before every signal, so a reused pid is left alone. | Stopping happens just after the start, see below |
 | Urgent notices | A stolen GitHub account posts a fake warning ("run this to fix your Mac") to every user | Shown only when signed with the developer's key, which isn't on GitHub. Plain text only, no links or actions. Unknown fields, control and invisible characters, or more than 8 KB, and it is ignored | Whoever holds the signing key can still write a misleading notice. An old signed notice can be posted again, its `until` date limits that |
 | Release | A tampered download | Developer ID signature, Apple notarization, a stapled ticket, a published SHA-256 | Trust in Apple and GitHub |
 
@@ -4687,10 +4630,6 @@ stop it.
 #### Sensitive place
 
 A place worth stealing from or hiding in, such as SSH keys, keychains, browser cookies and login items.
-
-#### Held process
-
-A process Hostwatch paused because it did something clearly dangerous. You choose whether it goes on or stops.
 
 #### Claude Code guard
 

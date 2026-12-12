@@ -208,7 +208,7 @@ struct SettingsWindowView: View {
         case .hud: HUDPane(model: c.model, signatures: c.signatures, reset: c.resetOverlayFrame)
         case .history: HistoryPane(history: c.history, custom: c.customHistorySize, changeLocation: c.changeHistoryLocation,
                                    clear: c.clearHistory)
-        case .holding: HoldingPane(hold: c.hold, ui: ui)
+        case .holding: HeavyProcessesPane(ui: ui)
         case .learning: LearningPane(domains: c.domains, stories: c.stories, baseline: c.baseline, openBaseline: c.openBaseline, ui: ui)
         case .threats: Pane { ThreatSections(intel: c.intel, ui: ui) }
         case .models: ModelsPane(classifier: c.classifier, ui: ui)

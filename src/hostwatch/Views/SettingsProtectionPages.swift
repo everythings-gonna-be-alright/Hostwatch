@@ -1,29 +1,12 @@
 import SwiftUI
 
-// Settings ▸ Holding and Alerts, Learning This Mac and Threat Lists.
+// Settings ▸ Heavy Processes, Learning This Mac and Threat Lists.
 
-struct HoldingPane: View {
-    @ObservedObject var hold: ProcessHold
+struct HeavyProcessesPane: View {
     @ObservedObject var ui: SettingsState
 
     var body: some View {
         Pane {
-            Section {
-                Toggle("Hold suspicious processes", isOn: $hold.enabled).spotlight(.hold).changedMark("holding.hold")
-                Picker("If you don't answer in \(Int(hold.timeout)) s", selection: $hold.timeoutAction) {
-                    ForEach(HoldTimeoutAction.allCases, id: \.self) { Text($0.title).tag($0) }
-                }
-                .disabled(!hold.enabled)
-                .changedMark("holding.timeout")
-            } header: {
-                Text("Hold")
-            } footer: {
-                Footnote("Freezes a process that does something dangerous, and asks you.",
-                         more: "Freezes your own process the moment it pipes a download into a shell, reads saved "
-                         + "passwords, installs a login item or removes the download quarantine, and asks you. "
-                         + "Best effort: very quick commands can finish first. If Hostwatch quits, held "
-                         + "processes continue.")
-            }
             Section {
                 Toggle("Highlight heavy processes in Events", isOn: $ui.heavyHighlight).spotlight(.heavyProcesses).changedMark("holding.heavy")
                 Picker("CPU (average over 30 s)", selection: $ui.heavyCPU) {

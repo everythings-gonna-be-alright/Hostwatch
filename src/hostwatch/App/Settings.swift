@@ -7,7 +7,6 @@ struct SettingsContext {
     let model: HUDModel
     let collector: Collector
     let history: HistoryRecorder
-    let hold: ProcessHold
     let domains: DomainRegistry
     let stories: StoryEngine
     let signatures: SignatureStore

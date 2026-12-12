@@ -88,10 +88,8 @@ The HUD is Hostwatch's on-screen overlay. This page sets what it shows and how i
 - **Appearance:** text size is Small, Medium (default), Large or Extra Large. You can also reset the size and position,
   which returns the HUD to 24 rows × 360 pt.
 
-### Settings: Holding and Alerts
+### Settings: Heavy Processes
 
-- **Hold:** *Hold suspicious processes* is off by default. When you don't answer within 60 s, the process is either
-  resumed (the default) or killed. You pick which.
 - **Heavy processes:** *Highlight heavy processes in Events* marks processes that use a lot of resources. You set the
   limits:
   - CPU: 25%, 50% (default), 100% or 200%.

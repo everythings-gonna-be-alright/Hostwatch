@@ -66,19 +66,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     lazy var ruleBook = RuleBook(store: signatures)
     let collector = Collector()
     let history = HistoryRecorder()
-    let hold = ProcessHold()
     let updates = UpdateChecker()
     let notices = NoticeChecker()
     lazy var metrics = MetricsStore(directory: { [history] in history.directory })
     lazy var processRecorder = ProcessRecorder(directory: { [history] in history.directory })
     lazy var travel = TimeTravel(history: history, stories: stories, domains: domains, metrics: metrics)
-    var heldPanel: NSPanel?
     var panel: NSPanel?
     /// Whether the overlay is ordered in: while it is out, its view is not built and follows no data.
     let overlayPresence = OverlayPresence()
     var statusItem: NSStatusItem?
     lazy var settings = SettingsWindowController(context: SettingsContext(
-        model: model, collector: collector, history: history, hold: hold, domains: domains, stories: stories,
+        model: model, collector: collector, history: history, domains: domains, stories: stories,
         signatures: signatures, classifier: classifier, updates: updates, notices: notices,
         baseline: baseline, intel: intel, claudeGuard: claudeGuard, firewall: firewall, criticalAlerts: criticalAlerts, openBaseline: { [weak self] in self?.openBaselineReport() },
         showNetwork: { [weak self] in self?.openDomains() },
@@ -169,7 +167,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                               modifiers: UInt32(controlKey | optionKey | cmdKey)) { [weak self] in
             self?.model.overlayEnabled.toggle()
         }
-        setUpHold()
         setUpCriticalAlerts()
         if !AppPaths.isDemo { baseline.schedule() }               // first run: the learning day's waves
         // The welcome guide, once, on a fresh install: after the Full Disk Access window if that's showing.

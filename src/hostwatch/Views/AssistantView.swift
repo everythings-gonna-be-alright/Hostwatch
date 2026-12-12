@@ -420,11 +420,11 @@ private struct AssistantChoice: View {
     }
 }
 
-/// The three engines, the cloud model first and recommended, each with what it is good for. With the cloud model, its
-/// provider too: the same choice as Settings ▸ Models.
+/// The three engines, the cloud model first and recommended, each with what it is good for. The cloud model is the
+/// provider chosen in Settings ▸ Models: named here, changed there, so the two never differ.
 struct AssistantEnginePicker: View {
     @ObservedObject var settings: AssistantSettings
-    @StateObject private var cloud = AIModelSettingsState()
+    @EnvironmentObject private var ui: SettingsState
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
@@ -435,11 +435,17 @@ struct AssistantEnginePicker: View {
             }
             .pickerStyle(.radioGroup)
             if settings.engine == .claude {
-                CloudProviderPicker(selection: $cloud.provider).onAppear { cloud.reload() }
+                LabeledContent("Provider") {
+                    HStack(spacing: DS.Space.s) {
+                        Text(AIProvider.current.title).foregroundStyle(.secondary)
+                        Button("Change…") { ui.open(.models) }.controlSize(.small)
+                            .help("The cloud model is chosen in Settings ▸ Models")
+                    }
+                }
             }
             Text(settings.engine.help + " " + settings.engine.privacy(CustomAIConfig.address())
                  + (settings.engine == .server ? " Set its address in Settings ▸ Models."
-                    : settings.engine == .claude && !cloud.provider.isCLI ? " Its model and key are in Settings ▸ Models." : ""))
+                    : settings.engine == .claude ? " The same provider as Settings ▸ Models." : ""))
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
