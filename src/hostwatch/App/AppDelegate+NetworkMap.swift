@@ -96,6 +96,8 @@ struct NetworkMapActions {
     var firewallStops: () -> Bool = { false }
     /// Ask AI who an address is and why it tried to reach this Mac.
     var askAboutTries: (String) -> Void = { _ in }
+    /// Patterns, showing this one selected.
+    var showPattern: (String) -> Void = { _ in }
 }
 
 extension AppDelegate {
@@ -133,7 +135,13 @@ extension AppDelegate {
                 Set(self?.protection.destinations.filter { $0.on && $0.others == .block }.map(\.target) ?? [])
             },
             firewallStops: { [weak self] in self?.firewall.mode == .ask || self?.firewall.mode == .strict },
-            askAboutTries: { [weak self] remote in self?.openIncomingDetails(remote) })
+            askAboutTries: { [weak self] remote in self?.openIncomingDetails(remote) },
+            showPattern: { [weak self] key in
+                guard let self else { return }
+                _ = self.openPlace(.patterns, search: "")
+                self.signatures.scope = .init(title: "Blocked on the network map", keys: [key])
+                self.signatures.selection = [key]
+            })
     }
 
     /// Ask AI about an address that tried to reach this Mac: the map's tries, the threat lists and the story about it.

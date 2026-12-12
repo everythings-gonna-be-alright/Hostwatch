@@ -134,8 +134,9 @@ extension NetworkMapInspector {
             if let last = mine.map(\.lastSeen).max() { row("Last seen", when(last)) }
             let ways = Set(mine.map { way($0.ip) }).sorted()
             if !ways.isEmpty { row("Goes out by", ways.joined(separator: ", ")) }
-            row("Status", actions.programBlocked(node.ref) ? "Its connections are blocked by you" : "Not blocked")
+            row("Status", actions.programBlocked(node.ref) ? "Its connections are blocked by you" : node.block != nil ? "Some connections blocked" : "Not blocked")
         }
+        if let block = node.block { whyBlocked(block) }
     }
 
     @ViewBuilder func wayOutMore(_ node: MapNode) -> some View {
@@ -170,6 +171,20 @@ extension NetworkMapInspector {
         }
     }
 
+    /// Who stopped it and why, when, and the pattern behind it: a red tile answers for itself.
+    @ViewBuilder func whyBlocked(_ block: MapBlock) -> some View {
+        section(actions.firewallStops() ? "Why It Is Blocked" : "Why It Was Blocked") {
+            Text(block.why).font(.callout).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+            Text("Last blocked \(when(block.at))" + (actions.firewallStops() ? "" : ". The firewall is not on Ask or Strict now"))
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if let key = block.patternKey {
+                Button("Show Pattern") { actions.showPattern(key) }
+                    .buttonStyle(.glass).controlSize(.small)
+                    .help("The pattern in Patterns: mark it Safe there to let these connections through")
+            }
+        }
+    }
+
     @ViewBuilder func destinationMore(_ node: MapNode, _ conns: [MapOutgoing]) -> some View {
         let ips = Array(Set(conns.map(\.ip))).sorted()
         VStack(alignment: .leading, spacing: 8) {
@@ -179,9 +194,10 @@ extension NetworkMapInspector {
             if let last = conns.map(\.lastSeen).max() { row("Last seen", when(last)) }
             if let ip = ips.first { row("Goes out by", way(ip)) }
             if NetMapParse.ipv4(node.ref) == nil, !node.ref.contains(":") {
-                row("Status", actions.domainBlocked(node.ref) ? "Blocked by you for any program" : node.badge == .blocked ? "Blocked" : "Not blocked")
+                row("Status", actions.domainBlocked(node.ref) ? "Blocked by you for every program" : node.badge == .blocked ? "Blocked" : "Not blocked")
             }
         }
+        if let block = node.block { whyBlocked(block) }
         if ips.count > 1 || (ips.first.map { $0 != node.ref } ?? false) {
             section("Addresses") {
                 Text(ips.prefix(8).joined(separator: "  ")).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)

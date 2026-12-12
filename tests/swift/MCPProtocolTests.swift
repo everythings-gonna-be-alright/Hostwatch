@@ -45,9 +45,16 @@ import Testing
                                    place: "firewall question", allow: i == 0, by: i == 1 ? .noAnswer : nil)
             Vault.shared.appendLine(try iso8601.encode(d), to: dir.appendingPathComponent("decisions.jsonl"))
         }
-        struct Map: Encodable { var devices: [MapDevice]; var inbound: [MapInbound]; var routers: [String: String] = [:]; var learned = true }
+        struct Map: Encodable {
+            var devices: [MapDevice]; var inbound: [MapInbound]; var outgoing: [MapConnection]; var routers: [String: String] = [:]; var learned = true
+        }
+        let blocked = MapConnection(program: "Google Chrome Helper", path: "/Applications/Chrome.app/helper", group: "gmail.com", ip: "142.251.20.19",
+                                    firstSeen: now, lastSeen: now, blocked: true,
+                                    block: MapBlock(why: "AI (Claude) marked its pattern TCP internet:443 Suspicious", at: now, patternKey: "net|helper|TCP internet:443"))
+        let allowed = MapConnection(program: "curl", path: "/usr/bin/curl", group: "example.com", ip: "93.184.216.34", firstSeen: now, lastSeen: now)
         try seconds.encode(Map(devices: [MapDevice(mac: "aa:bb:cc:dd:ee:ff", ips: ["192.0.2.7"], iface: "en0", name: "printer.local", firstSeen: now, lastSeen: now)],
-                               inbound: [MapInbound(remote: "192.0.2.9", port: 22, firstSeen: now, lastSeen: now, count: 5, refused: 5)]))
+                               inbound: [MapInbound(remote: "192.0.2.9", port: 22, firstSeen: now, lastSeen: now, count: 5, refused: 5)],
+                               outgoing: [blocked, allowed]))
             .sealed(to: dir.appendingPathComponent("network-map.json"))
         try iso8601.encode([LearnedRule(name: "Homebrew", rationale: "you allowed it", kind: .net, process: "/opt/homebrew/*", pattern: "*", action: .safe)])
             .sealed(to: dir.appendingPathComponent("rules.json"))
@@ -93,7 +100,7 @@ import Testing
         ("list_domains", [:]), ("process_tree", ["pid": 301]), ("find_processes", [:]), ("top_processes", [:]), ("top_processes", ["since": "2h", "by": "disk"]),
         ("process_usage", [:]), ("trace_process", ["pid": 301]), ("agent_sessions", [:]),
         ("signing_info", ["path": "/bin/ls"]), ("signing_info", ["path": "/nowhere/x"]), ("protection_findings", [:]), ("decision_log", [:]),
-        ("network_devices", [:]), ("list_rules", [:]), ("threat_hits", [:]),
+        ("network_devices", [:]), ("blocked_connections", [:]), ("list_rules", [:]), ("threat_hits", [:]),
     ]
 
     // MARK: The data
@@ -121,6 +128,10 @@ import Testing
         #expect(text("network_devices").contains("printer") && text("network_devices").contains("192.0.2.9 → port 22"))
         #expect(!text("network_devices").contains("aa:bb"))                  // a hardware address names a device for good
         #expect(text("list_rules").contains("[safe] Homebrew"))
+        // Why gmail.com is blocked, and who decided: what the map says, for the assistant and MCP clients.
+        let why = text("blocked_connections", ["query": "gmail"])
+        #expect(why.contains("Google Chrome Helper → gmail.com") && why.contains("AI (Claude) marked its pattern TCP internet:443 Suspicious"))
+        #expect(!text("blocked_connections").contains("example.com"))      // only what was stopped
         #expect(text("threat_hits").contains("evil.example (ThreatFox") && text("threat_hits").contains("proof"))
     }
 

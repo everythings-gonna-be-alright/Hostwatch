@@ -40,10 +40,13 @@ struct LoggedDecision: Codable, Identifiable, Equatable, Sendable {
 
     enum By: String, Codable, Sendable {
         case ai, noAnswer, away
+        /// The firewall applied its own reason (a threat list, a high-risk connection), no one's decision.
+        case automatic
 
         var title: String {
             switch self {
             case .ai: "By AI"
+            case .automatic: "Automatic"
             case .noAnswer: "No answer in time"
             case .away: "Hostwatch wasn't there"
             }

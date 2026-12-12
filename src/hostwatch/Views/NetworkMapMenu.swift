@@ -74,9 +74,15 @@ struct NetworkMapMenu: View {
                     Button("Block \(node.ref)") { store.setBlocked(address: node.ref, true) }
                 }
             } else if actions.domainBlocked(node.ref) {
-                Button("Unblock \(node.ref)") { actions.blockDomain(node.ref, false) }
+                Button("Unblock \(node.ref) for Every Program") { actions.blockDomain(node.ref, false) }
             } else {
-                Button("Block \(node.ref)") { actions.blockDomain(node.ref, true) }
+                // Red already, by a pattern: say why first, so the block below isn't read as undoing it.
+                if let block = node.block {
+                    Text("Blocked: \(block.why)")
+                    if let key = block.patternKey { Button("Show Pattern") { actions.showPattern(key) } }
+                    Divider()
+                }
+                Button("Block \(node.ref) for Every Program") { actions.blockDomain(node.ref, true) }
                 firewallNote
             }
         case .closedPorts:

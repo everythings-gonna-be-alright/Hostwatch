@@ -76,7 +76,7 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
     @Test func onlyTheseLookupsAndAllReadOnly() {
         #expect(AssistantTools.lookups == ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story", "list_domains",
                                            "process_tree", "find_processes", "top_processes", "process_usage", "trace_process", "agent_sessions", "signing_info",
-                                           "protection_findings", "decision_log", "network_devices", "list_rules", "threat_hits"])
+                                           "protection_findings", "decision_log", "network_devices", "blocked_connections", "list_rules", "threat_hits"])
         let readOnly = Set(MCPServer.tools.filter { ($0.definition(app: false)["annotations"] as? [String: Any])?["readOnlyHint"] as? Bool == true }.map(\.name))
         #expect(Set(AssistantTools.lookups).isSubset(of: readOnly))
         for name in ["delete_history", "run", "set_mode", "approve", ""] { #expect(!AssistantTools.allows(name)) }
@@ -212,6 +212,7 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         #expect(brain.got[0].last!.text.contains("facts from hostwatch_overview") && brain.got[0].last!.text.contains("facts from list_stories"))
         #expect(Assistant.basics("Which new domains were contacted?")[1].tool == "list_domains")
         #expect(Assistant.basics("What did my agents do?")[1].tool == "agent_sessions")
+        #expect(Assistant.basics("Why is gmail.com blocked?")[1].tool == "blocked_connections")
         #expect(["overview", "domains", "agents", "patterns"].flatMap { Assistant.basics($0) }.allSatisfy { AssistantTools.lookups.contains($0.tool) })
     }
 

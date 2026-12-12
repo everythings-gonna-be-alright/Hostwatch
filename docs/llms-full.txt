@@ -1888,9 +1888,12 @@ Right-click anything on the map to block it.
     this Mac off.
   - **A listening program:** *Block Other Machines from Port 8000*. This Mac can still reach it.
   - **A program:** *Block Safari's Connections* marks its connections' patterns blocked, as Block does in the list.
-  - **A domain:** *Block example.com* adds it to your destinations in Protection, blocked for any program.
+  - **A domain:** *Block example.com for Every Program* adds it to your destinations in Protection.
   - Program and domain blocks are the firewall's, so they stop connections on Ask or Strict. On Watch the map says
     it will only show what it would block.
+  - **Why a tile is red:** its details say who stopped it and why, as *AI (Claude) marked its pattern TCP internet:443
+    Suspicious*, and when. *Show Pattern* opens that pattern, to mark it Safe. The right-click menu says it too. Once
+    the firewall is off Ask and Strict, the tile reads *Blocked Earlier*.
   - **Everything you blocked is listed in Protection ▸ Network:** domains, addresses, devices and ports in *Your
     destinations*, what one program may reach on its card in *App rules*, each with its way to unblock. *Add Domain or Address…* there adds one by
     typing it, and an address's card offers *Block both ways*.
@@ -2384,6 +2387,9 @@ or rules and modes.
   like the pattern it marks, are part of it and not listed again.
 - **What was decided without you:** what the AI let through this time (*By AI*, with what it said). Also a question
   that ran out of time (*No answer in time*, blocked or let go on). *Show ▸ Without You* lists only those.
+- **What the firewall blocked without asking:** once a day for each program and destination, with why. A pattern's
+  status names who set it (*By AI* for the AI's, yours for yours), a threat list or a high-risk connection is
+  *Automatic*.
 - **A decision's details:** click it to see it as it was when you decided. It shows the program, its command line
   and who started it, the destination or file it wanted, why you were asked, what the AI said and how long the
   question waited. A pattern shows its status before, a rule how it read before and after, a mode what it was.
@@ -3393,6 +3399,7 @@ Access is off by default.
 | `signing_info` | signer, Team ID, ad-hoc, quarantine, Apple, trusted, replaced-at-path, full validity check |
 | `protection_findings` | launches and protected-file opens that were stopped, would be stopped or ask: program, pattern, reason, how often (`stopped`: only what was really stopped) |
 | `decision_log` | what you, the AI or a timeout allowed, blocked or changed: `query`, `since` (default last 24 h), `limit` |
+| `blocked_connections` | what the firewall stopped in the last 7 days and why: who decided (you, a rule, the AI, a pattern's status) and when, `query` for a program, domain or address. "Why is gmail.com blocked?" in the assistant uses it |
 | `network_devices` | devices on your networks, and who tried to connect to this Mac: address, port, program, tries, refusals. Hardware addresses are left out |
 | `list_rules` | your approved rules: what each matches and decides, and why one is paused |
 | `threat_hits` | connections and files that matched a threat list: which list, which program, proof or a sign |

@@ -137,6 +137,9 @@ extension AssistantResult {
             self.init(title: "Decisions", rows: f.list("decisions").map(Self.decision), total: f.int("total"), page: .place(.decisionLog, search: ""))
         case "network_devices":
             self.init(title: "Your network", rows: f.list("attempts").map(Self.attempt) + f.list("devices").map(Self.device), page: .place(.network, search: ""))
+        case "blocked_connections":
+            self.init(title: "Blocked connections", rows: f.list("connections").map(Self.blocked), total: f.int("total"), page: .place(.network, search: ""),
+                      next: ["Should I allow any of these?"])
         case "list_rules": self.init(title: "Rules", rows: f.list("rules").map(Self.rule), page: .place(.rules, search: ""))
         case "threat_hits":
             self.init(title: "Threat-list matches", rows: f.list("hits").map(Self.threat), total: f.int("total"), page: .place(.stories, search: ""))
@@ -290,6 +293,14 @@ extension AssistantResult {
         let program = f.text("program", 60)
         return Row(symbol: "arrow.down.left", title: f.text("remote", 60), detail: "Port \(f.int("port"))\(program.isEmpty ? "" : ", \(program)") · \(f.int("count"))×, \(f.int("refused")) refused",
                    date: f.date("last_seen"), group: "Tried to Connect", target: .place(.network, search: f.text("remote", 60)), record: f.record)
+    }
+
+    /// Who stopped it and why: the sentence the map shows, a click finds the destination there.
+    private static func blocked(_ f: Fields) -> Row {
+        let destination = f.text("destination", 80)
+        return Row(symbol: "nosign", title: "\(f.text("program", 60)) → \(destination)", detail: f.text("why", 200),
+                   date: f.date("last_blocked"), badge: Badge(text: "Blocked", tone: .danger), group: "Blocked",
+                   target: .place(.network, search: destination), record: f.record)
     }
 
     private static func rule(_ f: Fields) -> Row {

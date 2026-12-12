@@ -63,6 +63,15 @@ struct MapInbound: Codable, Equatable, Identifiable {
     func count(in w: DateInterval) -> Int { MapTime.sum(hours, w) }
 }
 
+/// Why the firewall stopped a connection and who decided it, kept with the connection so the map, the assistant
+/// and MCP can say it: "AI (Claude) marked its pattern TCP internet:443 Suspicious".
+struct MapBlock: Codable, Equatable, Sendable {
+    var why: String
+    var at: Date
+    /// The pattern whose status blocked it, to open in Patterns. Nil for a block that isn't a pattern's.
+    var patternKey: String?
+}
+
 /// Every outgoing connection of one program to one destination, counted by the hour: the map's own record, since the
 /// firewall lists only what it wouldn't simply allow.
 struct MapConnection: Codable, Equatable, Identifiable {
@@ -73,6 +82,8 @@ struct MapConnection: Codable, Equatable, Identifiable {
     var firstSeen: Date
     var lastSeen: Date
     var blocked = false
+    /// Why, while `blocked`. Optional: connections saved before it have none.
+    var block: MapBlock?
     var hours: [Int: Int] = [:]
     /// For a device on your network: which network (its address may mean another device elsewhere).
     var network: String?
@@ -110,6 +121,7 @@ struct MapOutgoing: Equatable {
     var blocked: Bool
     var isNew: Bool
     var network: String? = nil
+    var block: MapBlock? = nil
     var sent: Int64 = 0
     var received: Int64 = 0
     /// Nothing between this program and destination in the 7 days before the window: what "What Changed" keeps.
@@ -197,6 +209,8 @@ struct MapNode: Identifiable, Equatable {
     var tags: [String] = []
     /// Every port its connections went to (a program's or a destination's), for the full list.
     var ports: [Int] = []
+    /// Why it is blocked and who decided, the latest of its connections'.
+    var block: MapBlock?
 }
 
 struct MapSection: Equatable {

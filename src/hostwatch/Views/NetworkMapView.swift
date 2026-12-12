@@ -381,7 +381,7 @@ struct NetworkMapView: View {
                     }
                     ForEach(state.stable(section.nodes, section: section.key.isEmpty ? "\(index)|\(section.title)" : section.key)) { node in
                         MapNodeView(node: node, selected: state.selection == node.id,
-                                    dimmed: related.map { !$0.contains(node.id) } ?? false) {
+                                    dimmed: related.map { !$0.contains(node.id) } ?? false, stops: actions.firewallStops()) {
                             state.selection = state.selection == node.id ? nil : node.id
                         }
                         .contextMenu {
@@ -450,12 +450,14 @@ struct LegendLine: View {
 
 struct MapBadgeView: View {
     let badge: MapBadge
+    /// Blocked while the firewall stopped connections, which it no longer does (Watch or Off).
+    var earlier = false
 
     var body: some View {
         let (text, color): (String, Color) = {
             switch badge {
             case .new: return ("New", .orange)
-            case .blocked: return ("Blocked", .red)
+            case .blocked: return (earlier ? "Blocked Earlier" : "Blocked", .red)
             case .refused: return ("Refused", .red)
             case .allNetworks: return ("All networks", .orange)
             case .yourNetwork: return ("Your network", .secondary)
@@ -477,6 +479,8 @@ struct MapNodeView: View {
     let node: MapNode
     let selected: Bool
     let dimmed: Bool
+    /// The firewall stops connections now: a block it made earlier says so when it doesn't.
+    var stops = true
     let action: () -> Void
     @Environment(\.colorScheme) private var scheme
 
@@ -507,7 +511,7 @@ struct MapNodeView: View {
                 Spacer(minLength: 4)
                 // Listeners and closed ports say it on their second line, in colour: the name keeps the width.
                 if let badge = node.badge, node.kind != .internet, !(node.kind == .listener && badge != .blocked),
-                   node.kind != .closedPorts { MapBadgeView(badge: badge) }
+                   node.kind != .closedPorts { MapBadgeView(badge: badge, earlier: node.block != nil && !stops) }
                 else if let count = node.count, node.kind == .program || node.kind == .destination {
                     Text(node.bytes ? ByteCountFormatter.string(fromByteCount: Int64(count), countStyle: .file) : count.formatted())
                         .font(.system(size: 11)).foregroundStyle(.secondary).monospacedDigit()
@@ -530,7 +534,7 @@ struct MapNodeView: View {
         .opacity(dimmed ? 0.45 : 1)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
-        .help(node.title + (node.subtitle.isEmpty ? "" : ", " + node.subtitle))
+        .help(node.title + (node.subtitle.isEmpty ? "" : ", " + node.subtitle) + (node.block.map { "\nBlocked: \($0.why)" } ?? ""))
     }
 
     private var titleText: some View {
