@@ -79,6 +79,8 @@ struct FirewallPrompt: Identifiable {
     let since: Date
     /// What you just decided about the same program ("You just allowed curl to run"), so two questions read as one.
     var context: String? = nil
+    /// You allowed its pattern once already this session: Allow Once reads Allow for This Session.
+    var again = false
     var patternKey: String { event.signatureKey }
     var destination: String {
         event.host.isEmpty || event.hostSource == "ptr" ? (event.remoteHost ?? event.target) : event.host
@@ -239,6 +241,8 @@ final class FirewallMonitor: ObservableObject {
     private var onceAnswers: [String: (allow: Bool, until: Date)] = [:]
     static let onceSeconds: TimeInterval = 10
     private static func onceKey(_ pattern: String, pid: Int) -> String { "\(pattern)|\(pid)" }
+    /// Your Allow Once answers this session by pattern: the second offers Allow for This Session (ADR 0042).
+    private(set) var yours = SessionAllow()
     /// Not @Published, like `entries` and `allowedCount`: per connection, so views hear of it once a second.
     private(set) var blockedCount = 0 { didSet { publishSoon() } }
     /// Claude's advice per question, when you asked for it.
@@ -672,9 +676,11 @@ final class FirewallMonitor: ObservableObject {
                 if !once.allow { blockedCount += 1 }
                 return
             }
+            if yours.allows(e.signatureKey) { answer?(key, true, 0); return }
             guard !prompts.contains(where: { $0.key == key }) else { return }
             // The connection waits until you answer: no time limit.
             var prompt = FirewallPrompt(key: key, event: e, reason: d.reason, since: Date())
+            prompt.again = yours.offered(e.signatureKey) && !prompt.isUnknownProgram
             prompt.checking = aiCheck != nil && aiChecks()
             prompts.append(prompt)
             if prompt.checking { checkWithAI(prompt.id) }
@@ -761,6 +767,7 @@ final class FirewallMonitor: ObservableObject {
     func resolve(_ id: UUID, allow: Bool, once: Bool = false) {
         guard let prompt = prompts.first(where: { $0.id == id }) else { return }
         let once = once || allow && prompt.isUnknownProgram     // its pattern is every unnamed connection's
+        if !allow { yours.blocked(prompt.patternKey) } else if once, !prompt.isUnknownProgram { yours.allowed(prompt.patternKey) }
         onAnswered?(prompt, allow, once)
         // Always Block decides one destination, not the pattern: only the questions about that destination go.
         let facts = !allow && !once ? Self.facts(prompt.event) : nil

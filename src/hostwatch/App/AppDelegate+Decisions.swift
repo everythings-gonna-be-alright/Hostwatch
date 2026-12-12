@@ -8,7 +8,8 @@ extension AppDelegate {
     func setUpDecisionLog() {
         let log = decisions
         firewall.onAnswered = { [weak log] p, allow, once in
-            log?.answered(LoggedDecision(date: Date(), area: .connection, action: Self.answer(allow: allow, once: once),
+            log?.answered(LoggedDecision(date: Date(), area: .connection,
+                                   action: allow && once && p.again ? Self.forSession : Self.answer(allow: allow, once: once),
                                    subject: "\(p.who) → \(p.destination):\(p.event.remotePort)",
                                    place: "Firewall question", allow: allow,
                                    facts: DecisionFacts.connection(p), patternKey: p.patternKey))
@@ -18,7 +19,8 @@ extension AppDelegate {
             let subject = ask.area == .launches ? (e.args.isEmpty ? e.target : e.args)
                 : "\(e.name) → \((e.target as NSString).abbreviatingWithTildeInPath)"
             let allow = choice.allows
-            var action = Self.answer(allow: allow, once: choice == .allowOnce || choice == .blockOnce)
+            var action = choice == .allowOnce && ask.again ? Self.forSession
+                : Self.answer(allow: allow, once: choice == .allowOnce || choice == .blockOnce)
             var facts = DecisionFacts.protection(ask, place: ask.group.flatMap { protection?.placeTitle(group: $0) })
             if case .allowFolder(let folder) = choice {
                 action = "Always Allow in Folder"
@@ -70,9 +72,10 @@ extension AppDelegate {
                                            patternKey: p.patternKey, by: .ai))
         }
         protection.onExpired = { [weak log, weak protection] ask in
-            // Paused by Hostwatch: it goes on without an answer. Held by Endpoint Security: macOS blocks it.
-            log?.withoutYou(Self.protectionEntry(ask, action: ask.reactive ? "No Answer: Went On" : "No Answer: Blocked",
-                                                 allow: ask.reactive, by: .noAnswer, aiNote: nil,
+            // Paused by Hostwatch, or started by your test run: it goes on without an answer. Else macOS blocks it.
+            let wentOn = ask.reactive || ask.testRun
+            log?.withoutYou(Self.protectionEntry(ask, action: wentOn ? "No Answer: Went On" : "No Answer: Blocked",
+                                                 allow: wentOn, by: .noAnswer, aiNote: nil,
                                                  place: ask.group.flatMap { protection?.placeTitle(group: $0) }))
         }
     }
@@ -87,6 +90,8 @@ extension AppDelegate {
                               place: "Protection question", allow: allow,
                               facts: said + DecisionFacts.protection(ask, place: place), patternKey: e.signatureKey, by: by)
     }
+
+    static let forSession = "Allow for This Session"
 
     static func answer(allow: Bool, once: Bool) -> String {
         once ? (allow ? "Allow Once" : "Block Once") : (allow ? "Always Allow" : "Always Block")

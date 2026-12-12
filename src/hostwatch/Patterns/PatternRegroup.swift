@@ -92,7 +92,7 @@ extension SignatureStore {
     }
 
     /// Where a decided pattern's key went in 0.24 (ADR 0026): a shell's calm command line to its shape, a local
-    /// numbered port to "registered". Nil when its key is unchanged. A place newly marked sensitive is left out on
+    /// numbered port to "registered", and since 0.29 a git fetch over ssh to its host. Nil when its key is unchanged. A place newly marked sensitive is left out on
     /// purpose: asking about it once more is why it was marked.
     nonisolated static func renamedKey(_ e: SignatureEntry, agents: Set<String> = []) -> String? {
         var pattern: String?
@@ -101,6 +101,7 @@ extension SignatureStore {
         } else if e.kind == .exec, let c = CommandShape.savedCommand(e.pattern), c.flag == "-c" {
             pattern = CommandShape.pattern(shell: c.target, flag: c.flag, command: c.command)
         }
+        if e.kind == .exec, let fetch = GitFetch.pattern(e.pattern) { pattern = fetch }   // 0.29: per host (ADR 0042)
         if e.kind == .net, isLocalPort(e.pattern), let colon = e.pattern.lastIndex(of: ":"),
            SignatureBuilder.localPortBucket(String(e.pattern[e.pattern.index(after: colon)...])) == "registered" {
             pattern = String(e.pattern[...colon]) + "registered"

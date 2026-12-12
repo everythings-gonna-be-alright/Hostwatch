@@ -157,6 +157,8 @@ struct QuestionAnswers: View {
     /// A file question's folders, nearest first: Always Allow in Folder allows the program in the one you pick.
     var folders: [String] = []
     var allowFolder: (String) -> Void = { _ in }
+    /// You allowed this pattern once already: the once answer lasts until Hostwatch quits (`SessionAllow`).
+    var forSession = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
@@ -170,9 +172,9 @@ struct QuestionAnswers: View {
             }
             Divider()
             VStack(spacing: 8) {
-                Button(action: allowOnce) { Text("Allow Once").frame(maxWidth: .infinity) }
+                Button(action: allowOnce) { Text(forSession ? "Allow for This Session" : "Allow Once").frame(maxWidth: .infinity) }
                     .keyboardShortcut(.defaultAction)
-                    .help(help.allowOnce)
+                    .help(forSession ? Self.sessionHelp : help.allowOnce)
                 Button(action: alwaysAllow) { Text("Always Allow").frame(maxWidth: .infinity) }
                     .buttonStyle(.glassProminent)
                     .disabled(scope?.allowOffered == false)
@@ -203,6 +205,8 @@ struct QuestionAnswers: View {
         .help("Let it go on, and allow this program every file in the folder you pick, for good")
         .accessibilityLabel("Always Allow in Folder")
     }
+
+    static let sessionHelp = "You allowed it once already. Let it go on without asking until Hostwatch quits"
 
     private func caption(_ text: Text, warn: Bool = false) -> some View {
         text.font(.callout).foregroundStyle(warn ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))

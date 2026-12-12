@@ -195,7 +195,7 @@ enum SignatureBuilder {
             if next.count > 120 { return out + " …" }
             out = next
         }
-        return out
+        return name == "ssh" ? GitFetch.pattern(out) ?? out : out
     }
 
     private static func normalizeToken(_ token: String) -> String {

@@ -42,3 +42,4 @@ Add one when a change settles a question that the next person (or AI) would othe
 | [0039](0039-quit-from-chat.md) | Quitting processes from the chat: the assistant shows a card, you confirm with Touch ID |
 | [0040](0040-quiet-the-noise.md) | Quieting protection's questions from the chat: a card of folders to allow, built from findings, approved with Touch ID |
 | [0041](0041-one-decision-per-command.md) | One command, one decision: a shim's handoff is routine, your decision counts for all your own tools |
+| [0042](0042-fewer-repeat-questions.md) | Fewer repeat questions: Allow for This Session, git fetches per host, test runs go on when unanswered |
