@@ -111,7 +111,12 @@ A pattern names enough to tell one activity from another, and no more.
 
 **Who did it, for tools and interpreters.** Some programs say little alone: node, python, bash and other shells, git,
 curl. Their patterns also name the app or AI agent behind them: `node via Cursor → r ~/proj/.git/*`,
-`zsh via Claude Code → /bin/cat`. A Safe for one says nothing about the other.
+`zsh via Claude Code → /bin/cat`. A Safe for one says nothing about another app. Your own tools count as one: a mark
+you give from iTerm also answers Terminal, an editor's terminal and Claude Code, for that exact pattern, unless you
+decided there yourself.
+
+**One command asks once.** macOS passes some commands on: `/bin/sh` to bash, `/usr/bin/python3` to Xcode's copy, that
+to its Python. The launch after the hand-off is Safe by itself, because the command was judged where it started.
 
 Who is only named when it's proven from what the kernel reports. An AI agent above the process is recognised by its
 code signature (Claude Code). Otherwise, when every process up to launchd is known and none of them looks like an

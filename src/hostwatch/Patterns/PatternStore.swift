@@ -67,12 +67,14 @@ final class SignatureStore: ObservableObject {
 
     var allEntries: [SignatureEntry] { Array(entries.values) }
     var entriesByKey: [String: SignatureEntry] { entries }
+    /// For the store's extensions in other files, which can read `entries` but not write it.
+    func replace(_ e: SignatureEntry) { entries[e.id] = e; changedKeys.insert(e.id); markDirty() }
 
     /// Counts and groupings views ask for on every redraw, built once per revision (`PatternIndex.swift`).
     let index = PatternIndex()
 
     /// Sources a rule may override (never you or the baseline you trusted).
-    private static let ruleOverridable: Set<String?> = [nil, "auto", "claude", "on-device", "rule"]
+    static let ruleOverridable: Set<String?> = [nil, "auto", "claude", "on-device", "rule"]
 
     /// Re-applies rules everywhere: patterns a removed or paused rule had classified go back to their
     /// own state first, then each eligible pattern takes the first matching active rule.
@@ -133,8 +135,7 @@ final class SignatureStore: ObservableObject {
         // A tool's pattern now names who did it: it starts with the decision its pattern had before, from anyone, so
         // nothing you decided is lost (ADR 0019). Not onto a riskier pattern: risk only goes up by itself.
         var carried = false
-        if let general = SignatureBuilder.keyWithoutWho(e.signatureKey), let before = entries[resolve(general)],
-           before.status != .unclassified, var created = entries[e.signatureKey], created.risk <= before.risk {
+        if let before = carriedDecision(to: e.signatureKey), var created = entries[e.signatureKey], created.risk <= before.risk {
             (created.status, created.source, created.note) = (before.status, before.source, before.note)
             entries[e.signatureKey] = created
             carried = true
@@ -214,10 +215,11 @@ final class SignatureStore: ObservableObject {
     /// Re-scores patterns after signing facts or trusted developers change. Auto-Safe patterns
     /// that are no longer routine become New; New patterns that became routine are auto-Safe.
     func reassess(where matches: (SignatureEntry) -> Bool = { _ in true }) {
+        shareOwnToolDecisions()
         for (key, var e) in entries where matches(e) {
             // Built-in safe, by the stored pattern itself (the stored example has no command line).
             if e.status == .unclassified, e.source == nil, e.reopened == nil, e.risk != .high,
-               let why = BuiltInSafe.reason(kind: e.kind, parent: e.kind == .exec ? e.exampleParent : e.exampleProc, pattern: e.pattern) {
+               let why = BuiltInSafe.reason(kind: e.kind, parent: e.kind == .exec ? e.exampleParent : e.exampleProc, pattern: e.pattern) ?? Self.handoff(e) {
                 e.risk = .routine; e.status = .safe; e.source = "auto"; e.note = why
                 entries[key] = e
                 continue
@@ -255,15 +257,16 @@ final class SignatureStore: ObservableObject {
         if let entry = entries[key], entry.status != .unclassified { return entry.status }
         if let entry = entries[key] { return processRule(entry.kind, entry.process)?.status ?? .unclassified }
         // Not seen with who did it yet (history from before, Time Travel): the pattern it was before.
-        if let general = SignatureBuilder.keyWithoutWho(key), entries[resolve(general)] != nil { return status(forKey: general) }
-        return .unclassified
+        if let general = SignatureBuilder.keyWithoutWho(key), entries[resolve(general)] != nil, status(forKey: general) != .unclassified { return status(forKey: general) }
+        return yoursFromOwnTools(key)?.status ?? .unclassified           // or yours from another of your tools
     }
 
     func status(for e: ActivityEvent) -> SignatureStatus {
         if let s = entries[resolve(e.signatureKey)]?.status, s != .unclassified { return s }
         if entries[resolve(e.signatureKey)] == nil, let general = SignatureBuilder.keyWithoutWho(e.signatureKey),
-           entries[resolve(general)] != nil { return status(forKey: general) }
-        return processRule(e.kind, e.signatureProcess)?.status ?? .unclassified
+           entries[resolve(general)] != nil, status(forKey: general) != .unclassified { return status(forKey: general) }
+        return (entries[resolve(e.signatureKey)] == nil ? yoursFromOwnTools(e.signatureKey)?.status : nil)
+            ?? processRule(e.kind, e.signatureProcess)?.status ?? .unclassified
     }
 
     /// A whole-process rule for this program and who did it, else one for the program from anyone (rules from before
@@ -280,8 +283,8 @@ final class SignatureStore: ObservableObject {
         let key = resolve(key)
         if let e = entries[key], e.status != .unclassified { return e.source == "you" }
         if let e = entries[key] { return processRule(e.kind, e.process).map { ($0.source ?? "you") == "you" } ?? false }
-        if let general = SignatureBuilder.keyWithoutWho(key), entries[resolve(general)] != nil { return decidedByYou(general) }
-        return false
+        if let general = SignatureBuilder.keyWithoutWho(key), entries[resolve(general)] != nil, status(forKey: general) != .unclassified { return decidedByYou(general) }
+        return yoursFromOwnTools(key) != nil
     }
 
     /// Safe because *you* said so (pattern or whole-process rule). Claude/baseline/auto verdicts
@@ -306,7 +309,7 @@ final class SignatureStore: ObservableObject {
     func set(_ status: SignatureStatus, keys: [String], source: String = "you", note: String? = nil) {
         // An event recorded before its pattern was combined carries the old key: it decides the combined one, as
         // reading its status already does (setting through the alias used to do nothing).
-        let keys = Array(Set(keys.map(resolve)))
+        let keys = withOwnTools(Array(Set(keys.map(resolve))), status: status, source: source)
         var before: [String: SignatureStatus] = [:]
         for key in keys {
             guard var e = entries[key] else { continue }

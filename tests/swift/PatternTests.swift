@@ -315,7 +315,8 @@ import Testing
         let fromTerminal = exec("/usr/sbin/screencapture", pid: 6, ppid: 1, parent: "/bin/zsh",
                                 args: "screencapture -zsuis_msg-com.apple.screenshot.launcher -x /tmp/s.png")
         #expect(fromTerminal.signatureRisk != .routine)
-        let otherScript = exec("/bin/bash", pid: 7, ppid: 1, parent: "/bin/sh", args: "bash /usr/libexec/tmp_cleaner_evil")
+        // From a real shell: /bin/sh is only macOS's shim, its bash is a handoff (ADR 0041), judged where sh started.
+        let otherScript = exec("/bin/bash", pid: 7, ppid: 1, parent: "/bin/zsh", args: "bash /usr/libexec/tmp_cleaner_evil")
         #expect(otherScript.signatureRisk != .routine)
         let writing = file("/Applications/Tool.app/Contents/MacOS/Tool", pid: 8, "w", "\(home)/.CFUserTextEncoding")
         #expect(writing.signatureRisk != .routine)                                  // reading only

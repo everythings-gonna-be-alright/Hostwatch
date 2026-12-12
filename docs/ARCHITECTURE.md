@@ -47,6 +47,8 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
 - `AgentCommand.swift` — an AI agent's shell launches as one pattern, its wrapper shortened, and the old warnings cleared.
 - `PatternStore.swift` — `SignatureStore`: observe, decide, rules applied, persistence (snapshot + journal), tidy
   (prune, fold), regroup (migration into today's pattern forms), merges and aliases, `dropInterpreterTrust`.
+- `Handoff.swift` — a macOS shim's handoff (`/bin/sh` to bash, `python3` to Xcode's) is routine (ADR 0041).
+- `PatternStore+OwnTools.swift` — your decision counts for all your own tools: terminals, editors, Claude Code.
 - `PatternClassifier.swift` — batch classification with Claude or the on-device model (`OnDeviceTriage.swift`).
 - `PatternMerges.swift`, `BuiltInSafe.swift`, `MemoCache.swift`, `PatternTools.swift` (developer reports).
 - `Baseline.swift` — `BaselinePolicy` (what a trusted app may do), `BaselineLearner` (rules from code signatures).
