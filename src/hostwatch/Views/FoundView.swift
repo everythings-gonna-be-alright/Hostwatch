@@ -59,7 +59,7 @@ struct FoundPage: View {
         let overall = protection.state(network: firewall?.mode ?? .off)
         let areaState: AreaState = overall == .paused ? .paused : overall == .off ? .off : overall == .protecting ? .protecting : .watching
         let sentence = all.isEmpty ? "Nothing to decide. What would be stopped or asked about appears here first."
-            : "Allow marks a pattern Safe, Block marks it Dangerous, and either way it leaves this list. What doesn't "
+            : "Allow marks a pattern Safe, Block marks it Blocked so it stops every time, and either way it leaves this list. What doesn't "
               + "happen again leaves by itself: a question after a week, a stop after a month."
         return AreaHero(symbol: "exclamationmark.shield.fill", title: "Found", accent: AreaAccent.found, state: areaState,
                         sentence: sentence, facts: [
@@ -473,7 +473,7 @@ private struct FoundRow: View {
             Button(item.onThreatList ? "Allow Anyway…" : "Allow") { act(item, .allow) }
                 .help(item.onThreatList ? "On a threat list: allow it anyway, after a confirmation" : "Mark the pattern Safe")
             Button("Block") { act(item, .block) }
-                .help(item.area == .connections ? "Block this destination for this program" : "Mark the pattern Dangerous")
+                .help(item.area == .connections ? "Block this destination for this program" : "Mark the pattern Blocked")
             Button { act(item, .forget) } label: { Image(systemName: "xmark") }
                 .buttonStyle(.borderless).foregroundStyle(.secondary)
                 .help("Remove from this list without deciding")

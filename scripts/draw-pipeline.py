@@ -36,7 +36,7 @@ ICON_COLOURS = {
     "plain": ("#6b7280", "#9da2ab"),
 }
 # Status has meaning, so it keeps a small dot of colour (the app's status colours): nothing else on a page does.
-STATUS = {"New": "#8a8f98", "Safe": "#30a46c", "Suspicious": "#e5890a", "Dangerous": "#e5484d"}
+STATUS = {"New": "#8a8f98", "Safe": "#30a46c", "Suspicious": "#e5890a", "Blocked": "#e5484d"}
 WIDTH = 1320
 HEADER = 150        # the header: the phase as the site labels a section, title, subtitle, and the map of the six phases
 SHIFT = 46          # the page's content moves down by this to clear it

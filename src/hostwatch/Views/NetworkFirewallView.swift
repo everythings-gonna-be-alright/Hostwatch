@@ -106,7 +106,7 @@ struct NetworkFindingRow: View {
                 if firewall?.blockDestination(entry.facts) != true { mark(.dangerous) }
             }
             .help(firewall != nil ? "Blocks \(entry.destination) for \(entry.name). Its other destinations are judged as usual"
-                                  : "Marks the pattern Dangerous")
+                                  : "Marks the pattern Blocked")
         }
         .controlSize(.small)
         .padding(.vertical, 4)

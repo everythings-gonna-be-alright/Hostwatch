@@ -110,7 +110,7 @@ final class AgentDesk: ObservableObject {
     /// a limit there would stop the agent itself.
     func blockWords(_ f: AgentFinding, in s: AgentSession) -> String? {
         guard f.kind != .stopped else { return nil }
-        if let key = f.patternKey, !key.isEmpty { return "Marks this pattern Dangerous, for every program that runs it" }
+        if let key = f.patternKey, !key.isEmpty { return "Marks this pattern Blocked, for every program that runs it" }
         guard !s.projectRoot.isEmpty, s.projectRoot != AppPaths.userHome else { return nil }
         let name = (s.projectRoot as NSString).lastPathComponent
         if let site = f.site, !site.isEmpty { return "Agents in \(name) may not reach \(site) any more" }
@@ -123,7 +123,7 @@ final class AgentDesk: ObservableObject {
             undo.did(AgentAct(session: s.id, words: words, name: "Block", back: back))
         }
         if let key = f.patternKey, !key.isEmpty {
-            if let back = blockPattern(key) { did("Marked the pattern Dangerous", back) }
+            if let back = blockPattern(key) { did("Marked the pattern Blocked", back) }
             return
         }
         let project = s.projectRoot, was = limits.limits(project: project)

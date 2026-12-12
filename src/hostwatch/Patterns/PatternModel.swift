@@ -7,7 +7,9 @@ import Foundation
 enum SignatureStatus: String, Codable, CaseIterable {
     case unclassified, safe, suspicious, dangerous
 
-    var title: String { rawValue.capitalized }
+    /// What you see. The saved word stays "dangerous" (keys, the journal, MCP), the name says what it does: Always
+    /// Block sets it, and it is stopped every time.
+    var title: String { self == .dangerous ? "Blocked" : rawValue.capitalized }
 
     var symbol: String {
         switch self {
@@ -80,7 +82,7 @@ enum SignatureFilter: String, CaseIterable {
         switch self {
         case .all: return "Everything, decided or not"
         case .unclassified: return "What hasn't been decided yet"
-        case .important: return "Suspicious and Dangerous, plus new high-risk patterns"
+        case .important: return "Suspicious and Blocked, plus new high-risk patterns"
         }
     }
 

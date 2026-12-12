@@ -142,7 +142,7 @@ enum DecisionDiff {
         switch status {
         case .safe: "Safe"
         case .suspicious: "Suspicious"
-        case .dangerous: "Dangerous"
+        case .dangerous: "Blocked"
         case .unclassified: "Cleared"
         }
     }

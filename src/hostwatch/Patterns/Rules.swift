@@ -78,7 +78,7 @@ struct RuleEvaluation: Equatable {
 
     static func evaluate(_ rule: LearnedRule, entries: [SignatureEntry]) -> RuleEvaluation {
         var r = RuleEvaluation()
-        if ![.safe, .suspicious, .dangerous].contains(rule.action) { r.problems.append("the action must be Safe, Suspicious or Dangerous") }
+        if ![.safe, .suspicious, .dangerous].contains(rule.action) { r.problems.append("the action must be Safe, Suspicious or Blocked") }
         if max(Glob.literalCount(rule.process), Glob.literalCount(rule.pattern)) < 4 {
             r.problems.append("too general: the program or the pattern must name something specific")
         }
@@ -567,7 +567,7 @@ enum RuleText {
         switch status {
         case .safe: "Safe: decided for you, never asked about, left out of Stories"
         case .suspicious: "Suspicious: flagged as Important"
-        case .dangerous: "Dangerous: flagged as Important"
+        case .dangerous: "Blocked: stopped, and flagged as Important"
         case .unclassified: "left New"
         }
     }

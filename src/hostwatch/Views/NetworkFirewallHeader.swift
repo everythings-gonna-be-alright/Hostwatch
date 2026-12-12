@@ -134,7 +134,7 @@ struct NetworkFirewallHeader: View {
             Text("How the firewall decides").font(.headline)
             Text("An app's own rules first, then the global rules, then the local network, threat lists, your patterns "
                  + "and risk. Passes: the local network, macOS itself, Hostwatch, Safe patterns and trusted developers. "
-                 + "Blocks: known malware addresses, patterns marked Suspicious or Dangerous, high-risk ones (programs "
+                 + "Blocks: known malware addresses, patterns marked Suspicious or Blocked, high-risk ones (programs "
                  + "from Downloads, say). Asks about everything else that's new.")
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Divider()

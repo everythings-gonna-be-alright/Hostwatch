@@ -157,7 +157,7 @@ extension AssistantResult {
 
     private static func status(_ word: String) -> Badge {
         switch word {
-        case "dangerous": Badge(text: "Dangerous", tone: .danger)
+        case "dangerous": Badge(text: "Blocked", tone: .danger)
         case "suspicious": Badge(text: "Suspicious", tone: .attention)
         case "safe": Badge(text: "Safe", tone: .good)
         default: Badge(text: word.prefix(1).uppercased() + word.dropFirst())
@@ -320,7 +320,7 @@ extension AssistantResult {
         let p = Fields(o: f.o["patterns"] as? [String: Any] ?? [:])
         return AssistantResult(title: "This Mac now", figures: [
             Figure(value: "\(f.int("open_stories"))", label: "Open stories", tone: f.int("open_stories") > 0 ? .attention : .quiet, target: .place(.stories, search: "")),
-            Figure(value: "\(p.int("dangerous"))", label: "Dangerous", tone: p.int("dangerous") > 0 ? .danger : .quiet, target: .place(.decided, search: "")),
+            Figure(value: "\(p.int("dangerous"))", label: "Blocked", tone: p.int("dangerous") > 0 ? .danger : .quiet, target: .place(.decided, search: "")),
             Figure(value: "\(p.int("new_high_risk"))", label: "New, high risk", tone: p.int("new_high_risk") > 0 ? .attention : .quiet, target: .place(.patterns, search: "")),
             Figure(value: "\(f.int("new_domains"))", label: "New domains", target: .place(.network, search: "")),
         ], rows: (f.o["latest_story"] as? [String: Any]).map { [story(Fields(o: $0))] } ?? [], page: .place(.events, search: ""))
