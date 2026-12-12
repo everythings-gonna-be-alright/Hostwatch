@@ -24,8 +24,10 @@ struct ProtectionPromptView: View {
 
     var body: some View {
         let launch = ask.area == .launches
-        QuestionSplit(kind: launch ? .exec : .file, kindTitle: launch ? "Launch" : "Protected file",
-                      icon: ProcessIcons.icon(ask.event.proc), title: Self.title(ask, place: place)) {
+        QuestionSplit(kind: launch ? .exec : .file, kindTitle: launch ? "Program launch" : "Protected file",
+                      kindNote: launch ? "A program wants to start" : "A program wants a file you protect",
+                      icon: ProcessIcons.icon(ask.event.proc), title: Self.title(ask, place: place),
+                      subject: launch ? ("Runs", ask.event.args.isEmpty ? ask.event.proc : ask.event.args) : ("Opens", ask.event.target)) {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, Int(ask.deadline.timeIntervalSince(context.date).rounded(.up)))
                 // Paused by Hostwatch, or started by your test run: it goes on without an answer. Else blocked.
@@ -38,11 +40,6 @@ struct ProtectionPromptView: View {
                 Text(what).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         } facts: {
-            if !launch {
-                Text(ask.event.target)
-                    .font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
-                    .lineLimit(2).truncationMode(.middle).textSelection(.enabled)
-            }
             LaunchChainColumn(report: chain)
             if ask.reactive {
                 Text(launch ? "It started and is paused until you answer."
