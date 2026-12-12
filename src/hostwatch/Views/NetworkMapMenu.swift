@@ -77,9 +77,11 @@ struct NetworkMapMenu: View {
                 Button("Unblock \(node.ref) for Every Program") { actions.blockDomain(node.ref, false) }
             } else {
                 // Red already, by a pattern: say why first, so the block below isn't read as undoing it.
-                if let block = node.block {
-                    Text("Blocked: \(block.why)")
-                    if let key = block.patternKey { Button("Show Pattern") { actions.showPattern(key) } }
+                if node.badge == .blocked {
+                    Text(node.block.map { "Blocked: \($0.why)" } ?? "Blocked before Hostwatch kept the reason")
+                    if let key = node.block?.patternKey { Button("Show Pattern") { actions.showPattern(key) } }
+                    // Off Ask and Strict nothing is stopped now: the red is history you may clear.
+                    if !actions.firewallStops() { Button("Clear Blocked Mark") { actions.forgetBlocked(node.ref) } }
                     Divider()
                 }
                 Button("Block \(node.ref) for Every Program") { actions.blockDomain(node.ref, true) }

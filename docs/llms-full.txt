@@ -1893,7 +1893,8 @@ Right-click anything on the map to block it.
     it will only show what it would block.
   - **Why a tile is red:** its details say who stopped it and why, as *AI (Claude) marked its pattern TCP internet:443
     Suspicious*, and when. *Show Pattern* opens that pattern, to mark it Safe. The right-click menu says it too. Once
-    the firewall is off Ask and Strict, the tile reads *Blocked Earlier*.
+    the firewall is off Ask and Strict, the tile reads *Blocked Earlier* and *Clear Blocked Mark* takes the red off.
+    A block from before Hostwatch kept reasons says so.
   - **Everything you blocked is listed in Protection ▸ Network:** domains, addresses, devices and ports in *Your
     destinations*, what one program may reach on its card in *App rules*, each with its way to unblock. *Add Domain or Address…* there adds one by
     typing it, and an address's card offers *Block both ways*.

@@ -98,6 +98,8 @@ struct NetworkMapActions {
     var askAboutTries: (String) -> Void = { _ in }
     /// Patterns, showing this one selected.
     var showPattern: (String) -> Void = { _ in }
+    /// Takes the red off a destination's connections, for a block from earlier.
+    var forgetBlocked: (String) -> Void = { _ in }
 }
 
 extension AppDelegate {
@@ -141,6 +143,9 @@ extension AppDelegate {
                 _ = self.openPlace(.patterns, search: "")
                 self.signatures.scope = .init(title: "Blocked on the network map", keys: [key])
                 self.signatures.selection = [key]
+            },
+            forgetBlocked: { [weak self] target in
+                self?.networkMap.forgetBlocked { $0.ip == target || NetworkMapBuilder.isBlocked(domain: $0.group, in: [target]) }
             })
     }
 

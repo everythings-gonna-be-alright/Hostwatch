@@ -479,7 +479,7 @@ struct MapNodeView: View {
     let node: MapNode
     let selected: Bool
     let dimmed: Bool
-    /// The firewall stops connections now: a block it made earlier says so when it doesn't.
+    /// The firewall stops connections now. When it doesn't, any red tile is a block from earlier and says so.
     var stops = true
     let action: () -> Void
     @Environment(\.colorScheme) private var scheme
@@ -511,7 +511,7 @@ struct MapNodeView: View {
                 Spacer(minLength: 4)
                 // Listeners and closed ports say it on their second line, in colour: the name keeps the width.
                 if let badge = node.badge, node.kind != .internet, !(node.kind == .listener && badge != .blocked),
-                   node.kind != .closedPorts { MapBadgeView(badge: badge, earlier: node.block != nil && !stops) }
+                   node.kind != .closedPorts { MapBadgeView(badge: badge, earlier: !stops) }
                 else if let count = node.count, node.kind == .program || node.kind == .destination {
                     Text(node.bytes ? ByteCountFormatter.string(fromByteCount: Int64(count), countStyle: .file) : count.formatted())
                         .font(.system(size: 11)).foregroundStyle(.secondary).monospacedDigit()
