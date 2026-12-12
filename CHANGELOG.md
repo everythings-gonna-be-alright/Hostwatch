@@ -40,6 +40,7 @@
 - **Settings ▸ Notifications** – a switch for each kind, one for all, and one for Hostwatch's sounds.
 - **Turning protection off asks first** – a pause, or Launches, Files, Network or Packages set to Off, needs a confirm.
 - **Fewer patterns from builds and agents** – a build's output is one pattern per folder the project's `.gitignore` names, an agent's calm Python one-liners one per import list, the iOS Simulator's services one.
+- **One command asks once** – macOS passing a command on (`/bin/sh` to bash, `python3` to Xcode's copy) asks nothing more, and your mark from one terminal, editor or Claude Code answers the others for that exact pattern.
 - **AI check notices read like macOS notifications** – *Checking node* as the title, the AI and the time in grey, the outcome as the icon's badge.
 - **Ask AI who tried to reach this Mac** – from the network map: who it likely is, why it tried, what to do.
 - **Agents in Events** – each coding agent's commands, files and connections as a story, a live timeline or a graph (⌥⌘G).

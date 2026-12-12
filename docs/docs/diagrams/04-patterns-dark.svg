@@ -81,12 +81,12 @@
 <path d="M311.5,188.0 L367.5,188.0" class="line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="314.4" y="177.5" width="50.1" height="21" rx="10.5" class="chip"/>
 <text x="339.5" y="192.0" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="middle">known</text>
-<rect x="370.5" y="330.5" width="400" height="200" rx="14" class="card"/>
+<rect x="370.5" y="330.5" width="400" height="217" rx="14" class="card"/>
 <path d="M370.5,398.5 V344.5 A14,14 0 0 1 384.5,330.5 H756.5 A14,14 0 0 1 770.5,344.5 V398.5 Z" class="band"/>
 <path d="M370.5,398.5 H770.5" class="rule" stroke-width="1"/>
-<path d="M370.5,500.5 H770.5 V516.5 A14,14 0 0 1 756.5,530.5 H384.5 A14,14 0 0 1 370.5,516.5 Z" class="foot"/>
-<path d="M370.5,500.5 H770.5" class="rule" stroke-width="1"/>
-<rect x="370.5" y="330.5" width="400" height="200" rx="14" class="frame"/>
+<path d="M370.5,517.5 H770.5 V533.5 A14,14 0 0 1 756.5,547.5 H384.5 A14,14 0 0 1 370.5,533.5 Z" class="foot"/>
+<path d="M370.5,517.5 H770.5" class="rule" stroke-width="1"/>
+<rect x="370.5" y="330.5" width="400" height="217" rx="14" class="frame"/>
 <g transform="translate(388.6 351.6) scale(1.075)" class="glyph pattern-glyph" stroke-width="1.40"><path d="M12 2.5l2.2 6.3L20.5 11l-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z" class="soft"/></g>
 <text x="428.5" y="370.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">First time</text>
 <circle cx="392.0" cy="419.5" r="2.2" class="dimfill"/>
@@ -94,11 +94,12 @@
 <circle cx="392.0" cy="440.5" r="2.2" class="dimfill"/>
 <text x="403.5" y="445.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Otherwise New, for a look</text>
 <circle cx="392.0" cy="461.5" r="2.2" class="dimfill"/>
-<text x="403.5" y="466.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Keeps the decision it had before it named who</text>
-<circle cx="392.0" cy="482.5" r="2.2" class="dimfill"/>
-<text x="403.5" y="487.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">A learned rule that covers it decides now</text>
-<path d="M391.5,512.0 l-3,3.5 3,3.5 M398.5,512.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="406.5" y="519.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">ADR 0019</text>
+<text x="403.5" y="466.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Keeps its earlier decision, or yours from your</text>
+<text x="403.5" y="487.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">other tools</text>
+<circle cx="392.0" cy="503.5" r="2.2" class="dimfill"/>
+<text x="403.5" y="508.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">A learned rule that covers it decides now</text>
+<path d="M391.5,529.0 l-3,3.5 3,3.5 M398.5,529.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="406.5" y="536.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">ADR 0019</text>
 <path d="M140.0,302.5 L140.0,356.0 Q140.0,368.0 152.0,368.0 L367.5,368.0" class="line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="121.8" y="325.5" width="36.5" height="21" rx="10.5" class="chip"/>
 <text x="140.0" y="340.0" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="middle">new</text>

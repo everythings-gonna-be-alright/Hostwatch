@@ -713,6 +713,9 @@ enum SignatureBuilder {
             if risk != .high, let why = BuiltInSafe.reason(kind: .exec, parent: e.parent, pattern: pattern) {
                 risk = .routine; reason = why
             }
+            if risk != .high, let why = Handoff.reason(parent: e.parent, pattern: pattern), Handoff.trusted(e.target, parent: e.parent, signing: signing) {
+                risk = .routine; reason = why
+            }
             return withSigning(make(e.kind, parent, pattern, risk, reason), e, signing: signing)
 
         case .net:

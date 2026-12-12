@@ -621,7 +621,7 @@ def intake() -> Diagram:
         "• A label ending in ] is a sensitive place",
     ], "isLolbin, withWho, AgentCommand, isTooWide", icon="ruler", h=226)
     d.card(852, names[1] + names[3] + 16, 420, "pattern", "First risk opinion", [
-        "• routine: macOS starting its own programs",
+        "• routine: macOS starting its own programs, a shim handing on",
         "• high: run from Downloads or temp, an app starting a shell",
         "• A swapped binary raises it",
     ], "PatternRisk, withSigning", icon="gauge", h=176)
@@ -649,7 +649,7 @@ def patterns() -> Diagram:
     new = d.card(370, 330, 400, "pattern", "First time", [
         "• Routine: Safe at once",
         "• Otherwise New, for a look",
-        "• Keeps the decision it had before it named who",
+        "• Keeps its earlier decision, or yours from your other tools",
         "• A learned rule that covers it decides now",
     ], "ADR 0019", icon="spark", h=200)
     d.arrow([(140, ev[1] + ev[3] + 2), (140, 368), (new[0] - 3, 368)], "new", label_at=(140, 336))
