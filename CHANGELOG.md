@@ -78,6 +78,8 @@
 
 ### Fixes
 
+- **A held AI button on a light window** – Chat and the other AI buttons show a clear violet tint with a thin edge, not a muddy grey.
+
 - **A highlight catches the eye once** – the light goes round once, then a still outline stays. The chat says what it lit, with *Show Again* and a *Highlight* button on results.
 - **⌘A no longer freezes the window** – selecting every row on Patterns or Events stays quick with thousands of them.
 - **Calmer Patterns** – a slate blue page instead of pink, and groups as headings under a line, not grey tiles that looked selected.

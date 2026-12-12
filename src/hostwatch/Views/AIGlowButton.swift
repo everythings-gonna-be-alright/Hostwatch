@@ -70,11 +70,13 @@ private struct AIGlowButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.controlSize) private var size
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.colorScheme) private var scheme
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = enabled && configuration.isPressed
+        let light = scheme == .light
         let round = side ?? (size == .small || size == .mini ? 24 : 30)
-        let strength: Double = !enabled ? 0 : pressed ? 0.7 : on ? 0.5 : hovered || lit ? 0.34 : 0.12
+        let strength: Double = !enabled ? 0 : pressed ? (light ? 0.42 : 0.7) : on ? (light ? 0.26 : 0.5) : hovered || lit ? 0.34 : 0.12
         configuration.label
             .font(size == .small || size == .mini ? .callout : .body)
             .imageScale(side == nil ? .medium : .large)
@@ -85,11 +87,17 @@ private struct AIGlowButtonStyle: ButtonStyle {
                 AIGlow(strength: strength, moving: hovered || pressed).clipShape(Capsule())
             }
             .glassEffect(.regular.interactive(), in: Capsule())
-            // Pushed in: darker, with an edge, and smaller while the mouse is down.
+            // Pushed in: darker, with an edge, and smaller while the mouse is down. On a light window black over the
+            // glow turned it a muddy grey: there it is a clear violet tint with a thin violet edge instead.
             .overlay {
                 if pressed || on {
-                    Capsule().fill(.black.opacity(pressed ? 0.22 : 0.10)).allowsHitTesting(false)
-                    Capsule().strokeBorder(AIGlow.iconGradient, lineWidth: pressed ? 2 : 1.5).allowsHitTesting(false)
+                    if light {
+                        Capsule().fill(AIGlow.held.opacity(pressed ? 0.16 : 0.09)).allowsHitTesting(false)
+                        Capsule().strokeBorder(AIGlow.held.opacity(pressed ? 0.7 : 0.5), lineWidth: 1).allowsHitTesting(false)
+                    } else {
+                        Capsule().fill(.black.opacity(pressed ? 0.22 : 0.10)).allowsHitTesting(false)
+                        Capsule().strokeBorder(AIGlow.iconGradient, lineWidth: pressed ? 2 : 1.5).allowsHitTesting(false)
+                    }
                 }
             }
             .scaleEffect(pressed && !still ? 0.94 : 1)
@@ -136,6 +144,8 @@ struct AIGlow: View {
 
     static let colors: [Color] = [Color(red: 0.55, green: 0.36, blue: 1.0), Color(red: 0.36, green: 0.42, blue: 1.0),
                                   Color(red: 0.86, green: 0.38, blue: 0.95), Color(red: 0.55, green: 0.36, blue: 1.0)]
+    /// The edge and tint of a held button on a light window: one violet, deep enough to read on white.
+    static let held = Color(red: 0.48, green: 0.32, blue: 0.92)
     static let iconGradient = LinearGradient(colors: [Color(red: 0.62, green: 0.42, blue: 1.0), Color(red: 0.92, green: 0.42, blue: 0.9)],
                                              startPoint: .topLeading, endPoint: .bottomTrailing)
 
