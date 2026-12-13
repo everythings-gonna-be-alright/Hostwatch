@@ -56,6 +56,10 @@ struct EventsTable: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSScrollView, context: Context) -> CGSize? {
+        ScrollingList.size(proposal)
+    }
+
     func makeNSView(context: Context) -> NSScrollView {
         let outline = OutlineView()
         // The inset look on the list's ground with Patterns' stripes (drawBackground), so the two lists match. Group rows are ordinary rows with their own row
@@ -110,6 +114,9 @@ struct EventsTable: NSViewRepresentable {
         scroll.hasHorizontalScroller = true
         scroll.autohidesScrollers = true
         scroll.contentView.postsBoundsChangedNotifications = true
+        scroll.contentView.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.resized),
+                                               name: NSView.frameDidChangeNotification, object: scroll.contentView)
         NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.scrolled),
                                                name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         context.coordinator.outline = outline
@@ -445,6 +452,17 @@ struct EventsTable: NSViewRepresentable {
                 if picked.count > 1 { return parent.menu(picked) }
             }
             return parent.menu([clicked])
+        }
+
+        /// The list got narrower or wider: Detail takes what's left, so the table is never wider than its view and
+        /// never scrolls sideways out of its first column.
+        @objc func resized() {
+            guard let outline, let clip = outline.enclosingScrollView?.contentView else { return }
+            outline.sizeLastColumnToFit()
+            if clip.bounds.origin.x != 0, outline.frame.width <= clip.bounds.width {
+                clip.scroll(to: NSPoint(x: 0, y: clip.bounds.origin.y))
+                outline.enclosingScrollView?.reflectScrolledClipView(clip)
+            }
         }
 
         @objc func scrolled() {
