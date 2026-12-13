@@ -36,7 +36,6 @@ enum AreaAccent {
     static let network = Color.teal
     /// Found is all attention, so it wears the attention colour itself.
     static let found = Color.orange
-    static let events = Color.blue
     /// A calm slate blue: the pink read as red, an alarm on a page you spend long on.
     static let patterns = Color(red: 0.42, green: 0.52, blue: 0.82)
 }
@@ -45,12 +44,16 @@ enum AreaAccent {
 /// the same cool pools elsewhere, so every tab reads as one app.
 struct PageBackdrop: View {
     let accent: Color
+    var pools: [Color] = [.cyan, .indigo]
+
+    /// The main page's: grey pools only, so the lists and their status colours stand out on a quiet ground.
+    static let grey = PageBackdrop(accent: .gray, pools: [.gray, .gray])
 
     var body: some View {
         ZStack {
             RadialGradient(colors: [accent.opacity(0.16), .clear], center: UnitPoint(x: 0.3, y: 0), startRadius: 0, endRadius: 520)
-            RadialGradient(colors: [Color.cyan.opacity(0.10), .clear], center: UnitPoint(x: 1, y: 0.35), startRadius: 0, endRadius: 480)
-            RadialGradient(colors: [Color.indigo.opacity(0.10), .clear], center: UnitPoint(x: 0.1, y: 1), startRadius: 0, endRadius: 520)
+            RadialGradient(colors: [pools[0].opacity(0.10), .clear], center: UnitPoint(x: 1, y: 0.35), startRadius: 0, endRadius: 480)
+            RadialGradient(colors: [pools[1].opacity(0.10), .clear], center: UnitPoint(x: 0.1, y: 1), startRadius: 0, endRadius: 520)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
