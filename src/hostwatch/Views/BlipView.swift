@@ -1,251 +1,196 @@
 import SwiftUI
 
 /// Blip: a soft little robot with a terminal visor for a face and an antenna light. One Canvas, drawn on a 120-point
-/// grid and scaled. Thinking, its eyes read across the visor and the antenna sends out rings. Going through records
-/// (crunching), data streams across the visor, its arms type and it hums. Both read at the field's 26 points, where
-/// the thought dots of the large ones are too small. Frames run only while thinking or crunching, for a moment after its mood changes (a hop, a start), and in the
-/// large ones, which float. A small one otherwise moves on a timer: a blink, a glance. Reduce Motion: still.
+/// grid and scaled. Each mood has its own face and motion (`Blip.motion`), and a change of mood plays a moment: a hop
+/// with squash and stretch when done, a start when it found something, a head shake when it couldn't get an answer.
+/// Frames run only while it moves: busy moods, the large ones' float, a reaction, a blink or a glance. Reduce Motion:
+/// still, every face kept.
 struct BlipView: View {
     var mood: BlipMood = .idle
     var size: CGFloat = 28
-    /// Moves now and then. Only the ones that stand for the assistant now.
+    /// Moves now and then, follows the pointer, dozes in the large ones. Only the ones that stand for the assistant now.
     var lively = false
+    /// A click boops it. Only where it isn't part of a button.
+    var pokeable = false
+    /// How loud you speak, 0 to 1, while it listens.
+    var level = 0.5
     @Environment(\.accessibilityReduceMotion) private var still
     @StateObject private var eyes = BlipEyes()
 
     /// Big enough for a float to show: smaller, it moves less than a pixel and would only cost frames.
     private var floats: Bool { lively && size >= 40 }
+    /// A boop shows a happy face for a moment, over a calm one only.
+    private var shown: BlipMood { eyes.poked && mood == .idle ? .happy : eyes.dozing && mood == .idle ? .idle : mood }
 
     var body: some View {
-        let running = !still && (mood.busy || floats || eyes.reacting)
+        let running = !still && (shown.busy || floats || eyes.reacting || eyes.easing)
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !running)) { context in
             let t = context.date.timeIntervalSinceReferenceDate
             Canvas { g, canvas in
                 g.scaleBy(x: canvas.width / 120, y: canvas.height / 120)
-                let motion = still ? Blip.Motion.rest : Blip.motion(mood: mood, t: t, since: t - eyes.changed, floats: floats)
-                Blip.draw(in: &g, mood: mood, t: still ? 0 : t, motion: motion, blink: eyes.closed, look: eyes.look, detail: size >= 40)
+                // The eyes' easing reads the clock now, not the frame's date: a paused timeline redraws once at the
+                // end with an old date, which left a blink half shut.
+                let now = Date().timeIntervalSinceReferenceDate
+                let face = still ? Blip.Face(mood: shown) : eyes.face(mood: shown, now: now, level: level)
+                let motion = still ? Blip.Motion.still(shown)
+                    : Blip.motion(mood: shown, t: t, since: t - eyes.changed, floats: floats, dozing: face.dozing, poke: t - eyes.pokedAt)
+                Blip.draw(in: &g, face: face, t: still ? 0 : t, motion: motion, detail: size >= 40)
             }
         }
         .frame(width: size, height: size)
-        .onAppear { if lively && !still { eyes.start() } }
+        .contentShape(Rectangle())
+        .onAppear { if lively && !still { eyes.start(dozes: floats); if mood == .happy { eyes.react(to: mood) } } }   // a happy one greets with a wave
         .onDisappear { eyes.stop() }
-        .onChange(of: mood) { if lively && !still && (mood == .happy || mood == .alert) { eyes.react() } }   // idle and thinking have nothing to play
+        .onChange(of: mood) { if lively && !still { eyes.react(to: mood) } }
+        .onContinuousHover { phase in
+            guard lively, !still else { return }
+            if case .active(let p) = phase { eyes.follow(max(-1, min(1, (p.x / size - 0.5) * 2.4))) } else { eyes.follow(nil) }
+        }
+        .onTapGesture { if pokeable && !still { eyes.poke() } }
         .accessibilityHidden(true)
     }
 }
 
-/// The blink and the glance, on timers, and the moment after a change of mood when frames run.
+/// Blip's eyes and moments: blinks and glances on timers, eased; the pointer they follow; a doze after a while alone;
+/// the moment after a change of mood or a boop when frames run.
 @MainActor final class BlipEyes: ObservableObject {
-    @Published private(set) var closed = false
-    /// Where the eyes look: -1 left, 0 ahead, 1 right.
-    @Published private(set) var look: CGFloat = 0
     @Published private(set) var reacting = false
-    /// When the mood last changed (seconds since the reference date). Read by the frames, never drawn from alone.
-    private(set) var changed: Double = -100
-    private var task: Task<Void, Never>?, reaction: Task<Void, Never>?
+    /// A blink or a glance is under way: frames run for it.
+    @Published private(set) var easing = false
+    @Published private(set) var dozing = false
+    @Published private(set) var poked = false
+    /// When the mood last changed, and the last boop (seconds since the reference date). Read by the frames.
+    private(set) var changed: Double = -100, pokedAt: Double = -100
+    private var blinkAt: Double = -100
+    private var lookFrom: CGFloat = 0, lookTo: CGFloat = 0, lookAt: Double = -100
+    private var pointer: CGFloat?
+    private var quietSince = Date().timeIntervalSinceReferenceDate
+    private var dozes = false
+    private var task: Task<Void, Never>?, moment: Task<Void, Never>?, ease: Task<Void, Never>?
 
-    func start() {
+    /// Alone this long, a large Blip dozes off. Any change, the pointer or a boop wakes it.
+    static let doze = 45.0
+    static let blink = 0.18, glance = 0.28
+
+    private static var now: Double { Date().timeIntervalSinceReferenceDate }
+
+    func start(dozes: Bool) {
+        self.dozes = dozes
         guard task == nil else { return }
         task = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(Double.random(in: 3...6)))
                 guard let self, !Task.isCancelled else { return }
+                if self.dozes && !self.dozing && Self.now - self.quietSince > Self.doze { self.dozing = true; continue }
+                guard !self.dozing, self.pointer == nil else { continue }
                 if Int.random(in: 0..<3) == 0 {                          // a look aside, then back
-                    look = Bool.random() ? 1 : -1
-                    try? await Task.sleep(for: .milliseconds(Int.random(in: 600...1200)))
-                    look = 0
+                    self.look(Bool.random() ? 1 : -1)
+                    try? await Task.sleep(for: .milliseconds(Int.random(in: 700...1300)))
+                    self.look(0)
                 } else {
-                    closed = true
-                    try? await Task.sleep(for: .milliseconds(140))
-                    closed = false
+                    self.blinkAt = Self.now
+                    self.run(Self.blink)
+                    if Int.random(in: 0..<4) == 0 {                      // now and then a double blink
+                        try? await Task.sleep(for: .milliseconds(240))
+                        self.blinkAt = Self.now
+                        self.run(Self.blink)
+                    }
                 }
             }
         }
     }
 
-    func react() {
-        changed = Date().timeIntervalSinceReferenceDate
+    func react(to mood: BlipMood) {
+        wake()
+        guard [.happy, .alert, .puzzled].contains(mood) else { return }  // the others move by themselves, or not at all
+        changed = Self.now
+        play(Blip.reaction)
+    }
+
+    /// The pointer over Blip: the eyes follow it. nil: it left.
+    func follow(_ x: CGFloat?) {
+        if x != nil { wake() }
+        guard pointer.map({ abs($0 - (x ?? 0)) > 0.15 }) ?? true else { return }
+        pointer = x
+        look(x ?? 0)
+    }
+
+    func poke() {
+        wake()
+        pokedAt = Self.now
+        poked = true
+        play(Blip.boop)
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Blip.boop))
+            self?.poked = false
+        }
+    }
+
+    func stop() {
+        task?.cancel(); moment?.cancel(); ease?.cancel()
+        task = nil; moment = nil; ease = nil
+        reacting = false; easing = false; dozing = false
+    }
+
+    /// How the face is at a moment: eased blink and glance, dozing, the voice's level.
+    func face(mood: BlipMood, now: Double, level: Double) -> Blip.Face {
+        let b = (now - blinkAt) / Self.blink
+        let open = b >= 0 && b < 1 ? 1 - sin(.pi * b) : 1
+        let g = min(1, max(0, (now - lookAt) / Self.glance))
+        let eased = g * g * (3 - 2 * g)                                       // smoothstep: starts and stops softly
+        return Blip.Face(mood: mood, open: open, look: lookFrom + (lookTo - lookFrom) * eased,
+                         level: level, dozing: dozing && mood == .idle)
+    }
+
+    private func wake() {
+        quietSince = Self.now
+        if dozing { dozing = false; changed = Self.now; play(0.6) }            // waking with a little start
+    }
+
+    private func look(_ x: CGFloat) {
+        let current = face(mood: .idle, now: Self.now, level: 0).look
+        lookFrom = current; lookTo = x; lookAt = Self.now
+        run(Self.glance)
+    }
+
+    /// Frames for an eased blink or glance.
+    private func run(_ seconds: Double) {
+        easing = true
+        ease?.cancel()
+        ease = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds + 0.05))
+            if !Task.isCancelled { self?.easing = false }
+        }
+    }
+
+    /// Frames for a moment: a reaction, a boop, waking.
+    private func play(_ seconds: Double) {
         reacting = true
-        reaction?.cancel()
-        reaction = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(Blip.reaction))
+        moment?.cancel()
+        moment = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
             if !Task.isCancelled { self?.reacting = false }
         }
-    }
-
-    func stop() { task?.cancel(); task = nil; reaction?.cancel(); reaction = nil; reacting = false }
-}
-
-enum Blip {
-    static let violet = Color(red: 0.62, green: 0.42, blue: 1.0), pink = Color(red: 0.92, green: 0.42, blue: 0.9)
-    static let screen = Color(red: 0.09, green: 0.07, blue: 0.17), glow = Color(red: 0.49, green: 1.0, blue: 0.83)
-    static let warm = Color(red: 1.0, green: 0.83, blue: 0.42), cheek = Color(red: 1.0, green: 0.56, blue: 0.78)
-
-    /// How long a change of mood plays: a hop and a wave when done, a start when it found something.
-    static let reaction = 1.6
-
-    /// Where Blip is and how its light glows at a moment: pure, so tests can check it settles.
-    struct Motion: Equatable {
-        var dx: CGFloat = 0, dy: CGFloat = 0
-        var pulse: Double = 1
-        /// The waving arm's swing, -1...1, 0 at rest.
-        var wave: Double = 0
-        /// Where thinking eyes read, -1...1. The arms' typing, -1...1. The antenna ring's spread, 0...1.
-        var scan: Double = 0, typing: Double = 0, ring: Double = 0
-        static let rest = Motion()
-    }
-
-    static func motion(mood: BlipMood, t: Double, since: Double, floats: Bool) -> Motion {
-        var m = Motion()
-        switch mood {
-        case .thinking:
-            m.dy = sin(t * 2.4) * 2.5
-            m.pulse = 0.55 + 0.45 * sin(t * 4)
-            m.scan = sin(t * 1.9)
-            m.ring = (t * 0.8).truncatingRemainder(dividingBy: 1)
-        case .crunching:                                                       // quick and busy: a hum, typing, a fast light
-            m.dy = sin(t * 9) * 1.4
-            m.dx = sin(t * 23) * 0.5
-            m.pulse = 0.5 + 0.5 * abs(sin(t * 7))
-            m.typing = sin(t * 14)
-            m.ring = (t * 1.7).truncatingRemainder(dividingBy: 1)
-        default:
-            if floats { m.dy = sin(t * 1.6) * 2; m.pulse = 0.78 + 0.22 * sin(t * 1.8) }
-        }
-        guard since >= 0, since < reaction else { return m }
-        let fade = 1 - since / reaction
-        switch mood {
-        case .happy:
-            if since < 0.5 { m.dy -= sin(.pi * since / 0.5) * 6 }                    // a hop
-            m.wave = sin(since * 11) * fade
-        case .alert:
-            if since < 0.6 { m.dx = sin(since * 42) * 3 * (1 - since / 0.6) }       // a start
-            m.pulse = 0.5 + 0.5 * abs(cos(since * 9))                               // the light flashes
-        case .thinking, .crunching, .idle: break
-        }
-        return m
-    }
-
-    static func draw(in g: inout GraphicsContext, mood: BlipMood, t: Double, motion: Motion, blink: Bool, look: CGFloat, detail: Bool) {
-        let bob = motion.dy, pulse = motion.pulse
-        g.translateBy(x: motion.dx, y: bob)
-        let fill = GraphicsContext.Shading.linearGradient(Gradient(colors: [violet, pink]), startPoint: CGPoint(x: 20, y: 25), endPoint: CGPoint(x: 100, y: 105))
-
-        // Antenna, its light: warm when it found something.
-        var stalk = Path(); stalk.move(to: CGPoint(x: 60, y: 31)); stalk.addLine(to: CGPoint(x: 60, y: 15))
-        g.stroke(stalk, with: .color(violet), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
-        let light = mood == .alert ? warm : .white
-        g.fill(Path(ellipseIn: CGRect(x: 51, y: 2, width: 18, height: 18)), with: .color(light.opacity(0.25 * pulse)))
-        g.fill(Path(ellipseIn: CGRect(x: 54, y: 5, width: 12, height: 12)), with: .color(light.opacity(0.6 + 0.4 * pulse)))
-        if mood.busy {                                                         // a signal going out, ring after ring
-            let r = 7 + 9 * motion.ring
-            g.stroke(Path(ellipseIn: CGRect(x: 60 - r, y: 11 - r, width: 2 * r, height: 2 * r)),
-                     with: .color(glow.opacity(0.7 * (1 - motion.ring))), lineWidth: 2.2)
-        }
-
-        // Arms behind the body: the right one waves when content.
-        let tapL = 7 * max(0, motion.typing), tapR = 7 * max(0, -motion.typing)          // typing: one arm, then the other
-        var left = Path(); left.move(to: CGPoint(x: 21, y: 78)); left.addQuadCurve(to: CGPoint(x: 12, y: 92 - tapL), control: CGPoint(x: 10, y: 80))
-        var right = Path(); right.move(to: CGPoint(x: 99, y: 78))
-        if mood == .happy {
-            right.addQuadCurve(to: CGPoint(x: 110 + 5 * motion.wave, y: 58 + 2 * abs(motion.wave)), control: CGPoint(x: 112, y: 74))
-        }
-        else { right.addQuadCurve(to: CGPoint(x: 108, y: 92 - tapR), control: CGPoint(x: 110, y: 80)) }
-        g.stroke(left, with: .color(violet), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-        g.stroke(right, with: .color(pink), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-
-        // The body, a soft drop with little feet, and light on its top left.
-        let body = Self.body
-        g.fill(body, with: fill)
-        g.fill(body, with: .radialGradient(Gradient(colors: [.white.opacity(0.42), .white.opacity(0)]), center: CGPoint(x: 42, y: 40), startRadius: 0, endRadius: 46))
-
-        // The visor: a little terminal.
-        let visor = Path(roundedRect: CGRect(x: 33, y: 47, width: 54, height: 32), cornerRadius: 14)
-        g.fill(visor, with: .color(screen))
-        g.stroke(visor, with: .color(.white.opacity(0.2)), lineWidth: 1)
-        eyes(in: &g, mood: mood, blink: blink, look: look, pulse: pulse, scan: motion.scan, t: t, visor: visor)
-
-        if mood == .happy {
-            g.fill(Path(ellipseIn: CGRect(x: 23, y: 76, width: 10, height: 10)), with: .color(cheek.opacity(0.75)))
-            g.fill(Path(ellipseIn: CGRect(x: 87, y: 76, width: 10, height: 10)), with: .color(cheek.opacity(0.75)))
-        }
-        guard detail else { return }
-        g.translateBy(x: -motion.dx, y: -bob)
-        if mood.busy {
-            for i in 0..<3 {
-                let on = 0.3 + 0.7 * max(0, sin(t * 5 - Double(i) * 0.9))
-                g.fill(Path(ellipseIn: CGRect(x: 84 + Double(i) * 10 - 3, y: 26 - Double(i) * 3 - 3, width: 6.4, height: 6.4)), with: .color(violet.opacity(on)))
-            }
-        }
-        if mood == .alert { g.fill(spark(at: CGPoint(x: 99, y: 22), 0.8 + 0.25 * pulse), with: .color(warm)) }
-        if mood == .happy { g.fill(spark(at: CGPoint(x: 18, y: 26), 0.6), with: .color(warm)) }
-    }
-
-    private static func eyes(in g: inout GraphicsContext, mood: BlipMood, blink: Bool, look: CGFloat, pulse: Double,
-                             scan: Double, t: Double, visor: Path) {
-        let on = GraphicsContext.Shading.color(glow)
-        switch mood {
-        case .happy:
-            var p = Path()
-            p.move(to: CGPoint(x: 45, y: 66)); p.addQuadCurve(to: CGPoint(x: 57, y: 66), control: CGPoint(x: 51, y: 57))
-            p.move(to: CGPoint(x: 63, y: 66)); p.addQuadCurve(to: CGPoint(x: 75, y: 66), control: CGPoint(x: 69, y: 57))
-            g.stroke(p, with: on, style: StrokeStyle(lineWidth: 3.4, lineCap: .round))
-        case .thinking:                                                      // eyes reading across, half closed in thought
-            let x = 6 * scan
-            g.fill(Path(roundedRect: CGRect(x: 46 + x, y: 58, width: 8, height: 7), cornerRadius: 2.5), with: on)
-            g.fill(Path(roundedRect: CGRect(x: 66 + x, y: 58, width: 8, height: 7), cornerRadius: 2.5), with: on)
-            g.fill(Path(roundedRect: CGRect(x: 52, y: 70, width: 16, height: 2.6), cornerRadius: 1.3), with: .color(glow.opacity(0.25 + 0.5 * pulse)))
-        case .crunching:                                                     // rows of data streaming past
-            var screen = g
-            screen.clip(to: visor)
-            for row in 0..<3 {
-                let speed = 22.0 + Double(row) * 13
-                for k in 0..<6 {
-                    let w = 3 + Double((k * 7 + row * 3) % 5) * 1.6
-                    let x = 30 + (Double(k) * 11 + t * speed).truncatingRemainder(dividingBy: 66)
-                    let lit = 0.35 + 0.65 * Double((k + row) % 3) / 2
-                    screen.fill(Path(roundedRect: CGRect(x: x, y: 53 + Double(row) * 8, width: w, height: 3.6), cornerRadius: 1.4),
-                                with: .color(glow.opacity(lit)))
-                }
-            }
-        case .alert:
-            g.fill(Path(roundedRect: CGRect(x: 45, y: 54, width: 10, height: 15), cornerRadius: 3.5), with: on)
-            g.fill(Path(roundedRect: CGRect(x: 65, y: 54, width: 10, height: 15), cornerRadius: 3.5), with: on)
-        case .idle:
-            let h: CGFloat = blink ? 2 : 11
-            let x = 4 * look                                                   // a glance, inside the visor
-            g.fill(Path(roundedRect: CGRect(x: 46 + x, y: 62.5 - h / 2, width: 8, height: h), cornerRadius: min(3, h / 2)), with: on)
-            g.fill(Path(roundedRect: CGRect(x: 66 + x, y: 62.5 - h / 2, width: 8, height: h), cornerRadius: min(3, h / 2)), with: on)
-        }
-    }
-
-    private static let body: Path = {
-        var p = Path()
-        p.move(to: CGPoint(x: 18, y: 74))
-        p.addCurve(to: CGPoint(x: 60, y: 30), control1: CGPoint(x: 18, y: 46), control2: CGPoint(x: 36, y: 30))
-        p.addCurve(to: CGPoint(x: 102, y: 74), control1: CGPoint(x: 84, y: 30), control2: CGPoint(x: 102, y: 46))
-        p.addCurve(to: CGPoint(x: 80, y: 104), control1: CGPoint(x: 102, y: 94), control2: CGPoint(x: 92, y: 104))
-        p.addCurve(to: CGPoint(x: 66, y: 99), control1: CGPoint(x: 74, y: 104), control2: CGPoint(x: 72, y: 99))
-        p.addCurve(to: CGPoint(x: 52, y: 104), control1: CGPoint(x: 62, y: 99), control2: CGPoint(x: 58, y: 104))
-        p.addCurve(to: CGPoint(x: 38, y: 99), control1: CGPoint(x: 46, y: 104), control2: CGPoint(x: 44, y: 99))
-        p.addCurve(to: CGPoint(x: 18, y: 74), control1: CGPoint(x: 26, y: 99), control2: CGPoint(x: 18, y: 92))
-        p.closeSubpath()
-        return p
-    }()
-
-    private static func spark(at c: CGPoint, _ s: CGFloat) -> Path {
-        var p = Path()
-        let pts: [(CGFloat, CGFloat)] = [(0, -7), (2, -2), (7, 0), (2, 2), (0, 7), (-2, 2), (-7, 0), (-2, -2)]
-        for (i, (x, y)) in pts.enumerated() {
-            let q = CGPoint(x: c.x + x * s, y: c.y + y * s)
-            if i == 0 { p.move(to: q) } else { p.addLine(to: q) }
-        }
-        p.closeSubpath()
-        return p
     }
 }
 
 extension BlipMood {
     /// At work: frames run, the antenna sends rings.
-    var busy: Bool { self == .thinking || self == .crunching }
+    var busy: Bool { [.thinking, .crunching, .watching, .listening].contains(self) }
+}
+
+/// Blip for the assistant as it is now: listening while you speak, else the latest message's mood. `calm`: idle
+/// whenever it isn't working (the Ask field shows no verdicts, the chat beside it does).
+struct AssistantBlip: View {
+    @ObservedObject var assistant: Assistant
+    @ObservedObject var voice: VoiceInput
+    var size: CGFloat
+    var calm = false
+
+    var body: some View {
+        let listening = voice.state == .listening
+        let mood = calm && !assistant.working && !listening ? BlipMood.idle
+            : BlipMood.of(assistant.messages.last, working: assistant.working, listening: listening)
+        BlipView(mood: mood, size: size, lively: true, level: voice.level)
+    }
 }

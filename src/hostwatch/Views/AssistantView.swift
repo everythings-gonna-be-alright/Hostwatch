@@ -102,7 +102,7 @@ struct AssistantView: View {
 
     private var header: some View {
         HStack(spacing: DS.Space.s) {
-            BlipView(mood: BlipMood.of(assistant.messages.last, working: assistant.working), size: 24, lively: true)
+            AssistantBlip(assistant: assistant, voice: assistant.voice, size: 24)
             Text("Assistant").font(.headline)
             Spacer()
             // Hidden, the column comes back from here, apart from the buttons that move or close the chat.
@@ -182,7 +182,7 @@ struct AssistantView: View {
     private var suggestions: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             HStack(spacing: DS.Space.m) {
-                BlipView(mood: .idle, size: 56, lively: true)
+                BlipView(mood: .idle, size: 56, lively: true, pokeable: true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Hi, I'm Blip").font(.headline)
                     Text(settings.commandsOnly ? "I open, filter and select on this Mac. Say or type what to do."

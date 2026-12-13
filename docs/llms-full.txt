@@ -3279,10 +3279,16 @@ then runs.
 Ask about this Mac in your own words. It looks things up in what Hostwatch recorded, explains them, shows what it found
 and opens the right page.
 
-Blip, a small robot with a terminal for a face, stands for it. It blinks while it waits. Thinking, its eyes read across
-its screen and its antenna sends out rings. Going through Hostwatch's records, data streams across its screen and it
-types. It smiles when an answer is done and lights its antenna when what it found holds something marked dangerous or worth a look. It sits in the chat's header, one Blip for the whole chat.
-That comes from Hostwatch's records, never from the model's words.
+Blip, a small robot with a terminal for a face, stands for it. One Blip sits in the chat's header for the whole chat.
+Its face comes from Hostwatch's records, never from the model's words.
+
+- **Waiting:** it blinks, glances round, and its eyes follow the pointer. Left alone a while, the large one dozes off.
+- **Listening:** while you speak, your voice shows as bars on its screen, as loud as you are.
+- **Thinking:** its eyes read across its screen, its head tilts and its antenna sends out rings.
+- **Looking things up:** data streams across its screen and it types.
+- **Watching a process:** a radar turns on its screen.
+- **Done:** it hops and waves. It lights its antenna when what it found holds something marked dangerous or worth a look.
+- **Stuck:** when it couldn't get an answer, it shakes its head and a question mark appears.
 
 It glances around now and then, hops and waves when an answer is done, and starts when it found something. With Reduce Motion it stays still.
 

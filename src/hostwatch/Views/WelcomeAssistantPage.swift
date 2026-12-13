@@ -23,7 +23,7 @@ struct WelcomeAssistantPage: View {
             ZStack {
                 Circle().fill(RadialGradient(colors: [theme.top.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 85))
                     .frame(width: 170, height: 170)
-                BlipView(mood: .happy, size: 124, lively: true)
+                BlipView(mood: .happy, size: 124, lively: true, pokeable: true)
             }
             .accessibilityHidden(true)
         } content: {
