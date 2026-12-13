@@ -135,6 +135,9 @@ the ones a machine can check.
   Patterns and Protection switch through `PageDeck`: the click draws the page's shape (`PagePlaceholder`), and the page takes its place a moment later. Never
   hold the old page on screen while the new one gets ready. A page kept alive off screen follows its stores only
   while shown (`followsWhileShown`), never by observing them directly.
+- **A sliding panel slides empty.** The chat slides in as glass alone, and its conversation and the page's room follow
+  once it has arrived (`panel.settled`). Nothing every page reads changes while it moves: what lifts the Ask field
+  reports to the `AskBarLifts` board, never through a preference read at the window root.
 - **Undo, not "are you sure".** A quick act on a row happens at once and offers *Undo* beside the list for ten seconds,
   with ⌘Z after that (`AgentUndo`). Ask first only for what can't be taken back, such as ending a program.
 - **Numbers agree with what they summarise.** A card's figures are the totals of its chart, a badge counts what the

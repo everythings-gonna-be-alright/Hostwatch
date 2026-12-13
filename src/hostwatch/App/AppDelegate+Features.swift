@@ -218,6 +218,16 @@ extension AppDelegate {
                     }
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 8) { MainActor.assumeIsolated { step(0) } }
+            case "chattiming":
+                // Opens, widens, narrows and closes the chat beside Events, and writes the longest stall of the main
+                // thread during each step's slide and after it to chat-timing.txt in the demo folder.
+                let panel = assistant.panel
+                let probe = StallProbe(steps: [
+                    ("nothing", {}), ("open", { panel.shown = true }), ("full", { panel.full = true }), ("side", { panel.full = false }),
+                    ("close", { panel.shown = false }), ("open", { panel.shown = true }), ("full", { panel.full = true }),
+                    ("close", { panel.full = false; panel.shown = false }),
+                ], file: Demo.root!.appendingPathComponent("chat-timing.txt"))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 9) { MainActor.assumeIsolated { probe.run(0) } }
             case "storytime":
                 // The demo's story in Time Travel, only its own events, for screenshots.
                 if let story = stories.stories.first { showInTimeline(story) }
@@ -415,3 +425,38 @@ extension AppDelegate {
         }
     }
 }
+
+#if DEMO
+/// Runs each step and measures the longest stall of the main thread during its slide and after it (a 2 ms timer that runs late).
+@MainActor private final class StallProbe {
+    let steps: [(String, @MainActor () -> Void)]
+    let file: URL
+    private var log: [String] = []
+    private var last = 0.0, worst = 0.0, after = 0.0, start = 0.0
+    private var timer: Timer?
+
+    init(steps: [(String, @MainActor () -> Void)], file: URL) { (self.steps, self.file) = (steps, file) }
+
+    func run(_ i: Int) {
+        guard i < steps.count else { try? log.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8); return }
+        (last, worst, after) = (CFAbsoluteTimeGetCurrent(), 0, 0)
+        start = last
+        let timer = Timer(timeInterval: 0.002, repeats: true) { [self] _ in
+            MainActor.assumeIsolated {
+                let now = CFAbsoluteTimeGetCurrent()
+                // A stall counts where it began: during the slide (its first 0.25 s), or after it.
+                if last - start < 0.25 { worst = max(worst, now - last) } else { after = max(after, now - last) }
+                last = now
+                guard now - start > 0.6 else { return }
+                self.timer?.invalidate()
+                log.append(String(format: "%@: longest stall during the slide %.0f ms, after it %.0f ms", steps[i].0,
+                                  worst * 1000, after * 1000))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { MainActor.assumeIsolated { self.run(i + 1) } }
+            }
+        }
+        self.timer = timer
+        RunLoop.main.add(timer, forMode: .common)
+        steps[i].1()
+    }
+}
+#endif
