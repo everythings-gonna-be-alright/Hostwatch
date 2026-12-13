@@ -52,6 +52,7 @@ enum AssistantAbilities {
             .init(tool: AssistantTools.open, symbol: "clock.arrow.circlepath", title: "Go back in time", text: "Opens Time Travel at the moment you name.", example: "Take me back to 10 am in Time Travel"),
             .init(tool: AssistantTools.highlight, symbol: "sparkle.magnifyingglass", title: "Show it on screen", text: "Opens the right page and lights up what it found.", example: "Highlight what uses the most CPU"),
             .init(tool: AssistantTools.quit, symbol: "xmark.app", title: "Quit a program", text: "Shows a card. You quit it with Touch ID.", example: "Close Chrome"),
+            .init(tool: AssistantTools.forget, symbol: "eraser", title: "Clear Found", text: "Shows a card. You forget the entries with Touch ID.", example: "Clear everything in Found"),
             .init(tool: AssistantTools.propose, symbol: "checklist", title: "Patterns of your work", text: "Finds them for Pattern Composer, where you approve.", example: "I do iOS development, find its patterns"),
         ]),
     ]

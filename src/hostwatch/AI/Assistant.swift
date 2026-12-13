@@ -99,6 +99,8 @@ import Foundation
         var quit: Quit?
         /// Programs to allow in their folders, to quiet protection's questions, waiting for you.
         var noise: Noise?
+        /// Found entries to forget, waiting for you.
+        var forget: Forget?
         var problem: String?
     }
     struct Found: Sendable { var text: String; var failed = false; var result: AssistantResult? }
@@ -128,6 +130,7 @@ import Foundation
     let composer: PatternComposer
     var quitting = QuitHooks()
     var noising = NoiseHooks()
+    var forgetting = ForgetHooks()
     /// The way back from each card's Allow, by its message.
     var noiseUndo: [Message.ID: () -> Void] = [:]
     var lookup: @Sendable (AssistantCall) async -> Found = { await Assistant.look($0) }
@@ -375,7 +378,12 @@ import Foundation
                     found = Found(text: "There is nothing like that to show now. Look it up first, or say what to look for.", failed: true)
                 }
             } else if proposes {
-                found = call.tool == AssistantTools.quit ? proposeQuit(call) : call.tool == AssistantTools.quiet ? proposeQuiet(call) : await propose(call)
+                switch call.tool {
+                case AssistantTools.quit: found = proposeQuit(call)
+                case AssistantTools.quiet: found = proposeQuiet(call)
+                case AssistantTools.forget: found = proposeForget(call)
+                default: found = await propose(call)
+                }
             } else if AssistantTools.allows(call.tool) {
                 found = await lookup(call)
             } else {

@@ -2596,6 +2596,16 @@ shows the last one. A folder where you last answered Block stays asked about.
 They stay watched and recorded, only the questions stop. Built-in sensitive places, programs run from Downloads or a temp
 folder, whole areas like ~/Documents, and high-risk commands stay asked about, and the card says why.
 
+##### Clear Found
+
+Say *clear everything in Found*, *forget the questions* or *forget what curl did*. A card shows how many entries would
+leave Found, by program.
+
+1. **Press *Forget with Touch ID…*** and confirm. Without Touch ID, macOS asks for your password.
+2. **They leave Found,** as with its own *Forget*. Decisions, rules and patterns stay, and what happens again comes back.
+
+You can name all entries, only questions, only stops, or those not seen for a day, of one program or any.
+
 ##### Have it shown
 
 Say *highlight them*, *select those patterns* or *where do I turn off history?* The right page opens, a search or filter
