@@ -16,6 +16,8 @@ struct TranscriptEntry: Identifiable, Equatable {
     var tool = ""
     /// What the call acts on, in one line: the command, the path, the pattern, the address.
     var target = ""
+    /// The whole command when it runs over more lines than `target` shows (a script), masked. Empty otherwise.
+    var full = ""
     var end: Double?
     var failed = false
     var result = ""
@@ -142,6 +144,10 @@ enum AgentTranscript {
                     (e.target, e.text) = describe(name, input)
                     e.target = Secrets.mask(e.target, marker: masked)
                     e.text = Secrets.mask(e.text, marker: masked)
+                    if name == "Bash", let command = (input["command"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                       command.contains("\n") {
+                        e.full = Secrets.mask(String(command.prefix(fullLimit)), marker: masked)
+                    }
                     toolAt[e.id] = entries.count
                     entries.append(e)
                 default: continue
@@ -168,6 +174,8 @@ enum AgentTranscript {
     }
 
     static let masked = "[secret]"
+    /// A script longer than this is cut: the box shows what it ran, not a file.
+    static let fullLimit = 20_000
     static let interrupted = "[Request interrupted by user"
 
     private static func out(_ entries: inout [TranscriptEntry], _ e: TranscriptEntry) {

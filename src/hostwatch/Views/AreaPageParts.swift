@@ -31,6 +31,7 @@ enum AreaState: Equatable {
 /// Each area page's own colour: who the page is about, never a status (DESIGN.md ▸ Colour). Indigo and teal are
 /// colours no status uses. The state shows as a pill in its status colour.
 enum AreaAccent {
+    static let launches = EventKind.exec.color
     static let files = Color.indigo
     static let network = Color.teal
     /// Found is all attention, so it wears the attention colour itself.
@@ -208,6 +209,30 @@ struct AreaModePicker<Mode: Hashable>: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
+    }
+}
+
+/// An area page's header controls, the same on Launches, Files and Network: its mode, how it decides behind "?", and
+/// the page's other actions in "…". One order and one look, so a page reads like its siblings.
+struct AreaControls<Mode: Hashable, Help: View>: View {
+    @Binding var mode: Mode
+    let modes: [(Mode, String)]
+    let helpTitle: String
+    @ViewBuilder let help: () -> Help
+    @StateObject private var popover = ExpandState()
+
+    var body: some View {
+        AreaModePicker(title: "Mode", mode: $mode, modes: modes)
+        HelpLink { popover.open.toggle() }
+            .popover(isPresented: $popover.open, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(helpTitle).font(.headline)
+                    help().foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.callout)
+                .padding(DS.Space.l)
+                .frame(width: 360)
+            }
     }
 }
 

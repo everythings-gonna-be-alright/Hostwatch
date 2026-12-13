@@ -55,7 +55,8 @@ struct HUDView: View {
     private var s: CGFloat { model.overlayScale }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6 * s) {
+        // The same measures as the preview in Settings (HUDPreview): what you set up there is what you get.
+        VStack(alignment: .leading, spacing: 4 * s) {
             header
             Rectangle().fill(HUDInk.hairline).frame(height: 0.5)
             // What needs a look first, only when something does.
@@ -86,7 +87,7 @@ struct HUDView: View {
                 }
                 .padding(.vertical, 8)
             } else {
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: rowGap(s)) {
                     // The panel's height is fixed (the rows you chose), so the list gives way to what's above it: each
                     // banner takes about two rows, the attention card a row per line and one for its padding. Repeats
                     // fold into one row (HUDFold).
@@ -127,7 +128,7 @@ struct HUDView: View {
                     .padding(.leading, model.overlayClickThrough ? 0 : 14 * s)    // clear of the resize grip
             }
         }
-        .padding(10 * s)
+        .padding(DS.Space.s * s)
         // Dragging anywhere moves the HUD. A SwiftUI gesture, because SwiftUI's text and shapes take the clicks before an
         // AppKit drag view behind them (it only ever fired on empty pixels). Clicks and double-clicks still reach
         // buttons and rows: the drag starts only once the mouse has moved a few points.
@@ -138,8 +139,7 @@ struct HUDView: View {
         .foregroundStyle(.white)
         // Legibility shadow: subtle on glass (like macOS does for text over vibrant backgrounds).
         .shadow(color: .black.opacity(model.overlayBackground == .solid ? 0 : 0.45), radius: 0.8)
-        .modifier(HUDSurface(style: model.overlayBackground, tint: model.overlayOpacity,
-                             interactive: !model.overlayClickThrough, shape: hudShape))
+        .modifier(HUDSurface(style: model.overlayBackground, tint: model.overlayOpacity, shape: hudShape))
         .overlay(alignment: .leading) {
             // Left edge: width only (the HUD keeps its top-right corner).
             if !model.overlayClickThrough {
@@ -173,7 +173,7 @@ struct HUDView: View {
 
     /// Panel height for the current rows, matching AppDelegate.overlaySize().
     private var contentHeight: CGFloat {
-        CGFloat(model.overlayRows) * (rowHeight(s) + 1) + model.overlayChrome(s)
+        CGFloat(model.overlayRows) * rowPitch(s) + model.overlayChrome(s)
     }
 
     private func beginResize() {
@@ -185,8 +185,8 @@ struct HUDView: View {
     private func resize(dx: CGFloat, dy: CGFloat) {
         let width = min(max(resizeStart.width + dx, HUDModel.widthRange.lowerBound), HUDModel.widthRange.upperBound)
         // Whole rows only after a full row of movement, so a sideways drag never changes the height.
-        let startRows = (resizeStart.height - model.overlayChrome(s)) / (rowHeight(s) + 1)
-        let rows = Int(startRows.rounded()) + Int((dy / (rowHeight(s) + 1)).rounded(.towardZero))
+        let startRows = (resizeStart.height - model.overlayChrome(s)) / rowPitch(s)
+        let rows = Int(startRows.rounded()) + Int((dy / rowPitch(s)).rounded(.towardZero))
         let clampedRows = min(max(rows, HUDModel.rowRange.lowerBound), HUDModel.rowRange.upperBound)
         if abs(width - model.overlayWidth) >= 1 { model.overlayWidth = width.rounded() }
         if clampedRows != model.overlayRows { model.overlayRows = clampedRows }
@@ -249,8 +249,8 @@ struct HUDView: View {
             HStack(spacing: 5 * s) {
                 Circle().fill(model.paused ? Color.yellow : model.connected ? Color.green : Color.orange)
                     .frame(width: 6 * s, height: 6 * s)
-                Text("Hostwatch").font(.system(size: 12 * s, weight: .semibold))
-                Text("· \(stateWord)").font(.system(size: 12 * s)).foregroundStyle(HUDInk.secondary)
+                Text("Hostwatch").font(.system(size: 11 * s, weight: .semibold))
+                Text("· \(stateWord)").font(.system(size: 11 * s)).foregroundStyle(HUDInk.secondary)
             }
             Spacer(minLength: 4)
             if !model.overlayClickThrough {
@@ -272,8 +272,10 @@ struct HUDView: View {
 struct HUDSurface: ViewModifier {
     let style: OverlayBackground
     let tint: Double
-    let interactive: Bool
     let shape: RoundedRectangle
+    /// Drawn as the real HUD looks. macOS gives glass its bright, lit look only in the window you work in, and the HUD
+    /// never takes focus: in Settings (the window you work in) a preview would promise more than the HUD shows.
+    var asInactive = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     /// Contrast 0…1 → how dark the floor under the text is: 0 none (pure glass), the default 0.45
@@ -290,22 +292,29 @@ struct HUDSurface: ViewModifier {
             .background { layer }
             .clipShape(shape)
             .overlay {
-                // Glass only: a faint edge while the HUD can be moved and resized. No border on Solid.
-                if interactive, effective != .solid {
-                    shape.strokeBorder(.white.opacity(0.28), lineWidth: 0.5)
+                if effective != .solid {
+                    // A light rim, brightest at the top left where the light comes from, with a soft glow inside.
+                    // Its glow is cut at the HUD panel's edge, and the rim is fainter there.
+                    let rim = asInactive ? 0.6 : 1.0
+                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.55 * rim), .white.opacity(0.16 * rim), .white.opacity(0.32 * rim)],
+                                                      startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                        .shadow(color: .white.opacity(asInactive ? 0 : 0.18), radius: 4)
+                        .allowsHitTesting(false)
                 }
             }
     }
-
     @ViewBuilder private var layer: some View {
         switch effective {
-        case .glass:
-            shape.fill(Color.black.opacity(0.001))
-                .glassEffect(.regular.tint(.black.opacity(Self.floor(tint))), in: shape)
-        case .clear:
-            // Clear glass darkens much faster with a tint: half as much keeps the scale even.
-            shape.fill(Color.black.opacity(0.001))
-                .glassEffect(.clear.tint(.black.opacity(Self.floor(tint) * 0.5)), in: shape)
+        case .glass, .clear:
+            // AppKit's glass everywhere, the HUD and its previews alike, so a preview is exactly what you get. SwiftUI's
+            // glass bends only what its own window draws, and on the HUD's empty panel it came out as flat tint.
+            // AppKit tints far harder than SwiftUI at the same alpha: a third of it keeps the light look, and clear
+            // glass darkens faster still, so half of that.
+            WindowGlass(clear: effective == .clear,
+                        tint: Self.floor(tint) * (effective == .clear ? 0.5 : 1) * 0.35, cornerRadius: shape.cornerSize.width)
+                // Glass in a window you aren't working in: darker and flatter, as macOS draws the HUD.
+                .overlay { if asInactive { Color.black.opacity(0.2).saturation(0) } }
+                .saturation(asInactive ? 0.8 : 1)
         case .solid:
             ZStack {
                 Rectangle().fill(.thickMaterial)
@@ -313,6 +322,21 @@ struct HUDSurface: ViewModifier {
             }
             .clipShape(shape)
         }
+    }
+}
+
+/// AppKit's Liquid Glass: it bends what is below it in the window and, on a clear panel, what is behind the window.
+private struct WindowGlass: NSViewRepresentable {
+    let clear: Bool
+    let tint: Double
+    let cornerRadius: CGFloat
+
+    func makeNSView(context: Context) -> NSGlassEffectView { NSGlassEffectView() }
+
+    func updateNSView(_ view: NSGlassEffectView, context: Context) {
+        view.style = clear ? .clear : .regular
+        view.tintColor = NSColor.black.withAlphaComponent(tint)
+        view.cornerRadius = cornerRadius
     }
 }
 
@@ -335,8 +359,7 @@ struct HUDBackgroundTile: View {
                 }
                 .padding(8)
                 .shadow(color: .black.opacity(0.3), radius: 0.8)
-                .modifier(HUDSurface(style: style, tint: tint, interactive: false,
-                                     shape: RoundedRectangle(cornerRadius: 8, style: .continuous)))
+                .modifier(HUDSurface(style: style, tint: tint, shape: RoundedRectangle(cornerRadius: 8, style: .continuous), asInactive: true))
             }
             .frame(width: 92, height: 60)
             .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -436,6 +459,9 @@ struct ResizeGrip: NSViewRepresentable {
 
 /// Height of one HUD row at a given text scale (shared with the panel sizing).
 func rowHeight(_ s: CGFloat) -> CGFloat { (16 * s).rounded(.up) }
+/// The space between rows, the same in the HUD and its preview in Settings.
+func rowGap(_ s: CGFloat) -> CGFloat { (4 * s).rounded() }
+func rowPitch(_ s: CGFloat) -> CGFloat { rowHeight(s) + rowGap(s) }
 
 
 enum HUDInk {
@@ -476,17 +502,14 @@ struct EventRow: View {
 
     var body: some View {
         HStack(spacing: 6) {
+            // A stripe only for what needs a look: a green one on every Safe row said nothing. Inside the row, not
+            // offset out of it: the HUD clips its list, and a stripe outside the row was cut off there.
+            Rectangle().fill(stripe ?? .clear)
+                .frame(width: 2 * s, height: rowHeight(s) - 2)
+                .padding(.trailing, -3 * s)
             KindTile(kind: event.kind, size: 12 * s)
                 .saturation(stripe == nil ? 0 : 1)              // a tinted icon only where there's a bar
                 .opacity(stripe == nil ? 0.5 : 1)
-                .overlay(alignment: .leading) {
-                    // A stripe only for what needs a look: a green one on every Safe row said nothing.
-                    if let stripe {
-                        Rectangle().fill(stripe)
-                            .frame(width: 2 * s, height: rowHeight(s) - 2)
-                            .offset(x: -5 * s)
-                    }
-                }
             // The name has the most room: it's what you recognise.
             Text(event.name)
                 .font(.system(size: 11.5 * s, weight: flagged ? .bold : quiet ? .regular : .semibold))

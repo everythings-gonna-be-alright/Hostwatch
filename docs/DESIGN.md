@@ -70,7 +70,17 @@ the ones a machine can check.
   measures text as one unwrapped line and gets this wrong.
 - **Fill the window where the content is a dashboard** (charts take the spare height). Lists and forms keep their
   natural height.
+- **A page's bottom bar is `StatusBar`**, never a styled `HStack`: one height on every page, right under the list with no gap.
 - **A sidebar collapses to a rail of icons**, never disappears: where you are and what waits stay in view.
+- **Every state has its room.** Anything with two or more looks (a badge shown or not, *1* or *99+*, a running dot,
+  selected or not, a glow) keeps one frame across all of them. Reserve room for the largest state, so nothing jumps
+  when a state changes and no parent clips it. A mark that hangs past an edge goes through `cornerMark`, which makes
+  the overhang part of the frame. `.offset` never pushes a mark out of its frame: a scroll view or a card's clip cuts
+  it (the Agents rail's count did). `DesignRules` fails the gate on an offset mark.
+- **Sibling pages share one header.** Launches, Files and Network show the same controls in the same order:
+  `AreaControls` (the mode, then how it decides behind ?), then `AreaActivity`. No … menu: an action sits where its
+  subject is. An
+  Overview card ends with one footer, its own page by its sidebar name.
 
 ## 5. Liquid Glass
 
@@ -154,6 +164,7 @@ them.
 | `DS.Radius.notice` | 26 | A notice floating over other apps (the AI check) |
 | `DS.floatingRoom` | 14 | Clear room around glass in a borderless window (questions, AI notices), with no window shadow |
 | `DS.toolbarButton` | 36 | A toolbar button that brings its own glass: as large as the system's beside it |
+| `DS.statusBar` | 28 | The bar at the bottom of a page (`StatusBar`), the same on every page |
 | `AskBarSpace` | 40, 36 | The ask bar's height and its distance from the window's bottom. A page's list wears `clearsAskBar()`, what docks at the bottom `liftsAskBar()` |
 | `DS.Face.data` / `dataLarge` | 11 / 12 monospaced | A path, command or address in a row / the one a panel is about |
 | `DS.Face.mark` / `dot` / `empty` | 9 / 7 / 22 | A chevron or warning beside text / a state dot / an empty page's symbol |
@@ -176,7 +187,9 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AreaHero` | An area page's header: tile, name with `StatePill`, one sentence, controls, then the `FactStrip` |
 | `HeaderActions` | The controls at a header's trailing edge, all at one size (`AreaHero` wraps its controls in it) |
 | `HeaderButton` | A header's action: a glass capsule with an icon, a spinner and "…ing" while it works |
+| `AreaControls` | An area page's header controls: `AreaModePicker`, then how it decides behind ? |
 | `AreaModePicker` | The Off / Watch / Ask / Strict switch of an area |
+| `cornerMark` | A count, badge or dot on a corner, its overhang inside the frame in every state |
 | `AreaActivity`, `ActivityTopRow` | An area's chart beside what it found most |
 | `cardSurface()` | A content card: the look of glass, drawn once, optionally tinted (§5) |
 | `GlassSection` | A page section on a `cardSurface`: a seal in its colour, title, subtitle, content |
@@ -184,9 +197,11 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `ListCard`, `SidePanel` | A list on a page and the detail beside it |
 | `PlaceChoices`, `ExceptionChips` | A card's second line of choices and the chips for what you added |
 | `IconSegments` | A segmented switch that needs icons. An item without a symbol shows its title alone, for a picker of spans |
-| `StatusFactView`, `OverviewFigure`, `CardFooter`, `OffHint` | Facts, figures, a card's way onward, an off state that says what to do |
+| `StatusFactView`, `OverviewFigure`, `CardFooter`, `OffHint` | Facts, figures, a card's way onward, an off state that says what to do. A fact that needs you takes `attention` (orange name and edge) and its fix as `action` |
+| `SettingsSidebarPages`, `SettingsHealthStrip` | Settings at a glance: each page's value beside it, an orange dot where it needs you (`SettingsGlance`), and General's facts on top |
 | `KindTile`, `CountCapsule`, `GroupHeader`, `GroupBand` | The Events and Patterns lists |
 | `SearchActiveBar` | What the list is filtered by, and Clear |
+| `UnselectOnClick` | A click on the selected row of a SwiftUI `Table` unselects it, after the double-click interval (Running Now) |
 | `QuestionSplit`, `QuestionAnswers`, `QuestionKindHeader`, `QuestionSubject`, `QuestionIcon`, `QuestionFact` | A question that waits for your answer: facts left, judgement right, tinted by `QuestionTint`. The kind leads: a filled tile with its name, its colour down the left edge, and the subject on a labelled line (*Connects to*, *Runs*, *Opens*) |
 | `QuestionInboxPanel` | Several questions as a deck: edges behind, a footer to step and answer a program's together |
 | `AIWorkingGlow` | A comet of light round a card or capsule while an AI looks at something (the AI check notices) |
@@ -210,14 +225,23 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `VoiceButton`, `VoiceLine` | The microphone beside a question field: pushed in while it listens, with a ring that follows the voice, and the line that says so or why it can't |
 | `AIGlowButton` | The one look for asking an AI: a glass capsule with a violet light inside, a circle with `iconOnly`. Pressed, it sinks and darkens with a violet edge (on a light window a clear violet tint and a thin violet edge, never grey), and `on` keeps it so while what it opens is open. With `iconOnly` and `lit` it is Send: a solid circle in the AI's colours with a white arrow, faint while there is nothing to send |
 | `CapsuleActionStyle` | A toolbar action beside `AIGlowButton`: the same glass capsule, type and fixed height, in the text colour (Pattern Composer, Tried to Connect). `iconOnly` makes a true circle as tall (`ClassifyListButton`, the same while Classify with AI runs and after). Never a tinted fill: a status colour goes on the icon alone |
+| `StatusBar` | The bar at the bottom of a page: counts and quiet status in 11-point secondary text, 12 points in from the edges, 28 high. Events, Patterns, Stories, Network and Rules share it, so changing page doesn't move it |
 | `SelectionChip` | "12 Selected ×" in a list's toolbar from two selected rows: the count a command acts on, and Clear (Esc) |
 | `AskBarFlight`, `FlightAnchor` | The ask bar closing into the toolbar's Chat button and back: a clear window flies a glass capsule between two anchored views. Reduce Motion swaps them at once |
-| `spotlight(_:)`, `spotlit(_:)`, `SpotlightRow` | What the assistant points at: a comet and a violet wash round a control, a card or a table row, with `scrollsToSpotlight` on the list. A new control worth finding gets a case in `AssistantElement` |
+| `spotlight(_:)`, `spotlit(_:)`, `SpotlightRow` | What the assistant points at: a violet wash and outline round a control, a card or a table row, with `scrollsToSpotlight` on the list. A new control worth finding gets a case in `AssistantElement` |
 | `PatternComposerView` | Approving many things at once: the words or a kind, the list by program with ticks and what is left for you, what you are about to approve and how it is checked (on top while it runs), then what happened with *Undo*. A `StepStrip` on top says where you are, a `ComposerBar` at the bottom has the one prominent button |
 | `StepStrip` | A few steps that run one after another, side by side: done, where you are, working, waiting, stopped, skipped. `StepStrip.Mark` draws one in a list. Shown before the start, so you know what will happen |
+| `ProcessMapView` | What one process does: who started it, the process, and what it did, joined by lines, then CPU and memory with why in plain words. Wide, side to side. Narrow, stacked. In the assistant and Watch Closely |
+| `ProcessCostView` | Where a process's CPU and memory go: a split bar each, with a legend in words. Chart series colours, never status colours |
 | `AssistantResultView` | What a lookup found: figures, a chart, filter chips, five rows and *Show All*, each row opens its page or asks about itself |
 | `AssistantQuitCard` | Something the assistant asks you to end: macOS's facts, what stays and why, one button that asks for Touch ID, and *Force Quit* only for what stayed |
 | `ChartReadout` | Over every resource chart: the scale in a column at its right with what 100% is (never over the data), dashed lines across, the peak as a ring on the line with its words above the chart where the card doesn't say them, and under the pointer the moment, the program there, its value and its peak |
+| `Pane`, `Footnote`, `InfoButton` | A Settings page's grouped form, scrolling under its header, and the line under a section: short, with the rest behind ⓘ |
+| `SettingsTile` | A page's icon on a coloured tile, as System Settings draws its own: the colour names the page, never a state |
+| `SettingValue` | Reads, sets and restores a setting, for Restore Defaults and Undo |
+| `DangerZone` | What erases, last on its page, in red, each action confirming what goes |
+| `AIFlowStrip` | Where evidence goes when an AI looks at it: this Mac, the local model, the strong model. What leaves the Mac has an orange edge and a globe |
+| `HUDPreview`, `AICheckNoticePreview`, `PreviewWallpaper` | A setting with a look shows it: the HUD as set with the latest rows, the AI check notices in their style, both over the same desktop. A preview of glass that floats over other apps draws it as macOS does there, inactive (`HUDSurface(asInactive:)`): darker, flatter, a fainter rim |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
 | `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |
 
@@ -247,12 +271,17 @@ it never sets its own `.controlSize`. A small button next to a regular switch si
   downwards (`titleBarBlur()`), and the window opens over a full-screen Hostwatch. Without the blur, a page scrolled
   up ran into the traffic lights and the title. Its size is its own: content scrolls inside it and never grows it, it opens no
   larger than the screen, and `minSize` is the least the page works at.
+- **Settings** is a `SecondaryWindow` without the title blur (`titleBlur: false`): a glass search field over a glass
+  sidebar of pages, both below the traffic lights, never under them, and each page has a fixed header over its scrolling form.
+  It opens on the page you left.
 - **A small fixed window** (Full Disk Access, Welcome, an update) has no title bar content of its own: its hero runs to
   the top edge, it moves by its background, and its title stays for the Window menu.
 - `DesignRules` fails the gate on a resizable window with a clear title bar made by hand.
 
 ## 13. Checking your work
 
+- Walk every state of what you changed: empty, one, the widest (*99+*, the longest name), selected, with other marks
+  beside it, inside the scroll view or card it lives in, in light and dark.
 - Build in debug and release (the release optimiser catches what debug accepts), run the related tests, and let the
   merge gate run the rest. Don't take screenshots to check UI unless you're asked: describe what changed so the
   person can look.

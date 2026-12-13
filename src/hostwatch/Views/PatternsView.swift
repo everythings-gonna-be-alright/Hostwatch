@@ -101,15 +101,17 @@ struct PatternsView: View {
 
     var body: some View {
         let rows = list.rows
-        VStack(spacing: 8) {
+        VStack(spacing: 0) {
             toolbar(count: list.shown)
                 .sheet(isPresented: $combine.show) { CombineSheet(state: combine, signatures: signatures) }
+                .padding(.bottom, 8)
             HStack(spacing: 10) {
                 table(rows).listCard()
                 FoldingPanel(title: "Inspector", width: 320, shown: $inspector.shown) {
                     PatternInspector(signatures: signatures, actions: actions)
                 }
             }
+            // Right under the list, as in Events: the bar belongs to it.
             footer(rows)
         }
         .padding(.horizontal, 12).padding(.top, 10)
@@ -265,7 +267,7 @@ struct PatternsView: View {
     }
 
     private func footer(_ rows: [PatternItem]) -> some View {
-            HStack {
+            StatusBar {
                 Text(!classifier.lastMessage.isEmpty ? classifier.lastMessage
                      : !signatures.tidySummary.isEmpty ? signatures.tidySummary
                      : hint.line(signatures))
@@ -275,12 +277,7 @@ struct PatternsView: View {
                 Text("·")
                 Text("\(signatures.keys(forSelection: signatures.selection).count) selected · \(list.shown) shown"
                      + (signatures.groupBySession ? " · \(rows.count) groups" : signatures.groupByProcess ? " · \(rows.count) programs" : ""))
-                    .monospacedDigit()
             }
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
-            .padding(.vertical, 6)
     }
 
     /// The first version of the bar that fits the window. Its controls keep their size, so a bar wider than the window

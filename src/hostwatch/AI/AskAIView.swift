@@ -510,13 +510,13 @@ struct AIAskBar: View {
         HStack(spacing: 12) {
             // A segmented switch with icons (DESIGN.md: IconSegments), as on the Network page.
             IconSegments(selection: $analysis.engine, items: [
-                .init(value: .claude, title: "Claude", symbol: "sparkles",
-                      help: "Claude: the strongest analysis. The evidence is sent to Anthropic"),
+                .init(value: .claude, title: AIProvider.current.name, symbol: "sparkles",
+                      help: "\(AIProvider.current.name): the strongest analysis. The evidence is sent to \(AIProvider.current.receiver)"),
                 .init(value: .onDevice, title: "On-device", symbol: "lock.laptopcomputer",
                       help: "Apple's private model on this Mac: smaller, the evidence shortened to fit. Nothing leaves the Mac"),
             ])
             .disabled(analysis.state == .asking)
-            if analysis.engine == .claude {
+            if analysis.engine == .claude, AIProvider.current == .claudeCode {
                 Toggle("Read local files", isOn: $analysis.allowFileTools)
                     .toggleStyle(.switch)
                     .controlSize(.mini)

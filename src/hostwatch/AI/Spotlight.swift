@@ -11,7 +11,7 @@ enum AssistantElement: String, CaseIterable, Sendable {
     case updates, urgentNotices = "urgent_notices", reset
     case notifications
     case showHUD = "show_hud", hudClickThrough = "hud_click_through", hudTextSize = "hud_text_size"
-    case hold, trustDevelopers = "trust_developers", heavyProcesses = "heavy_processes", learningDay = "learning_day"
+    case trustDevelopers = "trust_developers", heavyProcesses = "heavy_processes", learningDay = "learning_day"
     case knownThreats = "known_threats", vulnerabilities = "macos_vulnerabilities"
     case aiEngine = "ai_engine", assistant, aiSuggestions = "ai_suggestions", acceptAI = "accept_ai", aiCheck = "ai_check"
     case claudeGuard = "claude_guard", mcpAccess = "mcp_access"
@@ -26,7 +26,7 @@ enum AssistantElement: String, CaseIterable, Sendable {
         case .openAtLogin, .agentsInMenu, .collector, .fullDiskAccess, .updates, .urgentNotices, .reset: .settings
         case .notifications: .settingsNotifications
         case .showHUD, .hudClickThrough, .hudTextSize: .settingsHUD
-        case .hold, .trustDevelopers, .heavyProcesses, .learningDay, .knownThreats, .vulnerabilities: .settingsDetection
+        case .trustDevelopers, .heavyProcesses, .learningDay, .knownThreats, .vulnerabilities: .settingsDetection
         case .aiEngine, .assistant, .aiSuggestions, .acceptAI, .aiCheck, .claudeGuard, .mcpAccess: .settingsAI
         case .recordHistory, .historySize, .clearHistory: .settingsHistory
         }
@@ -55,7 +55,6 @@ enum AssistantElement: String, CaseIterable, Sendable {
         case .showHUD: "Show HUD"
         case .hudClickThrough: "Click-through"
         case .hudTextSize: "Text size"
-        case .hold: "Hold suspicious processes"
         case .trustDevelopers: "Trust new apps from developers you trust"
         case .heavyProcesses: "Highlight heavy processes in Events"
         case .learningDay: "Learning day"
@@ -67,7 +66,7 @@ enum AssistantElement: String, CaseIterable, Sendable {
         case .acceptAI: "Accept AI suggestions without asking"
         case .aiCheck: "Check new launches, file access and connections with AI first"
         case .claudeGuard: "Check Claude Code's actions before they run"
-        case .mcpAccess: "Allow Claude Code to read Hostwatch data"
+        case .mcpAccess: "Let coding agents read Hostwatch data"
         case .recordHistory: "Record activity history"
         case .historySize: "Maximum size"
         case .clearHistory: "Clear History"

@@ -22,7 +22,7 @@ struct AssistantResultView: View {
         let found = result.rows(group: state.group, text: state.text)
         VStack(alignment: .leading, spacing: DS.Space.s) {
             header
-            if !result.figures.isEmpty { figures }
+            if let map = result.map { ProcessMapView(map: map) } else if !result.figures.isEmpty { figures }
             if let chart = result.chart { UsageCard(usage: chart, loading: loading, range: range) }
             if result.usage.count > 1 { AssistantUsageChart(points: result.usage) }
             if !groups.isEmpty { groupChips(groups) }

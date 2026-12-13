@@ -64,6 +64,8 @@ enum DS {
     static let floatingRoom: CGFloat = 14
     /// The height of the window toolbar's own buttons, for one that draws its own glass beside them.
     static let toolbarButton: CGFloat = 36
+    /// The bar at the bottom of a page (`StatusBar`): one height on every page, whatever it holds.
+    static let statusBar: CGFloat = 28
 
     /// The fill of a quiet panel inside glass: glass on glass blurs twice.
     static let insetFill = Color(nsColor: NSColor(name: NSColor.Name("hostwatch.inset")) { appearance in
@@ -76,6 +78,26 @@ enum DS {
     /// Mode, which reads as yellow, and more so inside the toolbar's Liquid Glass lens. Apple's deeper orange stays
     /// orange there and in screenshots.
     static let attention = Color(.sRGB, red: 1.0, green: 0.584, blue: 0.0)
+}
+
+// MARK: Status bar
+
+/// The bar at the bottom of a page: counts and quiet status. The same height, type and margins on every page, so going
+/// from Events to Patterns to Network doesn't move it. What it holds fits the height: sparklines, a small button.
+struct StatusBar<Content: View>: View {
+    var spacing: CGFloat? = nil
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: spacing) { content }
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .controlSize(.small)
+            .padding(.horizontal, DS.Space.m)
+            .frame(height: DS.statusBar)
+    }
 }
 
 // MARK: Cards
@@ -194,9 +216,10 @@ struct KeyedTitle: View {
 struct TitleBarBlur: ViewModifier {
     /// How far the fade runs below the title bar.
     var fade: CGFloat = 24
+    var on = true
 
     func body(content: Content) -> some View {
-        content.overlay(alignment: .top) {
+        content.overlay(alignment: .top) { if on {
             GeometryReader { g in
                 let bar = max(g.safeAreaInsets.top, 28)
                 Rectangle()
@@ -210,7 +233,7 @@ struct TitleBarBlur: ViewModifier {
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-        }
+        } }
     }
 }
 
@@ -218,18 +241,51 @@ extension View {
     func titleBarBlur() -> some View { modifier(TitleBarBlur()) }
 }
 
+/// A mark on a corner that hangs past the edge: a count, an outcome badge, a running dot. The overhang is part of the
+/// frame in every state, shown or not, so a scroll view or a card's clip never cuts it and nothing shifts when it comes
+/// and goes (DESIGN.md §9: every state has its room). Never `.offset` a mark out of its frame.
+struct CornerMark<Mark: View>: ViewModifier {
+    let alignment: Alignment
+    let overhang: CGFloat
+    @ViewBuilder let mark: () -> Mark
+
+    func body(content: Content) -> some View {
+        content
+            .padding(Self.edges(alignment), overhang)
+            .overlay(alignment: alignment) { mark() }
+    }
+
+    static func edges(_ a: Alignment) -> Edge.Set {
+        var e: Edge.Set = []
+        if a.vertical == .top { e.insert(.top) } else if a.vertical == .bottom { e.insert(.bottom) }
+        if a.horizontal == .leading { e.insert(.leading) } else if a.horizontal == .trailing { e.insert(.trailing) }
+        return e
+    }
+}
+
+extension View {
+    func cornerMark<Mark: View>(_ alignment: Alignment = .topTrailing, overhang: CGFloat = DS.Space.xs,
+                                @ViewBuilder _ mark: @escaping () -> Mark) -> some View {
+        modifier(CornerMark(alignment: alignment, overhang: overhang, mark: mark))
+    }
+}
+
 /// A window beside the main one (Ask AI, Watch Closely, a story, a domain, a launch chain): the page runs under a
 /// clear title bar, the title shows over a fading blur, and it opens over a full-screen Hostwatch.
 @MainActor
 enum SecondaryWindow {
     static func make(title: String, size: NSSize, minSize: NSSize? = nil, showsTitle: Bool = true,
-                     miniaturizable: Bool = true, root: some View) -> NSWindow {
-        make(title: title, size: size, minSize: minSize, showsTitle: showsTitle, miniaturizable: miniaturizable) { _ in root }
+                     miniaturizable: Bool = true, titleBlur: Bool = true, sidebar: Bool = false, root: some View) -> NSWindow {
+        make(title: title, size: size, minSize: minSize, showsTitle: showsTitle, miniaturizable: miniaturizable,
+             titleBlur: titleBlur, sidebar: sidebar) { _ in root }
     }
 
     /// The same, for a page with its own Close or Dismiss: `content` gets the action that closes this window.
+    /// `titleBlur: false` for a page that keeps its own top clear, such as a sidebar running under the traffic lights.
+    /// `sidebar: true` for an inset glass sidebar: an empty toolbar moves the traffic lights in from the corner, where
+    /// the sidebar's rounded edge cut through them, and gives the window macOS's larger, concentric corner.
     static func make<Content: View>(title: String, size: NSSize, minSize: NSSize? = nil, showsTitle: Bool = true,
-                                    miniaturizable: Bool = true,
+                                    miniaturizable: Bool = true, titleBlur: Bool = true, sidebar: Bool = false,
                                     content: (_ close: @escaping () -> Void) -> Content) -> NSWindow {
         var style: NSWindow.StyleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         if miniaturizable { style.insert(.miniaturizable) }
@@ -241,8 +297,12 @@ enum SecondaryWindow {
         window.titleVisibility = showsTitle ? .visible : .hidden
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
+        if sidebar {
+            window.toolbar = NSToolbar(identifier: "hostwatch.sidebar")
+            window.toolbarStyle = .unified
+        }
         let close: () -> Void = { [weak window] in window?.close() }
-        let host = NSHostingView(rootView: content(close).titleBarBlur().hostwatchStyle())
+        let host = NSHostingView(rootView: content(close).modifier(TitleBarBlur(fade: titleBlur ? 24 : 0, on: titleBlur)).hostwatchStyle())
         // The window's size is its own. SwiftUI would set the least height from text wrapped as narrow as it goes, and
         // macOS would push the window past the screen, its bottom buttons with it.
         host.sizingOptions = []

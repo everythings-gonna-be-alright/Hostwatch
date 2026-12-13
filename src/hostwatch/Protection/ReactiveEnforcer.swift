@@ -14,7 +14,7 @@ final class ReactiveEnforcer {
     // Seams for tests.
     var signal: (Int32, Int32) -> Int32 = { Darwin.kill($0, $1) }
     var inspect: (Int32) -> ProcessFacts? = { ProcessFacts.live($0) }
-    var startWatchdog: (Int32, TimeInterval) -> Process? = ProcessHold.watchdog
+    var startWatchdog: (Int32, TimeInterval) -> Process? = ProcessSafety.watchdog
     private var watchdogs: [Int32: Process] = [:]
     /// Paused here with SIGSTOP (its watchdog, when one could be started, is in `watchdogs`).
     private var localPaused: Set<Int32> = []
@@ -46,7 +46,7 @@ final class ReactiveEnforcer {
     /// Whether this process may be acted on: still the same program, yours, and not one that must never stop.
     func mayAct(pid: Int, path: String) -> Bool {
         let p = Int32(clamping: pid)
-        guard p > 1, p != getpid(), !ProcessHold.isProtected(path),
+        guard p > 1, p != getpid(), !ProcessSafety.isProtected(path),
               let facts = inspect(p), facts.uid == getuid(), facts.path == path else { return false }
         return true
     }
@@ -78,7 +78,7 @@ final class ReactiveEnforcer {
     private func pauseLocally(_ p: Int32) -> Bool {
         guard signal(p, SIGSTOP) == 0 else { return false }
         localPaused.insert(p)
-        if let w = startWatchdog(p, Self.pauseTimeout + ProcessHold.watchdogGrace) { watchdogs[p] = w }
+        if let w = startWatchdog(p, Self.pauseTimeout + ProcessSafety.watchdogGrace) { watchdogs[p] = w }
         return true
     }
 

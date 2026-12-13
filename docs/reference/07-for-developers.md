@@ -137,7 +137,7 @@ it with one set. Run the tools that use them from `.build/debug/Hostwatch`.
 |----------|--------------|
 | `HOSTWATCH_SOCKET` | Points the app at another collector socket. Its folder then need not be root-owned. |
 | `HOSTWATCH_SIGNING_DB` | A scratch signing database, for tests and `--signing-check`. |
-| `HOSTWATCH_MCP_TOKEN` | The MCP server's access token, set by the registration command from Settings ▸ AI. |
+| `HOSTWATCH_MCP_TOKEN` | The MCP server's access token, set by the registration command from Settings ▸ Coding Agents. |
 | `HOSTWATCH_PERF_RECORD=1` | Records a new performance baseline. |
 | `CLAUDE_PATH` | Where the `claude` command is, when it isn't in a usual place. |
 | `CODESIGN_IDENTITY` | The identity `build-app.sh` signs with. |

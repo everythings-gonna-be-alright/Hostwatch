@@ -140,6 +140,7 @@ extension AppDelegate {
         let session = WatchSession(pid: event.pid, name: event.name, path: path.isEmpty ? ProcessList.path(event.pid) : path,
                                    seconds: seconds)
         session.send = AppPaths.isDemo ? { _ in true } : { [weak self] watch in self?.model.sendWatch(watch) ?? false }
+        session.requestProcesses = { [weak self] in self?.model.requestProcesses() ?? false }
         let window = SecondaryWindow.make(title: "Watch Closely: \(event.name)", size: NSSize(width: 820, height: 860),
                                           root: WatchView(session: session))
         let id = session.id
@@ -191,11 +192,21 @@ extension AppDelegate {
         host.sizingOptions = []
         window.contentViewController = host
         window.contentMinSize = ActivityWindowView.minSize
+        // Also as constraints: the hosting view resets contentMinSize, and the window then went down to a few hundred
+        // points, where every page breaks.
+        let least = ActivityWindowView.minSize
+        NSLayoutConstraint.activate([host.view.widthAnchor.constraint(greaterThanOrEqualToConstant: least.width),
+                                     host.view.heightAnchor.constraint(greaterThanOrEqualToConstant: least.height)])
         window.toolbarStyle = .unified
         // Roomier than the smallest on a first start (macOS keeps it on a smaller screen).
         let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
         window.setContentSize(NSSize(width: max(1240, min(1360, screen.width)), height: max(720, min(840, screen.height - 60))))
         window.setFrameAutosaveName("HostwatchActivity")
+        // A frame saved while the minimum didn't hold comes back as it was: grow it to the minimum.
+        let content = window.contentRect(forFrameRect: window.frame).size
+        if content.width < least.width || content.height < least.height {
+            window.setContentSize(NSSize(width: max(content.width, least.width), height: max(content.height, least.height)))
+        }
         window.center()
         window.delegate = self
         return window
@@ -256,7 +267,6 @@ extension AppDelegate {
     /// Quitting from anywhere (menu, overlay ×, full-screen Quit, Cmd-Q) stops
     /// the collector we started before the app exits.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        hold.releaseAll()                 // never leave a process frozen behind
         protection.releaseAll()
         agentDesk.pause.releaseAll()
         history.stop()

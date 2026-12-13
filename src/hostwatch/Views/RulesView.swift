@@ -5,6 +5,7 @@ import SwiftUI
 /// who decided what. Protection's pages are what it does with those decisions.
 enum RulesSegment: Int, CaseIterable {
     case allPatterns, needsYou, rules, decided, protectionOverview, protectedFiles, protectionFound, firewall, packages, decisionLog
+    case launchKinds                                    // last, so the pages before keep their numbers
 
     /// The Protection tab's pages; the rest belong to the Patterns tab.
     var isProtection: Bool { rawValue >= RulesSegment.protectionOverview.rawValue }
@@ -207,7 +208,7 @@ struct RulesView: View {
                             DecisionLogPage(log: decisions, showPattern: { showKeys("From the Decision Log", [$0]) },
                                             openDecided: { openPage(.decided) })
                         }
-                    case .protectionOverview, .protectedFiles, .protectionFound:
+                    case .protectionOverview, .protectedFiles, .protectionFound, .launchKinds:
                         if let protection {
                             ProtectionView(protection: protection, firewall: firewall, connections: connections,
                                            markConnection: { [firewall, signatures] entry, status in
@@ -230,24 +231,21 @@ struct RulesView: View {
                 // The Overview's pools of colour, on the area pages built like it too.
                 if scope == .patterns {
                     PageBackdrop(accent: AreaAccent.patterns)
-                } else if [.protectionOverview, .protectedFiles, .firewall, .protectionFound, .packages].contains(page), let protection {
+                } else if [.protectionOverview, .launchKinds, .protectedFiles, .firewall, .protectionFound, .packages].contains(page), let protection {
                     ProtectionBackdrop(protection: protection, firewall: firewall,
                                        accent: page == .firewall ? AreaAccent.network : page == .protectedFiles ? AreaAccent.files
+                                           : page == .launchKinds ? AreaAccent.launches
                                            : page == .protectionFound || page == .packages ? AreaAccent.found : nil)
                 }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewport.height = $0 - 32 }   // less the page's padding
             .environment(\.viewportHeight, max(0, viewport.height - askBarRoom))
             Divider()
-            HStack {
-                Text(footer).lineLimit(1)
+            StatusBar {
+                Text(footer)
                 Spacer()
-                Text("\(signatures.yourDecisionCount) of your decisions").monospacedDigit()
+                Text("\(signatures.yourDecisionCount) of your decisions")
             }
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
         }
     }
 
@@ -421,7 +419,7 @@ struct RulesView: View {
                         .buttonStyle(.glass)
                         .disabled(classifier.engine == .onDevice || signatures.yourDecisionCount < 2)
                         .help(classifier.engine == .onDevice
-                              ? "Needs Claude: rule learning is beyond the on-device model (Settings ▸ AI)."
+                              ? "Needs Claude: rule learning is beyond the on-device model (Settings ▸ Models)."
                               : "Sends your decisions (patterns you marked, secrets masked) to Claude for rule proposals.")
                 }
             }
@@ -434,7 +432,7 @@ struct RulesView: View {
                      : "No learned rules yet. Mark at least two patterns Safe or Suspicious yourself, then ask for suggestions.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 if classifier.engine == .onDevice {
-                    Text("Suggest Rules needs Claude: choose an engine with Claude in Settings ▸ AI.")
+                    Text("Suggest Rules needs the cloud model: choose an engine with it in Settings ▸ Models.")
                         .font(.callout).foregroundStyle(.orange)
                 }
             } else {

@@ -127,6 +127,16 @@ final class Lineage: @unchecked Sendable {   // every map under `lock`
         return walk(from: parent, top: false, responsible: p.responsible, own: nil)
     }
 
+    /// Who is behind a held launch, from the launching process's audit token: its own execution when known, else the
+    /// one it was forked from (a fork runs its parent's program, nothing in between). Never by pid alone: a fresh
+    /// fork's pid may still name an earlier process, and its who would be that one's.
+    func whoForHeldLaunch(caller: ExecID, parent: ExecID?) -> Who {
+        lock.lock()
+        let known = facts[caller] != nil ? caller : parent.flatMap { facts[$0] != nil ? $0 : nil }
+        lock.unlock()
+        return known.map(whoForLaunch) ?? .unknown
+    }
+
     /// Up from `link` to launchd. `unknown` isn't kept: a missing link may still be learned.
     private func walk(from first: ExecID?, top: Bool, responsible: ExecID?, own: ExecID?) -> Who {
         var link = first

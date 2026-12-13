@@ -66,19 +66,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     lazy var ruleBook = RuleBook(store: signatures)
     let collector = Collector()
     let history = HistoryRecorder()
-    let hold = ProcessHold()
     let updates = UpdateChecker()
     let notices = NoticeChecker()
     lazy var metrics = MetricsStore(directory: { [history] in history.directory })
     lazy var processRecorder = ProcessRecorder(directory: { [history] in history.directory })
     lazy var travel = TimeTravel(history: history, stories: stories, domains: domains, metrics: metrics)
-    var heldPanel: NSPanel?
     var panel: NSPanel?
     /// Whether the overlay is ordered in: while it is out, its view is not built and follows no data.
     let overlayPresence = OverlayPresence()
     var statusItem: NSStatusItem?
     lazy var settings = SettingsWindowController(context: SettingsContext(
-        model: model, collector: collector, history: history, hold: hold, domains: domains, stories: stories,
+        model: model, collector: collector, history: history, domains: domains, stories: stories,
         signatures: signatures, classifier: classifier, updates: updates, notices: notices,
         baseline: baseline, intel: intel, claudeGuard: claudeGuard, firewall: firewall, criticalAlerts: criticalAlerts, openBaseline: { [weak self] in self?.openBaselineReport() },
         showNetwork: { [weak self] in self?.openDomains() },
@@ -140,6 +138,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     lazy var fullAssistantMenuItem = item("Assistant in Full Window", #selector(toggleFullAssistant), key: "a", modifiers: [.command, .option, .shift])
     /// Watch Closely windows, by session id.
     var watches: [String: (session: WatchSession, window: NSWindow)] = [:]
+    /// Watches the assistant runs in the chat, without a window.
+    var chatWatches: [String: WatchSession] = [:]
     /// Learns this Mac's normal behaviour in waves after the first launch (a fresh pattern store).
     lazy var baseline = BaselineLearner(store: signatures, classifier: classifier,
                                                 freshInstall: signatures.total == 0)
@@ -169,7 +169,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
                               modifiers: UInt32(controlKey | optionKey | cmdKey)) { [weak self] in
             self?.model.overlayEnabled.toggle()
         }
-        setUpHold()
         setUpCriticalAlerts()
         if !AppPaths.isDemo { baseline.schedule() }               // first run: the learning day's waves
         // The welcome guide, once, on a fresh install: after the Full Disk Access window if that's showing.
@@ -207,6 +206,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             self?.running.receive(list)
             self?.processRecorder.receive(list)             // about once a minute, for Running Now in Time Travel
             self?.sessions.learn(list)
+            for w in (self?.watches.values.map({ $0.session }) ?? []) + (self?.chatWatches.values.map { $0 } ?? []) { w.receive(processes: list) }    // Watch Closely: CPU and memory
         }
         // The process list at once on connecting: agents already running show in Agents within a second, not at the
         // next list (a minute, or never while history and Running Now are off). A minute without one ends the wait.

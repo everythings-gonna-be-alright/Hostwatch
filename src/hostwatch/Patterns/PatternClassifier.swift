@@ -2,7 +2,7 @@ import AppKit
 import Combine
 import Foundation
 
-// MARK: - Batch classification with Claude
+// MARK: - Batch classification with the strong model
 
 @MainActor
 final class PatternClassifier: ObservableObject {
@@ -25,6 +25,8 @@ final class PatternClassifier: ObservableObject {
     /// The last batch was cancelled or failed: a bulk run stops instead of failing every batch after it. Cleared when a
     /// new run starts (it was read from `lastMessage`, and "Cancelled." stopped the next Classify with AI before it began).
     private var halted = false
+    /// The provider run that may still report: one you cancelled must not end the next.
+    private var providerRun: UUID?
     @Published private(set) var totalCost: Double = 0
     @Published var autoClassify: Bool {
         didSet { UserDefaults.standard.set(autoClassify, forKey: "autoClassifyPatterns") }
@@ -176,7 +178,7 @@ final class PatternClassifier: ObservableObject {
         if status == .safe, staysYours(e) { return yoursBecause(e) }
         if e.risk == .high { return "it's high-risk, so only you decide it" }
         if let why = e.reopened { return "it came back to you (\(why)), so only you decide it" }
-        if !autoAccept { return "AI answers wait for you to accept them in Needs You (Settings ▸ AI can apply them by themselves)" }
+        if !autoAccept { return "AI answers wait for you to accept them in Needs You (Settings ▸ Checks and Suggestions can apply them by themselves)" }
         return "it's yours to decide"
     }
 
@@ -195,7 +197,7 @@ final class PatternClassifier: ObservableObject {
     /// The engine and its models in words, for the live list's header.
     var engineText: String {
         let local = (localModel as? any LocalAIModel)?.origin ?? "local model"
-        let claude = ClaudeModelChoice.current == .cliDefault ? "Claude" : "Claude \(ClaudeModelChoice.current.rawValue.capitalized)"
+        let claude = AIProvider.current.strongName
         switch engine {
         case .onDevice: return "Local model: \(local)"
         case .claude: return claude
@@ -240,6 +242,7 @@ final class PatternClassifier: ObservableObject {
     func cancel() {
         localTask?.cancel()
         localTask = nil
+        providerRun = nil
         process?.terminate()
         process = nil
         running = false
@@ -278,12 +281,12 @@ final class PatternClassifier: ObservableObject {
 
     private func classify(_ batch: [SignatureEntry]) {
         guard !running else { return }
-        let claudeOn = engine.usesClaude && ClaudeLocator.path != nil
+        let claudeOn = engine.usesClaude && AIProvider.current.problem == nil
         let local = localModel.status()
         guard engine.usesOnDevice && local.isReady else {
             if claudeOn { sendToClaude(batch) }
-            else if engine == .onDevice { halted = true; lastMessage = local.label + " (Settings ▸ AI)." }
-            else { halted = true; lastMessage = "Claude Code CLI not found." }
+            else if engine == .onDevice { halted = true; lastMessage = local.label + " (Settings ▸ Models)." }
+            else { halted = true; lastMessage = AIProvider.current.problem ?? "No cloud model is set up." }
             return
         }
         running = true
@@ -323,7 +326,7 @@ final class PatternClassifier: ObservableObject {
             var parts = ["On-device: \(settled) safe"]
             if flagged > 0 { parts.append("\(flagged) flagged") }
             if left > 0 { parts.append("\(left) left for you") }
-            if !escalate.isEmpty { parts.append("\(escalate.count) sent to Claude") }
+            if !escalate.isEmpty { parts.append("\(escalate.count) sent to \(AIProvider.current.name)") }
             self.lastMessage = parts.joined(separator: ", ") + self.waiting(batch)
             if !escalate.isEmpty { self.sendToClaude(escalate, prefix: self.lastMessage) }
         }
@@ -331,6 +334,8 @@ final class PatternClassifier: ObservableObject {
 
     private func sendToClaude(_ batch: [SignatureEntry], prefix: String = "") {
         guard !running else { return }
+        let provider = AIProvider.current
+        if provider != .claudeCode { return sendToProvider(batch, provider, prefix: prefix) }
         guard let claude = ClaudeLocator.path else {
             halted = true
             lastMessage = "Claude Code CLI not found."
@@ -396,14 +401,48 @@ final class PatternClassifier: ObservableObject {
             return
         }
         totalCost += obj["total_cost_usd"] as? Double ?? 0
+        guard let classified = apply(text, batch: batch, by: "Claude") else { return }
+        lastMessage = classified + String(format: " · total $%.3f", totalCost)
+    }
+
+    /// Codex, Gemini or an API: the same prompt and answer as Claude's, through `StrongAI`.
+    private func sendToProvider(_ batch: [SignatureEntry], _ provider: AIProvider, prefix: String) {
+        running = true
+        let name = provider.name
+        lastMessage = (prefix.isEmpty ? "" : prefix + " · ") + "Classifying \(batch.count) patterns with \(name)…"
+        live.add(batch, as: .waiting(name))
+        for e in batch { live.set(e.id, .asking(name)) }
+        let prompt = Self.prompt(for: batch, contexts: batch.map { context?($0) })
+        let run = UUID()
+        providerRun = run
+        localTask = Task { [weak self] in
+            let result: Result<String, Error>
+            do { result = .success(try await StrongAI.complete(system: Self.systemPrompt, prompt: prompt, provider: provider)) }
+            catch { result = .failure(error) }
+            guard let self, !Task.isCancelled, self.providerRun == run else { return }
+            self.running = false
+            self.localTask = nil
+            switch result {
+            case .success(let text):
+                if let classified = self.apply(text, batch: batch, by: name) { self.lastMessage = classified }
+            case .failure(let error):
+                self.halted = true
+                self.lastMessage = error.localizedDescription
+                self.live.finishOpen(.failed("\(name) failed"))
+            }
+        }
+    }
+
+    /// The verdicts in a strong model's answer, as suggestions. Nil, with the reason shown, when it can't be read.
+    private func apply(_ text: String, batch: [SignatureEntry], by name: String) -> String? {
         guard let start = text.firstIndex(of: "["), let end = text.lastIndex(of: "]"),
               let data = String(text[start...end]).data(using: .utf8),
               let items = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
         else {
             halted = true
-            lastMessage = "Could not parse Claude's answer."
-            live.finishOpen(.failed("Claude's answer couldn't be read"))
-            return
+            lastMessage = "Could not parse \(name)'s answer."
+            live.finishOpen(.failed("\(name)'s answer couldn't be read"))
+            return nil
         }
         var tally: [SignatureStatus: Int] = [:]
         for item in items {
@@ -412,13 +451,12 @@ final class PatternClassifier: ObservableObject {
                   let verdict = Verdict(rawValue: word) else { continue }
             let status = SignatureStatus(verdict: verdict)
             store.suggest(status, key: batch[id - 1].id, source: "claude", note: item["reason"] as? String)
-            live.set(batch[id - 1].id, liveState(status, batch[id - 1], by: "Claude", item["reason"] as? String ?? ""))
+            live.set(batch[id - 1].id, liveState(status, batch[id - 1], by: name, item["reason"] as? String ?? ""))
             tally[status, default: 0] += 1
         }
         let summary = SignatureStatus.allCases.compactMap { s in tally[s].map { "\($0) \(s.rawValue)" } }
-        for e in batch { if case .asking? = live.steps.first(where: { $0.id == e.id })?.state { live.set(e.id, .left("Claude gave no answer for it")) } }
-        lastMessage = "Claude classified \(items.count): " + summary.joined(separator: ", ") + waiting(batch)
-            + String(format: " · total $%.3f", totalCost)
+        for e in batch { if case .asking? = live.steps.first(where: { $0.id == e.id })?.state { live.set(e.id, .left("\(name) gave no answer for it")) } }
+        return "\(name) classified \(items.count): " + summary.joined(separator: ", ") + waiting(batch)
     }
 
     private static func prompt(for batch: [SignatureEntry], contexts: [TriageContext?]) -> String {

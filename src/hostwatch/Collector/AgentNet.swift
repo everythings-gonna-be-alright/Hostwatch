@@ -499,6 +499,7 @@ extension Agent {
 /// owner app: the console user's Hostwatch may connect (whoever is at the Mac), and a shutdown request is ignored
 /// (launchd keeps the service alive; the app unregisters it to stop it).
 func runCollectorAgent(_ args: [String]) -> Never {
+    LogRotation.rotateStandardOutput()
     // Parsed once into constants: the threads below read them.
     let (noFiles, noNet, netInterval, socketPath, ownerPid, tokenFile, daemon) = { () -> (Bool, Bool, Double, String, Int, String, Bool) in
         var noFiles = false, noNet = false, netInterval = 1.0, socketPath = CollectorSocket.path
@@ -602,9 +603,10 @@ func runCollectorAgent(_ args: [String]) -> Never {
         }
     }
     Thread.detachNewThread { agent.runTopSampler() }
-    // Its own memory once an hour in agent.log: a leak shows as a steady climb.
+    // Its own memory once an hour in its log, a leak shows as a steady climb. The log is rotated on the same beat.
     Thread.detachNewThread {
         while true {
+            LogRotation.rotateStandardOutput()
             Agent.log("collector memory: \(MemoryFootprint.current() / 1_000_000) MB")
             Thread.sleep(forTimeInterval: 3600)
         }
@@ -670,7 +672,7 @@ func runCollectorAgent(_ args: [String]) -> Never {
         let eslogger: Spawned
         do {
             // Already known to be refused: its refusal once a minute would fill the log again.
-            eslogger = try Spawned.start("/usr/bin/eslogger", events, stderr: backoff.isOff ? .null : .inherit)
+            eslogger = try Spawned.start("/usr/bin/eslogger", events, stderr: backoff.isOff ? .null : .log("eslogger: "))
         } catch {
             Agent.logError("cannot start eslogger: \(error)")
             if daemon, !agent.wait(5) { continue }

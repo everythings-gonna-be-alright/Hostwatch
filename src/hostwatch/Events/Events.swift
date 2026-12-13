@@ -52,6 +52,8 @@ struct ActivityEvent: Identifiable, Decodable {
     /// nearest AI agent above it (Claude Code in a terminal leaves Terminal responsible). Paths, from the collector.
     var responsible = ""
     var agent = ""
+    /// exec only, interpreters only: the folder it started in, which a relative script path is read against (ADR 0043).
+    var cwd = ""
     var pstart: Double = 0       // exec only: when the process started (s since 1970), 0 if unknown
     var ts: Double = 0           // when it was recorded (s since 1970), 0 if unknown
     private(set) var signatureKey = ""
@@ -86,7 +88,7 @@ struct ActivityEvent: Identifiable, Decodable {
     var networkSignal: Bool { !newDomain.isEmpty || !beacon.isEmpty || rawIP }
 
     enum CodingKeys: String, CodingKey {
-        case kind, time, pid, ppid, name, proc, target, extra, parent, host, args, inferred, note, pstart, agent
+        case kind, time, pid, ppid, name, proc, target, extra, parent, host, args, inferred, note, pstart, agent, cwd
         case hostSource = "host_src"
         case responsible = "resp"
     }
@@ -123,6 +125,7 @@ struct ActivityEvent: Identifiable, Decodable {
         pstart = ((try? c.decodeIfPresent(Double.self, forKey: .pstart)) ?? nil) ?? 0
         responsible = ((try? c.decodeIfPresent(String.self, forKey: .responsible)) ?? nil) ?? ""
         agent = ((try? c.decodeIfPresent(String.self, forKey: .agent)) ?? nil) ?? ""
+        cwd = ((try? c.decodeIfPresent(String.self, forKey: .cwd)) ?? nil) ?? ""
         applySignature()
     }
 
@@ -163,7 +166,7 @@ struct ActivityEvent: Identifiable, Decodable {
         inferred = (r["inferred"] as? NSNumber)?.boolValue ?? false
         note = str("note")
         pstart = (r["pstart"] as? NSNumber)?.doubleValue ?? 0
-        responsible = str("resp"); agent = str("agent")
+        responsible = str("resp"); agent = str("agent"); cwd = str("cwd")
         if let stamp = r["ts"] as? String, let date = HistoryArchive.parseISO(Data(stamp.utf8)) {
             ts = date.timeIntervalSince1970
         }

@@ -60,7 +60,7 @@ Stopping needs Endpoint Security, the same as launch and file protection.
 
 Want to see everything a package does? Record it.
 
-1. In Hostwatch, right-click your terminal's shell in *Events* and choose *Watch Selected Process Closely…* (⌥⌘W).
+1. In Hostwatch, right-click your terminal's shell in *Events* and choose *Watch Closely…* (⌥⌘W).
 2. Run `npm install` in that terminal. Hostwatch records the shell and everything it starts, for up to 5 minutes.
 3. Read the summary. **What stands out** comes first, then the processes, the network and the files.
 

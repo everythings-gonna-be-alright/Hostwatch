@@ -6,6 +6,9 @@ import Combine
 extension AppDelegate {
     func wireAssistant() {
         assistant.open = { [weak self] in self?.openForAssistant($0) }
+        assistant.watchProcess = { [weak self] pid, seconds, progress in
+            await self?.watchForChat(pid: pid, seconds: seconds, progress: progress) ?? .init(problem: "Hostwatch is closing.")
+        }
         assistant.card = { [weak self] in self?.assistantCard($0) }
         assistant.scene = { [weak self] in self?.assistantScene() ?? "" }
         assistant.page = { [weak self] in self?.assistantPage() ?? .events }
@@ -13,6 +16,7 @@ extension AppDelegate {
         wireWorkload()
         wireQuit()
         wireNoise()
+        wireForget()
         // Off takes its menu item along, and with it ⌥⌘A (a hidden item's shortcut does nothing).
         assistantSwitch = assistant.settings.$enabled.sink { [weak self] on in
             self?.assistantMenuItem.isHidden = !on
@@ -95,20 +99,18 @@ extension AppDelegate {
         case .moment(let date):
             showInTimeline(date)
             return "Time Travel at \(date.formatted(date: .abbreviated, time: .standard))"
+        case .watch(let pid, let seconds):
+            let path = ProcessList.path(pid)
+            guard !path.isEmpty else { return nil }
+            let name = (path as NSString).lastPathComponent
+            openWatch(for: ActivityEvent(kind: .exec, time: "", pid: pid, ppid: ProcessList.parent(pid), name: name, proc: path, target: path,
+                                         extra: "", parent: ""), seconds: Double(seconds))
+            return "Watch Closely on \(name) (\(pid)) for \(seconds) s. Its window draws the map when the recording ends"
         }
     }
 
     func openPlace(_ place: AssistantPlace, search: String) -> String? {
-        let pane: SettingsPane? = switch place {
-        case .settings: .general
-        case .settingsNotifications: .notifications
-        case .settingsHUD: .hud
-        case .settingsDetection: .detection
-        case .settingsAI: .ai
-        case .settingsHistory: .history
-        default: nil
-        }
-        if let pane { openSettings(pane); return place.title }
+        if let page = SettingsPage.of(place) { openSettings(page); return "Settings ▸ \(page.title)" }
         if place == .composer { openComposer(); return place.title }
         let page: RulesSegment? = switch place {
         case .patterns: .allPatterns
@@ -167,6 +169,10 @@ extension AppDelegate {
             return nil
         case .moment(let date):
             return .init(target: target, title: date.formatted(date: .abbreviated, time: .standard), detail: "Open Time Travel here", symbol: "clock.arrow.circlepath")
+        case .watch(let pid, _):
+            let name = (ProcessList.path(pid) as NSString).lastPathComponent
+            guard !name.isEmpty else { return nil }
+            return .init(target: target, title: name, detail: "Watch Closely", symbol: "binoculars")
         }
     }
 
@@ -223,3 +229,28 @@ extension AppDelegate {
             + Assistant.framed("selection", rows.joined(separator: "\n"), limit: 1_200)
     }
 }
+
+extension AppDelegate {
+    /// Watch Closely for the chat: the same recording as the window, without it. Waits until the recording ends,
+    /// saying how far it is, and gives back the profile and its map.
+    func watchForChat(pid: Int, seconds: Int, progress: @escaping @MainActor (String) -> Void) async -> Assistant.WatchOutcome {
+        let path = ProcessList.path(pid)
+        guard !path.isEmpty else { return .init(problem: "Process \(pid) isn't running. Find it again first.") }
+        let name = (path as NSString).lastPathComponent
+        let session = WatchSession(pid: pid, name: name, path: path, seconds: Double(seconds))
+        session.send = AppPaths.isDemo ? { _ in true } : { [weak self] watch in self?.model.sendWatch(watch) ?? false }
+        session.requestProcesses = { [weak self] in self?.model.requestProcesses() ?? false }
+        chatWatches[session.id] = session
+        defer { chatWatches[session.id] = nil }
+        session.start()
+        while session.isRecording {
+            if Task.isCancelled { session.stop() }
+            let done = Int(session.profile?.seconds ?? 0)
+            progress("Watching \(name) closely · \(done) of \(seconds) s")
+            try? await Task.sleep(for: .seconds(1))
+        }
+        if case .failed(let why) = session.state { return .init(problem: why) }
+        return .init(profile: session.profile, map: session.map)
+    }
+}
+

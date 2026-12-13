@@ -168,8 +168,12 @@ struct AssistantView: View {
                 .frame(maxWidth: panel.full ? Self.column : .infinity, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
+            // Opened (on the side or in the whole window), it shows the latest messages, not the start. Only the first
+            // offset: a short chat still starts at the top.
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .onChange(of: panel.full) { Task { @MainActor in scroll.scrollTo("end", anchor: .bottom) } }
             // New words, not a result you unfold: the list stays where you read.
-            .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count, $0.proposal == nil ? 0 : 1, $0.quit == nil ? 0 : 1, $0.noise == nil ? 0 : 1] }) { scroll.scrollTo("end", anchor: .bottom) }
+            .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count, $0.proposal == nil ? 0 : 1, $0.quit == nil ? 0 : 1, $0.noise == nil ? 0 : 1, $0.forget == nil ? 0 : 1] }) { scroll.scrollTo("end", anchor: .bottom) }
             .onChange(of: assistant.held) { scroll.scrollTo("end", anchor: .bottom) }
         }
         .frame(maxHeight: .infinity)
@@ -328,6 +332,10 @@ struct AssistantMessageView: View, @MainActor Equatable {      // an answer bein
                                    allow: { assistant.quiet(message.id) }, undo: { assistant.undoQuiet(message.id) },
                                    dismiss: { assistant.dismissNoise(message.id) })
             }
+            if !working, let forget = message.forget {
+                AssistantForgetCard(forget: forget, touchID: AssistantQuitCard.hasTouchID, go: { assistant.forget(message.id) },
+                                    dismiss: { assistant.dismissForget(message.id) })
+            }
             ForEach(message.cards) { card in
                 Button { open(card.target) } label: {
                     HStack(spacing: DS.Space.s) {
@@ -420,23 +428,34 @@ private struct AssistantChoice: View {
     }
 }
 
-/// The three engines, Claude first and recommended, each with what it is good for.
+/// The three engines, the cloud model first and recommended, each with what it is good for. The cloud model is the
+/// provider chosen in Settings ▸ Models: named here, changed there, so the two never differ.
 struct AssistantEnginePicker: View {
     @ObservedObject var settings: AssistantSettings
+    @EnvironmentObject private var ui: SettingsState
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: DS.Space.s) {
-            Picker("Who answers", selection: $settings.engine) {
-                ForEach(AssistantEngine.allCases, id: \.self) { e in
-                    Text(e == .claude ? "Claude (recommended)" : e.title).tag(e)
+    /// Rows of their own, not one stacked row: in a grouped form each gets its line and its room.
+    @ViewBuilder var body: some View {
+        Picker("Who answers", selection: $settings.engine) {
+            ForEach(AssistantEngine.allCases, id: \.self) { e in
+                Text(e == .claude ? "Cloud Model (recommended)" : e.title).tag(e)
+            }
+        }
+        .pickerStyle(.radioGroup)
+        if settings.engine == .claude {
+            LabeledContent("Provider") {
+                HStack(spacing: DS.Space.s) {
+                    Text(AIProvider.current.title).foregroundStyle(.secondary)
+                    Button("Change…") { ui.open(.models) }.controlSize(.small)
+                        .help("The cloud model is chosen in Settings ▸ Models")
                 }
             }
-            .pickerStyle(.radioGroup)
-            Text(settings.engine.help + " " + settings.engine.privacy(CustomAIConfig.address())
-                 + (settings.engine == .server ? " Set its address in Settings ▸ AI." : ""))
-                .font(.caption).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
+        Text(settings.engine.help + " " + settings.engine.privacy(CustomAIConfig.address())
+             + (settings.engine == .server ? " Set its address in Settings ▸ Models."
+                : settings.engine == .claude ? " The same provider as Settings ▸ Models." : ""))
+            .font(.caption).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -446,7 +465,7 @@ struct AssistantSettingsSection: View {
 
     var body: some View {
         Section {
-            Toggle("Assistant", isOn: $settings.enabled).spotlight(.assistant)
+            Toggle("Ask Hostwatch in words", isOn: $settings.enabled).spotlight(.assistant)
             if settings.enabled {
                 Picker("Answers", selection: $settings.commandsOnly) {
                     Text("AI Assistant").tag(false)

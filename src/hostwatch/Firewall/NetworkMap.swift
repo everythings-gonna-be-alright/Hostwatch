@@ -118,6 +118,18 @@ final class NetworkMapStore: ObservableObject {
 
     // MARK: Reports
 
+    /// Most IPv6 addresses kept for one device: privacy addresses change daily, the oldest go first.
+    static let keptIPv6 = 8
+
+    /// A device's addresses after a report. Its IPv4 addresses as reported, or the last known when the report has none.
+    /// Its IPv6 addresses are kept after they leave the kernel's table: a neighbour entry lasts seconds after the last
+    /// packet, so a try from `fe80::…` drawn later found no device and showed as an unknown one with no IPv4.
+    static func addresses(now: [String], before: [String]) -> [String] {
+        let v4 = now.filter { !$0.contains(":") }
+        let v6 = now.filter { $0.contains(":") } + before.filter { $0.contains(":") && !now.contains($0) }
+        return (v4.isEmpty ? before.filter { !$0.contains(":") } : v4) + v6.prefix(keptIPv6)
+    }
+
     func apply(_ m: NetMapMessage, now: Date = Date()) {
         listeners = m.listeners
         let opened = ports.report(m.listeners, now: now)
@@ -130,7 +142,7 @@ final class NetworkMapStore: ObservableObject {
         if !net.isEmpty, learned, learnedNetworks.isEmpty { learnedNetworks.insert(net) }
         for n in m.neighbors {
             if var d = devices[n.mac] {
-                d.ips = n.ips; d.iface = n.iface; d.lastSeen = now
+                d.ips = Self.addresses(now: n.ips, before: d.ips); d.iface = n.iface; d.lastSeen = now
                 if !n.name.isEmpty { d.name = n.name }
                 if !net.isEmpty, !(d.networks ?? []).contains(net) { d.networks = (d.networks ?? []) + [net] }
                 devices[n.mac] = d

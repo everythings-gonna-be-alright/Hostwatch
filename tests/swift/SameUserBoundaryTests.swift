@@ -56,14 +56,14 @@ import Testing
         let fake = fakeBundle.appendingPathComponent("idea").path
         try? FileManager.default.removeItem(atPath: fake)
         try? FileManager.default.copyItem(atPath: adhoc, toPath: fake)
-        #expect(!ProcessHold.isProtected(fake))                                      // ad-hoc: anyone can make it
+        #expect(!ProcessSafety.isProtected(fake))                                      // ad-hoc: anyone can make it
         let shell = fakeBundle.appendingPathComponent("zsh").path
         try? FileManager.default.removeItem(atPath: shell)
         try? FileManager.default.copyItem(atPath: "/bin/zsh", toPath: shell)
-        #expect(!ProcessHold.isProtected(shell))                                     // Apple's shell, copied: still a shell
-        #expect(ProcessHold.isProtected("/Applications/iTerm.app/Contents/MacOS/iTerm2", isGenuine: { _ in true }))
-        #expect(ProcessHold.isGenuinelySigned("/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"))
-        #expect(!ProcessHold.isGenuinelySigned(adhoc))
+        #expect(!ProcessSafety.isProtected(shell))                                     // Apple's shell, copied: still a shell
+        #expect(ProcessSafety.isProtected("/Applications/iTerm.app/Contents/MacOS/iTerm2", isGenuine: { _ in true }))
+        #expect(ProcessSafety.isGenuinelySigned("/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"))
+        #expect(!ProcessSafety.isGenuinelySigned(adhoc))
     }
 
     // MARK: The admin job is the command you authorized

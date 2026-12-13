@@ -41,7 +41,7 @@ enum AssistantAbilities {
             .init(tool: "process_usage", symbol: "chart.xyaxis.line", title: "Use as a chart", text: "An app's CPU, memory or disk over time, or two apps compared.", example: "Compare Chrome and Slack by memory today"),
             .init(tool: "find_processes", symbol: "clock.arrow.circlepath", title: "What ran", text: "Processes in a time range, with their use and command lines.", example: "What ran at 3 am?"),
             .init(tool: "process_tree", symbol: "point.3.connected.trianglepath.dotted", title: "Who started what", text: "A process's parents and children, its files and connections.", example: "What started the last python process?"),
-            .init(tool: "trace_process", symbol: "waveform.path.ecg", title: "A process's life", text: "From start to end: what it ran, opened and connected to.", example: "Trace the last node process"),
+            .init(tool: "trace_process", symbol: "point.3.connected.trianglepath.dotted", title: "What a process does", text: "A map of what started it, what it ran, opened and connected to, and why it uses CPU and memory.", example: "Why does node use so much CPU?"),
             .init(tool: "agent_sessions", symbol: "terminal", title: "Coding agents", text: "Claude Code, Cursor, Codex and Gemini sessions.", example: "What did my agents do today?"),
             .init(tool: "signing_info", symbol: "signature", title: "Who made a program", text: "Its signature and developer, and whether it was replaced.", example: "Who signed node?"),
             .init(tool: "protection_findings", symbol: "lock.shield", title: "What protection stopped", text: "Launches and file reads stopped, or waiting for you.", example: "What did protection stop today?"),
@@ -51,7 +51,9 @@ enum AssistantAbilities {
         .init(title: "Have Things Done", caption: "Nothing changes until you confirm it.", items: [
             .init(tool: AssistantTools.open, symbol: "clock.arrow.circlepath", title: "Go back in time", text: "Opens Time Travel at the moment you name.", example: "Take me back to 10 am in Time Travel"),
             .init(tool: AssistantTools.highlight, symbol: "sparkle.magnifyingglass", title: "Show it on screen", text: "Opens the right page and lights up what it found.", example: "Highlight what uses the most CPU"),
+            .init(tool: AssistantTools.watch, symbol: "binoculars", title: "Watch a process closely", text: "Records what it does from now on, here in the chat, then draws a map.", example: "Trace node for 30 seconds"),
             .init(tool: AssistantTools.quit, symbol: "xmark.app", title: "Quit a program", text: "Shows a card. You quit it with Touch ID.", example: "Close Chrome"),
+            .init(tool: AssistantTools.forget, symbol: "eraser", title: "Clear Found", text: "Shows a card. You forget the entries with Touch ID.", example: "Clear everything in Found"),
             .init(tool: AssistantTools.propose, symbol: "checklist", title: "Patterns of your work", text: "Finds them for Pattern Composer, where you approve.", example: "I do iOS development, find its patterns"),
         ]),
     ]

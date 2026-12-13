@@ -8,7 +8,7 @@ let collectorLauncherFlag = "--collector-launcher"
 /// process", so Hostwatch.app's Full Disk Access grant applies.
 func runCollectorLauncher(_ args: [String]) -> Never {
     guard var program = args.first else {
-        FileHandle.standardError.write(Data("collector launcher: missing program\n".utf8))
+        Agent.logError("collector launcher: missing program")
         exit(64)
     }
     // From the bundled LaunchDaemon: the program is this very binary, wherever the app lives, or the entitled collector
@@ -23,7 +23,7 @@ func runCollectorLauncher(_ args: [String]) -> Never {
     do {
         try child.run()
     } catch {
-        FileHandle.standardError.write(Data("collector launcher: \(error.localizedDescription)\n".utf8))
+        Agent.logError("collector launcher: \(error.localizedDescription)")
         exit(1)
     }
     // Forward stop signals (e.g. `launchctl bootout`) so the agent shuts eslogger down cleanly.

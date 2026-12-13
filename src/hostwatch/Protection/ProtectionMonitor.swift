@@ -97,6 +97,14 @@ struct ProtectionAsk: Identifiable, Sendable {
 @MainActor
 final class ProtectionMonitor: ObservableObject {
     @Published var launchMode: ProtectionMode { didSet { defaults.set(launchMode.rawValue, forKey: Keys.launch); changed() } }
+    /// What Ask does with each kind of new launch (ADR 0043). Every kind asks until you change it.
+    @Published var launchKinds: LaunchKindChoices {
+        didSet { defaults.set(try? JSONEncoder().encode(launchKinds), forKey: Keys.kinds); changed() }
+    }
+    /// Folders you made yours, or not, by hand: before their age and your commits (ADR 0043).
+    @Published var launchFolders: LaunchFolders {
+        didSet { defaults.set(try? JSONEncoder().encode(launchFolders), forKey: Keys.folders); changed() }
+    }
     @Published var fileMode: ProtectionMode { didSet { defaults.set(fileMode.rawValue, forKey: Keys.file); changed() } }
     @Published var groups: [String: ProtectedGroupSetting] {
         didSet { defaults.set(try? JSONEncoder().encode(groups), forKey: Keys.groups); changed() }
@@ -165,7 +173,7 @@ final class ProtectionMonitor: ObservableObject {
     /// What the collector's recent questions were answered with, for one it had to let go before the answer came.
     private var collectorVerdicts: [Int: (verdict: ProtectionVerdict, path: String)] = [:]
     /// Your answer that should stick: the pattern marked Safe (Always Allow) or Dangerous (Block).
-    var markPattern: ((String, SignatureStatus) -> Void)?
+    var markPattern: ((ActivityEvent, SignatureStatus) -> Void)?
     var onPromptsChange: (() -> Void)?
 
     /// Acts on programs until Endpoint Security can: stops what's blocked, pauses what's asked about.
@@ -182,6 +190,7 @@ final class ProtectionMonitor: ObservableObject {
         static let launch = "protectionLaunchMode", file = "protectionFileMode", groups = "protectionGroups"
         static let since = "protectionSince", custom = "protectionCustomPlaces", rules = "protectionAccessRules"
         static let destinations = "protectionDestinations", appFiles = "protectionAppFiles", onlyYours = "protectionOnlyYourPlaces"
+        static let kinds = "protectionLaunchKinds", folders = "protectionLaunchFolders"
     }
 
     init(defaults: UserDefaults = .standard,
@@ -193,6 +202,10 @@ final class ProtectionMonitor: ObservableObject {
         // Watch by default: it stops nothing, and it is how you learn what Ask would do before turning it on.
         launchMode = defaults.string(forKey: Keys.launch).flatMap(ProtectionMode.init) ?? .watch
         fileMode = defaults.string(forKey: Keys.file).flatMap(ProtectionMode.init) ?? .watch
+        launchKinds = defaults.data(forKey: Keys.kinds).flatMap { try? JSONDecoder().decode(LaunchKindChoices.self, from: $0) }
+            ?? LaunchKindChoices()
+        launchFolders = defaults.data(forKey: Keys.folders).flatMap { try? JSONDecoder().decode(LaunchFolders.self, from: $0) }
+            ?? LaunchFolders()
         groups = defaults.data(forKey: Keys.groups).flatMap { try? JSONDecoder().decode([String: ProtectedGroupSetting].self, from: $0) } ?? [:]
         onlyYourPlaces = defaults.bool(forKey: Keys.onlyYours)
         customPlaces = defaults.data(forKey: Keys.custom).flatMap { try? JSONDecoder().decode([CustomPlace].self, from: $0) } ?? []
@@ -323,8 +336,14 @@ final class ProtectionMonitor: ObservableObject {
         switch e.kind {
         case .exec:
             guard launchMode != .off else { return nil }
+            let kinds = launchMode == .strict ? nil : launchKinds    // Strict: only what's allowed runs
+            let folders = launchFolders
             return (.launches, ProtectionPolicy.decideLaunch(target: e.target, status: status, risk: e.signatureRisk,
-                                                             riskReason: e.signatureReason, knownBad: e.knownBad))
+                                                             riskReason: e.signatureReason, knownBad: e.knownBad) {
+                guard let kinds else { return nil }
+                let k = Self.launchKind(e, folders: folders)
+                return (k, kinds[k])
+            })
         case .file:
             guard fileMode != .off else { return nil }
             let writes = e.signaturePattern.split(separator: " ").first?.contains("w") == true || e.extra.contains("w")
@@ -334,6 +353,13 @@ final class ProtectionMonitor: ObservableObject {
         case .net:
             return nil
         }
+    }
+
+    nonisolated static func launchKind(_ e: ActivityEvent, folders: LaunchFolders, signing: SigningCache = .shared) -> LaunchKind {
+        var facts = LaunchKinds.Facts(identity: signing.identity(e.target), parentIsApple: signing.identity(e.parent)?.apple == true)
+        facts.cwd = e.cwd
+        facts.yours = { ScriptFolders.shared.yours($0, folders: folders) }
+        return LaunchKinds.kind(target: e.target, args: e.args, parent: e.parent, facts: facts)
     }
 
     /// Hostwatch's own call to Claude (the AI check, Ask AI, suggestions): Claude Code started by Hostwatch itself.
@@ -647,7 +673,7 @@ final class ProtectionMonitor: ObservableObject {
                 self.onPromptsChange?()
             case nil:
                 self.prompts[i].checking = false
-                self.prompts[i].aiNote = "No fast AI model is ready (Settings ▸ AI), so you decide."
+                self.prompts[i].aiNote = "No fast AI model is ready (Settings ▸ Models), so you decide."
                 self.onPromptsChange?()
             }
         }
@@ -694,7 +720,7 @@ final class ProtectionMonitor: ObservableObject {
         switch choice {
         case .block:
             if !ask.reactive { answer?(id, false, 60) }
-            markPattern?(ask.event.signatureKey, .dangerous)
+            markPattern?(ask.event, .dangerous)
             record(area: ask.area, event: ask.event,
                    decision: .init(verdict: .block, reason: "you blocked it", group: ask.group), verdict: .block, enforced: true)
         case .blockOnce:
@@ -706,7 +732,7 @@ final class ProtectionMonitor: ObservableObject {
             if !ask.reactive { answer?(id, true, 0) }
         case .alwaysAllow:
             if !ask.reactive { answer?(id, true, 300) }
-            markPattern?(ask.event.signatureKey, .safe)
+            markPattern?(ask.event, .safe)
         case .allowFolder(let folder):
             if !ask.reactive { answer?(id, true, 300) }
             var apps = appFiles

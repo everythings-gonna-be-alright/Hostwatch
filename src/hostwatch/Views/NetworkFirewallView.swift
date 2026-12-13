@@ -25,7 +25,7 @@ struct NetworkFirewallPage: View {
         GlassEffectContainer(spacing: 12) {
             VStack(alignment: .leading, spacing: 18) {
                 NetworkFirewallHeader(firewall: firewall, found: found, protection: protection, networkMap: networkMap,
-                                      showNetwork: showNetwork, openFound: openFound)
+                                      openFound: openFound)
                 if !firewall.prompts.isEmpty { waiting }
                 if let protection {
                     DestinationsSection(protection: protection, map: networkMap ?? Self.noMap, bothWays: networkMap != nil,

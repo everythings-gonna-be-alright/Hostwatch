@@ -90,6 +90,20 @@ struct FoundPage: View {
             Button("Forget Older Than a Day (\(all.filter { $0.lastSeen < dayAgo }.count))") { forget(all.filter { $0.lastSeen < dayAgo }) }
             Divider()
             Button("Forget All (\(all.count))") { forget(all) }
+            if let firewall {
+                Divider()
+                // Says plainly that it forgets what was seen, never a rule: the counts start again.
+                Button("Forget Seen Connections…") {
+                    let alert = NSAlert()
+                    alert.messageText = "Forget the connections seen so far?"
+                    alert.informativeText = "The list and its counts start again. Your rules stay as they are: blocks, "
+                        + "exceptions and every Allow or Block you made."
+                    alert.addButton(withTitle: "Forget")
+                    alert.addButton(withTitle: "Cancel")
+                    if alert.runModal() == .alertFirstButtonReturn { firewall.clear() }
+                }
+                .disabled(firewall.entries.isEmpty)
+            }
         } label: {
             Label("Forget", systemImage: "eraser")
         }

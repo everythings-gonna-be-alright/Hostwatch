@@ -48,7 +48,8 @@ struct Spawned {
     let stdin: Int32?           // write end, when a pipe (kept open: see nettop)
 
     enum Input { case null, pipe }
-    enum Output { case capture, null, inherit }
+    /// `log` sends each line to the collector's log with a timestamp, after `prefix`.
+    enum Output { case capture, null, inherit, log(_ prefix: String) }
 
     static func start(_ path: String, _ args: [String], stdin: Input = .null, stdout: Output = .capture,
                       stderr: Output = .null, ownPrivacy: Bool = false) throws -> Spawned {
@@ -74,7 +75,8 @@ struct Spawned {
                   unsafeBitCast(f, to: Disclaim.self)(&attr, 1) == 0 else { throw POSIXError(.ENOSYS) }
         }
 
-        var inPipe: [Int32] = [-1, -1], outPipe: [Int32] = [-1, -1]
+        var inPipe: [Int32] = [-1, -1], outPipe: [Int32] = [-1, -1], logPipe: [Int32] = [-1, -1]
+        var logPrefix = ""
         switch stdin {
         case .null: posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0)
         case .pipe:
@@ -85,6 +87,10 @@ struct Spawned {
             switch output {
             case .null: posix_spawn_file_actions_addopen(&actions, fd, "/dev/null", O_WRONLY, 0)
             case .inherit: posix_spawn_file_actions_addinherit_np(&actions, fd)
+            case .log(let prefix):
+                guard pipe(&logPipe) == 0 else { throw POSIXError(.EMFILE) }
+                logPrefix = prefix
+                posix_spawn_file_actions_adddup2(&actions, logPipe[1], fd)
             case .capture:
                 if outPipe[0] < 0 { guard pipe(&outPipe) == 0 else { throw POSIXError(.EMFILE) } }
                 posix_spawn_file_actions_adddup2(&actions, outPipe[1], fd)
@@ -99,15 +105,34 @@ struct Spawned {
         let rc = posix_spawn(&pid, path, &actions, &attr, argv, environ)
         if inPipe[0] >= 0 { close(inPipe[0]) }
         if outPipe[1] >= 0 { close(outPipe[1]) }
+        if logPipe[1] >= 0 { close(logPipe[1]) }
         // Our ends never go to other children (Foundation's Process included): a watchdog waiting for the end
         // of its stdin must see it when this process exits, not when the last child holding a copy does.
         for fd in [inPipe[1], outPipe[0]] where fd >= 0 { _ = fcntl(fd, F_SETFD, FD_CLOEXEC) }
+        if logPipe[0] >= 0 {
+            _ = fcntl(logPipe[0], F_SETFD, FD_CLOEXEC)
+            if rc == 0 { relay(logPipe[0], prefix: logPrefix) } else { close(logPipe[0]) }
+        }
         guard rc == 0 else {
             if inPipe[1] >= 0 { close(inPipe[1]) }
             if outPipe[0] >= 0 { close(outPipe[0]) }
             throw POSIXError(POSIXErrorCode(rawValue: rc) ?? .EINVAL)
         }
         return Spawned(pid: pid, stdout: outPipe[0] >= 0 ? outPipe[0] : nil, stdin: inPipe[1] >= 0 ? inPipe[1] : nil)
+    }
+
+    /// A helper's own messages, one stamped log line each, until it exits.
+    private static func relay(_ fd: Int32, prefix: String) {
+        Thread.detachNewThread {
+            guard let file = fdopen(fd, "r") else { close(fd); return }
+            var line: UnsafeMutablePointer<CChar>?, capacity = 0
+            while getline(&line, &capacity, file) > 0, let line {
+                let text = String(cString: line).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty { Agent.log(prefix + text) }
+            }
+            free(line)
+            fclose(file)
+        }
     }
 
     func terminate() { kill(pid, SIGTERM) }

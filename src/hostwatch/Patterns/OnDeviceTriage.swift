@@ -143,16 +143,16 @@ enum AIEngine: String, CaseIterable, Sendable {
     var title: String {
         switch self {
         case .onDevice: return "Local Model"
-        case .claude: return "Claude"
-        case .hybrid: return "Local Model First, Claude for the Rest"
+        case .claude: return "Cloud Model"
+        case .hybrid: return "Local First, Then Cloud"
         }
     }
 
     var help: String {
         switch self {
         case .onDevice: return "Only the local model (Apple's, or your server below). Patterns it can't settle stay New."
-        case .claude: return "Only Claude (Claude Code CLI): strongest analysis; evidence is sent to Anthropic."
-        case .hybrid: return "The local model first, Claude only for what it can't settle. Ask uses Claude."
+        case .claude: return "Only the cloud model, \(AIProvider.current.title): strongest analysis. Evidence is sent to \(AIProvider.current.receiver)."
+        case .hybrid: return "The local model first, the cloud model (\(AIProvider.current.title)) only for what it can't settle. Ask uses the cloud model."
         }
     }
 

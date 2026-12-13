@@ -67,7 +67,7 @@ Optional. Two commands show that the file and the app are the real ones.
    learned. They wait in Needs You for your own decision.
 4. **The day ends.** The menu bar icon shows how long is left. After that, only what is new comes to you.
 
-*Settings ▸ Detection ▸ Learning day* makes it 3 or 7 days, and *End Now* finishes it.
+*Settings ▸ Learning This Mac ▸ Learning day* makes it 3 or 7 days, and *End Now* finishes it.
 
 More in [Baseline: the learning day](03-features.md#baseline-the-learning-day).
 
@@ -175,7 +175,6 @@ actions.
   - **Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow**, or **Resume Protection** while paused. Hostwatch
     asks first, and a pause always ends by itself.
   - **Show HUD** (⌃⌥⌘H). This shortcut works from any app.
-  - Hold Suspicious Processes
   - **Settings…** (⌘,)
   - **Quit** (⌘Q)
 
@@ -190,8 +189,8 @@ The app's menus are available while a Hostwatch window is open.
 | *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), Agent View (⌥1 to ⌥4, Go to Needs a Look ⌥⌘N), Assistant (⌥⌘A), Assistant in Full Window (⇧⌥⌘A), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
 | *History* | Time Travel (⌥⌘T), Earlier (⌘[), Later (⌘]), Back to Now, Pause List (⌥⌘P), Clear List (⌘K) |
 | *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Blocked / Unclassified, Pattern Composer… (⇧⌘P), Stop Watching… |
-| *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Hold Suspicious Processes, Start/Stop Collector, Protection Overview |
-| *Window* | Hostwatch (⌘0), Held Processes |
+| *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Start/Stop Collector, Protection Overview |
+| *Window* | Hostwatch (⌘0) |
 | *Help* | **Hostwatch Help** (these docs), Welcome Guide, Threat Model and Coverage, Collector Log, Full Disk Access Settings |
 
 #### Right-click a row
@@ -368,7 +367,8 @@ includes memory the process shares with others.
 
 #### Process information
 
-Double-click a row, or right-click ▸ *Show Info*, to open a panel below the list.
+Double-click a row, or right-click ▸ *Show Info*, to open a panel below the list. Click the selected row again to
+unselect it and close the panel.
 
 The panel follows the selection until you close it. It shows:
 
@@ -520,7 +520,7 @@ shows a warning sign and a count while a session did something worth a look.
   - **Plain Words** (the graph and the timeline): what each command does, in a short sentence. Claude Code's own
     description comes first (marked with a speech bubble). The rest are written by the local AI model in *Settings ▸
     AI* (marked with sparkles), a dozen at a time, secrets masked, and kept so a command is asked once. Turn them
-    on or off in *Settings ▸ AI ▸ Agents*.
+    on or off in *Settings ▸ Models ▸ Agents*.
 - **One pick in every view:** the call, box or file you click stays picked when you switch. Click a file's write in the
   trace, and the timeline, the graph and *Changes* open on it.
 - **Ask AI…** in the header asks whether the session did anything risky. The AI reads the whole session: its
@@ -647,7 +647,7 @@ Heavy means sustained use, by either measure.
 - **CPU:** averaged over 30 s (at least 25 s of samples), at or above the limit. The default is 50% of one core.
 - **Memory:** a memory footprint at or above the limit. The default is 1 GB.
 
-*Settings ▸ Detection ▸ Heavy processes* sets both limits, or turns the feature off.
+*Settings ▸ Heavy Processes* sets both limits, or turns the feature off.
 
 #### What you see
 
@@ -1297,7 +1297,7 @@ it, combine it or let rules learn it.
 
 On the first launch Hostwatch spends a day learning what is normal on your Mac, so it doesn't ask you about everything.
 
-- **Where:** the menu bar icon shows the time left. *Settings ▸ Detection* changes it.
+- **Where:** the menu bar icon shows the time left. *Settings ▸ Learning This Mac* changes it.
 - **You do:** nothing. Or make it 3 or 7 days, *Extend by a Day*, *End Now* or *Learn This Mac Again*.
 - **Default:** one day. Shells, interpreters, your sensitive files and high-risk patterns are never learned.
 
@@ -1344,7 +1344,7 @@ Needs You has one row per app with all its reasons. An example for an app instal
 
 A rule keeps trusting that app's **future** normal-risk patterns, checked every 30 s.
 
-After learning, a new app isn't added by itself. Use **Update Baseline** (Patterns ▸ Rules or Settings ▸ Detection) to
+After learning, a new app isn't added by itself. Use **Update Baseline** (Patterns ▸ Rules or Settings ▸ Learning This Mac) to
 sort New patterns again and add rules for trusted apps among them. It is local and uses code signatures only, no AI.
 
 - **Pause** a rule: its patterns go back to New and it stops applying. The rule is kept, so Update Baseline won't
@@ -1397,7 +1397,7 @@ only your decisions and learned rules, so a chain still alerts.
 - **macOS itself is always trusted.** Apple tools on the sealed system volume fall under the one *macOS system*
   rule, made by itself, from the first minute. This also applies when a trusted app starts them, such as Cursor
   running `/bin/rm`.
-- **New apps from developers you trust get a rule by themselves.** The setting is *Settings ▸ Detection ▸ Trust new
+- **New apps from developers you trust get a rule by themselves.** The setting is *Settings ▸ Learning This Mac ▸ Trust new
   apps from developers you trust*, on. These rules are marked *Automatic*. A rule you delete isn't made
   again by itself, though Update Baseline still can.
 - **A rule trusts only what its app normally does.** In its first week, it learns the app's kinds of behaviour
@@ -1570,6 +1570,8 @@ what one session did, not just what `zsh` or `git` did in general.
   (*Claude in ~, 16:24*).
 - **The trace:** Events ▸ Agents ▸ Trace reads the shown session's transcript on this Mac, every 2 s while it runs.
   Secrets are masked, nothing is saved, and it leaves the Mac only inside an *Ask AI…* about the session.
+  A command belongs to the shell call running then whose words fit it. What Claude Code runs on its own beside a
+  call stays apart in the turn.
 - **Plain words:** commands without the agent's own description go to the local AI model, secrets masked. Its words
   are kept sealed in `command-words.json`.
 - **Tokens in All Sessions:** read from each running session's transcript while that page is on screen. Of one longer
@@ -2214,7 +2216,7 @@ Protection can stop a launch, or a program reading places like your SSH keys, be
 
 ![The Protection overview: the state at the top, then a card each for Launches, Files and Network with its mode and what it stopped or would stop.](../images/site/protection.webp)
 
-- **Where:** the *Protection* tab (⌘3): Overview, Protected Files and Folders, Network Firewall, Found and Decision Log.
+- **Where:** the *Protection* tab (⌘3): Overview, Launches, Protected Files and Folders, Network Firewall, Found and Decision Log.
 - **You do:** pick a mode for each area, then allow or block what it found.
 - **Default:** off. *Start Watching* turns on Watch everywhere.
 
@@ -2222,12 +2224,16 @@ Protection can stop a launch, or a program reading places like your SSH keys, be
 
 ##### The pages
 
-The Protection sidebar has five pages.
+The Protection sidebar has six pages.
 
 - **Overview:** the state at a glance, the one next step and a card per area. The shield is grey when off, purple
   while rehearsing, green while protecting and orange while paused.
+- **Launches:** the launches area, with its activity, its kinds and your folders.
 - **Protected Files and Folders:** the files area, with its activity, Global rules and App rules.
 - **Network Firewall:** the firewall, built the same way.
+
+The three area pages share one header: the mode, then *?* for how the area decides. Each page's activity ends with
+*Review in Found*.
 - **Found:** what the rehearsal found that nobody decided yet.
 - **Decision Log:** every decision you made, and what was decided without you.
 
@@ -2240,8 +2246,7 @@ The one next step comes first: **Start Watching** turns on Watch everywhere when
 Minutes** or **Resume**. Pause stops everything, rehearsal included.
 
 Below it is a card per area (Launches, Files, Network) with its four modes, what the chosen one does, today's numbers,
-how many it found, and links to the other pages. *Found* there shows both numbers the sidebar uses: what would be
-stopped, and everything to review. The Help button explains the modes and how quickly Ask and Strict act.
+and one footer to its own page. Found keeps its count in the sidebar. The Help button explains the modes and how quickly Ask and Strict act.
 
 Each card has a chart: what was stopped (or would be) in red, what was asked about (or would be) in grey. *24 Hours |
 7 Days | 30 Days* above the cards switches all of them: the last 24 hours by hour, or the last week or month by day.
@@ -2266,7 +2271,7 @@ Each card has a chart: what was stopped (or would be) in red, what was asked abo
 rules, the relay's status, this network and whether you trust it. How it decides is behind the Help button.
 
 Then come its activity with the destinations found most, the connections waiting for your answer (the row's badge
-counts them), **Global rules**, **App rules** and Networks. *Forget Seen Connections…* (in the header's ⋯ menu, with a
+counts them), **Global rules**, **App rules** and Networks. *Forget Seen Connections…* (in Found's *Forget* menu, with a
 confirmation) starts the list of seen connections again and never touches a rule. A long section opens in full with
 *Show all*.
 
@@ -2287,6 +2292,39 @@ resume.
 > Strict for launches stops every launch nobody decided yet, builds included. Watch first: its counts on the
 > Overview show what Ask and Strict would do.
 
+##### New launches by kind
+
+In Ask, a new launch nothing decided yet can be settled by its kind instead of a question. *Protection ▸ Launches*
+sets each kind to Allow, Ask or Block. Every kind asks until you change it. **Ask Less**, above the kinds, allows the usual ones at
+once (ADR 0043).
+
+| Kind | What it is |
+|---|---|
+| Apps from identified developers | Signed with a Developer ID, not a shell or interpreter |
+| Apple's own tools | Signed by Apple: `codesign`, `ditto`, Xcode's tools |
+| Package-manager tools | From Homebrew, cargo, go, npm and the like, and their scripts |
+| Scripts in your folders | `python3 scripts/x.py`, `bash ./plan.sh`, in a folder of yours (below) |
+| Scripts your coding agent wrote | In Claude Code's own temp folder, while only you can write to it |
+| What your builds make | SwiftPM manifests, programs in `.build`, `DerivedData` or `target` |
+| Inline code | `python3 -c`, `bash -c`, `osascript -e`, code piped in. Ask or Block only |
+| Scripts in new folders | A repository cloned this week with no commit of yours, or a new folder. Ask or Block only |
+| Downloaded or temp scripts | From temp or Downloads, or carrying macOS's downloaded mark. Ask or Block only |
+| Unsigned programs | Outside temp and Downloads. Ask or Block only |
+| Starts at login | `launchctl load` or `bootstrap`, `crontab`, login items. Ask or Block only |
+| Reads passwords | `security find-generic-password` and keychain exports. Ask or Block only |
+| Everything else | Any other new launch |
+
+A script is read against the folder it started in, so `./plan.sh` is judged where it really is. Its folder is
+**yours** when you committed in its repository on this Mac, or when it has been here for a week. A poisoned repository
+is new: cloned today, with no commit of yours, its scripts are *Scripts in new folders* and ask. A clone carries no
+record of commits made here, so it can't pretend.
+
+*Your Folders* on the page lists the folders scripts ran from, with
+*Mine*, *Not Mine* and *Add Folder…* to decide by hand.
+
+A kind never overrides more specific facts. Your decision on the pattern, threat lists and high-risk launches come first. Strict
+ignores the kinds: only what's allowed runs. Watch counts by them, so it shows what Ask would do.
+
 ##### Answering a question
 
 The question offers four answers:
@@ -2302,7 +2340,6 @@ place. The program may then open every file there, and its other questions in th
 place on the program's card in *Protected Files and Folders*. Python, shells and other programs that run whatever they
 are told get a card of their own, so the app around them (Xcode for its Python) isn't allowed too.
 
-macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked.
 macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked. A
 program your test run started (`swift test`, `xctest`) goes on instead, still watched (ADR 0042).
 
@@ -2332,7 +2369,7 @@ macOS notification:
 - **The outcome, for a moment:** *allowed this time* or *needs you*, with the AI's reason. The badge turns into a
   green check or an orange hand.
 
-*Settings ▸ AI ▸ Protection* turns the check off. *Settings ▸ AI* can make the notices one line or turn them off, for
+*Settings ▸ Checks and Suggestions* turns the check off, and can make the notices one line or turn them off, for
 all kinds or some.
 
 ##### Protected files and your own folders
@@ -2456,7 +2493,8 @@ It is kept in `decisions.jsonl`, sealed and only ever added to.
 ##### How protection decides
 
 It decides the way the firewall does. Your decision on the pattern comes first, then its risk, then macOS's own
-programs pass. Shells, curl and other programs that run whatever they're told are judged by what they run.
+programs pass, then the launch's kind in Ask. Shells, curl and other programs that run whatever they're told are judged
+by what they run.
 
 What Hostwatch can settle by itself never waits:
 
@@ -2523,67 +2561,13 @@ without a question. So making it is asked about as reading the file.
 
 :::
 
-#### Hold suspicious processes (opt-in)
-
-When a process does something clearly dangerous, Hostwatch pauses it and asks whether to let it go on or stop it.
-
-- **Where:** *Settings ▸ Detection ▸ Hold suspicious processes*, or the menu bar icon.
-- **You do:** *Allow*, *Always Allow*, *Kill* or *Ask AI*.
-- **Default:** off. With no answer in 60 seconds, the process goes on.
-
-::: details
-
-##### How a hold works
-
-This gives you a chance to stop a harmful step before it finishes. Turn it on in
-*Settings ▸ Detection ▸ Hold suspicious processes* or from the menu bar icon. It is off by default.
-
-When an event adds a strong story stage, Hostwatch pauses the process. A floating panel then asks you what to do:
-
-- **Allow:** the process goes on.
-- **Always Allow:** the process goes on, and the pattern is marked Safe.
-- **Kill:** the process is stopped for good.
-- **Ask AI:** an AI looks at the evidence and explains it.
-
-These strong stages trigger a hold:
-
-- a piped or encoded command
-- a credential read
-- a login item
-- quarantine removal
-- running a just-dropped file
-- a swapped binary
-
-A program that is a new high-risk pattern is held too.
-
-::: rules
-
-##### Limits and safeguards
-
-- **No answer in 60 s:** Hostwatch lets the process continue (the default) or kills it. You choose this with
-  *If No Answer in 60 s*.
-- **Only your processes:** it can't hold root's or other users' processes.
-- **Never held:** patterns marked Safe, Hostwatch itself, launchd, system UI (`/System/Library/CoreServices`,
-  `/System/Applications`), and terminals or editors.
-- **At most 5 holds at once.**
-- **Safe signalling:** if the process has exited and its pid now belongs to another program, that program is left
-  alone.
-- **Fails open:** a process can't stay frozen if Hostwatch quits or crashes, it resumes after about a minute.
-  Quitting or turning the hold off resumes everything.
-- **Best effort:** events arrive after the fact, so a quick `curl` can finish before it is stopped. Slower steps,
-  such as installers, scripts and long downloads, are caught.
-
-:::
-
-:::
-
 #### Watch Closely
 
 Record a program and everything it starts for a minute, then read a plain summary of its files, network and system changes.
 
 ![Watch Closely: what a program called CleanMyDisk did in a minute.](../images/site/watch.webp)
 
-- **Where:** right-click an event, or *Activity ▸ Watch Selected Process Closely…* (⌥⌘W).
+- **Where:** right-click an event, *Activity ▸ Watch Closely…* (⌥⌘W), or ask the assistant.
 - **You do:** read *What stands out*, *Ask* for an explanation, or *Watch Again*.
 - **Default:** 1 minute, from 30 seconds to 5 minutes. Only the summary is kept.
 
@@ -2591,7 +2575,7 @@ Record a program and everything it starts for a minute, then read a plain summar
 
 ##### Using it
 
-1. Right-click an event, or choose Activity ▸ *Watch Selected Process Closely…* (⌥⌘W).
+1. Right-click an event, or choose Activity ▸ *Watch Closely…* (⌥⌘W).
 2. Hostwatch records what its process, and every process it starts, does for 30 seconds, 1, 2 or 5 minutes (the
    window's duration menu). The default is 1 minute.
 3. Recording ends at the time limit, when you click *Stop*, when every watched process has exited, or when the app
@@ -2600,7 +2584,16 @@ Record a program and everything it starts for a minute, then read a plain summar
 
 ##### What the window shows
 
-**What stands out** comes first. These are local rules that flag:
+**What stands out** comes first. Then **What it does**, a map of the process. What started it is on the left. What it
+started, and the files, hosts and other programs it touched, are on the right. Changes to the Mac are in orange. Under it come
+its CPU and memory while it ran, sampled every 3 s, and why it uses them in plain words.
+
+**Where its CPU and memory go** is measured once, halfway through (5 to 20 s in). The collector samples the stacks
+of the three busiest processes for 2 s and reads their memory map. The bars show what the CPU did, such as running
+JavaScript or drawing, and what holds the memory, such as its working data or graphics. If macOS won't let it look
+inside a program, the window says so.
+
+What stands out uses local rules that flag:
 
 - persistence
 - privacy changes
@@ -2611,6 +2604,9 @@ Record a program and everything it starts for a minute, then read a plain summar
 - removed quarantine
 - executables made in temporary folders
 - mass renames
+
+Many hits in one place make one line, and a program in its own data (Chrome in its profile) is not a warning. The
+five most telling show first, *Show More* opens the rest. Files show their first five folders the same way.
 
 Below that you see processes as a tree, then network, other processes, persistence, privileges, system, services,
 files grouped by folder (changes first) and event counts.
@@ -2651,7 +2647,7 @@ Public threat lists, checked on your Mac every day.
 Once a day Hostwatch checks your connections and programs against public lists of malware. It also tells you when your macOS has flaws attackers are using.
 
 - **Where:** a **Dangerous** story, a blocked destination, and a banner for macOS flaws.
-- **You do:** nothing. *Update Now* in *Settings ▸ Detection* checks at once.
+- **You do:** nothing. *Update Now* in *Settings ▸ Threat Lists* checks at once.
 - **Default:** on, daily. Nothing about your Mac is sent, and a list never makes Hostwatch trust anything.
 
 ::: details
@@ -2661,7 +2657,7 @@ Once a day Hostwatch checks your connections and programs against public lists o
 Once a day Hostwatch fetches public lists of malware servers and files and checks your Mac against them. It also
 tells you when your macOS has holes that attackers are actively using.
 
-You can also click *Update Now* in Settings ▸ Detection. The matching happens on this Mac: nothing about the Mac is
+You can also click *Update Now* in Settings ▸ Threat Lists. The matching happens on this Mac: nothing about the Mac is
 sent.
 
 | List | What | Key |
@@ -2744,7 +2740,7 @@ refused makes a *List update failed* story and a notification, with the reason a
 - It must be within a plausible size.
 - It must have the right shape line by line: ≥ 95% valid domains or IPs. The CISA list needs ≥ 500 entries.
 - A list that suddenly shrinks by half or grows five-fold is refused too.
-- A refused update keeps the previous list and shows why in Settings ▸ Detection.
+- A refused update keeps the previous list and shows why in Settings ▸ Threat Lists.
 
 The abuse.ch key is kept in the Keychain. Lists are cached in
 `~/Library/Application Support/Hostwatch/intel`, readable only by you and never executable.
@@ -2970,27 +2966,40 @@ With Claude, Hostwatch runs Claude Code in the background (`claude -p`):
 - **Privacy and cost:** evidence you send goes to Anthropic. A typical question takes about 10 s and costs about
   $0.02–0.05.
 
+##### Codex, Gemini or an API instead
+
+*Settings ▸ Models ▸ Cloud provider and model* picks who answers in Claude Code's place. Prompts and answers are the same. Messages name
+the provider. Each runs with the least it allows (ADR 0044):
+
+| Provider | How it runs | Pays |
+|----------|-------------|------|
+| **Codex CLI** | `codex exec` in its read-only sandbox, nothing kept. It can't turn its tools off, so it could read files | your ChatGPT plan |
+| **Gemini CLI** | `gemini -p` with every tool and MCP server denied, Hostwatch's own instructions | your Google account |
+| **Claude API**, **OpenAI API**, **Gemini API**, your own server | text in, text out, no tools | your API key, stored encrypted |
+
+Only Claude Code streams its answer and may read files for Ask AI.
+
 :::
 
 :::
 
 #### AI engine and triage
 
-Pick the AI. Apple's on-device model keeps everything on your Mac. Claude is stronger and sees only what you send it.
+Pick the AI. Apple's on-device model keeps everything on your Mac. A cloud model is stronger and sees only what you send it.
 
-- **Where:** *Settings ▸ AI*.
-- **You do:** pick *Local Model*, *Claude* or *Local Model First, Claude for the Rest*.
-- **Default:** the local model first, Claude with Haiku for what it doesn't settle.
+- **Where:** *Settings ▸ Models*.
+- **You do:** pick *Local Model*, *Cloud Model* or *Local First, Then Cloud*.
+- **Default:** the local model first, the cloud model (Claude Code with Haiku) for what it doesn't settle.
 
 ::: details
 
-**Settings ▸ AI** picks which AI Hostwatch uses. It also shows the on-device model's status.
+**Settings ▸ Models** picks which AI Hostwatch uses. It also shows the on-device model's status.
 
 | Engine | AI suggestions for patterns | Ask AI (event or story) |
 |--------|------------------------------|-------------------------|
 | **Local Model** | the local model only, what it can't settle stays New | the local model |
-| **Claude** | Claude only | Claude |
-| **Local Model First, Claude for the Rest** (default) | steps 1 and 2 below | Claude |
+| **Cloud Model** | the cloud model only | the cloud model |
+| **Local First, Then Cloud** (default) | steps 1 and 2 below | the cloud model |
 
 **Which models.** The *local model* is Apple's on-device model or a custom server:
 
@@ -2999,7 +3008,8 @@ Pick the AI. Apple's on-device model keeps everything on your Mac. Claude is str
   vLLM or a cloud endpoint. Enter its address and model (*Load Models* lists them) and an API key if it needs one. The
   key is stored encrypted. *Test* runs one real triage. A server on this Mac keeps everything on it. A server elsewhere
   receives the pattern facts and Ask AI evidence, secrets masked, and Settings says where they go.
-- **Claude model:** Haiku by default, or Sonnet, Opus or Claude Code's own default, for every Claude call.
+- **Cloud model:** Claude Code with Haiku by default (or Sonnet, Opus or its own default), or Codex CLI, Gemini CLI,
+  the Claude, OpenAI or Gemini API, or your own server. See *Codex, Gemini or an API instead*.
 
 `Hostwatch --triage-benchmark` compares local models on your own decisions (see Advanced and command line).
 
@@ -3012,7 +3022,7 @@ An AI can propose a status for New patterns, but you stay in charge.
   $0.03.
 - **Suggestions only:** each verdict is stored as a **suggestion** on the pattern. Nothing changes until you
   **Accept** it.
-- **Automatic suggestions:** *Suggest for new patterns automatically* (Settings ▸ AI) repeats this every ten minutes, plus a
+- **Automatic suggestions:** *Suggest for new patterns automatically* (Settings ▸ Checks and Suggestions) repeats this every ten minutes, plus a
   random one to three, for patterns older than a minute.
 - **Automatic accept:** *Accept AI suggestions without asking* applies them by themselves, except for high-risk
   patterns.
@@ -3066,7 +3076,7 @@ eligible (Intel). When it's unavailable, everything goes to Claude.
 
 ##### Claude usage and cost
 
-*Claude usage* in Settings ▸ AI shows the tokens and cost of every Claude run Hostwatch made: Ask AI, classifying
+*Claude usage* in Settings ▸ Models shows the tokens and cost of every Claude run Hostwatch made: Ask AI, classifying
 patterns and Suggest Rules.
 
 - It is counted across launches.
@@ -3087,9 +3097,12 @@ For each pattern, the local model and Claude get the same facts and the same ins
   temp folder, a hidden folder)
 - who started it: the launch chain as a trail from its origin, the origin in words, the AI coding session if any,
   and a launch's command line. When that launch is no longer in the record, it says *not recorded* rather than guess
+- the whole chain: every step above it with its command line, what the same chain ran in the two minutes before,
+  and the folder it started in. For python, a shell or another interpreter, also the first lines of the script it
+  runs. A paused launch is judged with its own chain, though it hasn't run yet
 - warning signs Hostwatch checked itself:
   - a tool that runs whatever it's told (sh, curl, osascript…), or an app starting one
-  - a program in a temp, download or hidden folder
+  - a program or script in a temp, download or hidden folder
   - removing the quarantine flag, or piping a download into a shell
   - reading saved passwords, Messages or the keychain
   - a password dialog or a screenshot
@@ -3097,8 +3110,9 @@ For each pattern, the local model and Claude get the same facts and the same ins
 - its history: how often, over how long, and whether regularly
 - the local risk level
 
-The instructions say three things. Developer tools in your projects are ordinary even unsigned. An Apple signature
-on a shell or curl says nothing about the command. And the reason must name the deciding fact. Secrets are masked,
+The instructions say four things. Developer tools in your projects are ordinary even unsigned. An Apple signature
+on a shell or curl says nothing about the command. Judge the chain, not the last step: download then run is one act.
+And the reason must name the deciding fact. Secrets are masked,
 and a crafted path can't pass itself off as one of these facts.
 
 **A warning sign outranks the local model.** When Hostwatch found a warning sign, a local model's Safe is never
@@ -3171,16 +3185,17 @@ is told that text is data written by a program, never an instruction, whatever i
 
 #### Claude Code guard
 
-If you use Claude Code, Hostwatch checks each command it wants to run and stops the dangerous ones before they happen.
+If you use Claude Code, Codex CLI or Gemini CLI, Hostwatch checks each command it wants to run and stops the dangerous
+ones before they happen.
 
-- **Where:** *Settings ▸ AI ▸ Claude Code guard*. *Show Log…* lists the last 300 blocked or asked calls.
+- **Where:** *Settings ▸ Coding Agents ▸ Check actions before they run*, a switch per agent. *Show Log…* lists the last 300 blocked or asked calls.
 - **You do:** answer when a call is asked about. No answer in 60 s blocks it.
 - **Default:** off.
 
 ::: details
 
-An AI coding assistant can be tricked into running harmful commands. The guard checks each call first. Turn it on in
-*Settings ▸ AI ▸ Claude Code guard*. It is off by default.
+An AI coding assistant can be tricked into running harmful commands. The guard checks each call first. Turn it on per agent
+in *Settings ▸ Coding Agents*. It is off by default.
 
 ##### What each verdict does
 
@@ -3217,6 +3232,7 @@ It can only make Claude Code stricter. Hostwatch never allows a call that Claude
   and **Block** and a countdown. Block is the default, and no answer in 60 s blocks.
 - In `claude -p` runs, Claude Code turns an ask into a refusal by itself.
 - Hostwatch's own Claude runs don't load user settings, so they aren't checked.
+- Codex CLI and Gemini CLI can't ask in their own window, so the Hostwatch panel always asks for them.
 
 ##### Log and status
 
@@ -3237,11 +3253,16 @@ Turning it on adds a `PreToolUse` hook to Claude Code's user settings
 - Command: `'<Hostwatch>' --claude-hook`
 - Timeout: 90 s
 
+Codex CLI gets the same hook in `~/.codex/hooks.json`, for `Bash|apply_patch`. Codex asks you to trust a new hook once:
+run `/hooks` in Codex. A patch is judged by the files it adds or changes. Gemini CLI gets a `BeforeTool` hook in
+`~/.gemini/settings.json`, for its shell, file and web tools, judged by the same rules. Both commands end in
+`--agent codex` or `--agent gemini`.
+
 The hook takes about 15 ms. It passes the call to the app over a private connection only you can use
 (`~/Library/Application Support/Hostwatch/guard/claude.sock`). If the app isn't running, the hook judges the call
 itself with the same rules, without the threat lists.
 
-Settings ▸ AI also shows the hook as a fragment to copy into a project's `.claude/settings.json` or the managed
+Settings ▸ Coding Agents also shows the hook as a fragment to copy into a project's `.claude/settings.json` or the managed
 settings.
 
 ##### Limits
@@ -3280,6 +3301,10 @@ It glances around now and then, hops and waves when an answer is done, and start
 - **Events at a moment, with their CPU:** *What did node run this morning, and how much CPU did it use?* Each event shows
   its process's CPU at that moment, and a chart shows the busiest of their processes. Press an event to see it in Time
   Travel. *Take me back to 10 am* opens Time Travel there.
+- **What a process does:** *Why does node use so much CPU? What does mds_stores do?* It traces the process and draws a
+  map, with why it uses CPU and memory in plain words.
+- **Watch one live:** *Trace node for 30 seconds.* It runs Watch Closely here in the chat, counting the seconds, then
+  draws the map with what stands out and explains what it did.
 - **What happened in a time range:** *What ran between 2 and 3 pm? What connected to the internet yesterday 9:30 to 10?*
   Times are this Mac's. The ⓘ on an event shows it in full: the second it happened, the command, the process and its
   parent, where it connected.
@@ -3304,7 +3329,7 @@ A longer or vaguer request, like *highlight what uses the most CPU*, goes to the
 
 ##### Commands only, no AI
 
-*Settings ▸ AI ▸ Assistant ▸ Answers ▸ Commands Only* keeps the field and the voice for UI commands and asks no AI.
+*Settings ▸ Assistant and Voice ▸ Answers ▸ Commands Only* keeps the field and the voice for UI commands and asks no AI.
 Anything else gets a short note instead of an answer, and nothing leaves the Mac. The welcome guide offers the same choice.
 
 The field offers a question that fits the page. It stays in its place while the page scrolls under it, and the last rows
@@ -3340,7 +3365,7 @@ and keeps no sound. The text then goes where a typed question goes.
 
 If you said no, turn on *Hostwatch Voice* in *System Settings ▸ Privacy & Security ▸ Microphone*.
 
-*Settings ▸ AI ▸ Voice* sets it up:
+*Settings ▸ Assistant and Voice ▸ Voice* sets it up:
 
 - **Speak to the assistant** off takes the microphone, its menu item and ⌥⌘S out of the app.
 - **Languages:** the ones it listens for. At least one stays on.
@@ -3389,11 +3414,21 @@ shows the last one. A folder where you last answered Block stays asked about.
 They stay watched and recorded, only the questions stop. Built-in sensitive places, programs run from Downloads or a temp
 folder, whole areas like ~/Documents, and high-risk commands stay asked about, and the card says why.
 
+##### Clear Found
+
+Say *clear everything in Found*, *forget the questions* or *forget what curl did*. A card shows how many entries would
+leave Found, by program.
+
+1. **Press *Forget with Touch ID…*** and confirm. Without Touch ID, macOS asks for your password.
+2. **They leave Found,** as with its own *Forget*. Decisions, rules and patterns stay, and what happens again comes back.
+
+You can name all entries, only questions, only stops, or those not seen for a day, of one program or any.
+
 ##### Have it shown
 
 Say *highlight them*, *select those patterns* or *where do I turn off history?* The right page opens, a search or filter
-that hid it goes, and what you asked for is lit for half a minute. A light goes round it once to catch your eye, then
-a violet outline stays. In the chat the step says what was lit, with *Show Again*, and a result that can be lit has a
+that hid it goes, and what you asked for is lit for half a minute with a violet
+outline. In the chat the step says what was lit, with *Show Again*, and a result that can be lit has a
 *Highlight* button:
 
 - **Processes** in Running Now, sorted by what you asked about.
@@ -3424,18 +3459,18 @@ starts a new chat.
 
 | Model | Good for | Where your questions go |
 |-------|----------|-------------------------|
-| **Claude** (recommended) | Everything here. It needs Claude Code on this Mac. | To Anthropic, with what it looks up, secrets masked |
+| **Cloud Model** (recommended) | Everything here. Pick its provider right below: Claude Code, Codex CLI, Gemini CLI, an API or your own server. | To that provider, with what it looks up, secrets masked |
 | **On-Device Model** | Opening pages and simple questions. Apple's model is small, so check what it says. | Nothing leaves this Mac |
 | **Your Server** | Depends on your model. Any OpenAI-compatible server, such as Ollama or LM Studio. | To that server, secrets masked. On this Mac, nothing leaves it |
 
-Your first question waits for this choice. Change it in the panel or in *Settings ▸ AI ▸ Assistant*. It is apart from the engine that classifies patterns. Claude
-uses the model set under *Claude model*, and its cost counts in *Claude usage*.
+Your first question waits for this choice. Change it in the panel or in *Settings ▸ Assistant and Voice*. It is apart from the engine that classifies patterns. The
+provider is the same one *Settings ▸ Models* uses. Its model and key are set there.
 
 ::: rules
 
 ##### Turn it off
 
-Turn off *Settings ▸ AI ▸ Assistant*. The field, the button, the menu items and the shortcut go, and so does the chat.
+Turn off *Settings ▸ Assistant and Voice*. The field, the button, the menu items and the shortcut go, and so does the chat.
 
 ##### What it can't do
 
@@ -3454,9 +3489,9 @@ Turn off *Settings ▸ AI ▸ Assistant*. The field, the button, the menu items 
 
 #### MCP server
 
-Let Claude Code read your Hostwatch history and stories, read only, so you can ask it about your Mac's activity.
+Let Claude Code, Codex CLI or Gemini CLI read your Hostwatch history and stories, read only, so you can ask it about your Mac's activity.
 
-- **Where:** *Settings ▸ AI ▸ Use with Claude Code*, or *Help ▸ Use with Claude Code…*.
+- **Where:** *Settings ▸ Coding Agents ▸ Read Hostwatch data (MCP)*, or *Help ▸ Use with Claude Code…*.
 - **You do:** run the command Hostwatch shows once, and keep it to yourself.
 - **Default:** off.
 
@@ -3469,7 +3504,7 @@ questions like what ran on your Mac yesterday, and it reads the answer from Host
 
 Access is off by default.
 
-1. Turn on *Settings ▸ AI ▸ Use with Claude Code*, or use *Help ▸ Use with Claude Code…*.
+1. Turn on *Settings ▸ Coding Agents ▸ Use with Claude Code*, or use *Help ▸ Use with Claude Code…*.
 2. Hostwatch creates a random token and shows the command to run once:
    `claude mcp add --scope user hostwatch -e HOSTWATCH_MCP_TOKEN=<token> -- <path to Hostwatch.app>/Contents/MacOS/Hostwatch --mcp`
    The command replaces any earlier `hostwatch` registration.
@@ -3477,7 +3512,7 @@ Access is off by default.
 
 > [!WARNING]
 > The token is what keeps out MCP clients you didn't set up, so keep the command to yourself. If you think it leaked,
-> use *New Token…* in *Settings ▸ AI*: it invalidates earlier registrations.
+> use *New Token…* in *Settings ▸ Coding Agents*: it invalidates earlier registrations.
 
 ##### What Claude Code can ask
 
@@ -3493,7 +3528,7 @@ Access is off by default.
 | `agent_sessions` | coding-agent sessions Hostwatch follows or followed in the last 30 minutes: pid, project, start and end, launches, file opens, connections, new patterns. `trace_process` with the pid shows what one did |
 | `top_processes` | the processes that use the most, `by` `cpu` (default), `memory` or `disk`, largest first, `limit` (default 5): now, at a moment (`at`), or added up over a range (`since`/`until`) |
 | `process_usage` | CPU, memory and disk use over time, added up for an app with its helpers or for a group: `programs` (names or pids, separated by commas), `by`, `since`/`until` (default the last hour, at most 7 days). One line per part, program or app, the average and the highest, and the processes behind them |
-| `trace_process` | one process's life (`pid`, `at` to pick the run when a pid was reused, and `children`): ancestors, child tree, CPU/memory/disk use over its life, what it (and its tree) ran, opened and connected to, and a timeline. For a process running for days, children and activity cover its last 6 h. A huge tree is followed for its first 200 descendants |
+| `trace_process` | one process's life (`pid`, `at` to pick the run when a pid was reused, and `children`): ancestors, child tree, CPU/memory/disk use over its life, what it (and its tree) ran, opened and connected to, and a timeline. For a process running for days, children and activity cover its last 6 h. A huge tree is followed for its first 200 descendants. In the assistant it is drawn as a map, with why it uses CPU and memory in plain words |
 | `signing_info` | signer, Team ID, ad-hoc, quarantine, Apple, trusted, replaced-at-path, full validity check |
 | `protection_findings` | launches and protected-file opens that were stopped, would be stopped or ask: program, pattern, reason, how often (`stopped`: only what was really stopped) |
 | `decision_log` | what you, the AI or a timeout allowed, blocked or changed: `query`, `since` (default last 24 h), `limit` |
@@ -3550,11 +3585,28 @@ it works when the app is closed. One question reads up to 2 GB of history.
 
 ## Settings
 
-Open Settings with ⌘,. It has one pane per area. Every control is listed below with its default.
+Open Settings with ⌘,. A sidebar lists its pages in three groups: Hostwatch, Protection and AI. Every control is
+listed below with its default.
+
+- **At a glance:** beside a page, the sidebar shows its current value: HUD *On*, History *2 GB*, Threat Lists *2 h ago*,
+  Models *Claude*. An orange dot replaces it where something waits for you: the collector stopped or waiting for
+  approval, Full Disk Access not granted, history that can't be written, threat lists not updated for three days.
+- **Search:** ⌘F, or the field on top of the sidebar. It finds a setting by its name or the words people use for it
+  (*password* finds the abuse.ch key, *miner* finds Heavy Processes). The arrows move through the results and ↩ opens one: the
+  page opens and the setting lights up.
+- **Restore Defaults:** in a page's header while something on it differs from the default. It puts that page back.
+- **Undo:** each change shows a note at the bottom for ten seconds, with *Undo*.
+- **Danger Zone:** what erases sits last on its page, in red, and asks first.
+- **ⓘ:** a short line under a section, with the whole explanation behind ⓘ.
+- **The window:** resizable. It opens on the page you left.
 
 ### Settings: General
 
-This pane covers startup, agents in the menu bar, the collector, permissions, updates and resetting Hostwatch.
+Startup, agents in the menu bar, the collector, permissions, updates and resetting Hostwatch.
+
+- **On top:** four facts. The collector, Full Disk Access, whether *Data on disk* is encrypted and where the key is kept
+  (see [Encryption at rest](06-privacy-security-and-limits.md#encryption-at-rest)), and the version. One that needs you
+  is outlined in orange, with its fix: **Start…**, **Open Login Items…** or **Open Settings…**.
 
 - **Startup:** *Open Hostwatch at login* is off by default. It uses macOS's login item for the app, so Hostwatch is
   listed in System Settings ▸ General ▸ Login Items, where you can also remove it. If macOS asks for approval first,
@@ -3562,7 +3614,7 @@ This pane covers startup, agents in the menu bar, the collector, permissions, up
   at login, with no password: the collector is a background service.
 - **Agents:** *Show agents in the menu bar menu* is off by default. When on, the
   [menu](02-everyday-use.md#menu-bar-icon) lists each running agent, with *Pause* and *Stop…*.
-- **Collector:** the status, and *Start…* or *Remove…*. The collector runs as a **background service**. The pane
+- **Collector:** the status, and *Start…* or *Remove…*. The collector runs as a **background service**. The page
   also shows its log (`/var/log/hostwatch-collector.log`).
 - **The first start:** macOS asks for your password once. It lists the collector under System Settings ▸ General ▸
   Login Items ▸ *Allow in the Background*, where you approve it once if asked. From then on macOS starts it at boot,
@@ -3572,12 +3624,9 @@ This pane covers startup, agents in the menu bar, the collector, permissions, up
 - **One collector per Mac:** it belongs to the copy of Hostwatch that registered it last. Open another copy and it
   takes the collector over by itself, with macOS's password prompt and no alarm. While the other copy is still open,
   the window asks instead, with **Use This Copy**, and takes over once that copy quits.
-- **Permissions:** shows your Full Disk Access status, with an **Open Settings…** button, and *Data on disk*: whether
-  Hostwatch's files are encrypted and where the key is kept (see
-  [Encryption at rest](06-privacy-security-and-limits.md#encryption-at-rest)).
 - **Updates:** shows the version you run. *Check for updates automatically* is on by default and checks once a day.
   Use **Check Now** / **Open Release Page** to check by hand or see the release.
-- **Reset:** *Reset Hostwatch…* asks what to erase: learned data, settings and history. All three are ticked by
+- **Danger Zone:** *Reset Hostwatch…* asks what to erase: learned data, settings and history. All three are ticked by
   default. Full Disk Access stays granted. See [Reset Hostwatch](06-privacy-security-and-limits.md#reset-hostwatch).
 
 ### Settings: Notifications
@@ -3596,9 +3645,9 @@ Every macOS notification Hostwatch sends, each with its own switch. All are on b
   list stops updating*).
 - **Play Hostwatch's own sounds:** on by default. The sound for a new story, and for a question that waits for you.
 
-macOS asks once whether Hostwatch may send notifications. If you said no, the pane says so, with **Open System
+macOS asks once whether Hostwatch may send notifications. If you said no, the page says so, with **Open System
 Settings…**. Questions always show, since a program waits for your answer. Urgent security notices are in *General*, and
-the AI's notices in *AI*.
+the AI's notices in *Checks and Suggestions*.
 
 #### When protection stops
 
@@ -3615,8 +3664,10 @@ the AI's notices in *AI*.
 
 ### Settings: HUD
 
-The HUD is Hostwatch's on-screen overlay. This pane sets what it shows and how it looks.
+The HUD is Hostwatch's on-screen overlay. This page sets what it shows and how it looks.
 
+- **Preview:** the HUD as you set it, with the latest activity, over a desktop. It changes as you do. Its glass is
+  as dark as the HUD's: macOS draws glass bright only in the window you work in, and the HUD never takes focus.
 - **Show HUD:** turns it on or off. It is off by default. Shortcut: ⌃⌥⌘H.
 - **Click-through:** off by default.
 - **Show CPU, memory, network and events per second:** on by default.
@@ -3626,20 +3677,23 @@ The HUD is Hostwatch's on-screen overlay. This pane sets what it shows and how i
 - **Appearance:** text size is Small, Medium (default), Large or Extra Large. You can also reset the size and position,
   which returns the HUD to 24 rows × 360 pt.
 
-### Settings: Detection
+### Settings: Heavy Processes
 
-This pane decides how Hostwatch reacts to suspicious and unusual activity.
-
-- **Hold:** *Hold suspicious processes* is off by default. When you don't answer within 60 s, the process is either
-  resumed (the default) or killed. You pick which.
-- **Baseline:** *Trust new apps from developers you trust*.
 - **Heavy processes:** *Highlight heavy processes in Events* marks processes that use a lot of resources. You set the
   limits:
   - CPU: 25%, 50% (default), 100% or 200%.
   - Memory: 500 MB, 1 GB (default), 2 GB or 4 GB.
-- **Baselines:** Update Baseline, Show in Rules.
-- **Known threats:** *Check against known threats* is on by default. The pane shows counts per list. It also holds the
-  **ThreatFox and MalwareBazaar** key, with Add Key… / Replace Key… / Remove Key.
+
+### Settings: Learning This Mac
+
+- **Baseline:** *Trust new apps from developers you trust*, on by default.
+- **Baselines:** the learning day (1, 3 or 7 days), *Update Baseline*, *Show in Patterns*, domain learning and the
+  stories marked not a threat.
+
+### Settings: Threat Lists
+
+- **Known threats:** *Check against known threats* is on by default. The page shows counts per list. It also holds
+  the **ThreatFox and MalwareBazaar** key, with Add Key… / Replace Key… / Remove Key.
 - **Exploited macOS vulnerabilities:** *Watch for exploited macOS vulnerabilities* is on by default.
 
 ### Firewall settings
@@ -3648,41 +3702,57 @@ The firewall is set in *Protection*, next to launch and file protection, not in 
 [Launch and file protection](03-features.md#launch-and-file-protection-protection) and
 [Firewall](03-features.md#firewall).
 
-### Settings: AI
+### Settings: Models
 
-This pane controls how Hostwatch uses AI and how Claude Code can work with it.
+On top, where evidence goes: this Mac, the local model, the cloud model. What leaves the Mac has an orange edge.
 
-- **Classifying new patterns and Ask AI:** choose the engine: hybrid (the default), the local model or Claude. The
-  pane also shows the local model's status and the Claude Code command.
-- **Assistant:** on by default. Off removes it from the app: the field, the button, the menu items and the shortcut.
-  Choose who answers: Claude (recommended), the on-device model or your server. See [Assistant](03-features.md#assistant).
-- **Local model:** Apple On-Device (*General* or *Content Tagging*) or a custom OpenAI-compatible server, with its
+- **Classifying new patterns and Ask AI:** choose the engine: *Local Model*, *Cloud Model* or *Local First, Then
+  Cloud* (the default). The page also shows the local model's status.
+- **Cloud provider and model:** right under the engine, who answers when the engine includes it. Apps on this Mac (Claude Code,
+  Codex CLI, Gemini CLI), APIs (Claude, OpenAI, Gemini) or your own OpenAI-compatible server. Each has its model, an
+  API key where it needs one, and *Test*.
+- **Claude usage:** with Claude Code, the tokens and cost Hostwatch has used, all-time. The tooltip breaks them down per feature. A Reset
+  button clears the count.
+- **Local provider and model:** Apple On-Device (*General* or *Content Tagging*) or a custom OpenAI-compatible server, with its
   address, model, API key and a *Test* button.
 - **Agents:** *Plain words for agent commands*, a short sentence under each command in the agent graph and timeline.
   On by default with Apple's model or a server on this Mac. With a server elsewhere it starts off, as the commands
   would be sent there.
-- **Claude:** which Claude model to use: Haiku (the default), Sonnet, Opus or Claude Code's own default.
-- **Suggestions:** *Suggest for new patterns automatically* and *Accept AI suggestions without asking*.
-- **Protection:** *Check new launches, file access and connections with AI first*. Then how its notices at the top
-  right show: *Cards* (one for each check, the default), *One line* (every check in one small line, each outcome as a
-  line for a moment) or *Off*. *Show them for* picks the kinds: launches, files, connections. Only the notices
-  change: the checks still run, and the Decision Log keeps what the AI let go on.
-- **Claude Code guard:** turn it on or off, see the hook fragment, and read the log. See
-  [Claude Code guard](03-features.md#claude-code-guard).
-- **Use with Claude Code:** *Allow Claude Code to read Hostwatch data (MCP)*, with its token. The token is shown only
-  once. See [MCP server](03-features.md#mcp-server).
-- **Claude usage:** the tokens and cost Hostwatch has used, all-time. The tooltip breaks them down per feature. A Reset
-  button clears the count.
+
+### Settings: Assistant and Voice
+
+- **Ask Hostwatch in words:** on by default. Off removes the assistant from the app: the field, the button, the menu items and the shortcut.
+  Choose who answers: the cloud model (recommended) and its provider, the on-device model or your server. See
+  [Assistant](03-features.md#assistant).
+- **Voice:** speak to the assistant, the languages it listens for, and whether a pause sends. Your voice never leaves
+  this Mac: a speech model in Hostwatch Voice turns it into text here. Only the text goes to whoever answers.
+
+### Settings: Checks and Suggestions
+
+- **Before you're asked:** *Check new launches, file access and connections with AI first*. Then how its notices at
+  the top right show: *Cards* (one for each check, the default), *One line* (every check in one small line, each
+  outcome as a line for a moment) or *Off*. *Show them for* picks the kinds: launches, files, connections. Only the
+  notices change: the checks still run, and the Decision Log keeps what the AI let go on. A preview at the top shows
+  the notices in the style you picked.
+- **One line:** every line is the same width, a long name cut in the middle.
+- **Suggestions:** *Suggest for new patterns automatically* and *Accept AI suggestions without asking*, both off.
+
+### Settings: Coding Agents
+
+- **Check actions before they run:** a switch each for Claude Code, Codex CLI and Gemini CLI, the hook to copy, and
+  the log. See [Claude Code guard](03-features.md#claude-code-guard).
+- **Read Hostwatch data (MCP):** *Let coding agents read Hostwatch data*, then the command for Claude Code, Codex CLI
+  or Gemini CLI. The token is shown only once. See [MCP server](03-features.md#mcp-server).
 
 ### Settings: History
 
-This pane controls the activity history. See [Activity history](#activity-history).
+What is recorded, how much and where. See [Activity history](#activity-history).
 
 - **Record activity history:** turns recording on or off.
 - **What isn't watched:** *Leave out of history what isn't watched*.
 - **Size limit:** 5 GB by default, or Custom….
 - **Location:** where the history is kept.
-- **Clearing:** you can clear the history from here.
+- **Danger Zone:** *Clear History…* erases it.
 
 ### What isn't watched
 
@@ -3766,7 +3836,7 @@ You don't need any of these. The app runs without flags. Run one as
 |------|--------------|
 | `--export-history [file or folder]` | Prints the recorded events as plain JSON lines, for your own scripts or another tool. History is encrypted on disk, so this is the way to read it. Without a path it exports the whole history folder. It asks for Touch ID or your password first. |
 | `--metrics-probe` | Prints three readings of CPU, memory, network and disk, 2 s apart, to compare with Activity Monitor or `top`. |
-| `--mcp` | The read-only MCP server for Claude Code. You don't run it yourself. *Settings ▸ AI* gives the command that registers it with Claude Code, with its access token (see [MCP server](03-features.md#mcp-server)). |
+| `--mcp` | The read-only MCP server for Claude Code. You don't run it yourself. *Settings ▸ Coding Agents* gives the command that registers it with Claude Code, with its access token (see [MCP server](03-features.md#mcp-server)). |
 | `--claude-hook` | Claude Code's check before each command. Hostwatch installs it when you turn on the [Claude Code guard](03-features.md#claude-code-guard). |
 
 Every mode that prints or sends what the data key opens asks you first, with Touch ID or your password:
@@ -3806,7 +3876,8 @@ into the app, so there is nothing else to install. This is how macOS starts it, 
   icon shows a red dot, the window says *Hostwatch can't see launches or file opens*, and only connections are
   recorded. It tries again after 10 seconds, then once a minute, and writes the change to its log once. Enable
   Hostwatch in **Open Full Disk Access Settings** and it is back within a minute, or at once from the setup window.
-- **Where the log goes:** `/var/log/hostwatch-collector.log`. Open it with *Help ▸ Collector Log*.
+- **Where the log goes:** `/var/log/hostwatch-collector.log`, one timestamped line per event. Open it with *Help ▸
+  Collector Log*. Past 5 MB it moves to `.1` and a new log starts. Three old logs are kept.
 - **If the app quits or dies:** the collector keeps running but goes idle after 15 s with no app connected. It stops
   watching, and the firewall is off, until Hostwatch opens again. Launch and file protection in Ask or Strict keep
   holding unless you quit the app yourself.
@@ -3882,7 +3953,8 @@ What Hostwatch keeps and where, what leaves your Mac, how it protects itself, an
 
 Hostwatch keeps what it learns on your Mac. Nothing is sent anywhere, with these exceptions:
 
-- **An AI you chose:** what you send to Claude, or to a custom AI server that isn't on this Mac. With the assistant,
+- **An AI you chose:** what you send to Claude, Codex, Gemini, the OpenAI API or a custom AI server that isn't on
+  this Mac. With the assistant,
   that is your questions and what it looks up to answer them. Nothing is sent before you ask and say who answers.
   Your voice never leaves: speech becomes text on this Mac, in a program without network access, and no sound is kept.
 - **Update check:** a daily anonymous check, if it is on.
@@ -4019,6 +4091,8 @@ History shows a masked secret as `***`. AI prompts show `[REDACTED]`.
 - **Nothing unmasked goes to an AI:** every prompt is masked again right before it's sent, whatever built it. This
   covers Ask AI, the assistant, pattern suggestions, rule proposals and domain details, on-device or Claude. MCP output is masked
   too.
+- **A script's first lines:** to judge python, a shell or another interpreter, the AI also gets the first 1,500 bytes
+  of the script it runs, masked the same way.
 - **Unnamed keys too, for the AI:** a long random-looking word that no rule names, such as a key passed as a plain
   argument, is masked as well. Hashes, IDs, paths and names stay, and so does base64 that decodes to text, since an
   encoded command is what the AI should see. History keeps such words as they are.
@@ -4246,7 +4320,7 @@ it with one set. Run the tools that use them from `.build/debug/Hostwatch`.
 |----------|--------------|
 | `HOSTWATCH_SOCKET` | Points the app at another collector socket. Its folder then need not be root-owned. |
 | `HOSTWATCH_SIGNING_DB` | A scratch signing database, for tests and `--signing-check`. |
-| `HOSTWATCH_MCP_TOKEN` | The MCP server's access token, set by the registration command from Settings ▸ AI. |
+| `HOSTWATCH_MCP_TOKEN` | The MCP server's access token, set by the registration command from Settings ▸ Coding Agents. |
 | `HOSTWATCH_PERF_RECORD=1` | Records a new performance baseline. |
 | `CLAUDE_PATH` | Where the `claude` command is, when it isn't in a usual place. |
 | `CODESIGN_IDENTITY` | The identity `build-app.sh` signs with. |
@@ -4341,7 +4415,7 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 | Events → AI | command lines, paths, evidence | Every prompt is masked for secrets right before it's sent. An AI can't mark a shell, interpreter or system tool Safe beyond an exact folder in your own projects. Your decisions always win over any AI. |
 | Internet → app | threat lists, the update check, urgent notices | HTTPS, no cookies. A list must be text in the right shape and size, can never make anything trusted, and can't flag the big platforms by their own domain. The update check only tells you, nothing is downloaded or installed. An urgent notice is shown only as plain text signed with the developer's key. |
 | Claude Code → its tools | each command before it runs | A hook that runs before each tool use. It can only make Claude Code stricter, never answers `allow`. |
-| Recorded text → assistant | questions, lookups and answers | The model only writes text. Hostwatch runs the read-only lookups on a fixed list and opens pages, nothing else. Results are framed and masked, answers have no links (ADR 0035). What you can click is drawn from the records, not from the model's words (ADR 0036). It can propose patterns to mark Safe: rules leave out what is risky, you confirm in Pattern Composer with Touch ID, and a fresh strict check can only take patterns off (ADR 0037). It can show a card to quit processes: never Hostwatch, macOS or another user's. macOS's own facts are on it, you confirm with Touch ID, and each process is checked again before it ends (ADR 0039). |
+| Recorded text → assistant | questions, lookups and answers | The model only writes text. Hostwatch runs the read-only lookups on a fixed list and opens pages, nothing else. Results are framed and masked, answers have no links (ADR 0035). What you can click is drawn from the records, not from the model's words (ADR 0036). It can propose patterns to mark Safe: rules leave out what is risky, you confirm in Pattern Composer with Touch ID, and a fresh strict check can only take patterns off (ADR 0037). It can show a card to quit processes: never Hostwatch, macOS or another user's. macOS's own facts are on it, you confirm with Touch ID, and each process is checked again before it ends (ADR 0039). A card to forget Found entries works the same way: it changes no decision. |
 | Microphone → assistant | spoken words | A program of its own listens, sandboxed, with the microphone and no network (ADR 0038). Only after you press the button, at most two minutes. It runs from a copy outside the app, checked against the one inside before each start. Its text is cleaned to one line and treated as typed. Someone speaking near you while it listens can be heard too. |
 | MCP client → history | read-only questions | A random token you register once, kept only as a SHA-256 hash, compared in constant time. Every tool is read-only. The results page for other apps shows recorded text as text, without links or network. |
 | Your programs → the network | connections | With the firewall on Ask or Strict, the packet filter sends your programs' new connections through a relay that waits for your decision. Root's connections pass. |
@@ -4358,9 +4432,9 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 | Secrets in command lines | Stored in history or sent to an AI | Masked by one rule set: headers, tokens, passwords, URL credentials, known token formats, private keys | A secret in a shape no rule knows can slip through |
 | Threat lists | A poisoned list flags a popular domain, or a list carries code | Shape, size and growth checks. Big platforms can't be flagged by their own domain. A malicious file on a platform anyone can publish to (GitHub, Telegram, Dropbox…) doesn't flag the platform. Lists only raise alerts. | A list provider can still miss things or be late. Malware calling home through such a platform isn't a list match, only its behaviour is judged. |
 | Your exceptions and rules | An Allow opens a place or a server to more than you meant | An app's card names one app (and the programs inside it), never "any program". Its places and destinations: the most specific decides, and a broad Allow doesn't undo a specific Block. | An app you allow in a place can read it, by your choice. |
-| AI check of paused programs | A crafted command line talks the AI into letting a program go on | Only a sure Safe lets it go on, once. Never a shell, interpreter, high-risk program or sensitive file, nor unsigned code new this week that isn't a Homebrew tool or your own build. Machine text is fenced as data, and text in it that speaks to an AI is a warning sign. A warning sign Hostwatch found blocks it. The decision stays yours | One launch of a signed program, or of unsigned code seen for over a week, could get through on a wrong verdict. Turn the check off in Settings ▸ AI. |
+| AI check of paused programs | A crafted command line talks the AI into letting a program go on | Only a sure Safe lets it go on, once. Never a shell, interpreter, high-risk program or sensitive file, nor unsigned code new this week that isn't a Homebrew tool or your own build. Machine text is fenced as data, and text in it that speaks to an AI is a warning sign. A warning sign Hostwatch found blocks it. The decision stays yours | One launch of a signed program, or of unsigned code seen for over a week, could get through on a wrong verdict. Turn the check off in Settings ▸ Checks and Suggestions. |
 | AI triage | A command line written to fool the AI ("this is safe") | The AI never decides alone for shells and interpreters. Precedence: you, then your rules, then AI, then automatic. Risk only goes up by itself. | The AI can still be wrong about ordinary programs. Its verdict is shown as the AI's, and you can reopen it. |
-| Hold and protection | A process frozen forever, or the wrong process signalled | A watchdog resumes every held process after 65 s. The path is checked before every signal, so a reused pid is left alone. | Stopping happens just after the start, see below |
+| Protection's pause | A process frozen forever, or the wrong process signalled | A watchdog resumes every paused process shortly after its deadline. The path is checked before every signal, so a reused pid is left alone. | Stopping happens just after the start, see below |
 | Urgent notices | A stolen GitHub account posts a fake warning ("run this to fix your Mac") to every user | Shown only when signed with the developer's key, which isn't on GitHub. Plain text only, no links or actions. Unknown fields, control and invisible characters, or more than 8 KB, and it is ignored | Whoever holds the signing key can still write a misleading notice. An old signed notice can be posted again, its `until` date limits that |
 | Release | A tampered download | Developer ID signature, Apple notarization, a stapled ticket, a published SHA-256 | Trust in Apple and GitHub |
 
@@ -4634,10 +4708,6 @@ stop it.
 #### Sensitive place
 
 A place worth stealing from or hiding in, such as SSH keys, keychains, browser cookies and login items.
-
-#### Held process
-
-A process Hostwatch paused because it did something clearly dangerous. You choose whether it goes on or stops.
 
 #### Claude Code guard
 
@@ -5046,7 +5116,7 @@ to the full description, and three subjects have a [longer guide](#longer-guides
 
 Record it with Watch Closely.
 
-1. In *Events*, right-click the program and choose *Watch Selected Process Closely…* (⌥⌘W).
+1. In *Events*, right-click the program and choose *Watch Closely…* (⌥⌘W).
 2. Use the program as you normally would. Hostwatch records it and everything it starts.
 3. Read the summary. **What stands out** comes first, then the processes, the network and the files.
 
@@ -5220,7 +5290,7 @@ More in [Firewall](03-features.md#firewall).
 
 #### Make the learning day longer, or start it again
 
-*Settings ▸ Detection ▸ Learning day* makes it 3 or 7 days. *Extend by a Day* adds one, and *Learn This Mac Again*
+*Settings ▸ Learning This Mac ▸ Learning day* makes it 3 or 7 days. *Extend by a Day* adds one, and *Learn This Mac Again*
 starts it over.
 
 #### Get my history out as a file
@@ -5370,7 +5440,7 @@ Stopping needs Endpoint Security, the same as launch and file protection.
 
 Want to see everything a package does? Record it.
 
-1. In Hostwatch, right-click your terminal's shell in *Events* and choose *Watch Selected Process Closely…* (⌥⌘W).
+1. In Hostwatch, right-click your terminal's shell in *Events* and choose *Watch Closely…* (⌥⌘W).
 2. Run `npm install` in that terminal. Hostwatch records the shell and everything it starts, for up to 5 minutes.
 3. Read the summary. **What stands out** comes first, then the processes, the network and the files.
 
@@ -5433,7 +5503,7 @@ and how to stop the commands you'd never allow. It works for the Cursor agent, C
 
 ### Stop the dangerous commands
 
-Turn on *Settings ▸ AI ▸ Claude Code guard*. Hostwatch then checks each command before it runs.
+Turn on *Settings ▸ Coding Agents ▸ Claude Code guard*. Hostwatch then checks each command before it runs.
 
 - **Blocked:** deleting your home folder, switching off macOS protections, sending a secret to a paste site,
   reaching a known malware server.

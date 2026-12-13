@@ -64,8 +64,8 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
 - **The collector runs as root**, as an `SMAppService` daemon in Developer ID builds (registered once; the agent in
   `--daemon` mode serves the console user, idles without a client, ignores shutdown) and as an admin-prompted job
   otherwise. It talks over a Unix socket that accepts only Hostwatch's own code (audit token + designated requirement). Everything it sends is masked
-  (`Secrets`) before it reaches history or any prompt. Nothing leaves the Mac except: Claude calls you enabled,
-  a custom AI server you configured off this Mac, threat-list downloads, the update check and the urgent-notice check
+  (`Secrets`) before it reaches history or any prompt. Nothing leaves the Mac except: calls to the strong model you chose
+  (Claude, Codex, Gemini or an API, ADR 0044), a custom AI server you configured off this Mac, threat-list downloads, the update check and the urgent-notice check
   (one signed text file from the same repository, ADR 0027), the firewall relay's self-check,
   the package age check you turned on (a package name to its public registry, ADR 0024),
   and the network map's Bonjour questions, which stay on the local network (ADR 0017).
@@ -96,6 +96,8 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   that work from 1,240 × 720 to full screen, words, feedback and accessibility. `DesignRules` fails the gate on the
   mechanical ones. Use its tokens (`DS` in `Views/DesignSystem.swift`) instead of fresh numbers, and reuse the components
   it lists (§11) before writing new ones. Windows beside the main one come from `SecondaryWindow.make`.
+- **Every state has its room** (DESIGN.md §4). A badge, dot or glow keeps one frame across its states, room reserved for
+  the largest. A corner mark goes through `cornerMark`, never `.offset` out of its frame, where a scroll view clips it.
 
 - **All documentation is minimalist, clean and sharp**, written for the fastest human understanding: the reference,
   README, changelog, ADRs, CONTRIBUTING, these notes and code comments. The point first, short sentences, no filler,

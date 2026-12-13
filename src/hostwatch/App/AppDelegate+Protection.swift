@@ -15,8 +15,12 @@ extension AppDelegate {
         protection.answer = { [weak self] id, allow, ttl in self?.model.sendGuardAnswer(id: id, allow: allow, ttl: ttl) }
         protection.waiting = { [weak self] id in self?.model.sendGuardWait(id: id) }
         model.onGuardLate = { [weak self] id, pid in self?.protection.collectorLate(id: id, pid: pid) }
-        protection.markPattern = { [weak self] key, status in
-            self?.signatures.set(status, keys: [key], note: status == .safe ? "allowed in Protection" : "blocked in Protection")
+        protection.markPattern = { [weak self] event, status in
+            guard let self else { return }
+            // A held launch can be its pattern's first sighting: its event arrives after your answer. Setting a pattern
+            // that isn't there does nothing, so Always Allow was forgotten and the same launch asked again next time.
+            if self.signatures.entry(event.signatureKey) == nil { _ = self.signatures.observe(event) }
+            self.signatures.set(status, keys: [event.signatureKey], note: status == .safe ? "allowed in Protection" : "blocked in Protection")
         }
         protection.onPromptsChange = { [weak self] in
             self?.refreshProtectionPanels()
@@ -88,9 +92,11 @@ extension AppDelegate {
                                   responsible: str("resp"), agent: str("agent"))
             area = .files
         } else {
-            event = ActivityEvent(kind: .exec, time: time, pid: int("pid"), ppid: int("ppid"), name: name, proc: path,
+            var e = ActivityEvent(kind: .exec, time: time, pid: int("pid"), ppid: int("ppid"), name: name, proc: path,
                                   target: path, extra: "", parent: str("parent"), args: str("args"),
                                   responsible: str("resp"), agent: str("agent"))
+            e.cwd = str("cwd")
+            event = e
             area = .launches
         }
         let seconds = (obj["deadline"] as? NSNumber)?.doubleValue ?? 10
@@ -111,7 +117,8 @@ extension AppDelegate {
         let model = LocalModelChoice.model()
         guard model.status().isReady else { return nil }
         let entry = signatures.entry(event.signatureKey) ?? SignatureEntry.seen(event)
-        let context = classifier.context?(entry)
+        // The paused launch's own chain: the pattern's stored example is an earlier run, usually gone from history.
+        let context = triageContext(for: event) ?? classifier.context?(entry)
         let signs = TriagePrompt.warningSigns(entry, context: context)
         let verdict = try? await model.triage(TriagePrompt.pattern(entry, context: context))
         let why = LiveAICheck.AIWhy(signs: signs, trail: context?.trail ?? "", origin: context?.origin ?? "",

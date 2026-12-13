@@ -90,30 +90,37 @@ struct CustomAIConfig: Equatable, Sendable {
     var baseURL = "http://127.0.0.1:11434/v1"
     var model = ""
     var apiKey = ""
+    /// Whose settings: "" for the local model's server, ".openAI" and so on for a strong model's API (`AIProvider`).
+    var slot = ""
 
     static let urlKey = "customAIBaseURL", modelKey = "customAIModel"
     /// The key is a secret: sealed through the Vault like every Hostwatch file, never in preferences.
-    static var keyFile: URL { AppPaths.support.appendingPathComponent("custom-ai-key") }
+    static func keyFile(slot: String = "") -> URL { AppPaths.support.appendingPathComponent("custom-ai-key" + slot) }
 
-    static func load() -> CustomAIConfig {
-        let d = UserDefaults.standard
-        let key = Vault.shared.read(keyFile).map { String(decoding: $0, as: UTF8.self) } ?? ""
-        return CustomAIConfig(baseURL: d.string(forKey: urlKey) ?? CustomAIConfig().baseURL,
-                              model: d.string(forKey: modelKey) ?? "", apiKey: key)
+    static func load(slot: String = "") -> CustomAIConfig {
+        var c = address(slot: slot)
+        c.apiKey = Vault.shared.read(keyFile(slot: slot)).map { String(decoding: $0, as: UTF8.self) } ?? ""
+        return c
     }
 
     /// The address and model alone, for words on screen: the sealed key isn't read for that.
-    static func address() -> CustomAIConfig {
+    static func address(slot: String = "") -> CustomAIConfig {
         let d = UserDefaults.standard
-        return CustomAIConfig(baseURL: d.string(forKey: urlKey) ?? CustomAIConfig().baseURL, model: d.string(forKey: modelKey) ?? "")
+        return CustomAIConfig(baseURL: d.string(forKey: urlKey + slot) ?? (slot.isEmpty ? CustomAIConfig().baseURL : ""),
+                              model: d.string(forKey: modelKey + slot) ?? "", slot: slot)
     }
 
     func save() {
-        UserDefaults.standard.set(baseURL, forKey: Self.urlKey)
-        UserDefaults.standard.set(model, forKey: Self.modelKey)
-        if apiKey.isEmpty { try? FileManager.default.removeItem(at: Self.keyFile) }
-        else { try? Vault.shared.write(Data(apiKey.utf8), to: Self.keyFile) }
+        UserDefaults.standard.set(baseURL, forKey: Self.urlKey + slot)
+        UserDefaults.standard.set(model, forKey: Self.modelKey + slot)
+        if apiKey.isEmpty { try? FileManager.default.removeItem(at: Self.keyFile(slot: slot)) }
+        else { try? Vault.shared.write(Data(apiKey.utf8), to: Self.keyFile(slot: slot)) }
     }
+
+    /// OpenAI's own API: newer models refuse `max_tokens` and a temperature, and take `max_completion_tokens`.
+    var openAIStyle: Bool { host == "api.openai.com" }
+    /// Anthropic's API speaks its own Messages format, not chat completions.
+    var anthropicStyle: Bool { host == "api.anthropic.com" }
 
     var host: String { URL(string: baseURL)?.host ?? baseURL }
 
@@ -170,15 +177,14 @@ struct CustomAIModel: LocalAIModel {
 
     /// A conversation, secrets masked in everything but Hostwatch's own instructions.
     func converse(_ turns: [(role: String, text: String)], maxTokens: Int) async throws -> String {
+        if config.anthropicStyle { return try await AnthropicMessages.converse(config, turns, maxTokens: maxTokens) }
         guard let base = config.endpoint else { throw URLError(.badURL) }
         var request = URLRequest(url: base.appendingPathComponent("chat/completions"))
         request.httpMethod = "POST"
         request.timeoutInterval = 180
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if !config.apiKey.isEmpty { request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization") }
-        let body: [String: Any] = ["model": config.model, "temperature": 0, "max_tokens": maxTokens, "stream": false,
-                                   "messages": turns.map { ["role": $0.role, "content": $0.role == "system" ? $0.text : Secrets.mask($0.text)] }]
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        request.httpBody = try JSONSerialization.data(withJSONObject: Self.body(config, turns, maxTokens: maxTokens))
         let (data, response) = try await URLSession.shared.data(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw CustomAIError.server(http.statusCode, String(decoding: data.prefix(300), as: UTF8.self))
@@ -190,8 +196,16 @@ struct CustomAIModel: LocalAIModel {
         return content
     }
 
+    static func body(_ config: CustomAIConfig, _ turns: [(role: String, text: String)], maxTokens: Int) -> [String: Any] {
+        var body: [String: Any] = ["model": config.model, "stream": false,
+                                   "messages": turns.map { ["role": $0.role, "content": $0.role == "system" ? $0.text : Secrets.mask($0.text)] }]
+        if config.openAIStyle { body["max_completion_tokens"] = maxTokens } else { body["temperature"] = 0; body["max_tokens"] = maxTokens }
+        return body
+    }
+
     /// The server's models, for the Settings picker.
     static func models(_ config: CustomAIConfig) async throws -> [String] {
+        if config.anthropicStyle { return try await AnthropicMessages.models(config) }
         guard let base = config.endpoint else { throw URLError(.badURL) }
         var request = URLRequest(url: base.appendingPathComponent("models"))
         request.timeoutInterval = 10

@@ -248,16 +248,11 @@ struct NetworkView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             Divider()
-            HStack(spacing: 12) {
+            StatusBar(spacing: 12) {
                 Text(counts(all))
                 Spacer()
                 Text("Open a row for its programs · right-click for more")
             }
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
-            .monospacedDigit()
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
         }
     }
 

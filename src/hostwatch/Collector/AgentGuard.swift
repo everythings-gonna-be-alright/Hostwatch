@@ -15,6 +15,11 @@ struct HoldRequest: Sendable {
     var ppid: Int
     var parent = ""             // launches: the program that launched it
     var args = ""
+    var cwd = ""                // launches of interpreters: the folder a relative script path is read against
+    // Launches: the launching process exactly, by its audit token and its parent's. Its pid alone may still name an
+    // earlier process in the lineage (a fork not learned yet), and who is behind it would be someone else's.
+    var generation = 0
+    var parentPid = 0, parentGeneration = 0
     var file = ""               // opens
     var mode = "r"
     var uid: uid_t
@@ -31,14 +36,19 @@ struct HoldRequest: Sendable {
 
     /// The same launch or open again: what an answer may be reused for (exact, so `curl a` never answers `curl b`).
     var key: String {
-        what == .exec ? "x\0\(parent)\0\(path)\0\(args)"
+        what == .exec ? "x\0\(parent)\0\(path)\0\(args)" + (cwd.isEmpty ? "" : "\0\(cwd)")
             : "o\0\(path)\0\(file)\0\(mode)" + (op == .open ? "" : "\0\(op.rawValue)\0\(other)")
     }
 
     var fields: [(String, JValue)] {
         var f: [(String, JValue)] = [("what", .str(what.rawValue)), ("path", .str(path)), ("pid", .int(pid)),
                                      ("ppid", .int(ppid)), ("parent", .str(parent))]
-        if what == .exec { f.append(("args", .str(args))) } else { f += fileFields }
+        if what == .exec {
+            f.append(("args", .str(args)))
+            if !cwd.isEmpty { f.append(("cwd", .str(cwd))) }
+            if generation > 0 { f.append(("gen", .int(generation))) }
+            if parentPid > 0 { f += [("parent_pid", .int(parentPid)), ("parent_gen", .int(parentGeneration))] }
+        } else { f += fileFields }
         return f
     }
 }

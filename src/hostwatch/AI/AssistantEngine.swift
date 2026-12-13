@@ -10,7 +10,7 @@ enum AssistantEngine: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .claude: "Claude"
+        case .claude: AIProvider.current.name
         case .onDevice: "On-Device Model"
         case .server: "Your Server"
         }
@@ -24,7 +24,7 @@ enum AssistantEngine: String, CaseIterable, Sendable {
     }
     var help: String {
         switch self {
-        case .claude: "The best answers, through Claude Code on this Mac."
+        case .claude: "The best answers, from \(AIProvider.current.title)."
         case .onDevice: "Apple's model. Nothing leaves this Mac. Fine for opening pages and simple questions. It is small, so check what it says."
         case .server: "Any OpenAI-compatible server: Ollama or LM Studio on this Mac, or one elsewhere."
         }
@@ -33,7 +33,7 @@ enum AssistantEngine: String, CaseIterable, Sendable {
     /// Where questions and lookups go, said under the chat all the time.
     func privacy(_ config: CustomAIConfig) -> String {
         switch self {
-        case .claude: "Questions and what it looks up go to Anthropic, secrets masked."
+        case .claude: "Questions and what it looks up go to \(AIProvider.current.receiver), secrets masked."
         case .onDevice: "Nothing leaves this Mac."
         case .server where config.isLocal: "Your server runs on this Mac. Nothing leaves it."
         case .server: "Questions and what it looks up go to \(config.host), secrets masked."
@@ -147,6 +147,36 @@ extension AssistantTurn {
     func reply(_ turns: [AssistantTurn], instructions: String, partial: @escaping @MainActor (String) -> Void) async throws -> String {
         try await CustomAIModel(config: config).converse(
             [(role: "system", text: instructions)] + limits.fit(turns).map { (role: $0.role.rawValue, text: $0.text) }, maxTokens: 2_000)
+    }
+
+    func stop() {}
+}
+
+// MARK: - Another strong model
+
+/// Codex, Gemini or an API in Claude's place. An API keeps the conversation as turns. A command-line tool gets the
+/// whole story each time: it keeps nothing between runs.
+@MainActor final class ProviderBrain: AssistantBrain {
+    let provider: AIProvider
+    init(_ provider: AIProvider) { self.provider = provider }
+
+    var identity: String { "provider \(provider.rawValue) \(provider.strongName)" }
+    let limits = AssistantLimits.claude
+    var problem: String? { provider.problem }
+
+    func reply(_ turns: [AssistantTurn], instructions: String, partial: @escaping @MainActor (String) -> Void) async throws -> String {
+        if let problem { throw AssistantError(problem) }
+        do {
+            if provider.isCLI {
+                return try await StrongAI.complete(system: instructions, prompt: AssistantTurn.flat(limits.fit(turns)), provider: provider)
+            }
+            return try await CustomAIModel(config: provider.apiConfig()).converse(
+                [(role: "system", text: instructions)] + limits.fit(turns).map { (role: $0.role.rawValue, text: $0.text) }, maxTokens: 4_000)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw AssistantError(error.localizedDescription)
+        }
     }
 
     func stop() {}

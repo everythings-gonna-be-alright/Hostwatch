@@ -9,7 +9,7 @@ to the full description, and three subjects have a [longer guide](#longer-guides
 
 Record it with Watch Closely.
 
-1. In *Events*, right-click the program and choose *Watch Selected Process Closely…* (⌥⌘W).
+1. In *Events*, right-click the program and choose *Watch Closely…* (⌥⌘W).
 2. Use the program as you normally would. Hostwatch records it and everything it starts.
 3. Read the summary. **What stands out** comes first, then the processes, the network and the files.
 
@@ -183,7 +183,7 @@ More in [Firewall](03-features.md#firewall).
 
 #### Make the learning day longer, or start it again
 
-*Settings ▸ Detection ▸ Learning day* makes it 3 or 7 days. *Extend by a Day* adds one, and *Learn This Mac Again*
+*Settings ▸ Learning This Mac ▸ Learning day* makes it 3 or 7 days. *Extend by a Day* adds one, and *Learn This Mac Again*
 starts it over.
 
 #### Get my history out as a file

@@ -12,7 +12,7 @@ You don't need any of these. The app runs without flags. Run one as
 |------|--------------|
 | `--export-history [file or folder]` | Prints the recorded events as plain JSON lines, for your own scripts or another tool. History is encrypted on disk, so this is the way to read it. Without a path it exports the whole history folder. It asks for Touch ID or your password first. |
 | `--metrics-probe` | Prints three readings of CPU, memory, network and disk, 2 s apart, to compare with Activity Monitor or `top`. |
-| `--mcp` | The read-only MCP server for Claude Code. You don't run it yourself. *Settings ▸ AI* gives the command that registers it with Claude Code, with its access token (see [MCP server](03-features.md#mcp-server)). |
+| `--mcp` | The read-only MCP server for Claude Code. You don't run it yourself. *Settings ▸ Coding Agents* gives the command that registers it with Claude Code, with its access token (see [MCP server](03-features.md#mcp-server)). |
 | `--claude-hook` | Claude Code's check before each command. Hostwatch installs it when you turn on the [Claude Code guard](03-features.md#claude-code-guard). |
 
 Every mode that prints or sends what the data key opens asks you first, with Touch ID or your password:
@@ -52,7 +52,8 @@ into the app, so there is nothing else to install. This is how macOS starts it, 
   icon shows a red dot, the window says *Hostwatch can't see launches or file opens*, and only connections are
   recorded. It tries again after 10 seconds, then once a minute, and writes the change to its log once. Enable
   Hostwatch in **Open Full Disk Access Settings** and it is back within a minute, or at once from the setup window.
-- **Where the log goes:** `/var/log/hostwatch-collector.log`. Open it with *Help ▸ Collector Log*.
+- **Where the log goes:** `/var/log/hostwatch-collector.log`, one timestamped line per event. Open it with *Help ▸
+  Collector Log*. Past 5 MB it moves to `.1` and a new log starts. Three old logs are kept.
 - **If the app quits or dies:** the collector keeps running but goes idle after 15 s with no app connected. It stops
   watching, and the firewall is off, until Hostwatch opens again. Launch and file protection in Ask or Strict keep
   holding unless you quit the app yourself.

@@ -1,10 +1,27 @@
 ## Settings
 
-Open Settings with ⌘,. It has one pane per area. Every control is listed below with its default.
+Open Settings with ⌘,. A sidebar lists its pages in three groups: Hostwatch, Protection and AI. Every control is
+listed below with its default.
+
+- **At a glance:** beside a page, the sidebar shows its current value: HUD *On*, History *2 GB*, Threat Lists *2 h ago*,
+  Models *Claude*. An orange dot replaces it where something waits for you: the collector stopped or waiting for
+  approval, Full Disk Access not granted, history that can't be written, threat lists not updated for three days.
+- **Search:** ⌘F, or the field on top of the sidebar. It finds a setting by its name or the words people use for it
+  (*password* finds the abuse.ch key, *miner* finds Heavy Processes). The arrows move through the results and ↩ opens one: the
+  page opens and the setting lights up.
+- **Restore Defaults:** in a page's header while something on it differs from the default. It puts that page back.
+- **Undo:** each change shows a note at the bottom for ten seconds, with *Undo*.
+- **Danger Zone:** what erases sits last on its page, in red, and asks first.
+- **ⓘ:** a short line under a section, with the whole explanation behind ⓘ.
+- **The window:** resizable. It opens on the page you left.
 
 ### Settings: General
 
-This pane covers startup, agents in the menu bar, the collector, permissions, updates and resetting Hostwatch.
+Startup, agents in the menu bar, the collector, permissions, updates and resetting Hostwatch.
+
+- **On top:** four facts. The collector, Full Disk Access, whether *Data on disk* is encrypted and where the key is kept
+  (see [Encryption at rest](06-privacy-security-and-limits.md#encryption-at-rest)), and the version. One that needs you
+  is outlined in orange, with its fix: **Start…**, **Open Login Items…** or **Open Settings…**.
 
 - **Startup:** *Open Hostwatch at login* is off by default. It uses macOS's login item for the app, so Hostwatch is
   listed in System Settings ▸ General ▸ Login Items, where you can also remove it. If macOS asks for approval first,
@@ -12,7 +29,7 @@ This pane covers startup, agents in the menu bar, the collector, permissions, up
   at login, with no password: the collector is a background service.
 - **Agents:** *Show agents in the menu bar menu* is off by default. When on, the
   [menu](02-everyday-use.md#menu-bar-icon) lists each running agent, with *Pause* and *Stop…*.
-- **Collector:** the status, and *Start…* or *Remove…*. The collector runs as a **background service**. The pane
+- **Collector:** the status, and *Start…* or *Remove…*. The collector runs as a **background service**. The page
   also shows its log (`/var/log/hostwatch-collector.log`).
 - **The first start:** macOS asks for your password once. It lists the collector under System Settings ▸ General ▸
   Login Items ▸ *Allow in the Background*, where you approve it once if asked. From then on macOS starts it at boot,
@@ -22,12 +39,9 @@ This pane covers startup, agents in the menu bar, the collector, permissions, up
 - **One collector per Mac:** it belongs to the copy of Hostwatch that registered it last. Open another copy and it
   takes the collector over by itself, with macOS's password prompt and no alarm. While the other copy is still open,
   the window asks instead, with **Use This Copy**, and takes over once that copy quits.
-- **Permissions:** shows your Full Disk Access status, with an **Open Settings…** button, and *Data on disk*: whether
-  Hostwatch's files are encrypted and where the key is kept (see
-  [Encryption at rest](06-privacy-security-and-limits.md#encryption-at-rest)).
 - **Updates:** shows the version you run. *Check for updates automatically* is on by default and checks once a day.
   Use **Check Now** / **Open Release Page** to check by hand or see the release.
-- **Reset:** *Reset Hostwatch…* asks what to erase: learned data, settings and history. All three are ticked by
+- **Danger Zone:** *Reset Hostwatch…* asks what to erase: learned data, settings and history. All three are ticked by
   default. Full Disk Access stays granted. See [Reset Hostwatch](06-privacy-security-and-limits.md#reset-hostwatch).
 
 ### Settings: Notifications
@@ -46,9 +60,9 @@ Every macOS notification Hostwatch sends, each with its own switch. All are on b
   list stops updating*).
 - **Play Hostwatch's own sounds:** on by default. The sound for a new story, and for a question that waits for you.
 
-macOS asks once whether Hostwatch may send notifications. If you said no, the pane says so, with **Open System
+macOS asks once whether Hostwatch may send notifications. If you said no, the page says so, with **Open System
 Settings…**. Questions always show, since a program waits for your answer. Urgent security notices are in *General*, and
-the AI's notices in *AI*.
+the AI's notices in *Checks and Suggestions*.
 
 #### When protection stops
 
@@ -65,8 +79,10 @@ the AI's notices in *AI*.
 
 ### Settings: HUD
 
-The HUD is Hostwatch's on-screen overlay. This pane sets what it shows and how it looks.
+The HUD is Hostwatch's on-screen overlay. This page sets what it shows and how it looks.
 
+- **Preview:** the HUD as you set it, with the latest activity, over a desktop. It changes as you do. Its glass is
+  as dark as the HUD's: macOS draws glass bright only in the window you work in, and the HUD never takes focus.
 - **Show HUD:** turns it on or off. It is off by default. Shortcut: ⌃⌥⌘H.
 - **Click-through:** off by default.
 - **Show CPU, memory, network and events per second:** on by default.
@@ -76,20 +92,23 @@ The HUD is Hostwatch's on-screen overlay. This pane sets what it shows and how i
 - **Appearance:** text size is Small, Medium (default), Large or Extra Large. You can also reset the size and position,
   which returns the HUD to 24 rows × 360 pt.
 
-### Settings: Detection
+### Settings: Heavy Processes
 
-This pane decides how Hostwatch reacts to suspicious and unusual activity.
-
-- **Hold:** *Hold suspicious processes* is off by default. When you don't answer within 60 s, the process is either
-  resumed (the default) or killed. You pick which.
-- **Baseline:** *Trust new apps from developers you trust*.
 - **Heavy processes:** *Highlight heavy processes in Events* marks processes that use a lot of resources. You set the
   limits:
   - CPU: 25%, 50% (default), 100% or 200%.
   - Memory: 500 MB, 1 GB (default), 2 GB or 4 GB.
-- **Baselines:** Update Baseline, Show in Rules.
-- **Known threats:** *Check against known threats* is on by default. The pane shows counts per list. It also holds the
-  **ThreatFox and MalwareBazaar** key, with Add Key… / Replace Key… / Remove Key.
+
+### Settings: Learning This Mac
+
+- **Baseline:** *Trust new apps from developers you trust*, on by default.
+- **Baselines:** the learning day (1, 3 or 7 days), *Update Baseline*, *Show in Patterns*, domain learning and the
+  stories marked not a threat.
+
+### Settings: Threat Lists
+
+- **Known threats:** *Check against known threats* is on by default. The page shows counts per list. It also holds
+  the **ThreatFox and MalwareBazaar** key, with Add Key… / Replace Key… / Remove Key.
 - **Exploited macOS vulnerabilities:** *Watch for exploited macOS vulnerabilities* is on by default.
 
 ### Firewall settings
@@ -98,41 +117,57 @@ The firewall is set in *Protection*, next to launch and file protection, not in 
 [Launch and file protection](03-features.md#launch-and-file-protection-protection) and
 [Firewall](03-features.md#firewall).
 
-### Settings: AI
+### Settings: Models
 
-This pane controls how Hostwatch uses AI and how Claude Code can work with it.
+On top, where evidence goes: this Mac, the local model, the cloud model. What leaves the Mac has an orange edge.
 
-- **Classifying new patterns and Ask AI:** choose the engine: hybrid (the default), the local model or Claude. The
-  pane also shows the local model's status and the Claude Code command.
-- **Assistant:** on by default. Off removes it from the app: the field, the button, the menu items and the shortcut.
-  Choose who answers: Claude (recommended), the on-device model or your server. See [Assistant](03-features.md#assistant).
-- **Local model:** Apple On-Device (*General* or *Content Tagging*) or a custom OpenAI-compatible server, with its
+- **Classifying new patterns and Ask AI:** choose the engine: *Local Model*, *Cloud Model* or *Local First, Then
+  Cloud* (the default). The page also shows the local model's status.
+- **Cloud provider and model:** right under the engine, who answers when the engine includes it. Apps on this Mac (Claude Code,
+  Codex CLI, Gemini CLI), APIs (Claude, OpenAI, Gemini) or your own OpenAI-compatible server. Each has its model, an
+  API key where it needs one, and *Test*.
+- **Claude usage:** with Claude Code, the tokens and cost Hostwatch has used, all-time. The tooltip breaks them down per feature. A Reset
+  button clears the count.
+- **Local provider and model:** Apple On-Device (*General* or *Content Tagging*) or a custom OpenAI-compatible server, with its
   address, model, API key and a *Test* button.
 - **Agents:** *Plain words for agent commands*, a short sentence under each command in the agent graph and timeline.
   On by default with Apple's model or a server on this Mac. With a server elsewhere it starts off, as the commands
   would be sent there.
-- **Claude:** which Claude model to use: Haiku (the default), Sonnet, Opus or Claude Code's own default.
-- **Suggestions:** *Suggest for new patterns automatically* and *Accept AI suggestions without asking*.
-- **Protection:** *Check new launches, file access and connections with AI first*. Then how its notices at the top
-  right show: *Cards* (one for each check, the default), *One line* (every check in one small line, each outcome as a
-  line for a moment) or *Off*. *Show them for* picks the kinds: launches, files, connections. Only the notices
-  change: the checks still run, and the Decision Log keeps what the AI let go on.
-- **Claude Code guard:** turn it on or off, see the hook fragment, and read the log. See
-  [Claude Code guard](03-features.md#claude-code-guard).
-- **Use with Claude Code:** *Allow Claude Code to read Hostwatch data (MCP)*, with its token. The token is shown only
-  once. See [MCP server](03-features.md#mcp-server).
-- **Claude usage:** the tokens and cost Hostwatch has used, all-time. The tooltip breaks them down per feature. A Reset
-  button clears the count.
+
+### Settings: Assistant and Voice
+
+- **Ask Hostwatch in words:** on by default. Off removes the assistant from the app: the field, the button, the menu items and the shortcut.
+  Choose who answers: the cloud model (recommended) and its provider, the on-device model or your server. See
+  [Assistant](03-features.md#assistant).
+- **Voice:** speak to the assistant, the languages it listens for, and whether a pause sends. Your voice never leaves
+  this Mac: a speech model in Hostwatch Voice turns it into text here. Only the text goes to whoever answers.
+
+### Settings: Checks and Suggestions
+
+- **Before you're asked:** *Check new launches, file access and connections with AI first*. Then how its notices at
+  the top right show: *Cards* (one for each check, the default), *One line* (every check in one small line, each
+  outcome as a line for a moment) or *Off*. *Show them for* picks the kinds: launches, files, connections. Only the
+  notices change: the checks still run, and the Decision Log keeps what the AI let go on. A preview at the top shows
+  the notices in the style you picked.
+- **One line:** every line is the same width, a long name cut in the middle.
+- **Suggestions:** *Suggest for new patterns automatically* and *Accept AI suggestions without asking*, both off.
+
+### Settings: Coding Agents
+
+- **Check actions before they run:** a switch each for Claude Code, Codex CLI and Gemini CLI, the hook to copy, and
+  the log. See [Claude Code guard](03-features.md#claude-code-guard).
+- **Read Hostwatch data (MCP):** *Let coding agents read Hostwatch data*, then the command for Claude Code, Codex CLI
+  or Gemini CLI. The token is shown only once. See [MCP server](03-features.md#mcp-server).
 
 ### Settings: History
 
-This pane controls the activity history. See [Activity history](#activity-history).
+What is recorded, how much and where. See [Activity history](#activity-history).
 
 - **Record activity history:** turns recording on or off.
 - **What isn't watched:** *Leave out of history what isn't watched*.
 - **Size limit:** 5 GB by default, or Custom….
 - **Location:** where the history is kept.
-- **Clearing:** you can clear the history from here.
+- **Danger Zone:** *Clear History…* erases it.
 
 ### What isn't watched
 

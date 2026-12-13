@@ -90,6 +90,19 @@ import Testing
         #expect(l.whoForLaunch(by: id(300)) == .agent("Claude Code"))
         #expect(l.whoForLaunch(by: id(400)) == .app(terminal))
     }
+
+    @Test func aHeldLaunchIsJudgedByItsOwnTokenNeverByAnOldPid() {
+        // bash below Claude Code forks pid 700 to run codesign. An earlier pid 700 was Terminal's zsh, and the fork
+        // isn't learned yet: by pid, the launch looked like Terminal's, and your decisions for Claude Code missed it.
+        let l = chain(claude(parent: id(200)))
+        l.learn(id(700, 1), ExecFacts(path: "/bin/zsh", parent: id(200), responsible: id(100)))
+        #expect(l.whoForLaunch(by: l.execution(ofPid: 700)!) == .app(terminal))          // the old way
+        #expect(l.whoForHeldLaunch(caller: id(700, 5), parent: id(500)) == .agent("Claude Code"))
+        // Its own execution, once learned, comes first. Neither known: nobody, never a guess.
+        l.learn(id(700, 5), ExecFacts(path: "/bin/bash", parent: id(500), responsible: id(100)))
+        #expect(l.whoForHeldLaunch(caller: id(700, 5), parent: nil) == .agent("Claude Code"))
+        #expect(l.whoForHeldLaunch(caller: id(800, 2), parent: id(801, 1)) == .unknown)
+    }
 }
 
 /// The collector turns Endpoint Security's messages into the lineage, and adds who to what it sends.
