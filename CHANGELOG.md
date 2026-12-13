@@ -46,6 +46,10 @@
 
 - **One bottom bar** – Events, Patterns, Stories, Network and Rules share one bar at the bottom, the same height and margins on every page.
 
+### Fixes
+
+- **Devices reaching this Mac show their IPv4 address** – a try from an IPv6 link-local address (`fe80::…`) showed as an unknown device. The device now keeps its IPv6 addresses after the Mac's neighbour table forgets them, so the try lands on the device with its name and IPv4 address.
+
 ## 0.30.0 – Ask your Mac
 
 ### New

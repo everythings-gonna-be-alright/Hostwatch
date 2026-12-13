@@ -126,6 +126,31 @@ import Testing
         #expect(!NetworkMapPolicy.isNew(store.devices[stranger.mac]!, now: now.addingTimeInterval(20)))
     }
 
+    /// The neighbour entry for a link-local address lasts seconds: the try it made still belongs to the device afterwards.
+    @Test func aDeviceKeepsItsIPv6AddressAfterTheKernelForgetsIt() throws {
+        let store = NetworkMapStore(fileURL: nil)
+        store.apply(message(neighbors: [router]), now: now)
+        var both = stranger
+        both.ips = ["192.168.1.23", "fe80::c3a:4c78:cf36:ac83"]
+        let tried = NetInbound(remote: "fe80::c3a:4c78:cf36:ac83", port: 64729, count: 2, listening: true, name: "rapportd")
+        store.apply(message(neighbors: [router, both], inbound: [tried]), now: now.addingTimeInterval(10))
+        store.apply(message(neighbors: [router, stranger]), now: now.addingTimeInterval(60))     // the IPv6 entry expired
+        let device = try #require(store.devices[stranger.mac])
+        #expect(device.ips == ["192.168.1.23", "fe80::c3a:4c78:cf36:ac83"] && device.ip == "192.168.1.23")
+        let g = store.graph(outgoing: [], filter: .everything, range: .hour, now: now.addingTimeInterval(70), interfaceName: { $0 })
+        let devices = g.columns[0].flatMap(\.nodes).filter { $0.kind == .device }
+        #expect(!devices.contains { $0.id.hasPrefix("dev:ip:") })
+        #expect(devices.contains { $0.id == "dev:" + stranger.mac && $0.subtitle == "192.168.1.23" })
+    }
+
+    @Test func addressesKeepIPv4AsReportedAndRecentIPv6() {
+        #expect(NetworkMapStore.addresses(now: ["10.0.0.2"], before: ["10.0.0.9", "fe80::1"]) == ["10.0.0.2", "fe80::1"])
+        #expect(NetworkMapStore.addresses(now: ["fe80::2"], before: ["10.0.0.9", "fe80::1"]) == ["10.0.0.9", "fe80::2", "fe80::1"])
+        let many = (1...12).map { "fe80::\($0)" }
+        #expect(NetworkMapStore.addresses(now: ["fe80::99"], before: many).first == "fe80::99")
+        #expect(NetworkMapStore.addresses(now: ["fe80::99"], before: many).count == NetworkMapStore.keptIPv6)
+    }
+
     @Test func scanFromYourNetworkIsRaisedOnce() {
         let store = NetworkMapStore(fileURL: nil)
         var alerts: [NetworkAlert] = []
