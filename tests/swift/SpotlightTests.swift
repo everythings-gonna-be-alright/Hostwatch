@@ -54,7 +54,9 @@ import Testing
         window.contentView = NSHostingView(rootView: Table(rows) { TableColumn("A") { Text($0.id) } }
             .scrollsToSpotlight("r150").frame(width: 300, height: 300))
         func offset(_ v: NSView) -> CGFloat? { (v as? NSScrollView).map { $0.contentView.bounds.minY } ?? v.subviews.lazy.compactMap(offset).first }
-        let end = Date().addingTimeInterval(3)
+        // It stops as soon as the list has scrolled. The long limit is for the gate, where hundreds of tests at once
+        // starved this one's layout past 3 s.
+        let end = Date().addingTimeInterval(15)
         while (offset(window.contentView!) ?? 0) < 1_000, Date() < end {
             window.layoutIfNeeded()
             try await Task.sleep(for: .milliseconds(50))
