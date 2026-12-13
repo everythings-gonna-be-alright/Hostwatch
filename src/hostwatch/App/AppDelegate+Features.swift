@@ -21,11 +21,14 @@ extension AppDelegate {
         metrics.demoSample = { Demo.metricSample(at: $0) }
         // HOSTWATCH_RUNNING_COPIES=n: the list n times over, new pids each time, for a Mac's real count (~800).
         let copies = max(1, Int(ProcessInfo.processInfo.environment["HOSTWATCH_RUNNING_COPIES"] ?? "") ?? 1)
+        // Answered on a later turn, as the collector's reply comes over its socket.
         running.request = { [weak self] in
             let list = Demo.runningList()
-            self?.running.receive((0..<copies).flatMap { n in
-                list.map { p in var p = p; p.pid += n * 100_000; if p.ppid > 1 { p.ppid += n * 100_000 }; return p }
-            })
+            DispatchQueue.main.async {
+                self?.running.receive((0..<copies).flatMap { n in
+                    list.map { p in var p = p; p.pid += n * 100_000; if p.ppid > 1 { p.ppid += n * 100_000 }; return p }
+                })
+            }
             return true
         }
         if let frame = NSScreen.main?.visibleFrame, let window = activityWindow {
@@ -145,36 +148,35 @@ extension AppDelegate {
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 8) { MainActor.assumeIsolated { step(0) } }   // after the tabs are built ahead
             case "runningtiming":
-                // Opens and closes Events ▸ Running Now four times and writes, per step, how long its frame takes and
-                // when the process list is first on screen, to running-timing.txt in the demo folder.
+                // Walks Events' own pages (the list, Running Now, Agents) and writes how long each switch takes to draw,
+                // and the page's arrival after it, to running-timing.txt in the demo folder.
                 var log: [String] = []
+                let order: [EventsPage] = [.running, .list, .agents, .list, .running, .agents, .running, .list, .agents, .list]
                 @MainActor func frame() {
                     activityWindow?.contentView?.layoutSubtreeIfNeeded()
                     activityWindow?.displayIfNeeded()
                     CATransaction.flush()
                 }
                 @MainActor func step(_ i: Int) {
-                    guard i < 8 else {
+                    guard i < order.count else {
                         try? log.joined(separator: "\n").write(to: Demo.root!.appendingPathComponent("running-timing.txt"),
                                                                 atomically: true, encoding: .utf8)
                         return
                     }
-                    let open = i % 2 == 0, start = CFAbsoluteTimeGetCurrent()
-                    running.showing = open
+                    let page = order[i], start = CFAbsoluteTimeGetCurrent()
+                    running.agentsShowing = page == .agents
+                    running.showing = page == .running
                     frame()
                     let switched = (CFAbsoluteTimeGetCurrent() - start) * 1000
-                    // Opening: wait for the rows, then draw them.
-                    @MainActor func listed() {
-                        guard open, running.rows.isEmpty, CFAbsoluteTimeGetCurrent() - start < 5 else {
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated {
+                            let arrived = CFAbsoluteTimeGetCurrent()
                             frame()
-                            log.append(String(format: "%@: frame %.0f ms, list on screen %.0f ms", open ? "open" : "close",
-                                              switched, (CFAbsoluteTimeGetCurrent() - start) * 1000))
+                            log.append(String(format: "%@: switch %.0f ms, page %.0f ms", "\(page)", switched,
+                                              (CFAbsoluteTimeGetCurrent() - arrived) * 1000))
                             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { MainActor.assumeIsolated { step(i + 1) } }
-                            return
                         }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.005) { MainActor.assumeIsolated { listed() } }
                     }
-                    DispatchQueue.main.async { MainActor.assumeIsolated { listed() } }
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 8) { MainActor.assumeIsolated { step(0) } }
             case "storytime":

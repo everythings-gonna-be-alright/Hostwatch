@@ -7,8 +7,9 @@ import SwiftUI
 /// value and its peak, and the card's own number, time and legend show that moment. The time window glides between samples rather
 /// than jumping at each one. In Time Travel they show the minutes up to the playhead, from history.
 struct ResourceCharts: View {
-    @ObservedObject var metrics: MetricsStore
-    @ObservedObject var travel: TimeTravel
+    let metrics: MetricsStore                   // not observed: followed only on screen (`followsWhileShown`)
+    let travel: TimeTravel
+    @StateObject private var pulse = Pulse()
     let traveling: Bool
     @AppStorage("resourceChartsMinutes") private var minutes = 10
     @AppStorage("resourceLegendOrder") private var order = ResourceLegendOrder.name.rawValue
@@ -23,7 +24,8 @@ struct ResourceCharts: View {
     private static let programs = 10
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let _ = pulse.beat
+        return VStack(alignment: .leading, spacing: 10) {
             header
             // Folding animates the height it was measured at, clipped from the bottom: the table under it grows in
             // one smooth motion. The cards stay built until the fold ends, then go, so hidden charts cost nothing.
@@ -60,6 +62,7 @@ struct ResourceCharts: View {
         .padding(.bottom, shown ? 12 : 6)
         .background { wash.opacity(shown ? 1 : 0) }
         .animation(.smooth(duration: 0.35), value: focus.program)
+        .followsWhileShown(pulse, [metrics.objectWillChange, travel.objectWillChange])
     }
 
     /// Soft pools of the cards' colours behind them, for the glass to pick up.

@@ -131,8 +131,10 @@ the ones a machine can check.
 - **Motion explains, or it isn't there.** A row that opens grows into what it opens (`matchedGeometryEffect`, the way
   All Sessions does it). Nothing moves for show, and Reduce Motion gets the end state at once.
 - **A pick holds across views of the same thing.** Switching views opens the next one on it.
-- **A tab answers the click at once.** The click draws the tab's shape (`PagePlaceholder`), and the page takes its
-  place a moment later, once its lists are ready. Never hold the old page on screen while the new one gets ready.
+- **A page answers the click at once.** Tabs and Events' own pages (the list, Running Now, Agents) switch through
+  `PageDeck`: the click draws the page's shape (`PagePlaceholder`), and the page takes its place a moment later. Never
+  hold the old page on screen while the new one gets ready. A page kept alive off screen follows its stores only
+  while shown (`followsWhileShown`), never by observing them directly.
 - **Undo, not "are you sure".** A quick act on a row happens at once and offers *Undo* beside the list for ten seconds,
   with ⌘Z after that (`AgentUndo`). Ask first only for what can't be taken back, such as ending a program.
 - **Numbers agree with what they summarise.** A card's figures are the totals of its chart, a badge counts what the

@@ -144,3 +144,28 @@ import Testing
         #expect(running.rows.first?.info.writeRate == nil)
     }
 }
+
+/// The list that replaces the shown one whole builds the table afresh (a SwiftUI Table diffs 800 rows slowly).
+@MainActor @Suite struct RunningNowFreshTable {
+    func info(_ pid: Int) -> RunningProcessInfo {
+        RunningProcessInfo(pid: pid, ppid: 1, start: 10, uid: 501, user: "alex", name: "p\(pid)", path: "/bin/p\(pid)",
+                           args: "", cpu: nil, cpuTime: 1, mem: 1, threads: 1)
+    }
+
+    @Test func onlyTheFirstListAfterOpeningReplacesTheTable() {
+        let running = RunningProcesses()
+        running.showing = true
+        let first = running.generation
+        running.receive([info(1)])
+        #expect(running.generation == first + 1)
+        running.receive([info(1), info(2)])                      // the 3 s refresh: numbers change, the table stays
+        #expect(running.generation == first + 1)
+        running.showing = false
+        running.showing = true
+        running.receive([info(1)])                               // opened again: the stale list is replaced whole
+        #expect(running.generation == first + 2)
+        running.showRecorded(nil, at: Date())                    // a Time Travel moment too
+        #expect(running.generation == first + 3)
+        running.showing = false
+    }
+}

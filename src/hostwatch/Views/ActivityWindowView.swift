@@ -149,6 +149,7 @@ struct ActivityWindowView: View {
     /// Sessions replayed from the Time Travel window's events.
     @StateObject private var travelSessions = ReplayedSessions()
     @StateObject private var visited = VisitedTabs()
+    @StateObject private var eventsPages = VisitedTabs()
     private var visitedTabs: Set<Int> {
         get { visited.tabs }
         nonmutating set { visited.tabs = newValue }
@@ -183,56 +184,19 @@ struct ActivityWindowView: View {
             FirewallFallbackBanner(firewall: firewall, openSettings: actions.openFirewallSettings)
             // A search left in the field filters quietly: say so where you look, with the way out.
             if searchFiltering && !showsHistoryScope { SearchActiveBar(text: searchText); Divider() }
-            // Every tab visited stays alive and *attached*: the others wait just past the right edge. Hiding a tab
-            // (opacity, zIndex changes) made SwiftUI detach or re-add its AppKit table, and re-attaching a table costs
-            // ~2 ms per cell view (a sample showed 0.6 s of every switch in NSTableView _setWindow:). Moving it is only
-            // a position change. A hidden tab keeps the size it was last seen at and catches up when shown: all five
-            // following a resize made each step 46 to 59 ms, against 24 now (the demo's resizetiming).
-            GeometryReader { geo in
-                let tabs = Array(visitedTabs).sorted()
-                ZStack(alignment: .topLeading) {
-                    ForEach(tabs, id: \.self) { tab in
-                        // A switch in two steps: a placeholder over the old page at once, the pages trade places a
-                        // turn later (`VisitedTabs.live`). Coming on screen is the slow part (40 to 170 ms in the
-                        // demo): a table makes and measures every visible row again, and catches up on what it missed.
-                        let live = visited.live == tab
-                        let size = live ? geo.size : (visited.sizes[tab] ?? geo.size)
-                        // Minimized or covered, no tab follows the window's redraws (it would draw for nobody).
-                        HiddenTabGate(shown: live && model.windowShown) {
-                            tabContent(tab).environment(\.tabOnScreen, live && model.windowShown)
-                                .modifier(SteadyActivity(shown: live))
-                        }
-                            .equatable()
-                            .frame(width: size.width, height: size.height)
-                            .onGeometryChange(for: CGSize.self) { $0.size } action: { s in
-                                if visited.live == tab || visited.sizes[tab] == nil { visited.sizes[tab] = s }
-                            }
-                            .offset(x: live ? 0 : geo.size.width + 40)
-                            .allowsHitTesting(live)
-                            .accessibilityHidden(!live)
-                    }
-                    if visited.live != model.windowTab {
-                        PagePlaceholder().frame(width: geo.size.width, height: geo.size.height)
-                    }
-                }
-                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
-            }
-            .clipped()
-            .onAppear { visitedTabs.insert(model.windowTab); visited.live = model.windowTab }
-            // The other tabs are built ahead, one at a time once the window has settled, so a first visit is as quick as
-            // any other (building one took 100 to 330 ms, which froze the first switch to it).
+            // Every tab stays alive once built and switches at once (`PageDeck`): all five following a resize made each
+            // step 46 to 59 ms, against 24 with the hidden ones keeping their size (the demo's resizetiming).
+            PageDeck(deck: visited, current: model.windowTab, windowShown: model.windowShown) { tab in tabContent(tab) }
+            // The other tabs, and Events' Running Now and Agents, are built ahead, one at a time once the window has
+            // settled, so a first visit is as quick as any other (building one took 100 to 330 ms).
             .task {
                 for tab in 0...4 {
                     try? await Task.sleep(for: .seconds(tab == 0 ? 2 : 0.8))
                     if !visitedTabs.contains(tab) { visitedTabs.insert(tab) }
                 }
-            }
-            .onChange(of: model.windowTab) { _, tab in
-                // After this frame: the placeholder is drawn first.
-                DispatchQueue.main.async {
-                    guard model.windowTab == tab else { return }        // another tab was chosen meanwhile
-                    if !visitedTabs.contains(tab) { visitedTabs.insert(tab) }
-                    visited.live = tab
+                for page in EventsPage.allCases where !eventsPages.tabs.contains(page.rawValue) {
+                    try? await Task.sleep(for: .seconds(0.8))
+                    eventsPages.tabs.insert(page.rawValue)
                 }
             }
         }
@@ -288,8 +252,19 @@ struct ActivityWindowView: View {
             }
     }
 
-    @ViewBuilder private var eventsBody: some View {
-                if agentsNow {
+    /// Events' own pages switch as the tabs do (`PageDeck`): each stays alive once built, a placeholder answers the click.
+    private var eventsBody: some View {
+        PageDeck(deck: eventsPages, current: eventsPage.rawValue, inset: false) { page in eventsPageContent(EventsPage(rawValue: page) ?? .list) }
+    }
+
+    /// The event list on screen: hidden behind Running Now or Agents it stops following the feed, as in another tab.
+    private var eventsListShown: Bool { model.windowTab == 0 && model.windowShown && eventsPages.live == EventsPage.list.rawValue }
+
+    private var eventsPage: EventsPage { running.agentsShowing ? .agents : running.showing ? .running : .list }
+
+    @ViewBuilder private func eventsPageContent(_ page: EventsPage) -> some View {
+                switch page {
+                case .agents:
                     AgentsPane(feed: model.live, store: model.sessions, travel: travel, traveling: traveling,
                                replayed: { shownSessions }, search: model.searchText, actions: actions, state: agentsState, desk: agentDesk,
                                showEvents: { s in
@@ -297,14 +272,14 @@ struct ActivityWindowView: View {
                                    model.onlySession = s.id
                                    model.onlySessionPids = s.pids
                                })
-                } else if runningNow {
+                case .running:
                     RunningProcessesView(running: running, signatures: signatures, search: model.searchText,
                                          history: model.history, showSpawn: { row in
                                              if let start = row.started { actions.showSpawn(row.pid, start) }
                                          }, actions: actions, grouping: model.eventGrouping,
                                          sessions: shownSessions.map { .init(id: $0.id, topic: $0.topic, facts: $0.facts, agent: $0.agent, pids: $0.pids) },
                                          charts: AnyView(ResourceCharts(metrics: metrics, travel: travel, traveling: traveling)))
-                } else {
+                case .list:
                     eventsList
                 }
     }
@@ -664,7 +639,7 @@ struct ActivityWindowView: View {
                 } else if traveling {
                     ShowFilterPicker(filter: $model.signatureFilter, counts: travelDerived.counts, icons: icons)
                 } else {
-                    LiveShowFilter(feed: model.live, filter: $model.signatureFilter, shown: model.windowTab == 0 && model.windowShown,
+                    LiveShowFilter(feed: model.live, filter: $model.signatureFilter, shown: eventsListShown,
                                    counts: { liveDerived.counts }, icons: icons)
                 }
                 groupingPicker(compact: compact)
@@ -829,7 +804,7 @@ struct ActivityWindowView: View {
           HStack(spacing: 10) {
             EventsTable(rows: rows, version: derived.version,
                         feed: traveling ? nil : model.live, derive: traveling ? nil : { liveDerived },
-                        onScreen: model.windowTab == 0 && model.windowShown,
+                        onScreen: eventsListShown,
                         withDay: withDay, grouped: model.eventGrouping != .none,
                         selection: $model.eventSelection, sortOrder: $model.eventOrder,
                         flag: { intel.flag(for: $0) }, badge: { heavy.badge(for: $0) },
@@ -855,7 +830,7 @@ struct ActivityWindowView: View {
           }
             StatusBar {
                 MetricsStrip(metrics: metrics, travel: travel, traveling: traveling)
-                if !traveling { BusiestNow(feed: model.live, shown: model.windowTab == 0 && model.windowShown) }
+                if !traveling { BusiestNow(feed: model.live, shown: eventsListShown) }
                 Spacer(minLength: 12)
                 // Quiet like the rest of the status bar: it's information, the click is a convenience.
                 Button { history.revealInFinder() } label: {
@@ -867,7 +842,7 @@ struct ActivityWindowView: View {
                     EventCountText(shown: Self.eventCount(rows), total: travel.listed.count, restored: 0, filtering: searchFiltering,
                                    always: true)
                 } else {
-                    LiveEventCount(feed: model.live, filtering: searchFiltering, shown: model.windowTab == 0 && model.windowShown) {
+                    LiveEventCount(feed: model.live, filtering: searchFiltering, shown: eventsListShown) {
                         // Restored events are the oldest: those still listed are what live arrivals haven't pushed out.
                         (Self.eventCount(liveDerived.rows), model.history.count,
                          max(0, min(model.restoredCount, model.history.count - model.live.arrived)))
