@@ -639,13 +639,7 @@ struct GlassSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
-                Image(systemName: symbol)
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(tint.gradient, in: Circle())
-                    .shadow(color: tint.opacity(0.35), radius: 5, y: 2)
-                    .accessibilityHidden(true)
+                SectionSeal(symbol: symbol, tint: tint)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.title3.weight(.semibold))
                     if !subtitle.isEmpty { Text(subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
@@ -657,13 +651,37 @@ struct GlassSection<Content: View>: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
+        .sectionWash(tint, radius: DS.Radius.section)
+        .cardSurface(DS.Radius.section)
+    }
+}
+
+/// A section's seal: its symbol in white on a circle of its colour, the first thing the eye finds in the card.
+struct SectionSeal: View {
+    let symbol: String
+    let tint: Color
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 14, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 30, height: 30)
+            .background(tint.gradient, in: Circle())
+            .shadow(color: tint.opacity(0.35), radius: 5, y: 2)
+            .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// A section's colour as light from its top left corner, fading before the middle: which section this is,
+    /// at a glance, without colouring its content.
+    func sectionWash(_ tint: Color, radius: CGFloat) -> some View {
+        background {
             LinearGradient(colors: [tint.opacity(0.12), tint.opacity(0.03), .clear],
                            startPoint: .topLeading, endPoint: UnitPoint(x: 0.5, y: 0.6))
-                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.section, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .allowsHitTesting(false)
         }
-        .cardSurface(DS.Radius.section)
     }
 }
 

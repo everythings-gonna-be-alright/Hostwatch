@@ -101,6 +101,9 @@ the ones a machine can check.
   exception is scope: the **Global rules** sections (Protected Files and Folders, Network Firewall) wear a light,
   fixed blue at 6% (`globalRulesCard`, `RuleSections.global`), with a globe beside the heading so the colour is never
   alone. Blue because no status uses it, fixed because the accent can be graphite. Nothing else is blue.
+- **A section may wear the colour of what it is about** (`sectionWash`, under a `SectionSeal`): a `GlassSection`, and the
+  Protection overview's Launches, Files and Network cards in their Events kind colours. A light from the top left corner,
+  faded before the middle, never behind numbers or a chart, and always beside its seal and title.
 
 ## 6. Words
 
@@ -192,7 +195,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `cornerMark` | A count, badge or dot on a corner, its overhang inside the frame in every state |
 | `AreaActivity`, `ActivityTopRow` | An area's chart beside what it found most |
 | `cardSurface()` | A content card: the look of glass, drawn once, optionally tinted (§5) |
-| `GlassSection` | A page section on a `cardSurface`: a seal in its colour, title, subtitle, content |
+| `GlassSection`, `SectionSeal`, `sectionWash` | A page section on a `cardSurface`: a seal in its colour, title, subtitle, content. The seal and wash alone head the Protection overview's area cards |
 | `InsetPanel` | Rows or a note inside a card |
 | `ListCard`, `SidePanel` | A list on a page and the detail beside it |
 | `PlaceChoices`, `ExceptionChips` | A card's second line of choices and the chips for what you added |
