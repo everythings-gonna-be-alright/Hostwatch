@@ -34,18 +34,21 @@ struct SettingsWindowView: View {
     // MARK: Sidebar
 
     private var sidebar: some View {
+        // Search on its own above the box, the pages in it. Both start below the title bar: the traffic lights sit on
+        // the window, never on the sidebar.
         VStack(alignment: .leading, spacing: DS.Space.s) {
             searchField
             ScrollView {
                 if ui.search.isEmpty { pages } else { results }
             }
             .scrollIndicators(.never)
+            .padding(.horizontal, DS.Space.s)
+            .padding(.bottom, DS.Space.s)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
         }
         .padding(DS.Space.s)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
-        .padding(DS.Space.s)
-        .padding(.top, 52 - DS.Space.s)       // the title bar's height: the traffic lights stay above the sidebar, not on it
+        .padding(.top, 52 - DS.Space.s)       // the title bar's height
         .focusable()
         .focusEffectDisabled()
         .onKeyPress(.downArrow) { step(1) }
@@ -71,9 +74,9 @@ struct SettingsWindowView: View {
                     .accessibilityLabel("Clear the search")
             }
         }
-        .padding(.horizontal, DS.Space.s)
-        .frame(height: 28)
-        .background(DS.insetFill, in: RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous))
+        .padding(.horizontal, DS.Space.m)
+        .frame(height: 32)
+        .glassEffect(.regular.interactive(), in: Capsule())
         .onChange(of: ui.search) { ui.pick = 0 }
     }
 
@@ -81,7 +84,9 @@ struct SettingsWindowView: View {
         VStack(alignment: .leading, spacing: 1) {
             ForEach(SettingsPage.Group.allCases, id: \.self) { group in
                 // A rule and a headline, so a category reads as a break between pages, not as one more row.
-                Divider().padding(.top, DS.Space.m).padding(.horizontal, 6)
+                if group != SettingsPage.Group.allCases.first {
+                    Divider().padding(.top, DS.Space.m).padding(.horizontal, 6)
+                }
                 Text(group.rawValue)
                     .font(.headline)
                     .padding(.top, DS.Space.s).padding(.bottom, DS.Space.xs).padding(.leading, 6)

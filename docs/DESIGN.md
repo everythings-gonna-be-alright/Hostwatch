@@ -253,8 +253,8 @@ it never sets its own `.controlSize`. A small button next to a regular switch si
   downwards (`titleBarBlur()`), and the window opens over a full-screen Hostwatch. Without the blur, a page scrolled
   up ran into the traffic lights and the title. Its size is its own: content scrolls inside it and never grows it, it opens no
   larger than the screen, and `minSize` is the least the page works at.
-- **Settings** is a `SecondaryWindow` without the title blur (`titleBlur: false`): a glass sidebar of pages and
-  search starts below the traffic lights, never under them, and each page has a fixed header over its scrolling form.
+- **Settings** is a `SecondaryWindow` without the title blur (`titleBlur: false`): a glass search field over a glass
+  sidebar of pages, both below the traffic lights, never under them, and each page has a fixed header over its scrolling form.
   It opens on the page you left.
 - **A small fixed window** (Full Disk Access, Welcome, an update) has no title bar content of its own: its hero runs to
   the top edge, it moves by its background, and its title stays for the Window menu.
