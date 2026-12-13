@@ -514,7 +514,7 @@ def capture() -> Diagram:
                 "capture", step=1)
     d.heading(48, 150, "Kernel sources", "capture")
     src = [
-        ("Endpoint Security", "eye", ["Launches, exits and file opens, with the command line."], "ESSource.swift"),
+        ("Endpoint Security", "eye", ["Launches, exits and file opens, with the command line, and an interpreter's folder."], "ESSource.swift"),
         ("Packet tap", "wave", ["DNS answers: the name behind every address."], "AgentNet.swift"),
         ("Connection stats", "bars", ["Every TCP and UDP flow with its process."], "NetStats.swift"),
         ("libproc", "list", ["The socket list and the busiest processes."], "AgentSystem.swift"),
@@ -780,7 +780,7 @@ def act() -> Diagram:
     acts = [
         ("Hold", "pause", ["Freezes your process on a strong sign until you allow or kill it. Safe is never held."], "Hold.consider"),
         ("Agent limits", "funnel", ["A project's limits on its coding agents, before every other rule."], "AgentLimitGuard"),
-        ("Protection", "lock", ["Launches and protected files. Ask and Strict stop them in macOS."], "ProtectionMonitor"),
+        ("Protection", "lock", ["Launches and protected files. Ask and Strict stop them in macOS. Ask may settle a launch by its kind."], "ProtectionMonitor, LaunchKinds"),
         ("Firewall", "wall", ["Connections. Ask and Strict stop them in the relay."], "FirewallMonitor"),
         ("Story fired", "flame", ["Its patterns reopen, it notifies with a sound and shows in Stories."], "stories.onFired"),
     ]

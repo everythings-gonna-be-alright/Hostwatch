@@ -59,13 +59,24 @@ extension AppDelegate {
         guard entry.examplePid > 0,
               let launch = model.history.first(where: { $0.kind == .exec && $0.pid == entry.examplePid && $0.target == program })
         else { return nil }
-        let report = launchChainReport(for: launch)
+        var context = triageContext(for: launch)
+        if entry.kind != .exec { context?.command = "" }       // a file's or connection's process: its launch isn't the subject
+        return context
+    }
+
+    /// The whole chain behind one event, for the AI (`TriageChain`): a held launch's own, though it hasn't run yet.
+    /// Nil when nothing above it is known.
+    func triageContext(for event: ActivityEvent) -> TriageContext? {
+        let report = launchChainReport(for: event)
         guard !report.steps.isEmpty else { return nil }
-        let names = (report.steps.reversed().map { CodingAgent.of($0.path)?.title ?? $0.name } + [report.process.name])
-        let trail = names.count > 5 ? ([names[0], "…"] + names.suffix(3)).joined(separator: " › ") : names.joined(separator: " › ")
-        let session = model.sessions.session(forPid: entry.examplePid)?.name
-        return TriageContext(trail: trail, origin: report.summary, session: session,
-                             command: entry.kind == .exec ? launch.args : "")
+        let at = event.ts > 0 ? event.ts : Date().timeIntervalSince1970
+        let pids = Set(report.steps.map(\.pid))
+        let session = model.sessions.session(forPid: event.pid)?.name
+            ?? report.steps.lazy.compactMap { self.model.sessions.session(forPid: $0.pid)?.name }.first
+        let script = event.kind == .exec ? LaunchKinds.scriptFile(target: event.target, args: event.args, cwd: event.cwd) : nil
+        return TriageChain.context(report: report, session: session, cwd: event.cwd,
+                                   before: TriageChain.before(model.history, event: event, chain: pids, at: at),
+                                   scriptPath: script, script: script.map(TriageChain.head) ?? "")
     }
 
     /// Events ▸ right-click ▸ Show Launch Chain: its own small window, one per request.

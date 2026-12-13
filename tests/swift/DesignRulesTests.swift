@@ -56,6 +56,21 @@ import Testing
         }
     }
 
+    /// DESIGN.md §4: every state has its room. A mark on a corner pushed out with `.offset` is cut by a scroll view or a
+    /// card's clip (the Agents rail's count was): `cornerMark` puts the overhang inside the frame.
+    @Test func cornerMarksStayInTheirFrame() throws {
+        let corner = try Regex(#"\.overlay\(alignment: \.(top|bottom)(Leading|Trailing)\)"#)
+        let pushed = try Regex(#"\.offset\(x: -?[1-9]"#)
+        for f in try Self.uiFiles() {
+            let lines = f.text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+            for (i, line) in lines.enumerated() where line.contains(corner) {
+                let block = lines[(i + 1)..<min(lines.count, i + 12)].prefix { !$0.contains(".overlay(") }
+                #expect(!block.contains { $0.contains(pushed) },
+                        "\(f.name):\(i + 1): a corner mark pushed out with .offset, use cornerMark (DESIGN.md §4)")
+            }
+        }
+    }
+
     /// DESIGN.md §11: controls in a page header are one size, set by HeaderActions.
     @Test func headerControlsShareOneSize() throws {
         for f in try Self.uiFiles() {

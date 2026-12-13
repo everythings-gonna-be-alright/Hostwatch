@@ -358,8 +358,8 @@ private struct TimelineLaneRow: View {
     private var name: some View {
         HStack(spacing: 6) {
             icon
-                .overlay(alignment: .bottomTrailing) {
-                    if running { PulseDot(color: .exec).scaleEffect(0.8).offset(x: 3, y: 3) }
+                .cornerMark(.bottomTrailing, overhang: 3) {
+                    if running { PulseDot(color: .exec).scaleEffect(0.8) }
                 }
             VStack(alignment: .leading, spacing: 1) {
                 Text(lane.title)

@@ -5,6 +5,14 @@
 ### New
 
 - **Codex, Gemini or an API instead of Claude** – *Settings ▸ AI ▸ Strong model*: Codex, Gemini CLI, the OpenAI or Google Gemini API, or any OpenAI-compatible server answers Classify with AI, Ask AI, Suggest Rules and the assistant. Gemini CLI runs with every tool denied, Codex in its read-only sandbox.
+- **New launches by kind** – in Ask, allow, ask or block whole kinds: scripts in your folders, Apple's tools, what your builds make. *Ask Less* allows the usual ones. A script counts as yours only in a repository you committed in or one a week old, so a fresh clone still asks. On a busy day, 483 questions became 34.
+- **The AI judges the whole chain** – a paused launch goes to the AI with every step above it and its command line, what the chain ran just before, and the start of the script python or a shell runs.
+
+### Fixes
+
+- **One header for Launches, Files and Network** – the mode and *?* in the same place on each, no *…* menu, and every Overview card ends with its own page.
+- **Always Allow sticks for held launches** – a launch from a fresh fork could be judged as an earlier process with the same pid, so it missed your decisions, and Always Allow was lost. A build asked about codesign 10 times.
+- **Counts on corners stay whole** – the Agents rail no longer cuts a session's count.
 
 ## 0.30.0 – Ask your Mac
 

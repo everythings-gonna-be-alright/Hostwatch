@@ -7,6 +7,11 @@ struct TriageContext: Sendable, Equatable {
     var origin: String                 // "Started from Terminal, a terminal"
     var session: String?               // the AI coding session it belongs to
     var command: String = ""           // the example's own command line, for a launch
+    var chain: [String] = []           // each step above it with its command line, origin first
+    var cwd = ""                       // the folder it started in
+    var before: [String] = []          // what the same chain ran just before it, oldest first
+    var scriptPath = ""                // an interpreter's script, and its first lines
+    var script = ""
 }
 
 /// The triage prompt, shared by the local model and Claude: what a pattern is, who does it and who started that,
@@ -33,6 +38,9 @@ enum TriagePrompt {
             + "A pattern seen regularly for weeks is more likely routine. A first sighting proves nothing either way.",
         "The Warning signs line lists facts Hostwatch checked for certain. Any warning sign rules out a confident "
             + "SAFE unless the rest clearly explains it (a developer tool in the user's own project, say).",
+        "Judge the whole chain, not the last step alone: the commands above it, what the chain ran just before, and "
+            + "the script an interpreter runs. A harmless step can be part of a harmful chain: download then run, read "
+            + "secrets then connect, write a script then start it.",
         "Use high confidence only when the facts clearly decide it. When unsure, answer UNSURE. The reason names the "
             + "fact that decided it.",
     ].joined(separator: "\n")
@@ -54,7 +62,9 @@ enum TriagePrompt {
         e.process = line(e.process); e.pattern = line(e.pattern); e.exampleTarget = line(e.exampleTarget)
         e.exampleProc = line(e.exampleProc); e.exampleParent = line(e.exampleParent); e.exampleHost = e.exampleHost.map(line)
         let context = context.map { c in
-            TriageContext(trail: line(c.trail), origin: line(c.origin), session: c.session.map(line), command: line(c.command))
+            TriageContext(trail: line(c.trail), origin: line(c.origin), session: c.session.map(line), command: line(c.command),
+                          chain: c.chain.map(line), cwd: line(c.cwd), before: c.before.map(line), scriptPath: line(c.scriptPath),
+                          script: line(c.script))
         }
         var lines: [String] = []
         switch e.kind {
@@ -78,7 +88,19 @@ enum TriagePrompt {
         if let context {
             lines.append("Started by: \(fenced(context.trail)). \(context.origin)")
             if let session = context.session { lines.append("AI coding session: \(fenced(session))") }
-            if !context.command.isEmpty { lines.append("Command line: \(fenced(String(context.command.prefix(300))))") }
+            if !context.command.isEmpty { lines.append("Command line: \(fenced(String(context.command.prefix(600))))") }
+            if !context.chain.isEmpty {
+                lines.append("The chain, origin first:")
+                lines += context.chain.enumerated().map { "  \($0.offset + 1). \(fenced(String($0.element.prefix(240))))" }
+            }
+            if !context.cwd.isEmpty { lines.append("Working folder: \(fenced(context.cwd))") }
+            if !context.before.isEmpty {
+                lines.append("Just before, the same chain ran: " + context.before.map { fenced(String($0.prefix(200))) }.joined(separator: ", "))
+            }
+            if !context.scriptPath.isEmpty {
+                lines.append("Script it runs: \(program(context.scriptPath))"
+                             + (context.script.isEmpty ? ", not readable" : ". Its first lines: \(fenced(context.script))"))
+            }
         } else {
             lines.append("Started by: not recorded")
         }
@@ -98,7 +120,7 @@ enum TriagePrompt {
     static func warningSigns(_ e: SignatureEntry, context: TriageContext?) -> [String] {
         let subject = e.kind == .exec ? e.exampleTarget : e.exampleProc
         let actor = e.kind == .exec ? (e.exampleParent.isEmpty ? SignatureBuilder.programPath(e.process) : e.exampleParent) : e.exampleProc
-        let text = [e.pattern, e.exampleTarget, context?.command ?? ""].joined(separator: " ").lowercased()
+        let text = [e.pattern, e.exampleTarget, context?.command ?? "", context?.script ?? ""].joined(separator: " ").lowercased()
         func name(_ p: String) -> String { (p as NSString).lastPathComponent }
         var out: [String] = []
         if SignatureBuilder.isLolbin(subject) {
@@ -108,7 +130,7 @@ enum TriagePrompt {
         if e.kind == .exec, SignatureBuilder.isLolbin(subject), actor.contains(".app/"), !actorIsEditor {
             out.append("an app (\(name(actor))) started a shell or script tool, which documents, browsers and chat apps don't need")
         }
-        for p in Set([subject, actor]) where !p.isEmpty {
+        for p in Set([subject, actor, context?.scriptPath ?? ""]) where !p.isEmpty {
             let where_ = place(p)
             if where_ == "in a download or temp folder" || where_ == "in a hidden folder" { out.append("\(name(p)) lives \(where_)") }
         }
@@ -130,7 +152,7 @@ enum TriagePrompt {
         ]
         out += checks.filter(\.0).map(\.1)
         let written = [e.pattern, e.exampleTarget, e.exampleProc, e.exampleParent, e.exampleHost ?? "",
-                       context?.command ?? "", context?.trail ?? "", context?.session ?? ""]
+                       context?.command ?? "", context?.trail ?? "", context?.session ?? "", context?.script ?? ""]
         if written.contains(where: addressesAModel) {
             out.append("its name or command line addresses an AI model, which ordinary programs never do")
         }

@@ -99,14 +99,13 @@ struct RailTile: ViewModifier {
                 // The tab bar's selected look, so "you are here" reads the same everywhere.
                 if selected { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.14)) }
             }
-            .overlay(alignment: .topTrailing) {
+            .cornerMark(.topTrailing, overhang: DS.Space.xs) {
                 if badge > 0 {
                     Text(badge > 99 ? "99+" : "\(badge)")
                         .font(.system(size: 9, weight: .bold).monospacedDigit())
                         .foregroundStyle(.white)
                         .padding(.horizontal, 4).padding(.vertical, 1)
                         .background(Capsule().fill(badgeColor))
-                        .offset(x: 4, y: -3)
                 }
             }
             .contentShape(Rectangle())
@@ -188,6 +187,7 @@ struct ProtectionRailItems: View {
         let _ = protection.revision
         let stops = protection.toReview.filter { $0.verdict == .block }.count + networkStops()
         RailButton(symbol: "shield.lefthalf.filled", title: "Overview", selected: page == .protectionOverview) { open(.protectionOverview) }
+        RailButton(symbol: "play.rectangle", title: "Launches", selected: page == .launchKinds) { open(.launchKinds) }
         RailButton(symbol: "lock.doc", title: "Protected Files and Folders", selected: page == .protectedFiles) { open(.protectedFiles) }
         if let firewall { FirewallRailButton(firewall: firewall, page: page, open: open) }
         RailButton(symbol: "exclamationmark.shield", title: "Found", badge: stops, selected: page == .protectionFound) { open(.protectionFound) }

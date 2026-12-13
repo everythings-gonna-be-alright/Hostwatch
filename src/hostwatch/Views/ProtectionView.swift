@@ -12,6 +12,7 @@ struct ProtectionSidebarRows: View {
         let _ = protection.revision
         let stops = protection.toReview.filter { $0.verdict == .block }.count + networkStops()
         Label("Overview", systemImage: "shield.lefthalf.filled").tag(RulesSegment.protectionOverview)
+        Label("Launches", systemImage: "play.rectangle").tag(RulesSegment.launchKinds)
         Label("Protected Files and Folders", systemImage: "lock.doc").tag(RulesSegment.protectedFiles)
         if let firewall {
             FirewallSidebarRow(firewall: firewall)
@@ -53,6 +54,7 @@ struct ProtectionView: View {
         GlassEffectContainer(spacing: 12) {
             VStack(alignment: .leading, spacing: 22) {
                 switch page {
+                case .launchKinds: LaunchKindsView(protection: protection, go: go)
                 case .protectedFiles: files
                 case .protectionFound:
                     FoundPage(protection: protection, firewall: firewall, connections: connections,

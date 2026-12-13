@@ -174,8 +174,10 @@ struct ProtectedGroupSetting: Codable, Equatable, Sendable {
 
 enum ProtectionPolicy {
     /// A launch, given its pattern's status and risk: the firewall's rule, with a launch's words.
+    /// `kind` is asked only for a launch that would be a question: your choice for its kind (ADR 0043), nil in Strict.
     static func decideLaunch(target: String, status: SignatureStatus, risk: PatternRisk, riskReason: String,
-                             knownBad: String = "", hostwatch: String = Bundle.main.executablePath ?? "") -> ProtectionDecision {
+                             knownBad: String = "", hostwatch: String = Bundle.main.executablePath ?? "",
+                             kind: () -> (LaunchKind, ProtectionVerdict)? = { nil }) -> ProtectionDecision {
         if !hostwatch.isEmpty, target == hostwatch { return .init(verdict: .allow, reason: "Hostwatch itself") }
         if !knownBad.isEmpty { return .init(verdict: .block, reason: "on a threat list (\(knownBad))") }
         switch status {
@@ -191,6 +193,9 @@ enum ProtectionPolicy {
             // those are judged by what they run, as their patterns are.
             if SignatureBuilder.isSealedSystem(target), !SignatureBuilder.isLolbin(target) {
                 return .init(verdict: .allow, reason: "macOS system program")
+            }
+            if let (k, choice) = kind(), choice != .ask {
+                return .init(verdict: choice, reason: "\(k.title): \(choice == .allow ? "allowed" : "blocked") as a kind")
             }
             return .init(verdict: .ask, reason: "new launch, not decided yet")
         }

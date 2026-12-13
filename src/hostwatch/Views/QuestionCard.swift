@@ -154,14 +154,13 @@ struct QuestionIcon: View {
 
     var body: some View {
         Image(nsImage: icon).resizable().frame(width: size, height: size)
-            .overlay(alignment: .bottomTrailing) {
+            .cornerMark(.bottomTrailing, overhang: DS.Space.xs) {
                 Image(systemName: kind.symbol)
                     .font(.system(size: size * 0.2, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: size * 0.42, height: size * 0.42)
                     .background(kind.color.gradient, in: Circle())
                     .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
-                    .offset(x: 4, y: 4)
             }
             .accessibilityHidden(true)
     }

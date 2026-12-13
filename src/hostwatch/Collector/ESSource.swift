@@ -95,7 +95,9 @@ final class ESSource: @unchecked Sendable {   // `client` only touched by start 
             let count = es_exec_arg_count(&exec)
             args.reserveCapacity(Int(min(count, 256)))
             for i in 0..<min(count, 256) { args.append(string(es_exec_arg(&exec, i))) }
-            return ESShape.exec(caller: caller, target: process(exec.target.pointee, version: m.version), args: args)
+            let path = string(exec.target.pointee.executable.pointee.path)
+            let cwd = m.version >= 3 && LaunchKinds.isInterpreter(path) ? string(exec.cwd.pointee.path) : ""
+            return ESShape.exec(caller: caller, target: process(exec.target.pointee, version: m.version), args: args, cwd: cwd)
         case ES_EVENT_TYPE_NOTIFY_EXIT:
             return ESShape.exit(caller: caller)
         case ES_EVENT_TYPE_NOTIFY_OPEN:
@@ -168,8 +170,11 @@ enum ESShape {
         ["process": process(caller), "event": ["fork": ["child": process(child)]]]
     }
 
-    static func exec(caller: Process, target: Process, args: [String]) -> [String: Any] {
-        ["process": process(caller), "event": ["exec": ["target": process(target), "args": args]]]
+    /// `cwd` as eslogger writes it, an interpreter's only (ADR 0043).
+    static func exec(caller: Process, target: Process, args: [String], cwd: String = "") -> [String: Any] {
+        var e: [String: Any] = ["target": process(target), "args": args]
+        if !cwd.isEmpty { e["cwd"] = ["path": cwd] }
+        return ["process": process(caller), "event": ["exec": e]]
     }
 
     static func exit(caller: Process) -> [String: Any] {
@@ -277,6 +282,13 @@ final class ESAuthClient: @unchecked Sendable {   // `outstanding` under `lock`;
             var r = HoldRequest(what: .exec, path: path, pid: Int(target.audit_token.val.5), ppid: Int(target.ppid),
                                 parent: ESSource.string(caller.executable.pointee.path),
                                 args: Agent.formatArgs(args), uid: uid, seconds: seconds)
+            r.generation = Int(caller.audit_token.val.7)
+            if m.version >= 4 {
+                r.parentPid = Int(caller.parent_audit_token.val.5)
+                r.parentGeneration = Int(caller.parent_audit_token.val.7)
+            }
+            // An interpreter's script may be a relative path: the same words in another folder are another script.
+            if m.version >= 3, LaunchKinds.isInterpreter(path) { r.cwd = ESSource.string(exec.cwd.pointee.path) }
             if g.packages.isActive {
                 r.argv = Array(args.prefix(8))
                 let cwd = m.version >= 3 ? ESSource.string(exec.cwd.pointee.path) : ""

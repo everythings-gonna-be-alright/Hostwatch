@@ -71,6 +71,15 @@ the ones a machine can check.
 - **Fill the window where the content is a dashboard** (charts take the spare height). Lists and forms keep their
   natural height.
 - **A sidebar collapses to a rail of icons**, never disappears: where you are and what waits stay in view.
+- **Every state has its room.** Anything with two or more looks (a badge shown or not, *1* or *99+*, a running dot,
+  selected or not, a glow) keeps one frame across all of them. Reserve room for the largest state, so nothing jumps
+  when a state changes and no parent clips it. A mark that hangs past an edge goes through `cornerMark`, which makes
+  the overhang part of the frame. `.offset` never pushes a mark out of its frame: a scroll view or a card's clip cuts
+  it (the Agents rail's count did). `DesignRules` fails the gate on an offset mark.
+- **Sibling pages share one header.** Launches, Files and Network show the same controls in the same order:
+  `AreaControls` (the mode, then how it decides behind ?), then `AreaActivity`. No … menu: an action sits where its
+  subject is. An
+  Overview card ends with one footer, its own page by its sidebar name.
 
 ## 5. Liquid Glass
 
@@ -176,7 +185,9 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AreaHero` | An area page's header: tile, name with `StatePill`, one sentence, controls, then the `FactStrip` |
 | `HeaderActions` | The controls at a header's trailing edge, all at one size (`AreaHero` wraps its controls in it) |
 | `HeaderButton` | A header's action: a glass capsule with an icon, a spinner and "…ing" while it works |
+| `AreaControls` | An area page's header controls: `AreaModePicker`, then how it decides behind ? |
 | `AreaModePicker` | The Off / Watch / Ask / Strict switch of an area |
+| `cornerMark` | A count, badge or dot on a corner, its overhang inside the frame in every state |
 | `AreaActivity`, `ActivityTopRow` | An area's chart beside what it found most |
 | `cardSurface()` | A content card: the look of glass, drawn once, optionally tinted (§5) |
 | `GlassSection` | A page section on a `cardSurface`: a seal in its colour, title, subtitle, content |
@@ -253,6 +264,8 @@ it never sets its own `.controlSize`. A small button next to a regular switch si
 
 ## 13. Checking your work
 
+- Walk every state of what you changed: empty, one, the widest (*99+*, the longest name), selected, with other marks
+  beside it, inside the scroll view or card it lives in, in light and dark.
 - Build in debug and release (the release optimiser catches what debug accepts), run the related tests, and let the
   merge gate run the rest. Don't take screenshots to check UI unless you're asked: describe what changed so the
   person can look.

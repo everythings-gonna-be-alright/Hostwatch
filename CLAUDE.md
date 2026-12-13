@@ -96,6 +96,8 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   that work from 1,240 × 720 to full screen, words, feedback and accessibility. `DesignRules` fails the gate on the
   mechanical ones. Use its tokens (`DS` in `Views/DesignSystem.swift`) instead of fresh numbers, and reuse the components
   it lists (§11) before writing new ones. Windows beside the main one come from `SecondaryWindow.make`.
+- **Every state has its room** (DESIGN.md §4). A badge, dot or glow keeps one frame across its states, room reserved for
+  the largest. A corner mark goes through `cornerMark`, never `.offset` out of its frame, where a scroll view clips it.
 
 - **All documentation is minimalist, clean and sharp**, written for the fastest human understanding: the reference,
   README, changelog, ADRs, CONTRIBUTING, these notes and code comments. The point first, short sentences, no filler,

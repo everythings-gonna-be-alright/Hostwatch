@@ -450,7 +450,6 @@ private struct AreaCard: View {
     }
 
     var body: some View {
-        let findings = protection.toReview.filter { $0.area == area }.count
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 KindTile(kind: area == .launches ? .exec : .file, size: 22)
@@ -484,7 +483,10 @@ private struct AreaCard: View {
                                 yMax: ProtectionTimeline.sharedMax([buckets]), height: chartHeight)
             }
             Spacer(minLength: 0)
-            CardFooter(title: "Found", count: findings) { go(.protectionFound) }
+            // Every card ends the same way: its own page, named as in the sidebar. Found has its badge there.
+            CardFooter(title: area == .launches ? "Launches" : "Protected Files and Folders") {
+                go(area == .launches ? .launchKinds : .protectedFiles)
+            }
             if area == .launches, let list = protection.notWatched { NotWatchedFooter(list: list) }
         }
         .modifier(OverviewCard())

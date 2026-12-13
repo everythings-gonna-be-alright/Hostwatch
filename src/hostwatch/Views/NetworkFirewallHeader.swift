@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 /// Network Firewall, above its rules: the firewall's state and mode with five facts, then what it found over time beside
@@ -8,10 +7,8 @@ struct NetworkFirewallHeader: View {
     let found: [(FirewallEntry, FirewallDecision)]
     var protection: ProtectionMonitor? = nil
     var networkMap: NetworkMapStore? = nil
-    let showNetwork: () -> Void
     let openFound: () -> Void
     @AppStorage("protectionChartRange") private var rangeRaw = ProtectionTimeline.Range.day.rawValue
-    @StateObject private var help = ExpandState()
 
     private var enforcing: Bool { firewall.mode == .ask || firewall.mode == .strict }
     private var state: AreaState {
@@ -26,11 +23,11 @@ struct NetworkFirewallHeader: View {
         VStack(alignment: .leading, spacing: 18) {
             AreaHero(symbol: "network.badge.shield.half.filled", title: "Network Firewall", accent: AreaAccent.network, state: state, sentence: sentence,
                      facts: facts) {
-                AreaModePicker(title: "Mode", mode: ProtectionConfirm.mode("Network", get: { firewall.mode }, isOff: { $0 == .off },
-                                                                           set: { firewall.mode = $0 }), modes: FirewallMode.allCases.map { ($0, $0.short) })
-                HelpLink { help.open.toggle() }
-                    .popover(isPresented: $help.open, arrowEdge: .bottom) { howItDecides }
-                more
+                AreaControls(mode: ProtectionConfirm.mode("Network", get: { firewall.mode }, isOff: { $0 == .off },
+                                                          set: { firewall.mode = $0 }),
+                             modes: FirewallMode.allCases.map { ($0, $0.short) }, helpTitle: "How the firewall decides") {
+                    howItDecides
+                }
             } notice: {
                 if let f = firewall.fallback {
                     HStack(spacing: 8) {
@@ -110,42 +107,15 @@ struct NetworkFirewallHeader: View {
         }
     }
 
-    /// Out of the way, and said plainly: it forgets what was seen, never a rule.
-    private var more: some View {
-        Menu {
-            Button("Show All in Network…", action: showNetwork)
-            Button("Forget Seen Connections…") {
-                let alert = NSAlert()
-                alert.messageText = "Forget the connections seen so far?"
-                alert.informativeText = "The list and its counts start again. Your rules stay as they are: blocks, "
-                    + "exceptions and every Allow or Block you made."
-                alert.addButton(withTitle: "Forget")
-                alert.addButton(withTitle: "Cancel")
-                if alert.runModal() == .alertFirstButtonReturn { firewall.clear() }
-            }
-            .disabled(firewall.entries.isEmpty)
-        } label: { Image(systemName: "ellipsis.circle") }
-        .menuStyle(.borderlessButton).fixedSize()
-        .help("More: show every connection, or forget the ones seen so far")
-    }
-
-    private var howItDecides: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("How the firewall decides").font(.headline)
-            Text("An app's own rules first, then the global rules, then the local network, threat lists, your patterns "
-                 + "and risk. Passes: the local network, macOS itself, Hostwatch, Safe patterns and trusted developers. "
-                 + "Blocks: known malware addresses, patterns marked Suspicious or Blocked, high-risk ones (programs "
-                 + "from Downloads, say). Asks about everything else that's new.")
-                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Divider()
-            Text("In Ask and Strict, connections go through Hostwatch's relay: nothing is decrypted, programs running as "
-                 + "root and the local network aren't covered, and if the relay fails its web check twice the firewall "
-                 + "turns itself to Watch.")
-                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        }
-        .font(.callout)
-        .padding(16)
-        .frame(width: 360)
+    @ViewBuilder private var howItDecides: some View {
+        Text("An app's own rules first, then the global rules, then the local network, threat lists, your patterns "
+             + "and risk. Passes: the local network, macOS itself, Hostwatch, Safe patterns and trusted developers. "
+             + "Blocks: known malware addresses, patterns marked Suspicious or Blocked, high-risk ones (programs "
+             + "from Downloads, say). Asks about everything else that's new.")
+        Divider()
+        Text("In Ask and Strict, connections go through Hostwatch's relay: nothing is decrypted, programs running as "
+             + "root and the local network aren't covered, and if the relay fails its web check twice the firewall "
+             + "turns itself to Watch.")
     }
 }
 

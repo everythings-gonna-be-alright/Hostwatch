@@ -2214,7 +2214,7 @@ Protection can stop a launch, or a program reading places like your SSH keys, be
 
 ![The Protection overview: the state at the top, then a card each for Launches, Files and Network with its mode and what it stopped or would stop.](../images/site/protection.webp)
 
-- **Where:** the *Protection* tab (⌘3): Overview, Protected Files and Folders, Network Firewall, Found and Decision Log.
+- **Where:** the *Protection* tab (⌘3): Overview, Launches, Protected Files and Folders, Network Firewall, Found and Decision Log.
 - **You do:** pick a mode for each area, then allow or block what it found.
 - **Default:** off. *Start Watching* turns on Watch everywhere.
 
@@ -2222,12 +2222,16 @@ Protection can stop a launch, or a program reading places like your SSH keys, be
 
 ##### The pages
 
-The Protection sidebar has five pages.
+The Protection sidebar has six pages.
 
 - **Overview:** the state at a glance, the one next step and a card per area. The shield is grey when off, purple
   while rehearsing, green while protecting and orange while paused.
+- **Launches:** the launches area, with its activity, its kinds and your folders.
 - **Protected Files and Folders:** the files area, with its activity, Global rules and App rules.
 - **Network Firewall:** the firewall, built the same way.
+
+The three area pages share one header: the mode, then *?* for how the area decides. Each page's activity ends with
+*Review in Found*.
 - **Found:** what the rehearsal found that nobody decided yet.
 - **Decision Log:** every decision you made, and what was decided without you.
 
@@ -2240,8 +2244,7 @@ The one next step comes first: **Start Watching** turns on Watch everywhere when
 Minutes** or **Resume**. Pause stops everything, rehearsal included.
 
 Below it is a card per area (Launches, Files, Network) with its four modes, what the chosen one does, today's numbers,
-how many it found, and links to the other pages. *Found* there shows both numbers the sidebar uses: what would be
-stopped, and everything to review. The Help button explains the modes and how quickly Ask and Strict act.
+and one footer to its own page. Found keeps its count in the sidebar. The Help button explains the modes and how quickly Ask and Strict act.
 
 Each card has a chart: what was stopped (or would be) in red, what was asked about (or would be) in grey. *24 Hours |
 7 Days | 30 Days* above the cards switches all of them: the last 24 hours by hour, or the last week or month by day.
@@ -2266,7 +2269,7 @@ Each card has a chart: what was stopped (or would be) in red, what was asked abo
 rules, the relay's status, this network and whether you trust it. How it decides is behind the Help button.
 
 Then come its activity with the destinations found most, the connections waiting for your answer (the row's badge
-counts them), **Global rules**, **App rules** and Networks. *Forget Seen Connections…* (in the header's ⋯ menu, with a
+counts them), **Global rules**, **App rules** and Networks. *Forget Seen Connections…* (in Found's *Forget* menu, with a
 confirmation) starts the list of seen connections again and never touches a rule. A long section opens in full with
 *Show all*.
 
@@ -2287,6 +2290,39 @@ resume.
 > Strict for launches stops every launch nobody decided yet, builds included. Watch first: its counts on the
 > Overview show what Ask and Strict would do.
 
+##### New launches by kind
+
+In Ask, a new launch nothing decided yet can be settled by its kind instead of a question. *Protection ▸ Launches*
+sets each kind to Allow, Ask or Block. Every kind asks until you change it. **Ask Less**, above the kinds, allows the usual ones at
+once (ADR 0043).
+
+| Kind | What it is |
+|---|---|
+| Apps from identified developers | Signed with a Developer ID, not a shell or interpreter |
+| Apple's own tools | Signed by Apple: `codesign`, `ditto`, Xcode's tools |
+| Package-manager tools | From Homebrew, cargo, go, npm and the like, and their scripts |
+| Scripts in your folders | `python3 scripts/x.py`, `bash ./plan.sh`, in a folder of yours (below) |
+| Scripts your coding agent wrote | In Claude Code's own temp folder, while only you can write to it |
+| What your builds make | SwiftPM manifests, programs in `.build`, `DerivedData` or `target` |
+| Inline code | `python3 -c`, `bash -c`, `osascript -e`, code piped in. Ask or Block only |
+| Scripts in new folders | A repository cloned this week with no commit of yours, or a new folder. Ask or Block only |
+| Downloaded or temp scripts | From temp or Downloads, or carrying macOS's downloaded mark. Ask or Block only |
+| Unsigned programs | Outside temp and Downloads. Ask or Block only |
+| Starts at login | `launchctl load` or `bootstrap`, `crontab`, login items. Ask or Block only |
+| Reads passwords | `security find-generic-password` and keychain exports. Ask or Block only |
+| Everything else | Any other new launch |
+
+A script is read against the folder it started in, so `./plan.sh` is judged where it really is. Its folder is
+**yours** when you committed in its repository on this Mac, or when it has been here for a week. A poisoned repository
+is new: cloned today, with no commit of yours, its scripts are *Scripts in new folders* and ask. A clone carries no
+record of commits made here, so it can't pretend.
+
+*Your Folders* on the page lists the folders scripts ran from, with
+*Mine*, *Not Mine* and *Add Folder…* to decide by hand.
+
+A kind never overrides more specific facts. Your decision on the pattern, threat lists and high-risk launches come first. Strict
+ignores the kinds: only what's allowed runs. Watch counts by them, so it shows what Ask would do.
+
 ##### Answering a question
 
 The question offers four answers:
@@ -2302,7 +2338,6 @@ place. The program may then open every file there, and its other questions in th
 place on the program's card in *Protected Files and Folders*. Python, shells and other programs that run whatever they
 are told get a card of their own, so the app around them (Xcode for its Python) isn't allowed too.
 
-macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked.
 macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked. A
 program your test run started (`swift test`, `xctest`) goes on instead, still watched (ADR 0042).
 
@@ -2456,7 +2491,8 @@ It is kept in `decisions.jsonl`, sealed and only ever added to.
 ##### How protection decides
 
 It decides the way the firewall does. Your decision on the pattern comes first, then its risk, then macOS's own
-programs pass. Shells, curl and other programs that run whatever they're told are judged by what they run.
+programs pass, then the launch's kind in Ask. Shells, curl and other programs that run whatever they're told are judged
+by what they run.
 
 What Hostwatch can settle by itself never waits:
 
@@ -3101,9 +3137,12 @@ For each pattern, the local model and Claude get the same facts and the same ins
   temp folder, a hidden folder)
 - who started it: the launch chain as a trail from its origin, the origin in words, the AI coding session if any,
   and a launch's command line. When that launch is no longer in the record, it says *not recorded* rather than guess
+- the whole chain: every step above it with its command line, what the same chain ran in the two minutes before,
+  and the folder it started in. For python, a shell or another interpreter, also the first lines of the script it
+  runs. A paused launch is judged with its own chain, though it hasn't run yet
 - warning signs Hostwatch checked itself:
   - a tool that runs whatever it's told (sh, curl, osascript…), or an app starting one
-  - a program in a temp, download or hidden folder
+  - a program or script in a temp, download or hidden folder
   - removing the quarantine flag, or piping a download into a shell
   - reading saved passwords, Messages or the keychain
   - a password dialog or a screenshot
@@ -3111,8 +3150,9 @@ For each pattern, the local model and Claude get the same facts and the same ins
 - its history: how often, over how long, and whether regularly
 - the local risk level
 
-The instructions say three things. Developer tools in your projects are ordinary even unsigned. An Apple signature
-on a shell or curl says nothing about the command. And the reason must name the deciding fact. Secrets are masked,
+The instructions say four things. Developer tools in your projects are ordinary even unsigned. An Apple signature
+on a shell or curl says nothing about the command. Judge the chain, not the last step: download then run is one act.
+And the reason must name the deciding fact. Secrets are masked,
 and a crafted path can't pass itself off as one of these facts.
 
 **A warning sign outranks the local model.** When Hostwatch found a warning sign, a local model's Safe is never
@@ -4036,6 +4076,8 @@ History shows a masked secret as `***`. AI prompts show `[REDACTED]`.
 - **Nothing unmasked goes to an AI:** every prompt is masked again right before it's sent, whatever built it. This
   covers Ask AI, the assistant, pattern suggestions, rule proposals and domain details, on-device or Claude. MCP output is masked
   too.
+- **A script's first lines:** to judge python, a shell or another interpreter, the AI also gets the first 1,500 bytes
+  of the script it runs, masked the same way.
 - **Unnamed keys too, for the AI:** a long random-looking word that no rule names, such as a key passed as a plain
   argument, is masked as well. Hashes, IDs, paths and names stay, and so does base64 that decodes to text, since an
   encoded command is what the AI should see. History keeps such words as they are.

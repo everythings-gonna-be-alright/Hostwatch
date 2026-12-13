@@ -218,6 +218,35 @@ extension View {
     func titleBarBlur() -> some View { modifier(TitleBarBlur()) }
 }
 
+/// A mark on a corner that hangs past the edge: a count, an outcome badge, a running dot. The overhang is part of the
+/// frame in every state, shown or not, so a scroll view or a card's clip never cuts it and nothing shifts when it comes
+/// and goes (DESIGN.md §9: every state has its room). Never `.offset` a mark out of its frame.
+struct CornerMark<Mark: View>: ViewModifier {
+    let alignment: Alignment
+    let overhang: CGFloat
+    @ViewBuilder let mark: () -> Mark
+
+    func body(content: Content) -> some View {
+        content
+            .padding(Self.edges(alignment), overhang)
+            .overlay(alignment: alignment) { mark() }
+    }
+
+    static func edges(_ a: Alignment) -> Edge.Set {
+        var e: Edge.Set = []
+        if a.vertical == .top { e.insert(.top) } else if a.vertical == .bottom { e.insert(.bottom) }
+        if a.horizontal == .leading { e.insert(.leading) } else if a.horizontal == .trailing { e.insert(.trailing) }
+        return e
+    }
+}
+
+extension View {
+    func cornerMark<Mark: View>(_ alignment: Alignment = .topTrailing, overhang: CGFloat = DS.Space.xs,
+                                @ViewBuilder _ mark: @escaping () -> Mark) -> some View {
+        modifier(CornerMark(alignment: alignment, overhang: overhang, mark: mark))
+    }
+}
+
 /// A window beside the main one (Ask AI, Watch Closely, a story, a domain, a launch chain): the page runs under a
 /// clear title bar, the title shows over a fading blur, and it opens over a full-screen Hostwatch.
 @MainActor

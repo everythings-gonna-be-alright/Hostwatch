@@ -15,7 +15,8 @@ exactly, (pid, pidversion), a new version with every exec, so a reused pid is ne
 collector subscribes to fork as well as exec, and records each execution's parent when it is created: a fork's child
 comes from the process that forked it, an exec's new program from the one it replaced. A process first seen later
 takes its parent token, unless that is launchd for a process that started elsewhere (`original_ppid`): adopted, so
-its real parent is unknown. First facts win.
+its real parent is unknown. First facts win. A held launch comes with the launching process's token and its
+parent's: its own execution names who, else the one it was forked from, never whatever its pid named before.
 
 Walking up from the process:
 - **A verified agent** names it: its signature, as the kernel checked it, is the agent's (team `Q6L2SF6YDW`,
