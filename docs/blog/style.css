@@ -65,6 +65,10 @@ svg.draw { width: 100%; height: auto; max-width: 560px; }
 .draw .cap { font: 500 11px var(--mono); fill: var(--dim); text-anchor: middle; }
 .draw .word { font: 500 13px var(--sans); fill: var(--text); }
 .draw .mono { font: 500 12px var(--mono); fill: var(--text); }
+.draw .start { text-anchor: start; }
+.draw .bar { fill: var(--text); }
+.draw .bar.dim { fill: var(--muted); opacity: 0.5; }
+.draw .dimtext { fill: var(--muted); }
 
 .facts { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); margin: 28px 0 0; }
 .facts > div { padding: 22px 18px 4px 0; }

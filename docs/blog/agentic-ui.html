@@ -161,7 +161,7 @@
   <ul>
     <li><b>Sessions in a sidebar</b>, in sections: <i>Needs You</i>, <i>Working</i> and <i>Waiting</i>.</li>
     <li><b>The agent graph is a tree.</b> The agent leads to your prompts, each prompt to its commands. What no prompt asked for sits in a box of its own.</li>
-    <li><b>Dive into one prompt.</b> The timeline's lanes show only its stretch. Review what changed, or pause the agent.</li>
+    <li><b>In the menu bar</b>, if you want it: who works, who waits for you, with Pause and Stop right there.</li>
   </ul>
 
   <figure class="art">
@@ -188,13 +188,141 @@
     <figcaption>What your agent did, by the prompt that asked for it.</figcaption>
   </figure>
 
-  <h2><span class="num">07</span>Fewer, clearer questions</h2>
+  <h2><span class="num">07</span>Every step, traced</h2>
+  <p>The agent trace puts each Claude Code prompt on one screen: its reasoning, its replies and every tool call. Each call
+    is joined to what the Mac saw it do, so a command never hides behind the words that asked for it.</p>
+  <ul>
+    <li><b>Live.</b> A running session says where it is now: thinking, running a command or waiting for you. Every reply
+      shows what it cost in tokens.</li>
+    <li><b>Summary or Detail.</b> Summary is a card per prompt with its last words. Detail is every call, newest first.</li>
+    <li><b>What changed.</b> Files created, edited and deleted, with lines added and removed as the agent writes.</li>
+  </ul>
+
+  <figure class="art">
+    <div class="frame">
+      <svg class="draw" viewBox="0 0 600 250" role="img" aria-label="Three tool calls from one prompt, each joined to the process, file or connection the Mac saw">
+        <text x="20" y="14" class="cap start">CLAUDE CODE</text>
+        <text x="340" y="14" class="cap start">WHAT THE MAC SAW</text>
+        <rect x="20" y="26" width="240" height="40" rx="10" class="ln"/>
+        <text x="40" y="51" class="word">“Add a login page”</text>
+        <path d="M40 66 V214 M40 100 H52 M40 157 H52 M40 214 H52" class="ln thin"/>
+        <rect x="52" y="84" width="208" height="32" rx="8" class="ln thin"/>
+        <text x="66" y="104" class="mono start"><tspan class="dimtext">Bash</tspan>  npm install</text>
+        <rect x="52" y="141" width="208" height="32" rx="8" class="ln thin"/>
+        <text x="66" y="161" class="mono start"><tspan class="dimtext">Edit</tspan>  src/login.tsx</text>
+        <rect x="52" y="198" width="208" height="32" rx="8" class="ln thin"/>
+        <text x="66" y="218" class="mono start"><tspan class="dimtext">WebFetch</tspan> docs.stripe.com</text>
+        <path d="M260 100 H340 M260 157 H340 M260 214 H340" class="soft"/>
+        <rect x="340" y="80" width="240" height="40" rx="10" class="ln"/>
+        <text x="356" y="98" class="mono start">npm → node</text>
+        <text x="356" y="112" class="cap start">ran 3 processes, wrote 214 files</text>
+        <rect x="340" y="137" width="240" height="40" rx="10" class="ln"/>
+        <text x="356" y="155" class="mono start">src/login.tsx</text>
+        <text x="356" y="169" class="cap start">edited, +84 −3 lines</text>
+        <rect x="340" y="194" width="240" height="40" rx="10" class="ln"/>
+        <text x="356" y="212" class="mono start">docs.stripe.com:443</text>
+        <text x="356" y="226" class="cap start">connected, first seen today</text>
+      </svg>
+    </div>
+    <figcaption>Each tool call, joined to what the Mac saw it do.</figcaption>
+  </figure>
+
+  <p>The timeline lays a session out in lanes. Click a prompt and the lanes show only its stretch. Click a command and the
+    trace opens on the call that ran it.</p>
+
+  <figure class="art">
+    <div class="frame">
+      <svg class="draw" viewBox="0 0 600 190" role="img" aria-label="A session's timeline in four lanes, with one prompt's stretch picked out">
+        <text x="20" y="52" class="word">Thinking</text>
+        <text x="20" y="88" class="word">Commands</text>
+        <text x="20" y="124" class="word">Files</text>
+        <text x="20" y="160" class="word">Network</text>
+        <path d="M120 48 H580 M120 84 H580 M120 120 H580 M120 156 H580" class="soft"/>
+        <!-- before and after the picked prompt: quiet -->
+        <rect x="128" y="43" width="60" height="10" rx="5" class="bar dim"/>
+        <rect x="196" y="79" width="40" height="10" rx="5" class="bar dim"/>
+        <rect x="150" y="115" width="70" height="10" rx="5" class="bar dim"/>
+        <rect x="474" y="43" width="44" height="10" rx="5" class="bar dim"/>
+        <rect x="508" y="79" width="62" height="10" rx="5" class="bar dim"/>
+        <rect x="490" y="151" width="30" height="10" rx="5" class="bar dim"/>
+        <!-- the picked prompt -->
+        <rect x="262" y="28" width="196" height="146" rx="10" class="ln thin" stroke-dasharray="4 4"/>
+        <text x="360" y="20" class="cap">PROMPT 2 · 4 MIN</text>
+        <rect x="270" y="43" width="56" height="10" rx="5" class="bar"/>
+        <rect x="334" y="79" width="70" height="10" rx="5" class="bar"/>
+        <rect x="412" y="79" width="38" height="10" rx="5" class="bar"/>
+        <rect x="340" y="115" width="104" height="10" rx="5" class="bar"/>
+        <rect x="372" y="151" width="22" height="10" rx="5" class="bar"/>
+      </svg>
+    </div>
+    <figcaption>One prompt's stretch. The arrows step to the next.</figcaption>
+  </figure>
+
+  <h2><span class="num">08</span>Judged by what came before</h2>
+  <p>A command alone can look harmless. Hostwatch reads it with what the agent did just before, and each session lists what
+    needs a look: <i>Fine</i>, <i>Block</i> or <i>Show in Trace</i>, one finding at a time.</p>
+
+  <figure class="art">
+    <div class="frame">
+      <svg class="draw" viewBox="0 0 600 170" role="img" aria-label="Downloading a script and then running it, or reading SSH keys and then connecting out, each needs a look">
+        <rect x="20" y="20" width="180" height="40" rx="10" class="ln"/>
+        <text x="110" y="45" class="mono" text-anchor="middle">curl -o install.sh</text>
+        <path d="M200 40 H236 M230 35 L236 40 L230 45" class="ln thin"/>
+        <rect x="236" y="20" width="150" height="40" rx="10" class="ln"/>
+        <text x="311" y="45" class="mono" text-anchor="middle">sh install.sh</text>
+        <rect x="20" y="104" width="180" height="40" rx="10" class="ln"/>
+        <text x="110" y="129" class="mono" text-anchor="middle">read ~/.ssh/id_ed25519</text>
+        <path d="M200 124 H236 M230 119 L236 124 L230 129" class="ln thin"/>
+        <rect x="236" y="104" width="150" height="40" rx="10" class="ln"/>
+        <text x="311" y="129" class="mono" text-anchor="middle">connect x.com</text>
+        <path d="M386 40 C420 40 420 82 446 82 M386 124 C420 124 420 82 446 82" class="soft"/>
+        <rect x="446" y="62" width="134" height="40" rx="20" class="ln" stroke-dasharray="4 4"/>
+        <text x="513" y="87" class="word" text-anchor="middle">Needs a look</text>
+      </svg>
+    </div>
+    <figcaption>Downloaded, then ran it. Read your keys, then connected out.</figcaption>
+  </figure>
+
+  <p><b>Project Limits</b> name the places a project's agents may not open, and the sites they may not reach, or the only
+    ones they may. Pause an agent and everything it started stops. Resume goes on from the same point.</p>
+
+  <h2><span class="num">09</span>What a process does, as a map</h2>
+  <p>Ask why a program uses CPU, or what it does. The assistant draws who started it, what it ran, opened and connected to,
+    and says in plain words why it uses CPU and memory. Say <i>Trace node for 30 seconds</i> and it watches closely, then
+    explains.</p>
+
+  <figure class="art">
+    <div class="frame">
+      <svg class="draw" viewBox="0 0 600 230" role="img" aria-label="A process map: Terminal started node, which ran esbuild, opened files and connected to the npm registry">
+        <rect x="20" y="95" width="130" height="40" rx="10" class="ln thin"/>
+        <text x="85" y="120" class="mono" text-anchor="middle">Terminal → zsh</text>
+        <path d="M150 115 H220 M214 110 L220 115 L214 120" class="ln thin"/>
+        <rect x="220" y="88" width="130" height="54" rx="12" class="ln"/>
+        <text x="285" y="112" class="word" text-anchor="middle">node</text>
+        <text x="285" y="130" class="cap">CPU 85% · 1.2 GB</text>
+        <path d="M350 115 C380 115 380 40 410 40 M350 115 H410 M350 115 C380 115 380 190 410 190" class="ln thin"/>
+        <rect x="410" y="20" width="174" height="40" rx="10" class="ln thin"/>
+        <text x="426" y="38" class="mono start">esbuild</text>
+        <text x="426" y="52" class="cap start">ran, the busy one</text>
+        <rect x="410" y="95" width="174" height="40" rx="10" class="ln thin"/>
+        <text x="426" y="113" class="mono start">412 files</text>
+        <text x="426" y="127" class="cap start">opened in the project</text>
+        <rect x="410" y="170" width="174" height="40" rx="10" class="ln thin"/>
+        <text x="426" y="188" class="mono start">registry.npmjs.org</text>
+        <text x="426" y="202" class="cap start">connected</text>
+        <text x="285" y="182" class="cap">“It is building your project.”</text>
+      </svg>
+    </div>
+    <figcaption>Who started it, what it ran, opened and connected to, and why it is busy.</figcaption>
+  </figure>
+
+  <h2><span class="num">10</span>Fewer, clearer questions</h2>
   <p>One command asks once, and every question says what it is about. Tell the chat what got noisy, and a card offers each
     program, folder and exact command to allow. Touch ID approves it.</p>
   <p><b>Pattern Composer</b> (<kbd>⇧⌘P</kbd>) goes the other way: say what work you do, and approve its patterns together.
     It learns from answers you gave the same way three times.</p>
 
-  <h2><span class="num">08</span>Lighter</h2>
+  <h2><span class="num">11</span>Lighter</h2>
   <p>An assistant that is always there has to cost almost nothing while you don't use it. This release moves endless motion
     to the system's animator, hands events to the screen in batches and stops clocks you can't see.</p>
   <dl class="facts">
@@ -203,7 +331,7 @@
     <div><dt>0</dt><dd>redraws for animations on a page you can't see</dd></div>
   </dl>
 
-  <h2><span class="num">09</span>Your model, your call</h2>
+  <h2><span class="num">12</span>Your model, your call</h2>
   <p>Claude, Codex, Gemini or an API, Apple's on-device model, or your own server. What you ask goes only to the model you
     chose, and everything Hostwatch sends is masked first. The assistant can read and open pages. Quitting an app or
     allowing one asks for Touch ID.</p>
