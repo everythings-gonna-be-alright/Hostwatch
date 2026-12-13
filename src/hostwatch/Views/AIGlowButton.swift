@@ -76,7 +76,7 @@ private struct AIGlowButtonStyle: ButtonStyle {
         let pressed = enabled && configuration.isPressed
         let light = scheme == .light
         let round = side ?? (size == .small || size == .mini ? 24 : 30)
-        let strength: Double = !enabled ? 0 : pressed ? (light ? 0.42 : 0.7) : on ? (light ? 0.26 : 0.5) : hovered || lit ? 0.34 : 0.12
+        let strength: Double = !enabled ? 0 : pressed ? (light ? 0.42 : 0.7) : on ? (light ? 0.16 : 0.24) : hovered || lit ? 0.34 : 0.12
         configuration.label
             .font(size == .small || size == .mini ? .callout : .body)
             .imageScale(side == nil ? .medium : .large)
@@ -88,16 +88,22 @@ private struct AIGlowButtonStyle: ButtonStyle {
             }
             .glassEffect(.regular.interactive(), in: Capsule())
             // Pushed in: darker, with an edge, and smaller while the mouse is down. On a light window black over the
-            // glow turned it a muddy grey: there it is a clear violet tint with a thin violet edge instead.
+            // glow turned it a muddy grey: there it is a clear violet tint with a thin violet edge instead. Held (what
+            // it opens is open) is quieter: a faint tint and a hairline, as a selected toolbar button. A bright ring
+            // and a strong glow shouted beside the open chat.
             .overlay {
-                if pressed || on {
+                if pressed {
                     if light {
-                        Capsule().fill(AIGlow.held.opacity(pressed ? 0.16 : 0.09)).allowsHitTesting(false)
-                        Capsule().strokeBorder(AIGlow.held.opacity(pressed ? 0.7 : 0.5), lineWidth: 1).allowsHitTesting(false)
+                        Capsule().fill(AIGlow.held.opacity(0.16)).allowsHitTesting(false)
+                        Capsule().strokeBorder(AIGlow.held.opacity(0.7), lineWidth: 1).allowsHitTesting(false)
                     } else {
-                        Capsule().fill(.black.opacity(pressed ? 0.22 : 0.10)).allowsHitTesting(false)
-                        Capsule().strokeBorder(AIGlow.iconGradient, lineWidth: pressed ? 2 : 1.5).allowsHitTesting(false)
+                        Capsule().fill(.black.opacity(0.22)).allowsHitTesting(false)
+                        Capsule().strokeBorder(AIGlow.iconGradient, lineWidth: 2).allowsHitTesting(false)
                     }
+                } else if on {
+                    Capsule().fill(DS.selectionFill.opacity(0.5)).allowsHitTesting(false)
+                    Capsule().strokeBorder(light ? AIGlow.held.opacity(0.25) : Color.primary.opacity(0.14), lineWidth: 0.5)
+                        .allowsHitTesting(false)
                 }
             }
             .scaleEffect(pressed && !still ? 0.94 : 1)

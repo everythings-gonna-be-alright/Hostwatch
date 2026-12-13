@@ -28,6 +28,9 @@
 
 - **Events in batches** – the app takes the collector's events four times a second, reads each line's kind once at its start and no longer copies the buffer for every line: half the main thread's time on intake. Questions from the firewall and protection still go through at once.
 - **Clocks only on screen** – *Idle 12 min*, a session's timeline and other words that follow the clock tick together, and not at all on a hidden tab.
+### Fixes
+
+- **A calmer Chat button while the chat is open** – a faint tint and a hairline instead of a bright ring and a strong glow.
 
 ## 0.30.0 – Ask your Mac
 
