@@ -41,14 +41,16 @@ struct LiveChip: View {
     let live: AgentTrace.Live
 
     var body: some View {
-        HStack(spacing: 4) {
-            if !Self.waiting(live) { PulseDot(color: .exec) }
-            Text(Self.waiting(live) ? "Waiting for you" : "Working")
+        Group {
+            if Self.waiting(live) {
+                Text("Waiting for you")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8).padding(.vertical, 2)
+                    .background(Capsule().fill(DS.selectionFill))
+            } else {
+                WorkingChip()
+            }
         }
-        .font(.caption.weight(.semibold))
-        .padding(.horizontal, 7).padding(.vertical, 2)
-        .background(Capsule().fill(DS.selectionFill))
-        .liveGlow(!Self.waiting(live), in: Capsule())
         .help(Self.title(live))
     }
 
