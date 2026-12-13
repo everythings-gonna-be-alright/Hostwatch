@@ -184,7 +184,8 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `ListCard`, `SidePanel` | A list on a page and the detail beside it |
 | `PlaceChoices`, `ExceptionChips` | A card's second line of choices and the chips for what you added |
 | `IconSegments` | A segmented switch that needs icons. An item without a symbol shows its title alone, for a picker of spans |
-| `StatusFactView`, `OverviewFigure`, `CardFooter`, `OffHint` | Facts, figures, a card's way onward, an off state that says what to do |
+| `StatusFactView`, `OverviewFigure`, `CardFooter`, `OffHint` | Facts, figures, a card's way onward, an off state that says what to do. A fact that needs you takes `attention` (orange name and edge) and its fix as `action` |
+| `SettingsSidebarPages`, `SettingsHealthStrip` | Settings at a glance: each page's value beside it, an orange dot where it needs you (`SettingsGlance`), and General's facts on top |
 | `KindTile`, `CountCapsule`, `GroupHeader`, `GroupBand` | The Events and Patterns lists |
 | `SearchActiveBar` | What the list is filtered by, and Clear |
 | `QuestionSplit`, `QuestionAnswers`, `QuestionKindHeader`, `QuestionSubject`, `QuestionIcon`, `QuestionFact` | A question that waits for your answer: facts left, judgement right, tinted by `QuestionTint`. The kind leads: a filled tile with its name, its colour down the left edge, and the subject on a labelled line (*Connects to*, *Runs*, *Opens*) |

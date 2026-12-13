@@ -39,7 +39,7 @@ struct SettingsWindowView: View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             searchField
             ScrollView {
-                if ui.search.isEmpty { pages } else { results }
+                if ui.search.isEmpty { SettingsSidebarPages(context: context, ui: ui) } else { results }
             }
             .scrollIndicators(.never)
             .padding(.horizontal, DS.Space.s)
@@ -78,41 +78,6 @@ struct SettingsWindowView: View {
         .frame(height: 32)
         .glassEffect(.regular.interactive(), in: Capsule())
         .onChange(of: ui.search) { ui.pick = 0 }
-    }
-
-    private var pages: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            ForEach(SettingsPage.Group.allCases, id: \.self) { group in
-                // A rule and a headline, so a category reads as a break between pages, not as one more row.
-                if group != SettingsPage.Group.allCases.first {
-                    Divider().padding(.top, DS.Space.m).padding(.horizontal, 6)
-                }
-                Text(group.rawValue)
-                    .font(.headline)
-                    .padding(.top, DS.Space.s).padding(.bottom, DS.Space.xs).padding(.leading, 6)
-                    .accessibilityAddTraits(.isHeader)
-                ForEach(SettingsPage.allCases.filter { $0.group == group }) { row($0) }
-            }
-        }
-    }
-
-    private func row(_ page: SettingsPage) -> some View {
-        let selected = ui.page == page
-        return Button { ui.open(page) } label: {
-            HStack(spacing: DS.Space.s) {
-                SettingsTile(page: page)
-                Text(page.title).lineLimit(1)
-                Spacer(minLength: DS.Space.xs)
-            }
-            .padding(.horizontal, 6)
-            .frame(height: 30)
-            .background {
-                if selected { RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(DS.selectionFill) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 
     @ViewBuilder private var results: some View {

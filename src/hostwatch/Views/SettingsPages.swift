@@ -10,11 +10,15 @@ struct GeneralPane: View {
     @ObservedObject var ui: SettingsState
     let toggleCollector: () -> Void
     let reset: (ResetPlan) -> Void
-    private var fullDiskAccess: Bool { ui.fullDiskAccess }
     @StateObject private var loginItem = LoginItem()
 
     var body: some View {
         Pane {
+            Section {
+                SettingsHealthStrip(collector: collector, updates: updates, ui: ui, toggleCollector: toggleCollector)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+            }
             Section {
                 Toggle("Open Hostwatch at login", isOn: Binding(get: { loginItem.isOn }, set: { loginItem.set($0) })).spotlight(.openAtLogin)
                 if loginItem.needsApproval {
@@ -49,7 +53,7 @@ struct GeneralPane: View {
                                 .disabled(collector.state == .starting && !collector.usesDaemon)
                         }
                     }
-                }.spotlight(.collector)
+                }
                 Toggle(collector.usesDaemon ? "Register the collector when Hostwatch opens" : "Start collector when Hostwatch opens",
                        isOn: $collector.startAtLaunch)
                 LabeledContent("Log") { Button("Show Collector Log") { collector.openLog() } }
@@ -61,29 +65,6 @@ struct GeneralPane: View {
                              more: "The collector runs as a background service: registered once with your password, approved once "
                              + "in Login Items, then started by macOS at boot. Remove… unregisters it (your password again).")
                 }
-            }
-            Section {
-                LabeledContent("Full Disk Access") {
-                    HStack {
-                        Label(fullDiskAccess ? "Granted" : "Not granted",
-                              systemImage: fullDiskAccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                            .foregroundStyle(fullDiskAccess ? .green : .orange)
-                        Button("Open Settings…") { Collector.openFullDiskAccessSettings() }
-                    }
-                }.spotlight(.fullDiskAccess)
-                LabeledContent("Data on disk") {
-                    let v = Vault.shared
-                    Label(v.isSealed ? "Encrypted, key in the \(v.backend.rawValue)" : "Not encrypted",
-                          systemImage: v.isSealed ? "lock.fill" : "lock.open")
-                        .foregroundStyle(v.isSealed ? .green : .orange)
-                        .help(v.problem ?? "Patterns, stories, history and logs are sealed with a key only Hostwatch's own code can use.")
-                }
-            } header: {
-                Text("Permissions")
-            } footer: {
-                Footnote("Needed to watch processes and files.",
-                         more: "The collector watches processes and files only when Hostwatch has Full Disk Access. "
-                         + "After a rebuild, remove Hostwatch from the list and add it again.")
             }
             Section {
                 LabeledContent("Version \(updates.currentVersion)") {

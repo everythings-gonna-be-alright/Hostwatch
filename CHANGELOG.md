@@ -7,6 +7,7 @@
 - **Codex and Gemini guarded too** – *Settings ▸ Coding Agents*: the guard's hook and the read-only MCP server work with Codex CLI and Gemini CLI, not only Claude Code. Codex and Gemini can't ask, so Hostwatch's panel asks for them.
 - **Hold is gone** – *Hold suspicious processes* froze the same launches Protection already holds, and the two answered the same event twice. Protection stays, and the page is now *Heavy Processes*.
 - **Any cloud model, not only Claude Code** – *Settings ▸ Models ▸ Cloud provider and model*: Codex CLI, Gemini CLI, the Claude, OpenAI or Gemini API, or your own OpenAI-compatible server answers Classify with AI, Ask AI, Suggest Rules and the assistant. Gemini CLI runs with every tool denied, Codex in its read-only sandbox.
+- **Settings at a glance** – the sidebar shows each page's current value, such as HUD *On* or Models *Claude*, and an orange dot where something needs you. General opens with the collector, Full Disk Access, encryption and version, each problem with its fix.
 - **Settings, redesigned** – a glass sidebar of eleven pages with search (⌘F, finds settings by the words you use). The HUD page previews the HUD as you set it, AI pages draw where your evidence goes, a dot marks every setting changed from its default, and each page has Restore Defaults. A change offers Undo for ten seconds.
 
 ## 0.30.0 – Ask your Mac
