@@ -139,8 +139,7 @@ struct HUDView: View {
         .foregroundStyle(.white)
         // Legibility shadow: subtle on glass (like macOS does for text over vibrant backgrounds).
         .shadow(color: .black.opacity(model.overlayBackground == .solid ? 0 : 0.45), radius: 0.8)
-        .modifier(HUDSurface(style: model.overlayBackground, tint: model.overlayOpacity,
-                             interactive: !model.overlayClickThrough, shape: hudShape, behindWindow: true))
+        .modifier(HUDSurface(style: model.overlayBackground, tint: model.overlayOpacity, shape: hudShape))
         .overlay(alignment: .leading) {
             // Left edge: width only (the HUD keeps its top-right corner).
             if !model.overlayClickThrough {
@@ -273,11 +272,7 @@ struct HUDView: View {
 struct HUDSurface: ViewModifier {
     let style: OverlayBackground
     let tint: Double
-    let interactive: Bool
     let shape: RoundedRectangle
-    /// The HUD's own panel: glass from AppKit, which bends what is behind the window. SwiftUI's glass bends only what
-    /// the same window draws below it, so on the empty panel it came out as flat tint. The previews keep SwiftUI's.
-    var behindWindow = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     /// Contrast 0…1 → how dark the floor under the text is: 0 none (pure glass), the default 0.45
@@ -294,29 +289,24 @@ struct HUDSurface: ViewModifier {
             .background { layer }
             .clipShape(shape)
             .overlay {
-                if behindWindow, effective != .solid {
-                    // The light rim SwiftUI's glass draws in the preview, which AppKit's glass leaves out.
-                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.5), .white.opacity(0.14), .white.opacity(0.3)],
+                if effective != .solid {
+                    // A light rim, brightest at the top left where the light comes from, with a soft glow inside.
+                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.16), .white.opacity(0.32)],
                                                       startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
-                } else if interactive, effective != .solid {
-                    shape.strokeBorder(.white.opacity(0.28), lineWidth: 0.5)
+                        .shadow(color: .white.opacity(0.18), radius: 4)
+                        .allowsHitTesting(false)
                 }
             }
     }
-
     @ViewBuilder private var layer: some View {
         switch effective {
-        case .glass where behindWindow, .clear where behindWindow:
-            // AppKit tints much harder than SwiftUI at the same alpha: 0.6 of it matches the preview's darkness.
+        case .glass, .clear:
+            // AppKit's glass everywhere, the HUD and its previews alike, so a preview is exactly what you get. SwiftUI's
+            // glass bends only what its own window draws, and on the HUD's empty panel it came out as flat tint.
+            // AppKit tints far harder than SwiftUI at the same alpha: a third of it keeps the light look, and clear
+            // glass darkens faster still, so half of that.
             WindowGlass(clear: effective == .clear,
-                        tint: Self.floor(tint) * (effective == .clear ? 0.5 : 1) * 0.6, cornerRadius: shape.cornerSize.width)
-        case .glass:
-            shape.fill(Color.black.opacity(0.001))
-                .glassEffect(.regular.tint(.black.opacity(Self.floor(tint))), in: shape)
-        case .clear:
-            // Clear glass darkens much faster with a tint: half as much keeps the scale even.
-            shape.fill(Color.black.opacity(0.001))
-                .glassEffect(.clear.tint(.black.opacity(Self.floor(tint) * 0.5)), in: shape)
+                        tint: Self.floor(tint) * (effective == .clear ? 0.5 : 1) * 0.35, cornerRadius: shape.cornerSize.width)
         case .solid:
             ZStack {
                 Rectangle().fill(.thickMaterial)
@@ -327,7 +317,7 @@ struct HUDSurface: ViewModifier {
     }
 }
 
-/// AppKit's Liquid Glass, for a borderless panel over other apps and the desktop.
+/// AppKit's Liquid Glass: it bends what is below it in the window and, on a clear panel, what is behind the window.
 private struct WindowGlass: NSViewRepresentable {
     let clear: Bool
     let tint: Double
@@ -361,8 +351,7 @@ struct HUDBackgroundTile: View {
                 }
                 .padding(8)
                 .shadow(color: .black.opacity(0.3), radius: 0.8)
-                .modifier(HUDSurface(style: style, tint: tint, interactive: false,
-                                     shape: RoundedRectangle(cornerRadius: 8, style: .continuous)))
+                .modifier(HUDSurface(style: style, tint: tint, shape: RoundedRectangle(cornerRadius: 8, style: .continuous)))
             }
             .frame(width: 92, height: 60)
             .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
