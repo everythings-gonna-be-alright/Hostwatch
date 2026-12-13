@@ -25,6 +25,10 @@
 
 - **Collector log** – every line has a timestamp, eslogger's own messages included. Past 5 MB the log rotates, three old ones kept. A deleted log comes back.
 
+### Fixes
+
+- **The main window keeps its minimum size** – 1,240 × 720. It went down to a few hundred points and every page broke.
+
 ## 0.30.0 – Ask your Mac
 
 ### New
