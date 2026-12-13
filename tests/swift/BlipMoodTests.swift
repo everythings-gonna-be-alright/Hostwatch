@@ -21,11 +21,20 @@ import Testing
         #expect(BlipMood.of(M(kind: .answer), working: true) == .thinking)
         #expect(BlipMood.of(answer([row(nil), row(.quiet), row(.good)])) == .happy)
         #expect(BlipMood.of(answer([row(.quiet), row(.danger)])) == .alert && BlipMood.of(answer([row(.attention)])) == .alert)
-        #expect(BlipMood.of(answer(problem: "Claude couldn't be reached")) == .idle)   // a failure isn't a finding
+        #expect(BlipMood.of(answer(problem: "Claude couldn't be reached")) == .puzzled)   // a failure isn't a finding
         #expect(BlipMood.of(M(kind: .command, text: "open the firewall")) == .happy)
         // The model's words can't make it look worried, or calm: only the records' tones count.
         #expect(BlipMood.of(answer(text: "DANGER! Something is very wrong.")) == .happy)
         #expect(BlipMood.of(answer([row(.danger)], text: "All fine, nothing to see.")) == .alert)
+    }
+
+    @Test func listeningAndWatching() {
+        var watch = Assistant.Step(title: "Watching node", state: .running)
+        watch.call = AssistantCall(tool: AssistantTools.watch)
+        #expect(BlipMood.of(M(kind: .answer, steps: [watch]), working: true) == .watching)
+        #expect(BlipMood.of(M(kind: .answer, steps: [watch]), working: true, listening: true) == .listening)   // your voice comes first
+        #expect(BlipMood.of(nil, listening: true) == .listening)
+        #expect(BlipMood.watching.busy && BlipMood.listening.busy && !BlipMood.puzzled.busy)
     }
 }
 
@@ -49,6 +58,33 @@ import Testing
         let c = Blip.motion(mood: .crunching, t: 0.11, since: -1, floats: false)
         #expect(c.typing != 0 && c.ring > 0 && c.scan == 0)
         #expect(BlipMood.crunching.busy && BlipMood.thinking.busy && !BlipMood.idle.busy)
+    }
+
+    /// A hop squashes before it jumps, stretches in the air and squashes as it lands, then stands straight.
+    @Test func squashAndStretch() {
+        #expect(Blip.motion(mood: .happy, t: 0, since: 0.05, floats: false).squash > 0)
+        #expect(Blip.motion(mood: .happy, t: 0, since: 0.3, floats: false).squash < 0)
+        #expect(Blip.motion(mood: .happy, t: 0, since: 0.59, floats: false).squash > 0)
+        #expect(Blip.motion(mood: .idle, t: 0, since: -1, floats: false, poke: 0.1).squash > 0.1)            // a boop squishes
+        #expect(Blip.motion(mood: .idle, t: 0, since: -1, floats: false, poke: Blip.boop + 0.1) == .rest)
+    }
+
+    /// Puzzled shakes its head, then holds the tilt, with Reduce Motion too: the tilt is the face.
+    @Test func puzzledShakesThenTilts() {
+        #expect(Blip.motion(mood: .puzzled, t: 0, since: 0.1, floats: false).tilt != 7)
+        #expect(Blip.motion(mood: .puzzled, t: 0, since: 3, floats: false).tilt == 7)
+        #expect(Blip.Motion.still(.puzzled).tilt == 7 && Blip.Motion.still(.happy) == .rest)
+    }
+
+    @Test func watchingTurnsAndListeningLeans() {
+        let a = Blip.motion(mood: .watching, t: 0.2, since: -1, floats: false), b = Blip.motion(mood: .watching, t: 0.9, since: -1, floats: false)
+        #expect(a.sweep != b.sweep && a.typing == 0)
+        #expect(Blip.motion(mood: .listening, t: 0.3, since: -1, floats: false).dy > 0)
+    }
+
+    @Test func dozingBreathesSlowly() {
+        let a = Blip.motion(mood: .idle, t: 1, since: -1, floats: true, dozing: true)
+        #expect(a.pulse < 0.5 && a.squash > 0)
     }
 
     @Test func onlyTheLargeOnesFloat() {
