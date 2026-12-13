@@ -33,6 +33,10 @@
 
 - **Firewall names more programs** – a connection not named at once is looked up again, a second longer, before the question: Chrome's network helper showed as an unknown program.
 
+### Fixes
+
+- **Running Now: click again to unselect** – a second click on the selected row unselects it and closes its panel. The menu reads *Watch Closely…*, without the name.
+
 ## 0.30.0 – Ask your Mac
 
 ### New

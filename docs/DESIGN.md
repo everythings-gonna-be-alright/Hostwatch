@@ -199,6 +199,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `SettingsSidebarPages`, `SettingsHealthStrip` | Settings at a glance: each page's value beside it, an orange dot where it needs you (`SettingsGlance`), and General's facts on top |
 | `KindTile`, `CountCapsule`, `GroupHeader`, `GroupBand` | The Events and Patterns lists |
 | `SearchActiveBar` | What the list is filtered by, and Clear |
+| `UnselectOnClick` | A click on the selected row of a SwiftUI `Table` unselects it, after the double-click interval (Running Now) |
 | `QuestionSplit`, `QuestionAnswers`, `QuestionKindHeader`, `QuestionSubject`, `QuestionIcon`, `QuestionFact` | A question that waits for your answer: facts left, judgement right, tinted by `QuestionTint`. The kind leads: a filled tile with its name, its colour down the left edge, and the subject on a labelled line (*Connects to*, *Runs*, *Opens*) |
 | `QuestionInboxPanel` | Several questions as a deck: edges behind, a footer to step and answer a program's together |
 | `AIWorkingGlow` | A comet of light round a card or capsule while an AI looks at something (the AI check notices) |

@@ -9,7 +9,7 @@ to the full description, and three subjects have a [longer guide](#longer-guides
 
 Record it with Watch Closely.
 
-1. In *Events*, right-click the program and choose *Watch Selected Process Closely…* (⌥⌘W).
+1. In *Events*, right-click the program and choose *Watch Closely…* (⌥⌘W).
 2. Use the program as you normally would. Hostwatch records it and everything it starts.
 3. Read the summary. **What stands out** comes first, then the processes, the network and the files.
 

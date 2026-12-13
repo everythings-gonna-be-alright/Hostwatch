@@ -367,7 +367,8 @@ includes memory the process shares with others.
 
 #### Process information
 
-Double-click a row, or right-click ▸ *Show Info*, to open a panel below the list.
+Double-click a row, or right-click ▸ *Show Info*, to open a panel below the list. Click the selected row again to
+unselect it and close the panel.
 
 The panel follows the selection until you close it. It shows:
 
@@ -2564,7 +2565,7 @@ Record a program and everything it starts for a minute, then read a plain summar
 
 ![Watch Closely: what a program called CleanMyDisk did in a minute.](../images/site/watch.webp)
 
-- **Where:** right-click an event, *Activity ▸ Watch Selected Process Closely…* (⌥⌘W), or ask the assistant.
+- **Where:** right-click an event, *Activity ▸ Watch Closely…* (⌥⌘W), or ask the assistant.
 - **You do:** read *What stands out*, *Ask* for an explanation, or *Watch Again*.
 - **Default:** 1 minute, from 30 seconds to 5 minutes. Only the summary is kept.
 
@@ -2572,7 +2573,7 @@ Record a program and everything it starts for a minute, then read a plain summar
 
 ##### Using it
 
-1. Right-click an event, or choose Activity ▸ *Watch Selected Process Closely…* (⌥⌘W).
+1. Right-click an event, or choose Activity ▸ *Watch Closely…* (⌥⌘W).
 2. Hostwatch records what its process, and every process it starts, does for 30 seconds, 1, 2 or 5 minutes (the
    window's duration menu). The default is 1 minute.
 3. Recording ends at the time limit, when you click *Stop*, when every watched process has exited, or when the app
@@ -5103,7 +5104,7 @@ to the full description, and three subjects have a [longer guide](#longer-guides
 
 Record it with Watch Closely.
 
-1. In *Events*, right-click the program and choose *Watch Selected Process Closely…* (⌥⌘W).
+1. In *Events*, right-click the program and choose *Watch Closely…* (⌥⌘W).
 2. Use the program as you normally would. Hostwatch records it and everything it starts.
 3. Read the summary. **What stands out** comes first, then the processes, the network and the files.
 
@@ -5427,7 +5428,7 @@ Stopping needs Endpoint Security, the same as launch and file protection.
 
 Want to see everything a package does? Record it.
 
-1. In Hostwatch, right-click your terminal's shell in *Events* and choose *Watch Selected Process Closely…* (⌥⌘W).
+1. In Hostwatch, right-click your terminal's shell in *Events* and choose *Watch Closely…* (⌥⌘W).
 2. Run `npm install` in that terminal. Hostwatch records the shell and everything it starts, for up to 5 minutes.
 3. Read the summary. **What stands out** comes first, then the processes, the network and the files.
 
