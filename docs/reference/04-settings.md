@@ -146,9 +146,10 @@ On top, where evidence goes: this Mac, the local model, the cloud model. What le
 
 - **Before you're asked:** *Check new launches, file access and connections with AI first*. Then how its notices at
   the top right show: *Cards* (one for each check, the default), *One line* (every check in one small line, each
-  outcome as a line for a moment, all the same width) or *Off*. *Show them for* picks the kinds: launches, files, connections. Only the
+  outcome as a line for a moment) or *Off*. *Show them for* picks the kinds: launches, files, connections. Only the
   notices change: the checks still run, and the Decision Log keeps what the AI let go on. A preview at the top shows
   the notices in the style you picked.
+- **One line:** every line is the same width, a long name cut in the middle.
 - **Suggestions:** *Suggest for new patterns automatically* and *Accept AI suggestions without asking*, both off.
 
 ### Settings: Coding Agents
