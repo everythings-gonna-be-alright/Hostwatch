@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **A round seal on empty panels** – the circle over *Select anything on the map* was drawn out of round. Empty states now share one plain round seal.
+
 ## 0.30.0 – Ask your Mac
 
 ### New

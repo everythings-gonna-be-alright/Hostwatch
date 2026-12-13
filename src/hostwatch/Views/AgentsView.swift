@@ -298,9 +298,7 @@ struct AgentsView: View {
     /// While the first look runs: what it does, not "none running".
     private var lookingNow: some View {
         VStack(spacing: DS.Space.m) {
-            ProgressView().controlSize(.regular)
-                .frame(width: 52, height: 52)
-                .glassEffect(.regular, in: Circle())
+            EmptySeal { ProgressView().controlSize(.regular) }
             Text("Looking for coding agents…").font(.headline)
             Text("Hostwatch reads the programs running now and each agent's transcript. Agents that were already running "
                  + "show here in a moment.")
@@ -313,10 +311,7 @@ struct AgentsView: View {
 
     private var noneRunning: some View {
         VStack(spacing: DS.Space.m) {
-            Image(systemName: "sparkles").font(DS.Face.empty).foregroundStyle(.secondary)
-                .frame(width: 52, height: 52)
-                .glassEffect(.regular, in: Circle())
-                .accessibilityHidden(true)
+            EmptySeal("sparkles").accessibilityHidden(true)
             Text(traveling ? "No coding agents in this window" : "No coding agents running").font(.headline)
             Text("When one runs on this Mac, it shows here with what it asked, the commands it runs, the files it reads "
                  + "and writes, and where it connects.")
