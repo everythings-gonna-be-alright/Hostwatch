@@ -824,7 +824,7 @@ struct ActivityWindowView: View {
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
           }
-            HStack {
+            StatusBar {
                 MetricsStrip(metrics: metrics, travel: travel, traveling: traveling)
                 if !traveling { BusiestNow(feed: model.live, shown: model.windowTab == 0 && model.windowShown) }
                 Spacer(minLength: 12)
@@ -845,10 +845,6 @@ struct ActivityWindowView: View {
                     }
                 }
             }
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
-            .padding(.vertical, 6)
         }
         .animation(.smooth(duration: 0.2), value: model.eventInfo)
     }

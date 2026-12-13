@@ -57,19 +57,15 @@ struct StoriesView: View {
     }
 
     private var footer: some View {
-        HStack {
+        StatusBar {
             Text("\(stories.activeCount) open · \(stories.stories.count) total")
             if stories.ignoredCount > 0 {
                 Text("·")
                 Button("Forget Not a Threat (\(stories.ignoredCount))") { stories.clearIgnored() }
-                    .buttonStyle(.glass).controlSize(.small)
+                    .buttonStyle(.glass)
             }
             Spacer()
         }
-        .font(.system(size: 11))
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
     }
 
     private var filtered: [Story] {

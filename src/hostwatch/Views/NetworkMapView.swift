@@ -169,7 +169,7 @@ struct NetworkMapView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.vertical, 12)
+                    .padding(.top, 12)
                     .background {
                         // As many tiles as show clear of the ask bar.
                         Color.clear.padding(.bottom, askBarRoom)
@@ -182,7 +182,7 @@ struct NetworkMapView: View {
                                         interfaceName: interfaceName, actions: actions,
                                         showProcess: hud == nil ? nil : { state.toggleProcess($0) })
                         .frame(width: 300)
-                        .padding(.vertical, 12)
+                        .padding(.top, 12)
                 }
             }
             .padding(.horizontal, 16)
@@ -276,15 +276,12 @@ struct NetworkMapView: View {
     }
 
     private func footer(_ graph: NetworkGraph) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 18) { legend; Spacer(minLength: 12); Text(graph.summary).lineLimit(1) }
-            HStack(spacing: 18) { legend; Spacer(minLength: 0) }
+        StatusBar {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 18) { legend; Spacer(minLength: 12); Text(graph.summary) }
+                HStack(spacing: 18) { legend; Spacer(minLength: 0) }
+            }
         }
-        .font(.system(size: 11))
-        .foregroundStyle(.secondary)
-        .monospacedDigit()
-        .padding(.horizontal, 18)
-        .padding(.bottom, 8)
         .help(graph.summary)
     }
 

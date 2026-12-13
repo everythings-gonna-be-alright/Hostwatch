@@ -241,15 +241,11 @@ struct RulesView: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewport.height = $0 - 32 }   // less the page's padding
             .environment(\.viewportHeight, max(0, viewport.height - askBarRoom))
             Divider()
-            HStack {
-                Text(footer).lineLimit(1)
+            StatusBar {
+                Text(footer)
                 Spacer()
-                Text("\(signatures.yourDecisionCount) of your decisions").monospacedDigit()
+                Text("\(signatures.yourDecisionCount) of your decisions")
             }
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
         }
     }
 

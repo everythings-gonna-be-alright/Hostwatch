@@ -64,6 +64,8 @@ enum DS {
     static let floatingRoom: CGFloat = 14
     /// The height of the window toolbar's own buttons, for one that draws its own glass beside them.
     static let toolbarButton: CGFloat = 36
+    /// The bar at the bottom of a page (`StatusBar`): one height on every page, whatever it holds.
+    static let statusBar: CGFloat = 28
 
     /// The fill of a quiet panel inside glass: glass on glass blurs twice.
     static let insetFill = Color(nsColor: NSColor(name: NSColor.Name("hostwatch.inset")) { appearance in
@@ -76,6 +78,26 @@ enum DS {
     /// Mode, which reads as yellow, and more so inside the toolbar's Liquid Glass lens. Apple's deeper orange stays
     /// orange there and in screenshots.
     static let attention = Color(.sRGB, red: 1.0, green: 0.584, blue: 0.0)
+}
+
+// MARK: Status bar
+
+/// The bar at the bottom of a page: counts and quiet status. The same height, type and margins on every page, so going
+/// from Events to Patterns to Network doesn't move it. What it holds fits the height: sparklines, a small button.
+struct StatusBar<Content: View>: View {
+    var spacing: CGFloat? = nil
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: spacing) { content }
+            .font(.system(size: 11))
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            .lineLimit(1)
+            .controlSize(.small)
+            .padding(.horizontal, DS.Space.m)
+            .frame(height: DS.statusBar)
+    }
 }
 
 // MARK: Cards

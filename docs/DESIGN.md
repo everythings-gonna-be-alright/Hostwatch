@@ -70,6 +70,7 @@ the ones a machine can check.
   measures text as one unwrapped line and gets this wrong.
 - **Fill the window where the content is a dashboard** (charts take the spare height). Lists and forms keep their
   natural height.
+- **A page's bottom bar is `StatusBar`**, never a styled `HStack`: one height on every page, right under the list with no gap.
 - **A sidebar collapses to a rail of icons**, never disappears: where you are and what waits stay in view.
 - **Every state has its room.** Anything with two or more looks (a badge shown or not, *1* or *99+*, a running dot,
   selected or not, a glow) keeps one frame across all of them. Reserve room for the largest state, so nothing jumps
@@ -163,6 +164,7 @@ them.
 | `DS.Radius.notice` | 26 | A notice floating over other apps (the AI check) |
 | `DS.floatingRoom` | 14 | Clear room around glass in a borderless window (questions, AI notices), with no window shadow |
 | `DS.toolbarButton` | 36 | A toolbar button that brings its own glass: as large as the system's beside it |
+| `DS.statusBar` | 28 | The bar at the bottom of a page (`StatusBar`), the same on every page |
 | `AskBarSpace` | 40, 36 | The ask bar's height and its distance from the window's bottom. A page's list wears `clearsAskBar()`, what docks at the bottom `liftsAskBar()` |
 | `DS.Face.data` / `dataLarge` | 11 / 12 monospaced | A path, command or address in a row / the one a panel is about |
 | `DS.Face.mark` / `dot` / `empty` | 9 / 7 / 22 | A chevron or warning beside text / a state dot / an empty page's symbol |
@@ -223,6 +225,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `VoiceButton`, `VoiceLine` | The microphone beside a question field: pushed in while it listens, with a ring that follows the voice, and the line that says so or why it can't |
 | `AIGlowButton` | The one look for asking an AI: a glass capsule with a violet light inside, a circle with `iconOnly`. Pressed, it sinks and darkens with a violet edge (on a light window a clear violet tint and a thin violet edge, never grey), and `on` keeps it so while what it opens is open. With `iconOnly` and `lit` it is Send: a solid circle in the AI's colours with a white arrow, faint while there is nothing to send |
 | `CapsuleActionStyle` | A toolbar action beside `AIGlowButton`: the same glass capsule, type and fixed height, in the text colour (Pattern Composer, Tried to Connect). `iconOnly` makes a true circle as tall (`ClassifyListButton`, the same while Classify with AI runs and after). Never a tinted fill: a status colour goes on the icon alone |
+| `StatusBar` | The bar at the bottom of a page: counts and quiet status in 11-point secondary text, 12 points in from the edges, 28 high. Events, Patterns, Stories, Network and Rules share it, so changing page doesn't move it |
 | `SelectionChip` | "12 Selected ×" in a list's toolbar from two selected rows: the count a command acts on, and Clear (Esc) |
 | `AskBarFlight`, `FlightAnchor` | The ask bar closing into the toolbar's Chat button and back: a clear window flies a glass capsule between two anchored views. Reduce Motion swaps them at once |
 | `spotlight(_:)`, `spotlit(_:)`, `SpotlightRow` | What the assistant points at: a comet and a violet wash round a control, a card or a table row, with `scrollsToSpotlight` on the list. A new control worth finding gets a case in `AssistantElement` |
