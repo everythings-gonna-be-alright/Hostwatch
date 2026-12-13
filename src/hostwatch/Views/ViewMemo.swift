@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 private struct TabOnScreenKey: EnvironmentKey {
@@ -61,5 +62,32 @@ struct SteadyActivity: ViewModifier {
         content
             .environment(\.appearsActive, held ? true : appearsActive)
             .environment(\.controlActiveState, held ? .key : controlActiveState)
+    }
+}
+
+/// Brings stores' changes into a page only while it is on screen. A page kept alive off screen (`PageDeck`) that
+/// observed its stores redrew for nobody on every change: Agents on each batch of events, Running Now's charts every
+/// second. Such a page holds its stores as plain properties, reads `pulse.beat` in its body and wears this. Coming on
+/// screen draws it afresh anyway.
+final class Pulse: ObservableObject {
+    @Published var beat = 0
+}
+
+extension View {
+    func followsWhileShown(_ pulse: Pulse, _ stores: [ObservableObjectPublisher]) -> some View {
+        modifier(FollowsWhileShown(pulse: pulse, changes: Publishers.MergeMany(stores)))
+    }
+}
+
+private struct FollowsWhileShown: ViewModifier {
+    let pulse: Pulse
+    let changes: Publishers.MergeMany<ObservableObjectPublisher>
+    @Environment(\.tabOnScreen) private var onScreen
+
+    func body(content: Content) -> some View {
+        content.onReceive(changes) { _ in
+            guard onScreen else { return }
+            DispatchQueue.main.async { pulse.beat &+= 1 }          // after the change, not before it
+        }
     }
 }

@@ -66,6 +66,10 @@ the ones a machine can check.
 - **Every page works from the minimum window (1,240 × 720 points) to full screen.** Nothing of fixed width may make a
   row wider than the minimum. Bars choose between a full and a compact version with `ViewThatFits` (captions dropped,
   icons alone), and scroll sideways as a last resort. Captions keep one line (`.lineLimit(1).fixedSize()`).
+- **Resizing stays smooth.** Never a `ViewThatFits` inside another one: each measures all its forms on every step of
+  a resize, so nesting multiplies them. The outer bar chooses, and passes the form down (`ShowFilterPicker(icons:)`).
+  What follows the width publishes only what changes the drawing (a column count), never the width itself. Hidden
+  tabs keep their last size. The demo's `resizetiming` scene measures a step, per tab (`HOSTWATCH_RESIZE_TAB`).
 - **Grids of cards measure their width** and choose their columns (`ProtectionOverview.columns`). `ViewThatFits`
   measures text as one unwrapped line and gets this wrong.
 - **Fill the window where the content is a dashboard** (charts take the spare height). Lists and forms keep their
@@ -130,6 +134,13 @@ the ones a machine can check.
   `keyframeAnimator`, `repeatForever` or `TimelineView(.animation)`: those redraw the whole window every frame, its hidden tabs too.
   It stops while its tab isn't on screen (`tabOnScreen`), repeating symbol effects included.
 - **A pick holds across views of the same thing.** Switching views opens the next one on it.
+- **A page answers the click at once.** Tabs, Events' own pages (the list, Running Now, Agents) and the sections of
+  Patterns and Protection switch through `PageDeck`: the click draws the page's shape (`PagePlaceholder`), and the page takes its place a moment later. Never
+  hold the old page on screen while the new one gets ready. A page kept alive off screen follows its stores only
+  while shown (`followsWhileShown`), never by observing them directly.
+- **A sliding panel slides empty.** The chat slides in as glass alone, and its conversation and the page's room follow
+  once it has arrived (`panel.settled`). Nothing every page reads changes while it moves: what lifts the Ask field
+  reports to the `AskBarLifts` board, never through a preference read at the window root.
 - **Undo, not "are you sure".** A quick act on a row happens at once and offers *Undo* beside the list for ten seconds,
   with ⌘Z after that (`AgentUndo`). Ask first only for what can't be taken back, such as ending a program.
 - **Numbers agree with what they summarise.** A card's figures are the totals of its chart, a badge counts what the

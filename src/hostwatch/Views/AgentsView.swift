@@ -29,8 +29,9 @@ struct EventsPaneSwitch: View {
 /// Events ▸ Agents in the window: follows the live list and the sessions itself, so the window doesn't redraw on
 /// every batch, or Time Travel's window and the sessions replayed from it.
 struct AgentsPane: View {
-    @ObservedObject var feed: LiveFeed
-    @ObservedObject var store: AgentSessions
+    let feed: LiveFeed                      // not observed: followed only on screen (`followsWhileShown`)
+    let store: AgentSessions
+    @StateObject private var pulse = Pulse()
     @ObservedObject var travel: TimeTravel
     let traveling: Bool
     let replayed: () -> [AgentSession]
@@ -41,6 +42,7 @@ struct AgentsPane: View {
     let showEvents: (AgentSession) -> Void
 
     var body: some View {
+        let _ = pulse.beat
         let history = feed.history
         // Live: only the agents running now, an ended session leaves the sidebar, a one-off that did nothing never joins.
         AgentsView(sessions: traveling ? replayed() : store.shown, looking: !traveling && !store.looked,
@@ -51,6 +53,7 @@ struct AgentsPane: View {
                    revision: traveling ? travel.revision : max(history.first?.seq ?? 0, history.last?.seq ?? 0),
                    traveling: traveling, search: search, actions: actions, showEvents: showEvents,
                    transcriptPath: { store.transcriptPath(of: $0) }, state: state, desk: desk, pausing: desk.pause)
+            .followsWhileShown(pulse, [feed.objectWillChange, store.objectWillChange])
             // A notification about an agent was clicked.
             .onChange(of: desk.wanted, initial: true) { _, id in
                 guard let id else { return }
@@ -82,6 +85,7 @@ struct AgentsPane: View {
 /// it: its trace, its timeline and its graph.
 struct AgentsView: View {
     let sessions: [AgentSession]
+    @Environment(\.tabOnScreen) private var transcriptShown
     /// Hostwatch just started and hasn't read the running processes yet: none shown doesn't mean none running.
     var looking = false
     /// Sessions that ended in the last half hour, offered when none runs.
@@ -173,7 +177,7 @@ struct AgentsView: View {
             }
         }
         .padding(.bottom, DS.Space.m)
-        .task(id: "\(current?.id ?? 0)|\(current?.isLive == true)|\(traveling)") { await followTranscript() }
+        .task(id: "\(current?.id ?? 0)|\(current?.isLive == true)|\(traveling)|\(transcriptShown)") { await followTranscript() }
         // The one shown stays shown: picked for you once, it doesn't follow whichever agent acted last.
         .onChange(of: current?.id, initial: true) { _, id in
             if let id, !sessions.contains(where: { s in state.selected.map(s.owns) == true }) { state.selected = id }
@@ -184,6 +188,8 @@ struct AgentsView: View {
     /// Reads the shown session's transcript. Claude Code writes it a moment after it starts: a live session without
     /// one looks again every 5 s.
     private func followTranscript() async {
+        // Off screen (kept alive by PageDeck, so no onDisappear): nothing is read for nobody.
+        guard transcriptShown else { state.transcript.stop(); return }
         guard let s = current else { state.transcript.follow(nil, live: false); return }
         while !Task.isCancelled {
             let path = transcriptPath(s)

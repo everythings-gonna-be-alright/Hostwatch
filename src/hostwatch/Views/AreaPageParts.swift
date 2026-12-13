@@ -57,6 +57,22 @@ struct PageBackdrop: View {
     }
 }
 
+/// A tab's page in the moment after you choose it, before its lists are on screen: the page's shape, one quiet card,
+/// solid so the old page can stay under it. Plain shapes on purpose: a material and a spinner made this frame 10 ms
+/// slower, and a spinner shown for a frame or two is only a flicker.
+struct PagePlaceholder: View {
+    /// The page's margins: a whole tab has them, a page inside a tab gets them from it.
+    var inset = true
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+            .fill(Color(nsColor: RowBand.ground))
+            .padding(.horizontal, inset ? 12 : 0).padding(.top, inset ? 10 : 0).padding(.bottom, inset ? 12 : 0)
+            .background(Color(nsColor: .windowBackgroundColor))
+            .accessibilityLabel("Loading")
+    }
+}
+
 /// A list on a page: a card with rounded corners, the list inside clipped to it, as Network's map sits.
 struct ListCard: ViewModifier {
     func body(content: Content) -> some View {

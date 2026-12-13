@@ -11,7 +11,9 @@ struct AssistantDock: ViewModifier {
     /// The page on screen, for what is worth asking there.
     let page: AssistantPlace
     @Environment(\.accessibilityReduceMotion) private var still
+    @StateObject private var lifts = AskBarLifts()
     static let width: CGFloat = 400
+    static let slide = 0.22
 
     func body(content: Content) -> some View {
         let beside = ActivityWindowView.minSize.width + Self.width
@@ -19,13 +21,17 @@ struct AssistantDock: ViewModifier {
         content
             // Still there under a chat that covers it, as hidden tabs are: coming back costs no new layout.
             .allowsHitTesting(!full).accessibilityHidden(full)
-            .padding(.trailing, open && panel.beside ? Self.width : 0)
-            .environment(\.askBarRoom, bar ? AskBarSpace.room : 0)
-            .onPreferenceChange(AskBarLift.self) { [panel] lift in
-                MainActor.assumeIsolated {
+            .padding(.trailing, open && panel.settled && panel.beside ? Self.width : 0)
+            // Steady while the chat opens and closes: a change reached every page, hidden tabs and sections too, and
+            // each scroll view measured its whole content again (64 to 130 ms on every open and close).
+            .environment(\.askBarRoom, settings.enabled && settings.bar ? AskBarSpace.room : 0)
+            .environment(\.askBarLifts, lifts)
+            .onAppear {
+                lifts.changed = { [panel] lift in
                     if lift > panel.lift { panel.giveWay() }              // Time Travel's timeline came up: it would be under the chat
                     if panel.lift != lift { panel.lift = lift }
                 }
+                lifts.changed(lifts.total)                                // what reported before the dock was on screen
             }
             .overlay(alignment: .bottom) {
                 if bar {
@@ -41,22 +47,41 @@ struct AssistantDock: ViewModifier {
                 }
             }
             .overlay(alignment: .trailing) {
+              ZStack(alignment: .trailing) {
                 if open {
-                    AssistantView(assistant: assistant, settings: settings, panel: panel, page: page)
+                    Group {
+                        // Empty glass while it slides in: building the conversation in the slide's first frame stalled it.
+                        if panel.settled { AssistantView(assistant: assistant, settings: settings, panel: panel, page: page) } else { Color.clear }
+                    }
                         .frame(maxWidth: full ? .infinity : Self.width - DS.Space.m, maxHeight: .infinity)
                         // A page of its own: the window's ground, no glass over nothing.
                         .background {
                             if full { Color(nsColor: .windowBackgroundColor).overlay(PageBackdrop(accent: Color(nsColor: AIWorkingGlow.violet))) }
                         }
-                        .glassEffect(full ? .identity : .regular, in: RoundedRectangle(cornerRadius: full ? 0 : DS.Radius.section, style: .continuous))
+                        // One glass in both sizes, the page's ground covering it when full: switching the glass off and
+                        // on made a new glass view each time (35 ms of the switch).
+                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.section, style: .continuous))
                         .padding(.vertical, full ? 0 : DS.Space.m).padding(.trailing, full ? 0 : DS.Space.m)
                         // Side and whole window switch in one step: animating the width laid out the conversation
                         // again every frame (it stuttered), a settle-in scale crashed AppKit, and a keyframe fade left
                         // the side panel blank. Tests draw it after each switch.
                         .transition(still ? .opacity : .move(edge: .trailing).combined(with: .opacity))
                 }
+              }
+              // Only the panel slides: on the whole content, the page's width animated with it, a layout per frame.
+              .animation(.snappy(duration: Self.slide), value: open)
             }
-            .animation(.snappy(duration: 0.22), value: open)
+            .onChange(of: open, initial: true) { _, on in
+                guard panel.settled != on else { return }
+                // A run-loop timer, not the main queue: it also fires while a test spins the run loop.
+                let settle = Timer(timeInterval: still ? 0 : Self.slide + 0.02, repeats: false) { [panel, settings] _ in
+                    MainActor.assumeIsolated {
+                        let now = settings.enabled && panel.shown
+                        if now == on, panel.settled != on { panel.settled = on }   // not switched back meanwhile
+                    }
+                }
+                RunLoop.main.add(settle, forMode: .common)
+            }
             .onGeometryChange(for: Bool.self) { $0.size.width >= beside } action: { panel.beside = $0 }
             .onGeometryChange(for: Bool.self) { $0.size.width >= ToolbarSearchField.roomyWindow } action: { panel.roomy = $0 }
     }

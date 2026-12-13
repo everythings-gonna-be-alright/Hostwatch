@@ -45,7 +45,7 @@ struct ProtectionOverview: View {
                 // Three across when they fit, else two and one, else one per row: the cards' mode switches don't shrink,
                 // and three of them side by side pushed the page past a narrow window's edge.
                 let cards = cardViews(series: series, network: network, range: range, yMax: yMax)
-                let columns = Self.columns(width: layout.width, cards: cards.count)
+                let columns = layout.columns
                 VStack(spacing: 14) {
                     ForEach(Array(stride(from: 0, to: cards.count, by: columns)), id: \.self) { start in
                         HStack(alignment: .top, spacing: 14) {
@@ -63,7 +63,11 @@ struct ProtectionOverview: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)        // a dashboard fills the window, full screen included
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { layout.content = $0; fit() }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in if abs(w - layout.width) >= 1 { layout.width = w } }
+        // Only the number of columns redraws the page: the width itself changed on every step of a window resize.
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+            let columns = Self.columns(width: w, cards: ProtectionArea.allCases.count + (firewall == nil ? 0 : 1))
+            if columns != layout.columns { layout.columns = columns }
+        }
         .onChange(of: viewport) { fit() }
         }
     }
@@ -595,8 +599,8 @@ private struct OverviewCard: ViewModifier {
 /// The charts' height for the window's size (no @State macro with the command line tools).
 final class OverviewLayout: ObservableObject {
     @Published var chartHeight: CGFloat = 120
-    /// The page's width, for how many cards fit side by side.
-    @Published var width: CGFloat = 0
+    /// How many cards fit side by side at the page's width.
+    @Published var columns = 4                      // all of them, before the width is known
     var content: CGFloat = 0
 }
 

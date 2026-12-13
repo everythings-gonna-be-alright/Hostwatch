@@ -9,6 +9,13 @@
 
 - **Read an answer from its start** – what you send moves to the top, and the chat no longer follows each new word to the end. It goes to the end when you reopen it or start a new message.
 - **A calmer Working** – an agent at work shows a breathing dot and *Working*, with light passing over it, as macOS shows work in progress. Running calls and live steps get the same soft pass instead of a light spinning round their edge. It moves in Core Animation and only while you can see it, so the app draws nothing for it.
+### Faster and lighter
+
+- **Smooth window resizing** – a step of a resize took 46 to 59 ms on Events, a visible stutter. Now about 9 ms on Events, Stories and Network, and 18 on Patterns and Protection. Hidden tabs no longer follow the resize, and the filter bar measures itself once instead of nine times.
+- **Tabs answer the click at once** – a click shows the new tab's shape right away, and its page follows once its lists are ready. Before, the old page stayed on screen until then.
+- **Events, Running Now and Agents switch at once too** – each stays ready once opened. Running Now's list of 800 processes appears in about 10 ms instead of 250, and hidden pages no longer redraw in the background.
+- **Protection and Patterns sections switch at once** – a section draws in 25 to 70 ms instead of 90 to 240, each keeps its own scroll position, and hidden sections no longer redraw in the background.
+- **The chat opens and closes without a stall** – the slide's worst frame took 132 ms to open and 81 to close, now about 50 each. Filling the window and going back to the side drop from about 100 and 80 ms to 60.
 
 ## 0.30.0 – Ask your Mac
 

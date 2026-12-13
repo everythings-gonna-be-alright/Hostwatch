@@ -104,6 +104,11 @@ final class RunningProcesses: ObservableObject {
     /// Events ▸ Agents instead of the list. One of the two at most.
     @Published var agentsShowing = false { didSet { if agentsShowing { showing = false } } }
     @Published private(set) var rows: [RunningRow] = []
+    /// Counts lists that replace the shown one whole (the first after opening, a Time Travel moment): the table is
+    /// built afresh for them. SwiftUI's Table diffs a new list row by row against the old, 250 ms for 800 processes,
+    /// where building it with the rows in takes about 25. Lists every 3 s only change numbers and keep the diff.
+    @Published private(set) var generation = 0
+    private var replacing = true
     @Published private(set) var updated: Date?
     @Published private(set) var unavailable = false        // the collector isn't connected
     @Published var selection: RunningRow.ID?
@@ -129,6 +134,7 @@ final class RunningProcesses: ObservableObject {
 
     private func start() {
         guard timer == nil else { return }
+        replacing = true
         ask()
         // A second list soon after the first, so CPU % shows without waiting a whole interval.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
@@ -172,6 +178,7 @@ final class RunningProcesses: ObservableObject {
             seen[key] = (w, now)
         }
         lastWritten = seen
+        if replacing { replacing = false; generation &+= 1 }
         rows = RunningRow.rows(list)
         updated = now
         unavailable = false
@@ -181,6 +188,7 @@ final class RunningProcesses: ObservableObject {
     func showRecorded(_ snapshot: ProcessHistory.Snapshot?, at: Date) {
         guard showing else { return }
         moment = at
+        generation &+= 1
         rows = snapshot.map { RunningRow.rows($0.processes) } ?? []
         updated = snapshot?.at
         recordedAt = snapshot?.recordedAt
@@ -191,6 +199,7 @@ final class RunningProcesses: ObservableObject {
     func showLive() {
         guard moment != nil else { return }
         moment = nil
+        replacing = true
         rows = []
         updated = nil
         if showing { ask() }
@@ -249,8 +258,9 @@ enum ProcessIcons {
 // MARK: - View
 
 struct RunningProcessesView: View {
-    @ObservedObject var running: RunningProcesses
-    @ObservedObject var signatures: SignatureStore
+    let running: RunningProcesses               // not observed: followed only on screen (`followsWhileShown`)
+    let signatures: SignatureStore
+    @StateObject private var pulse = Pulse()
     let search: String
     /// This session's events: launches recorded in them are marked and can be asked about.
     let history: [ActivityEvent]
@@ -264,6 +274,7 @@ struct RunningProcessesView: View {
     @ObservedObject private var light = Spotlight.shared
 
     var body: some View {
+        let _ = pulse.beat
         let q = search.trimmingCharacters(in: .whitespaces).lowercased()
         let rows = RunningRow.grouped(running.rows.filter { $0.matches(q) }.sorted(using: running.sortOrder),
                                       by: grouping, sessions: sessions)
@@ -277,7 +288,7 @@ struct RunningProcessesView: View {
                 // placeholder's height and floats in the middle.
                 placeholder.frame(maxWidth: .infinity, maxHeight: .infinity).listCard()
             } else {
-                table(rows, launchEvent).clearsAskBar()
+                table(rows, launchEvent).id(running.generation).clearsAskBar()
                     .scrollsToSpotlight(rows.lazy.flatMap { $0.children ?? [$0] }.first { light.lights(process: $0.pid) }.map { AnyHashable($0.id) })
                     .listCard()
                 if running.showInfo, let row = running.selected {
@@ -287,6 +298,7 @@ struct RunningProcessesView: View {
         }
         .padding(.bottom, DS.Space.m)               // Agents' bottom edge: the same room under the last card
         .animation(.smooth(duration: 0.2), value: running.showInfo)
+        .followsWhileShown(pulse, [running.objectWillChange, signatures.objectWillChange])
     }
 
     @ViewBuilder private var placeholder: some View {
@@ -303,7 +315,8 @@ struct RunningProcessesView: View {
 
     private func table(_ rows: [RunningRow], _ launchEvent: @escaping (Int, Double) -> ActivityEvent?) -> some View {
         let now = running.updated ?? Date()
-        return Table(selection: $running.selection, sortOrder: $running.sortOrder) {
+        return Table(selection: Binding { running.selection } set: { running.selection = $0 },
+                     sortOrder: Binding { running.sortOrder } set: { running.sortOrder = $0 }) {
             TableColumn("Process", value: \.sortName) { row in
                 Group {
                 Group {

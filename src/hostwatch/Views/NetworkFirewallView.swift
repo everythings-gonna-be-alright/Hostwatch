@@ -4,8 +4,8 @@ import SwiftUI
 /// Protection ▸ Network Firewall, built like the Overview: the firewall's state, mode and facts, its activity beside
 /// what it found most, what waits for you, then the global rules, the app rules and the networks.
 struct NetworkFirewallPage: View {
-    @ObservedObject var firewall: FirewallMonitor
-    @ObservedObject var signatures: SignatureStore
+    let firewall: FirewallMonitor          // not observed: followed only on screen (`followsWhileShown`)
+    let signatures: SignatureStore          // not observed: followed only on screen (`followsWhileShown`)
     let showNetwork: () -> Void
     /// Protection ▸ Found, where the firewall's findings are decided.
     var openFound: () -> Void = {}
@@ -17,8 +17,14 @@ struct NetworkFirewallPage: View {
     private static let noMap = NetworkMapStore(fileURL: nil)
     @StateObject private var memo = ViewMemo<[(FirewallEntry, FirewallDecision)]>()
     @Environment(\.tabOnScreen) private var onScreen
+    @StateObject private var pulse = Pulse()
 
     var body: some View {
+        let _ = pulse.beat
+        return shownBody.followsWhileShown(pulse, [firewall.objectWillChange, signatures.objectWillChange])
+    }
+
+    @ViewBuilder private var shownBody: some View {
         let found = memo.value([firewall.changes, signatures.revision], live: onScreen) {
             firewall.list(status: { signatures.status(forKey: $0) }, byYou: { signatures.decidedByYou($0) })
         }
