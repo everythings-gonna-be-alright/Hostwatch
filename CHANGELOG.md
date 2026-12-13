@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **Calmer questions** – a firewall or protection question no longer has a coloured stripe down its left edge.
+
 ## 0.30.0 – Ask your Mac
 
 ### New
