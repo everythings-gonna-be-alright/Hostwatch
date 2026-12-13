@@ -29,6 +29,10 @@
 
 - **The main window keeps its minimum size** – 1,240 × 720. It went down to a few hundred points and every page broke.
 
+### Fixes
+
+- **Firewall names more programs** – a connection not named at once is looked up again, a second longer, before the question: Chrome's network helper showed as an unknown program.
+
 ## 0.30.0 – Ask your Mac
 
 ### New

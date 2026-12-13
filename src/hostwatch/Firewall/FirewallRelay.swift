@@ -36,7 +36,7 @@ final class FirewallRelay: @unchecked Sendable {   // hooks set before start(); 
     /// Where a redirected connection was going (pf; replaceable in tests).
     var findOriginal: @Sendable (_ tcp: Bool, _ client: IPEndpoint, _ local: IPEndpoint) -> (IPEndpoint, String)? = { PFRedirect.original(tcp: $0, client: $1, local: $2) }
     /// Who had a local port recently, when its socket is already gone by the time the relay looks.
-    var recentOwner: (@Sendable (_ tcp: Bool, _ port: UInt16) -> RecentSockets.Owner?)?
+    var recentOwner: (@Sendable (_ tcp: Bool, _ port: UInt16, _ wait: TimeInterval) -> RecentSockets.Owner?)?
 
     private var listeners: [NWListener] = []
     private var tcpSockets: [Int32] = []
@@ -129,14 +129,25 @@ final class FirewallRelay: @unchecked Sendable {   // hooks set before start(); 
     private func begin(tcp: Bool, client: IPEndpoint) -> RelayFlow {
         lock.lock(); counter += 1; let id = counter; live += 1; lock.unlock()
         var flow = RelayFlow(id: id, tcp: tcp, client: client)
-        if let owner = SocketOwner.find(tcp: tcp, localPort: client.port) {       // now, while it holds the port
+        identify(&flow, wait: 0.15)
+        return flow
+    }
+
+    /// Who owns the flow: the process holding its port now, or the last one macOS's connection statistics saw with
+    /// it. False when neither knows.
+    @discardableResult
+    private func identify(_ flow: inout RelayFlow, wait: TimeInterval) -> Bool {
+        if let owner = SocketOwner.find(tcp: flow.tcp, localPort: flow.client.port) {     // now, while it holds the port
             flow.program = owner.path; flow.pid = owner.pid
-        } else if let owner = recentOwner?(tcp, client.port) {                   // closed already: who it was
+            return true
+        }
+        if let owner = recentOwner?(flow.tcp, flow.client.port, wait) {                  // closed already: who it was
             flow.pid = owner.pid
             flow.name = owner.name
             flow.program = ProcessList.path(Int(owner.pid))
+            return true
         }
-        return flow
+        return false
     }
 
     /// TCP: peek at the first bytes (TLS server name), decide, connect onward, copy both ways; a side's end of
@@ -157,6 +168,11 @@ final class FirewallRelay: @unchecked Sendable {   // hooks set before start(); 
             if n > 0, let host = TLSClientHello.serverName(Array(buf[0..<n])) ?? HTTPRequestHead.host(Array(buf[0..<n])) {
                 flow.host = host
             }
+        }
+        // Not named at once (Chrome's network helper, seen by the connection statistics a moment later, was asked
+        // about as an unknown program): look again, waiting longer. The connection waits for the question anyway.
+        if flow.pid == 0, flow.program.isEmpty, !identify(&flow, wait: 1.0) {
+            Agent.log("firewall: no program found for TCP port \(client.port) to \(flow.host.isEmpty ? dst.description : flow.host)")
         }
         if decide(flow) == .block { flow.blocked = true; close(c); ended(flow); return }
         let began = Date()
