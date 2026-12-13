@@ -1570,6 +1570,8 @@ what one session did, not just what `zsh` or `git` did in general.
   (*Claude in ~, 16:24*).
 - **The trace:** Events ▸ Agents ▸ Trace reads the shown session's transcript on this Mac, every 2 s while it runs.
   Secrets are masked, nothing is saved, and it leaves the Mac only inside an *Ask AI…* about the session.
+  A command belongs to the shell call running then whose words fit it. What Claude Code runs on its own beside a
+  call stays apart in the turn.
 - **Plain words:** commands without the agent's own description go to the local AI model, secrets masked. Its words
   are kept sealed in `command-words.json`.
 - **Tokens in All Sessions:** read from each running session's transcript while that page is on screen. Of one longer

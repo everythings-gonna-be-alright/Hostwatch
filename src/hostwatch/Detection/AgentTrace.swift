@@ -31,6 +31,7 @@ struct TraceTurn: Identifiable {
 enum AgentTrace {
     /// Room around a tool call's start and end: the collector's clock and the transcript's differ a little.
     static let slack = 2.0
+    static let shells: Set<String> = ["zsh", "bash", "sh", "dash", "fish"]
 
     static func build(_ entries: [TranscriptEntry], events: [ActivityEvent], agentPid: Int, project: String,
                       now: Double = Date().timeIntervalSince1970) -> [TraceTurn] {
@@ -75,9 +76,14 @@ enum AgentTrace {
         var owner: [Int: Int] = [:]   // root pid -> index in calls
         for (pid, e) in launch where root(pid) == pid {
             let typed = AgentActivity.commandTitle(e)
+            // Claude Code also runs its own work beside a call (keychain reads, git status polls): a program that is
+            // not the shell a Bash call starts, and whose words fit no call, stays unexplained instead.
+            let shell = shells.contains(e.name)
             let open = calls.indices.filter { i in
-                let k = AgentTranscript.kind(turns[calls[i].turn].steps[calls[i].step].entry.tool)
-                return (k == .shell || k == .search || k == .other) && calls[i].from <= e.ts && e.ts <= calls[i].to
+                let entry = turns[calls[i].turn].steps[calls[i].step].entry
+                let k = AgentTranscript.kind(entry.tool)
+                guard (k == .shell || k == .search || k == .other) && calls[i].from <= e.ts && e.ts <= calls[i].to else { return false }
+                return k == .other || shell || match(typed, entry) > 0
             }
             owner[pid] = open.max { a, b in
                 let sa = match(typed, turns[calls[a].turn].steps[calls[a].step].entry), sb = match(typed, turns[calls[b].turn].steps[calls[b].step].entry)
@@ -128,8 +134,8 @@ enum AgentTrace {
     static func match(_ typed: String, _ call: TranscriptEntry) -> Int {
         let a = typed.trimmingCharacters(in: .whitespaces), b = call.target.trimmingCharacters(in: .whitespaces)
         guard !a.isEmpty, !b.isEmpty else { return 0 }
-        if a == b { return 3 }
-        if b.contains(a) || a.contains(b) { return 2 }
+        if a == b || a == call.full { return 3 }
+        if b.contains(a) || a.contains(b) || (!call.full.isEmpty && call.full.contains(a)) { return 2 }
         let program = { (s: String) in (s.split(separator: " ").first.map(String.init) ?? s).split(separator: "/").last.map(String.init) ?? s }
         if program(a) == program(b) || (call.tool == "Grep" && program(a) == "rg") { return 1 }
         return 0
