@@ -16,6 +16,7 @@ extension AppDelegate {
         wireWorkload()
         wireQuit()
         wireNoise()
+        wireForget()
         // Off takes its menu item along, and with it ⌥⌘A (a hidden item's shortcut does nothing).
         assistantSwitch = assistant.settings.$enabled.sink { [weak self] on in
             self?.assistantMenuItem.isHidden = !on

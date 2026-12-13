@@ -40,6 +40,7 @@
 ### Fixes
 
 - **A script in the agent trace shows in full** – the step's title keeps its first line, opening it shows every line. Programs Claude Code runs on its own, such as keychain reads and git polls, no longer land under the command running then.
+- **Clear Found from the chat** – say *clear everything in Found*, and a card shows how many entries would leave, by program. You forget them with Touch ID. Decisions and patterns stay.
 
 ## 0.30.0 – Ask your Mac
 

@@ -53,6 +53,7 @@ enum AssistantAbilities {
             .init(tool: AssistantTools.highlight, symbol: "sparkle.magnifyingglass", title: "Show it on screen", text: "Opens the right page and lights up what it found.", example: "Highlight what uses the most CPU"),
             .init(tool: AssistantTools.watch, symbol: "binoculars", title: "Watch a process closely", text: "Records what it does from now on, here in the chat, then draws a map.", example: "Trace node for 30 seconds"),
             .init(tool: AssistantTools.quit, symbol: "xmark.app", title: "Quit a program", text: "Shows a card. You quit it with Touch ID.", example: "Close Chrome"),
+            .init(tool: AssistantTools.forget, symbol: "eraser", title: "Clear Found", text: "Shows a card. You forget the entries with Touch ID.", example: "Clear everything in Found"),
             .init(tool: AssistantTools.propose, symbol: "checklist", title: "Patterns of your work", text: "Finds them for Pattern Composer, where you approve.", example: "I do iOS development, find its patterns"),
         ]),
     ]

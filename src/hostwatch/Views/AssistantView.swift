@@ -169,7 +169,7 @@ struct AssistantView: View {
                 .frame(maxWidth: .infinity)
             }
             // New words, not a result you unfold: the list stays where you read.
-            .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count, $0.proposal == nil ? 0 : 1, $0.quit == nil ? 0 : 1, $0.noise == nil ? 0 : 1] }) { scroll.scrollTo("end", anchor: .bottom) }
+            .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count, $0.proposal == nil ? 0 : 1, $0.quit == nil ? 0 : 1, $0.noise == nil ? 0 : 1, $0.forget == nil ? 0 : 1] }) { scroll.scrollTo("end", anchor: .bottom) }
             .onChange(of: assistant.held) { scroll.scrollTo("end", anchor: .bottom) }
         }
         .frame(maxHeight: .infinity)
@@ -327,6 +327,10 @@ struct AssistantMessageView: View, @MainActor Equatable {      // an answer bein
                                    toggleLaunch: { assistant.toggleNoise(message.id, $0.id) },
                                    allow: { assistant.quiet(message.id) }, undo: { assistant.undoQuiet(message.id) },
                                    dismiss: { assistant.dismissNoise(message.id) })
+            }
+            if !working, let forget = message.forget {
+                AssistantForgetCard(forget: forget, touchID: AssistantQuitCard.hasTouchID, go: { assistant.forget(message.id) },
+                                    dismiss: { assistant.dismissForget(message.id) })
             }
             ForEach(message.cards) { card in
                 Button { open(card.target) } label: {
