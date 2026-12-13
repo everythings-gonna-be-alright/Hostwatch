@@ -137,8 +137,10 @@ struct ActivityEvent: Identifiable, Decodable {
     /// "Tue 3 Nov 14:02:11" for a recorded event; the clock time when the day is unknown.
     var dayTime: String {
         guard ts > 0 else { return time }
-        return Date(timeIntervalSince1970: ts).formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)
-            .hour(.twoDigits(amPM: .omitted)).minute().second())
+        return Self.dayTime(Date(timeIntervalSince1970: ts))
+    }
+    static func dayTime(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour(.twoDigits(amPM: .omitted)).minute().second())
     }
 
     /// The event list's search: `query` (already lowercased) in the name, path, detail or host, or the exact PID.
