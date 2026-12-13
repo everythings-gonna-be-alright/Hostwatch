@@ -179,18 +179,16 @@ extension BlipMood {
     var busy: Bool { [.thinking, .crunching, .watching, .listening].contains(self) }
 }
 
-/// Blip for the assistant as it is now: listening while you speak, else the latest message's mood. `calm`: idle
-/// whenever it isn't working (the Ask field shows no verdicts, the chat beside it does).
+/// Blip for the assistant as it is now: listening while you speak, else the latest message's mood. Only in the chat:
+/// the Ask field and the answer above it carry no face.
 struct AssistantBlip: View {
     @ObservedObject var assistant: Assistant
     @ObservedObject var voice: VoiceInput
     var size: CGFloat
-    var calm = false
 
     var body: some View {
         let listening = voice.state == .listening
-        let mood = calm && !assistant.working && !listening ? BlipMood.idle
-            : BlipMood.of(assistant.messages.last, working: assistant.working, listening: listening)
+        let mood = BlipMood.of(assistant.messages.last, working: assistant.working, listening: listening)
         BlipView(mood: mood, size: size, lively: true, level: voice.level)
     }
 }
