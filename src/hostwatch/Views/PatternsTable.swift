@@ -56,7 +56,7 @@ struct PatternsTable: NSViewRepresentable {
         outline.rowSizeStyle = .custom
         outline.intercellSpacing = NSSize(width: 3, height: 2)
         outline.usesAlternatingRowBackgroundColors = false
-        outline.backgroundColor = RowBand.ground
+        outline.backgroundColor = .clear                     // the ground is the scroll view's (RowBand.groundUnder)
         outline.allowsMultipleSelection = true
         outline.allowsColumnReordering = false
         outline.indentationPerLevel = 0     // a lone pattern and a grouped one line up: the heading marks the group
@@ -76,6 +76,7 @@ struct PatternsTable: NSViewRepresentable {
         scroll.drawsBackground = false
         scroll.contentView.drawsBackground = false
         scroll.documentView = outline
+        RowBand.groundUnder(scroll)
         scroll.hasVerticalScroller = true
         scroll.hasHorizontalScroller = true
         scroll.autohidesScrollers = true

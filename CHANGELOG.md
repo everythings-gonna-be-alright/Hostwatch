@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **No seam at the bottom of Events and Patterns** – the list's ground now runs under the ask bar's room and a trackpad swipe's overscroll, instead of stopping at the last row.
+
 ## 0.30.0 – Ask your Mac
 
 ### New
