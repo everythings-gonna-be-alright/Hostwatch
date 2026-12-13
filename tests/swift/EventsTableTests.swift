@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Testing
 @testable import Hostwatch
 
@@ -31,5 +31,16 @@ import Testing
         let old = Array(ids[0..<4])
         let edit = EventsTable.Coordinator.prependAndTrim(from: old, to: old.reversed())
         #expect(edit?.inserted == 3 && edit?.removed == IndexSet(integersIn: 1..<4))
+    }
+}
+
+/// A narrow window showed only the minutes: Time never gets narrower than a whole time, and only Detail gives way.
+@MainActor @Suite struct EventsTimeColumn {
+    @Test func timeIsNeverNarrowerThanAWholeTime() {
+        let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        func width(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: [.font: font]).width }
+        #expect(EventsTable.timeWidth(withDay: false) >= width("23:59:59.99") + 24)
+        #expect(EventsTable.timeWidth(withDay: true) >= width(ActivityEvent.dayTime(Date())) + 24)
+        #expect(EventsTable.timeWidth(withDay: true) > EventsTable.timeWidth(withDay: false))
     }
 }
