@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **A calmer Chat button while the chat is open** – a faint tint and a hairline instead of a bright ring and a strong glow.
+
 ## 0.30.0 – Ask your Mac
 
 ### New
