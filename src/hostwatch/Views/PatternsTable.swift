@@ -61,7 +61,9 @@ struct PatternsTable: NSViewRepresentable {
         outline.allowsColumnReordering = false
         outline.indentationPerLevel = 0     // a lone pattern and a grouped one line up: the heading marks the group
         outline.headerView = LegendHeaderView(frame: NSRect(x: 0, y: 0, width: 0, height: 28))
-        outline.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
+        // The Pattern column takes up or gives up the room when the list's width changes (`fit`). Only the last
+        // column did, and it could give 20 points: opening the inspector pushed Decided By and the group buttons off.
+        outline.columnAutoresizingStyle = .noColumnAutoresizing
         outline.dataSource = context.coordinator
         outline.delegate = context.coordinator
         outline.target = context.coordinator
@@ -79,6 +81,9 @@ struct PatternsTable: NSViewRepresentable {
         scroll.autohidesScrollers = true
         context.coordinator.outline = outline
         context.coordinator.apply(self, reload: true)
+        scroll.contentView.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.widthChanged),
+                                               name: NSView.frameDidChangeNotification, object: scroll.contentView)
         return scroll
     }
 
@@ -143,7 +148,34 @@ struct PatternsTable: NSViewRepresentable {
                 let at = outline.column(withIdentifier: .init(c.id))
                 if at >= 0, at != i { outline.moveColumn(at, toColumn: i) }
             }
-            outline.sizeLastColumnToFit()
+            fit()
+        }
+
+        @objc func widthChanged() { fit() }
+
+        /// The columns fill the visible width exactly: the Pattern column gets what is left, and when it is at its
+        /// least the others give up room down to theirs, right to left. Only when all are at their least does the list
+        /// scroll sideways. Measured from the laid-out columns: the inset style pads both sides, and adding up widths
+        /// and spacing missed that padding and cut off the last column.
+        func fit() {
+            guard let outline, let room = outline.enclosingScrollView?.contentView.bounds.width, room > 0 else { return }
+            let columns = outline.tableColumns
+            let fillID = parent.twoLine ? "process" : "pattern"
+            guard !columns.isEmpty, let fill = columns.first(where: { $0.identifier.rawValue == fillID }) else { return }
+            outline.tile()
+            let used = outline.rect(ofColumn: columns.count - 1).maxX + outline.rect(ofColumn: 0).minX
+            var spare = (room - used).rounded(.down)
+            guard abs(spare) >= 1 else { return }
+            let width = min(max(fill.width + spare, fill.minWidth), fill.maxWidth)
+            spare -= width - fill.width
+            fill.width = width
+            guard spare < 0 else { return }
+            var over = -spare
+            for c in columns.reversed() where c !== fill && over > 0 {
+                let give = min(over, c.width - c.minWidth)
+                c.width -= give
+                over -= give
+            }
         }
 
         private func load(_ rows: [PatternItem], version: Int) {
