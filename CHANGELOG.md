@@ -32,6 +32,9 @@
 
 - **A calmer Chat button while the chat is open** – a faint tint and a hairline instead of a bright ring and a strong glow.
 - **Clearer Protection cards** – Launches, Files and Network each wear their Events colour, with a seal and a line saying what they watch: programs that start, open the places you protect, or connect out.
+### Fixes
+
+- **Calmer questions** – a firewall or protection question no longer has a coloured stripe down its left edge.
 
 ## 0.30.0 – Ask your Mac
 

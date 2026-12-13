@@ -223,7 +223,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `KindTile`, `CountCapsule`, `GroupHeader`, `GroupBand` | The Events and Patterns lists |
 | `SearchActiveBar` | What the list is filtered by, and Clear |
 | `UnselectOnClick` | A click on the selected row of a SwiftUI `Table` unselects it, after the double-click interval (Running Now) |
-| `QuestionSplit`, `QuestionAnswers`, `QuestionKindHeader`, `QuestionSubject`, `QuestionIcon`, `QuestionFact` | A question that waits for your answer: facts left, judgement right, tinted by `QuestionTint`. The kind leads: a filled tile with its name, its colour down the left edge, and the subject on a labelled line (*Connects to*, *Runs*, *Opens*) |
+| `QuestionSplit`, `QuestionAnswers`, `QuestionKindHeader`, `QuestionSubject`, `QuestionIcon`, `QuestionFact` | A question that waits for your answer: facts left, judgement right, tinted by `QuestionTint`. The kind leads: a filled tile with its name, its colour faintly over the top (no stripe down the edge), and the subject on a labelled line (*Connects to*, *Runs*, *Opens*) |
 | `QuestionInboxPanel` | Several questions as a deck: edges behind, a footer to step and answer a program's together |
 | `AIWorkingGlow` | A comet of light round a card or capsule while an AI looks at something (the AI check notices) |
 | `FoldingPanel` | A panel on the right with its hide button in its own corner, folding to a slim rail |
