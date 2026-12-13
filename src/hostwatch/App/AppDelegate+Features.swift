@@ -262,9 +262,8 @@ extension AppDelegate {
                 a.settings.commandsOnly = false
                 a.settings.engine = .claude          // a fresh demo folder has no engine chosen: the question waited for one
                 a.makeBrain = { _ in DemoAssistantBrain() }
-                // The demo writes no history, so a real trace finds nothing and the step showed as failed.
-                a.lookup = { _ in Assistant.Found(text: "CleanMyDisk (pid 4012): launched from Downloads, read Safari cookies "
-                                                  + "and the login keychain, wrote a launch agent, connected to update.cleanmydisk-cdn.xyz.") }
+                // The demo writes no history: a real trace found nothing, the step failed and no map was drawn.
+                a.lookup = { _ in await DemoAssistantBrain.cleanerTrace() }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                     _ = a.send("What did CleanMyDisk do?")
                     Task { @MainActor in
