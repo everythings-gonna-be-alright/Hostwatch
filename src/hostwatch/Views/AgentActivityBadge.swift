@@ -42,8 +42,8 @@ struct ActivityBadge: View {
 
     var body: some View {
         if paused {
-            Label("Paused", systemImage: "pause.fill").font(.caption.weight(.semibold)).labelStyle(.titleAndIcon)
-                .padding(.horizontal, 7).padding(.vertical, 1)
+            Label("Paused", systemImage: "pause.fill").labelStyle(.titleAndIcon)
+                .stateChip()
                 .background(Capsule().fill(DS.attention.opacity(0.18)))
                 .fixedSize()
         } else {
@@ -59,9 +59,8 @@ struct ActivityBadge: View {
                     WorkingChip()
                 } else {
                     Text(Self.short(a, now: ctx.date))
-                        .font(.caption.weight(.semibold))
+                        .stateChip()
                         .foregroundStyle(.secondary)
-                        .padding(.horizontal, 8).padding(.vertical, 2)
                         .background(Capsule().fill(DS.insetFill))
                 }
             }
