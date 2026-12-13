@@ -140,6 +140,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
     lazy var fullAssistantMenuItem = item("Assistant in Full Window", #selector(toggleFullAssistant), key: "a", modifiers: [.command, .option, .shift])
     /// Watch Closely windows, by session id.
     var watches: [String: (session: WatchSession, window: NSWindow)] = [:]
+    /// Watches the assistant runs in the chat, without a window.
+    var chatWatches: [String: WatchSession] = [:]
     /// Learns this Mac's normal behaviour in waves after the first launch (a fresh pattern store).
     lazy var baseline = BaselineLearner(store: signatures, classifier: classifier,
                                                 freshInstall: signatures.total == 0)
@@ -207,7 +209,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             self?.running.receive(list)
             self?.processRecorder.receive(list)             // about once a minute, for Running Now in Time Travel
             self?.sessions.learn(list)
-            for w in self?.watches.values.map({ $0.session }) ?? [] { w.receive(processes: list) }    // Watch Closely: CPU and memory
+            for w in (self?.watches.values.map({ $0.session }) ?? []) + (self?.chatWatches.values.map { $0 } ?? []) { w.receive(processes: list) }    // Watch Closely: CPU and memory
         }
         // The process list at once on connecting: agents already running show in Agents within a second, not at the
         // next list (a minute, or never while history and Running Now are off). A minute without one ends the wait.

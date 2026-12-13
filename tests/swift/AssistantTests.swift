@@ -172,14 +172,27 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         #expect(a.messages.last!.steps.map(\.title) == ["Highlighted 2 processes in Running Now"])
     }
 
-    @Test func watchingAProcessStartsWatchCloselyAndTracingIsReading() async {
-        let brain = ScriptedBrain(["Watching it.\n" + block(#"{"tool": "watch_process", "arguments": {"pid": 4242, "seconds": 100}}"#)])
+    @Test func watchingAProcessRecordsItInTheChatAndTracingIsReading() async {
+        let brain = ScriptedBrain(["Watching it.\n" + block(#"{"tool": "watch_process", "arguments": {"pid": 4242, "seconds": 100}}"#),
+                                   "It read its config and connected once."])
         let a = assistant(brain)
-        var shown: [AssistantTarget] = []
-        a.open = { shown.append($0); return "Watch Closely on node (4242) for 120 s" }
-        await ask(a, "watch node closely")
-        #expect(shown == [.watch(pid: 4242, seconds: 120)], "the nearest length Watch Closely offers")
-        #expect(a.messages.last!.steps.map(\.title) == ["Started Watch Closely on node (4242) for 120 s"])
+        var asked: [(Int, Int)] = []
+        a.watchProcess = { pid, seconds, progress in
+            asked.append((pid, seconds))
+            progress("Watching node closely · 10 of \(seconds) s")
+            var p = BehaviorProfile(pid: pid, name: "node", path: "/usr/local/bin/node", home: "/Users/me")
+            p.seconds = Double(seconds)
+            p.network = ["TCP registry.npmjs.org:443": 1]
+            p.events = 3
+            return .init(profile: p, map: ProcessMap(profile: p, usage: [], ancestors: ["zsh"]))
+        }
+        await ask(a, "trace node")
+        #expect(asked.map(\.0) == [4242] && asked.map(\.1) == [120], "the nearest length Watch Closely offers")
+        let step = a.messages.last!.steps.first!
+        #expect(step.title == "Watched node closely for 120 s")
+        #expect(step.result?.map != nil, "the map is drawn in the chat")
+        #expect(brain.got[1].last!.text.contains("registry.npmjs.org"), "the model reads what it did")
+        #expect(a.messages.last!.text == "It read its config and connected once.")
         let full = AssistantTools.instructions(brief: false), brief = AssistantTools.instructions(brief: true)
         #expect(full.contains("- watch_process:") && full.contains("tracing a process with trace_process is reading"))
         #expect(brief.contains("- trace_process:"), "a small model is told it can trace")

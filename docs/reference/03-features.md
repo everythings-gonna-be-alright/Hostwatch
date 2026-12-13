@@ -1815,7 +1815,7 @@ What stands out uses local rules that flag:
 - mass renames
 
 Many hits in one place make one line, and a program in its own data (Chrome in its profile) is not a warning. The
-five most telling show first, *Show More* opens the rest.
+five most telling show first, *Show More* opens the rest. Files show their first five folders the same way.
 
 Below that you see processes as a tree, then network, other processes, persistence, privileges, system, services,
 files grouped by folder (changes first) and event counts.
@@ -2501,7 +2501,8 @@ It glances around now and then, hops and waves when an answer is done, and start
   Travel. *Take me back to 10 am* opens Time Travel there.
 - **What a process does:** *Why does node use so much CPU? What does mds_stores do?* It traces the process and draws a
   map, with why it uses CPU and memory in plain words.
-- **Watch one live:** *Watch node closely for a minute.* It opens Watch Closely on the running process.
+- **Watch one live:** *Trace node for 30 seconds.* It runs Watch Closely here in the chat, counting the seconds, then
+  draws the map with what stands out and explains what it did.
 - **What happened in a time range:** *What ran between 2 and 3 pm? What connected to the internet yesterday 9:30 to 10?*
   Times are this Mac's. The ⓘ on an event shows it in full: the second it happened, the command, the process and its
   parent, where it connected.

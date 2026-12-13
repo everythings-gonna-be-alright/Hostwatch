@@ -155,8 +155,8 @@ struct AssistantCall: Equatable, Sendable {
         if tool == AssistantTools.highlight { return AssistantHighlight(v).map(AssistantTarget.highlight) }
         if tool == AssistantTools.watch {
             guard let pid = (v["pid"] as? NSNumber)?.intValue ?? Int(v["pid"] as? String ?? ""), pid > 1 else { return nil }
-            let asked = (v["seconds"] as? NSNumber)?.intValue ?? 60
-            return .watch(pid: pid, seconds: AssistantTools.watchSeconds.min { abs($0 - asked) < abs($1 - asked) } ?? 60)
+            let asked = (v["seconds"] as? NSNumber)?.intValue ?? AssistantTools.watchDefault
+            return .watch(pid: pid, seconds: AssistantTools.watchSeconds.min { abs($0 - asked) < abs($1 - asked) } ?? AssistantTools.watchDefault)
         }
         for kind in ["story", "domain", "process", "agent", "time", "place"] {
             guard let raw = v[kind] as? String ?? (v[kind] as? NSNumber)?.stringValue, !raw.isEmpty else { continue }
@@ -193,7 +193,7 @@ struct AssistantCall: Equatable, Sendable {
         case "threat_hits": return "Read the threat-list matches"
         case AssistantTools.open: return "Opened a page"
         case AssistantTools.highlight: return "Pointed at it"
-        case AssistantTools.watch: return "Started Watching \(value("pid")) Closely"
+        case AssistantTools.watch: return "Watching \(value("pid")) closely"
         case AssistantTools.quit: return "Asked you to quit"
         case AssistantTools.quiet: return "Looked for what keeps asking"
         case AssistantTools.propose: return "Looked for the patterns of your work"
@@ -208,6 +208,7 @@ enum AssistantTools {
     /// Opens Watch Closely on a running process: it records what the process does from now on, and changes nothing.
     static let watch = "watch_process"
     static let watchSeconds = [30, 60, 120, 300]
+    static let watchDefault = 30
     /// Puts a list in front of the person, who approves it or doesn't. Nothing is marked by it (ADR 0037).
     static let propose = "propose_safe"
     /// Puts processes to quit in front of the person, who does it with Touch ID or doesn't (ADR 0039).
@@ -215,7 +216,7 @@ enum AssistantTools {
     /// Puts programs to allow in their folders in front of the person, to quiet protection's questions (ADR 0040).
     static let quiet = "quiet_noise"
     static func asks(_ name: String) -> Bool { name == propose || name == quit || name == quiet }
-    static func shows(_ name: String) -> Bool { name == open || name == highlight || name == watch }
+    static func shows(_ name: String) -> Bool { name == open || name == highlight }
 
     /// The lookups, by name. A list of its own on purpose: a tool added to the MCP server later, one that changes
     /// something above all, isn't the assistant's until it is written here.
@@ -226,7 +227,7 @@ enum AssistantTools {
     static let essentials: Set<String> = ["hostwatch_overview", "search_events", "search_patterns", "list_stories", "get_story", "list_domains", "top_processes", "process_usage",
                                           "trace_process"]
 
-    static func allows(_ name: String) -> Bool { shows(name) || asks(name) || lookups.contains(name) }
+    static func allows(_ name: String) -> Bool { shows(name) || asks(name) || name == watch || lookups.contains(name) }
 
     /// One line of shown text from a model: no line breaks, no control or direction-changing characters.
     static func plain(_ text: String, _ limit: Int) -> String {
@@ -290,11 +291,11 @@ enum AssistantTools {
         notifies too often, such as after an agent or a build wrote many files. Arguments: since (when it started, default 2h), \
         program (optional, a name from a result or their words). They allow it there with Touch ID and it stays watched. You \
         can't: say in a sentence what is on it, naming the last file it asked about.
-        - \(watch): Opens Watch Closely on a running process: Hostwatch records everything it and what it starts do from now \
-        on, for seconds (30, 60, 120 or 300, default 60), then draws a map and explains it in its own window. Arguments: pid \
-        (of a running process, from a result), seconds. Use it when the person asks to watch, monitor or record a process \
-        live. To explain what a process did already, or why it uses CPU or memory, call trace_process instead: Hostwatch \
-        draws its answer as a map.
+        - \(watch): Watch Closely, here in the chat: Hostwatch records everything a running process and what it starts do \
+        from now on, for seconds (30, 60, 120 or 300, default 30), and where its CPU and memory go. The answer waits for it, \
+        then you get what it did and Hostwatch draws the map. Arguments: pid (of a running process, from a result), seconds. \
+        Use it when the person asks to trace, watch, monitor or record a process live, find its pid first. To explain what \
+        a process did already, call trace_process instead.
         \(quitting(brief))
         Times (since, until, time): "30m", "24h", "7d", "today", "yesterday", or this Mac's local time as the person says it: \
         "14:00", "3 pm", "yesterday 9:30", "2026-12-11 14:00". For a range ("between 2 and 3 pm") give both since and until.

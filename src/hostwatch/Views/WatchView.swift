@@ -115,6 +115,7 @@ final class WatchSession: ObservableObject, Identifiable {
 struct WatchView: View {
     @ObservedObject var session: WatchSession
     @StateObject private var moreHighlights = ExpandState()
+    @StateObject private var moreFiles = ExpandState()
     /// Off only for rendering previews (scroll views don't render offscreen).
     var scrollable = true
 
@@ -324,7 +325,9 @@ struct WatchView: View {
                     Text("Plus \(p.routineReads) routine system reads (libraries, locale, certificates, preferences), listed last.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                ForEach((FileGroup.groups(p.files, home: p.home).prefix(40) + routine.prefix(20)).map { $0 }) { group in
+                // Five folders, the rest on request, as in What stands out: changes come first, routine reads last.
+                let groups = Array(FileGroup.groups(p.files, home: p.home).prefix(40) + routine.prefix(20))
+                ForEach(moreFiles.open ? groups : Array(groups.prefix(Self.highlightsShown))) { group in
                     DisclosureGroup {
                         VStack(alignment: .leading, spacing: 4) {
                             ForEach(group.files.prefix(100), id: \.path) { f in
@@ -349,6 +352,13 @@ struct WatchView: View {
                             Text(group.summary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
+                }
+                if groups.count > Self.highlightsShown {
+                    Button(moreFiles.open ? "Show Fewer" : "Show \(groups.count - Self.highlightsShown) More Folders") {
+                        withAnimation(.snappy) { moreFiles.open.toggle() }
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.callout)
                 }
             }
         }

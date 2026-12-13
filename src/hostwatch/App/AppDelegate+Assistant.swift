@@ -6,6 +6,9 @@ import Combine
 extension AppDelegate {
     func wireAssistant() {
         assistant.open = { [weak self] in self?.openForAssistant($0) }
+        assistant.watchProcess = { [weak self] pid, seconds, progress in
+            await self?.watchForChat(pid: pid, seconds: seconds, progress: progress) ?? .init(problem: "Hostwatch is closing.")
+        }
         assistant.card = { [weak self] in self?.assistantCard($0) }
         assistant.scene = { [weak self] in self?.assistantScene() ?? "" }
         assistant.page = { [weak self] in self?.assistantPage() ?? .events }
@@ -234,3 +237,28 @@ extension AppDelegate {
             + Assistant.framed("selection", rows.joined(separator: "\n"), limit: 1_200)
     }
 }
+
+extension AppDelegate {
+    /// Watch Closely for the chat: the same recording as the window, without it. Waits until the recording ends,
+    /// saying how far it is, and gives back the profile and its map.
+    func watchForChat(pid: Int, seconds: Int, progress: @escaping @MainActor (String) -> Void) async -> Assistant.WatchOutcome {
+        let path = ProcessList.path(pid)
+        guard !path.isEmpty else { return .init(problem: "Process \(pid) isn't running. Find it again first.") }
+        let name = (path as NSString).lastPathComponent
+        let session = WatchSession(pid: pid, name: name, path: path, seconds: Double(seconds))
+        session.send = AppPaths.isDemo ? { _ in true } : { [weak self] watch in self?.model.sendWatch(watch) ?? false }
+        session.requestProcesses = { [weak self] in self?.model.requestProcesses() ?? false }
+        chatWatches[session.id] = session
+        defer { chatWatches[session.id] = nil }
+        session.start()
+        while session.isRecording {
+            if Task.isCancelled { session.stop() }
+            let done = Int(session.profile?.seconds ?? 0)
+            progress("Watching \(name) closely · \(done) of \(seconds) s")
+            try? await Task.sleep(for: .seconds(1))
+        }
+        if case .failed(let why) = session.state { return .init(problem: why) }
+        return .init(profile: session.profile, map: session.map)
+    }
+}
+
