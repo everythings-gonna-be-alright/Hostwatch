@@ -54,6 +54,10 @@
 
 - **No light circling the Chat button or what is highlighted** – while the assistant answers, the chat shows it working. What it highlights gets a violet outline, with no dot running round it.
 
+### Fixes
+
+- **The chat opens at the latest messages** – on the side or in the whole window, not at the start of the conversation.
+
 ## 0.30.0 – Ask your Mac
 
 ### New
