@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Blip thinks where the answer will be** – while the AI works on your question, Blip thinks in its place, instead of a spinner.
+
 ## 0.30.0 – Ask your Mac
 
 ### New
