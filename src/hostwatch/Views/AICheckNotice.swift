@@ -143,6 +143,8 @@ final class AICheckNotices: ObservableObject {
     /// A card's width and the room around it for the glass's edge.
     static let cardWidth: CGFloat = 360
     static let margin = DS.floatingRoom
+    /// Every one-line notice is this wide, so a column of them lines up instead of following each name's length.
+    static let lineWidth: CGFloat = 280
     static var columnWidth: CGFloat { cardWidth + 2 * margin }
     /// Cards side by side at most. More than this: the last one becomes a stack, the rest behind it.
     static let shownAtOnce = 3
@@ -222,9 +224,11 @@ struct CompactNotices: View {
                     Icons(paths: checking.map(\.path))
                     Text(AICheckNotices.checkingLine(checking.map(\.name)))
                         .font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                    Spacer(minLength: 0)
                     SecondsLeft(started: first.started)
                 }
                 .padding(.leading, 6).padding(.trailing, 6).padding(.vertical, 5)
+                .frame(width: AICheckNotices.lineWidth)
                 .glassEffect(.regular, in: Capsule())
                 .overlay { AIWorkingGlow(cornerRadius: .infinity) }
                 .help("\(engine) is looking")
@@ -236,10 +240,12 @@ struct CompactNotices: View {
                     Image(nsImage: ProcessIcons.icon(item.path)).resizable().frame(width: 20, height: 20)
                     Text(allowed ? "\(item.name) allowed this time" : "\(item.name) needs you")
                         .font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                    Spacer(minLength: 0)
                     Image(systemName: allowed ? "checkmark.circle.fill" : "hand.raised.circle.fill")
                         .font(.system(size: 16)).foregroundStyle(allowed ? Color.green : DS.attention)
                 }
                 .padding(.leading, 6).padding(.trailing, 8).padding(.vertical, 5)
+                .frame(width: AICheckNotices.lineWidth)
                 .glassEffect(.regular, in: Capsule())
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             }
@@ -452,7 +458,8 @@ struct AICheckNoticePreview: View {
                 .padding(DS.Space.s)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
-        .frame(height: style == .cards ? 230 : 130)
+        // One height for every style: switching doesn't move the settings below.
+        .frame(height: 230)
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
         .animation(.snappy, value: style)
         .accessibilityElement(children: .ignore)
