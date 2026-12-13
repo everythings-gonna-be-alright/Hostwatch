@@ -44,8 +44,7 @@ struct LiveChip: View {
         Group {
             if Self.waiting(live) {
                 Text("Waiting for you")
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 8).padding(.vertical, 2)
+                    .stateChip()
                     .background(Capsule().fill(DS.selectionFill))
             } else {
                 WorkingChip()
