@@ -160,7 +160,7 @@ struct CallRow: View {
         .contextMenu {
             Button("Copy") {
                 NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(e.target, forType: .string)
+                NSPasteboard.general.setString(e.full.isEmpty ? e.target : e.full, forType: .string)
             }
             if let first = step.seen.first {
                 Button("Ask AI…", systemImage: "sparkles") { actions.askAI(first) }
@@ -251,7 +251,15 @@ struct CallRow: View {
             if !e.text.isEmpty, !e.target.isEmpty, AgentTraceTitles.heading(e).title != e.text {
                 Text(e.text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            if !e.target.isEmpty {
+            if !e.full.isEmpty {
+                // A script: all of it, as the title shows only its first line.
+                ExpandableText(text: e.full, lines: 12, font: DS.Face.dataLarge,
+                               open: state.traceOpen.contains("script|" + e.id),
+                               toggle: { withAnimation(.snappy(duration: 0.2)) { state.toggleTrace("script|" + e.id) } })
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(Color.primary.opacity(0.05)))
+            } else if !e.target.isEmpty {
                 Text(e.target)
                     .font(DS.Face.dataLarge)
                     .lineLimit(8).truncationMode(.middle)

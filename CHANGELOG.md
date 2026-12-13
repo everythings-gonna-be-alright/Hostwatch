@@ -37,6 +37,10 @@
 
 - **Running Now: click again to unselect** – a second click on the selected row unselects it and closes its panel. The menu reads *Watch Closely…*, without the name.
 
+### Fixes
+
+- **A script in the agent trace shows in full** – the step's title keeps its first line, opening it shows every line. Programs Claude Code runs on its own, such as keychain reads and git polls, no longer land under the command running then.
+
 ## 0.30.0 – Ask your Mac
 
 ### New

@@ -91,6 +91,32 @@ import Testing
         #expect(turns[0].unexplained.map(\.pid) == [300])
     }
 
+    @Test func aScriptKeepsAllItsLinesBesideItsFirst() {
+        let lines = [
+            line(["type": "assistant", "uuid": "a1", "timestamp": time(clock), "message": ["role": "assistant", "content": [
+                ["type": "tool_use", "id": "t1", "name": "Bash",
+                 "input": ["command": "python3 - <<'EOF'\nimport os\nprint(os.getcwd())\nEOF", "description": "Where"]],
+                ["type": "tool_use", "id": "t2", "name": "Bash", "input": ["command": "ls -la"]],
+            ]]]),
+        ]
+        let entries = AgentTranscript.parse(Data((lines.joined(separator: "\n") + "\n").utf8))
+        #expect(entries[0].target == "python3 - <<'EOF'")
+        #expect(entries[0].full.contains("print(os.getcwd())"))
+        #expect(entries[1].full.isEmpty)
+    }
+
+    @Test func theAgentsOwnWorkBesideACallStaysOutOfIt() {
+        let events = [
+            e(.exec, pid: 200, ppid: agent, name: "zsh", args: "/bin/zsh -c swift test --filter Foo", at: clock + 2),
+            e(.exec, pid: 210, ppid: agent, name: "security", args: "/usr/bin/security find-generic-password -s x", at: clock + 3),
+            e(.exec, pid: 211, ppid: agent, name: "git", args: "/usr/bin/git -c core.quotepath=false status", at: clock + 4),
+        ]
+        let turns = AgentTrace.build(AgentTranscript.parse(transcript), events: events, agentPid: agent, project: "/repo",
+                                     now: clock + 60)
+        #expect(turns[0].steps.first { $0.entry.tool == "Bash" }?.seen.map(\.pid) == [200])
+        #expect(turns[0].unexplained.map(\.pid) == [210, 211])
+    }
+
     @Test func theBestWordsWinBetweenCallsRunningTogether() {
         let a = TranscriptEntry(id: "a", kind: .tool, ts: 0, tool: "Bash", target: "git status")
         let b = TranscriptEntry(id: "b", kind: .tool, ts: 0, tool: "Bash", target: "ls -la")
