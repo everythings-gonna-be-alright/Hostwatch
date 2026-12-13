@@ -35,18 +35,24 @@ struct ProcessMapView: View {
         }
     }
 
+    /// Who started it. The line runs from the nearest one's chip: from the whole column it landed between the label
+    /// and the chip. The label sits above the chips without taking room, so a single parent is level with the process.
     private func ancestors(wide: Bool) -> some View {
         VStack(alignment: wide ? .trailing : .leading, spacing: DS.Space.xs) {
-            Text("Started by").font(.caption).foregroundStyle(.secondary)
             ForEach(Array(map.ancestors.prefix(4).enumerated()), id: \.offset) { i, name in
                 Text(name)
                     .font(DS.Face.data).lineLimit(1)
                     .padding(.horizontal, DS.Space.s).padding(.vertical, DS.Space.xs)
                     .background(DS.insetFill, in: Capsule())
                     .opacity(i == 0 ? 1 : 0.7)
+                    .anchorPreference(key: MapAnchors.self, value: .bounds) { i == 0 ? [MapAnchor(id: "ancestors", bounds: $0)] : [] }
             }
         }
-        .anchorPreference(key: MapAnchors.self, value: .bounds) { [MapAnchor(id: "ancestors", bounds: $0)] }
+        .overlay(alignment: wide ? .topTrailing : .topLeading) {
+            Text("Started by").font(.caption).foregroundStyle(.secondary).fixedSize()
+                .alignmentGuide(.top) { $0[.bottom] + DS.Space.xs }
+        }
+        .padding(.top, wide ? 0 : DS.Space.l)
         .fixedSize()
     }
 
@@ -128,6 +134,7 @@ struct ProcessMapView: View {
                     }
                 }
             }
+            if let cost = map.cost, !cost.isEmpty { ProcessCostView(cost: cost) }
             ForEach([map.cpuWhy, map.memoryWhy].compactMap { $0 } + map.notes, id: \.self) { line in
                 Label {
                     Text(line).fixedSize(horizontal: false, vertical: true)

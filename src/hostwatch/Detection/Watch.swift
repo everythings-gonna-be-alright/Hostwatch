@@ -49,6 +49,8 @@ struct BehaviorProfile: Codable, Equatable, Sendable {
     var persistence: [String: Int] = [:]       // "login item: ~/Library/LaunchAgents/x.plist"
     var system: [String: Int] = [:]            // "kernel extension: …", "privacy permission (TCC) changed: …"
     var execMemory = 0                         // memory made executable (mmap/mprotect with execute)
+    /// Where its CPU and memory go, measured once while it records (nil until then, or when it couldn't be).
+    var cost: ProcessCost?
     /// The user's home folder, for ~ in paths (the collector runs as root).
     var home = AppPaths.userHome
     /// Endpoint Security events by type (exec, open, write…), and in total.
@@ -281,6 +283,8 @@ final class BehaviorRecorder {
 
     func tick(seconds: Double) { profile.seconds = seconds }
 
+    func setCost(_ cost: ProcessCost) { profile.cost = cost }
+
     func finish(_ why: String) {
         profile.finished = true
         profile.ended = why
@@ -373,16 +377,26 @@ extension BehaviorProfile {
             add(key.contains("root") || key.hasPrefix("sudo") || key.hasPrefix("su ") || key.hasPrefix("su:") ? .risky : .notable,
                 key.prefix(1).uppercased() + key.dropFirst())
         }
-        // Files: sensitive places, persistence folders, quarantine removed, made executable.
+        // Files: sensitive places, persistence folders, quarantine removed, made executable. Hits in one place fold
+        // into one line: forty Chrome profile files listed one by one buried everything else.
+        var places: [String: (level: BehaviorHighlight.Level, verb: String, label: String, paths: [String])] = [:]
         for (p, use) in files.sorted(by: { $0.key < $1.key }) {
             let shown = short(p)
             if use.ops.contains("quarantine removed") { add(.risky, "Removed the download quarantine from \(shown)") }
             if use.ops.contains("made executable"), Self.isTemporary(p, home: home) { add(.risky, "Made \(shown) executable") }
             if let place = Self.sensitivePlace(p, home: home) {
                 let wrote = use.ops.contains { ["write", "create", "delete", "rename", "read/write", "truncate"].contains($0) }
-                add(place.persistence || wrote ? .risky : .notable,
-                    "\(wrote ? "Changed" : "Read") \(place.label): \(shown)")
+                let own = Self.ownsPlace(place.label, path: path)
+                let level: BehaviorHighlight.Level = own ? .info : place.persistence || wrote ? .risky : .notable
+                let key = "\(wrote)|\(place.label)"
+                places[key, default: (level, wrote ? "Changed" : "Read", place.label, [])].paths.append(shown)
             }
+        }
+        for g in places.values.sorted(by: { ($0.level, $0.paths.count) > ($1.level, $1.paths.count) }) {
+            if g.paths.count == 1 { add(g.level, "\(g.verb) \(g.label): \(g.paths[0])"); continue }
+            var names: [String] = []
+            for p in g.paths { let n = (p as NSString).lastPathComponent; if !names.contains(n) { names.append(n) } }
+            add(g.level, "\(g.verb) \(g.paths.count) files in \(g.label), such as \(names.prefix(2).joined(separator: " and "))")
         }
         if execMemory > 0, counts["mprotect"].map({ $0 > 0 }) == true {
             add(.notable, "Made memory executable \(execMemory) time\(execMemory == 1 ? "" : "s") (normal for JIT engines, unusual for tools)")
@@ -408,6 +422,13 @@ extension BehaviorProfile {
     static func isTemporary(_ p: String, home: String) -> Bool {
         p.hasPrefix("/tmp/") || p.hasPrefix("/private/tmp/") || p.hasPrefix("/private/var/folders/")
             || p.hasPrefix(home + "/Downloads/")
+    }
+
+    /// A program using its own data: Chrome in its profile, Mail in its mail. Worth a line, not a warning.
+    static func ownsPlace(_ label: String, path: String) -> Bool {
+        let owners = ["Chrome profile": "/Google Chrome.app/", "Firefox profile": "/Firefox.app/", "Safari data": "/Safari.app/",
+                      "Mail": "/Mail.app/", "Messages": "/Messages.app/"]
+        return owners[label].map { path.contains($0) } ?? false
     }
 
     /// Places worth naming: secrets, browser data, persistence.
@@ -445,6 +466,11 @@ extension BehaviorProfile {
         if !hl.isEmpty {
             s += "\n## What stands out\n" + hl.map { "- [\($0.level == .risky ? "risky" : $0.level == .notable ? "notable" : "info")] \($0.text)" }
                 .joined(separator: "\n") + "\n"
+        }
+        if let cost, !cost.isEmpty {
+            s += "\n## Where its CPU and memory go (sampled \(cost.looked.joined(separator: ", ")))\n"
+            s += cost.cpu.map { "- CPU \(Int(($0.value * 100).rounded()))%: \($0.title) (\($0.why))" }.joined(separator: "\n")
+            s += (cost.cpu.isEmpty ? "" : "\n") + cost.memory.map { "- Memory \(ProcessMap.bytes($0.value)): \($0.title) (\($0.why))" }.joined(separator: "\n") + "\n"
         }
         if processes.count > 1 || !(processes.first?.args.isEmpty ?? true) {
             s += "\n## Processes\n" + processes.prefix(40).map {

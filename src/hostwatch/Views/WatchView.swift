@@ -114,6 +114,7 @@ final class WatchSession: ObservableObject, Identifiable {
 /// on-device model's explanation.
 struct WatchView: View {
     @ObservedObject var session: WatchSession
+    @StateObject private var moreHighlights = ExpandState()
     /// Off only for rendering previews (scroll views don't render offscreen).
     var scrollable = true
 
@@ -150,9 +151,7 @@ struct WatchView: View {
             }
             if let analysis = session.analysis { AIEvidenceSection(analysis: analysis) }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 20)
+        .padding(20)                // the same room above as at the sides: 8 ran the header into the title bar
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -187,8 +186,8 @@ struct WatchView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Recording: tinted red while it records, the one state worth colour here.
-        .cardSurface(18, tint: session.isRecording ? Color.red.opacity(0.10) : nil)
+        // Neutral while recording: the pulsing dot says it. A red wash over the whole card read as an alarm.
+        .cardSurface(18)
     }
 
     @ViewBuilder private var controls: some View {
@@ -249,19 +248,30 @@ struct WatchView: View {
 
     private func highlights(_ p: BehaviorProfile) -> some View {
         let list = p.highlights()
+        // The most telling five, the rest on request: a long list hid what mattered.
+        let shown = moreHighlights.open ? list : Array(list.prefix(Self.highlightsShown))
         return Card(title: "What stands out", symbol: "exclamationmark.bubble") {
             if list.isEmpty {
                 Text(p.events == 0 ? "Nothing recorded yet." : "Nothing unusual so far.").foregroundStyle(.secondary)
             }
-            ForEach(list) { h in
+            ForEach(shown) { h in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: Self.symbol(h.level)).foregroundStyle(Self.color(h.level)).frame(width: 16)
                     Text(h.text).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 }
                 .font(.callout)
             }
+            if list.count > Self.highlightsShown {
+                Button(moreHighlights.open ? "Show Fewer" : "Show \(list.count - Self.highlightsShown) More") {
+                    withAnimation(.snappy) { moreHighlights.open.toggle() }
+                }
+                .buttonStyle(.borderless)
+                .font(.callout)
+            }
         }
     }
+
+    static let highlightsShown = 5
 
     private func summary(_ p: BehaviorProfile) -> some View {
         let written = p.changedFiles
@@ -398,17 +408,19 @@ struct WatchView: View {
 
     static func symbol(_ l: BehaviorHighlight.Level) -> String {
         switch l {
-        case .risky: return "exclamationmark.octagon.fill"
-        case .notable: return "exclamationmark.triangle.fill"
+        case .risky: return "exclamationmark.triangle.fill"
+        case .notable: return "exclamationmark.circle"
         case .info: return "info.circle"
         }
     }
 
     static func color(_ l: BehaviorHighlight.Level) -> Color {
         switch l {
-        case .risky: return .red
-        case .notable: return .orange
-        case .info: return .secondary
+        // Orange for what deserves a look, the quiet text colours for the rest. Red is for what was stopped or
+        // blocked (DESIGN.md ▸ Colour), and a column of red octagons over ordinary browser files read as an alarm.
+        case .risky: return DS.attention
+        case .notable: return .secondary
+        case .info: return Color(nsColor: .tertiaryLabelColor)
         }
     }
 

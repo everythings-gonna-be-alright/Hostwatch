@@ -1797,6 +1797,11 @@ Record a program and everything it starts for a minute, then read a plain summar
 started, and the files, hosts and other programs it touched, are on the right. Changes to the Mac are in orange. Under it come
 its CPU and memory while it ran, sampled every 3 s, and why it uses them in plain words.
 
+**Where its CPU and memory go** is measured once, halfway through (5 to 20 s in). The collector samples the stacks
+of the three busiest processes for 2 s and reads their memory map. The bars show what the CPU did, such as running
+JavaScript or drawing, and what holds the memory, such as its working data or graphics. If macOS won't let it look
+inside a program, the window says so.
+
 What stands out uses local rules that flag:
 
 - persistence
@@ -1808,6 +1813,9 @@ What stands out uses local rules that flag:
 - removed quarantine
 - executables made in temporary folders
 - mass renames
+
+Many hits in one place make one line, and a program in its own data (Chrome in its profile) is not a warning. The
+five most telling show first, *Show More* opens the rest.
 
 Below that you see processes as a tree, then network, other processes, persistence, privileges, system, services,
 files grouped by folder (changes first) and event counts.

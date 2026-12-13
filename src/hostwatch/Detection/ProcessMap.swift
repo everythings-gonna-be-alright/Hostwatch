@@ -42,6 +42,8 @@ struct ProcessMap: Equatable, Sendable {
     var peakMemory: Double?
     var seconds: Double
     var running: Bool
+    /// What its CPU and memory went to, when the collector could look inside it (Watch Closely only).
+    var cost: ProcessCost? = nil
 
     var averageCPU: Double? {
         usage.isEmpty ? (cpuSeconds.map { seconds > 0 ? $0 / seconds * 100 : 0 }) : usage.map(\.cpu).reduce(0, +) / Double(usage.count)
@@ -50,7 +52,7 @@ struct ProcessMap: Equatable, Sendable {
     var memory: Double? { peakMemory ?? usage.map(\.memory).max() }
 
     func branch(_ kind: Kind) -> Branch? { branches.first { $0.kind == kind } }
-    var isEmpty: Bool { branches.isEmpty && usage.isEmpty }
+    var isEmpty: Bool { branches.isEmpty && usage.isEmpty && cost == nil }
 }
 
 // MARK: - From Hostwatch's records
@@ -116,7 +118,8 @@ extension ProcessMap {
             branches.append(Branch(kind: .system, title: "Changed the Mac", items: Self.merged(system), total: system.reduce(0) { $0 + $1.count }, attention: true))
         }
         self.init(name: p.name, path: p.path, pid: p.pid, purpose: ProcessPurpose.of(name: p.name, path: p.path)?.does, ancestors: ancestors,
-                  branches: branches, usage: usage, cpuSeconds: nil, peakMemory: nil, seconds: max(1, p.seconds), running: !p.finished)
+                  branches: branches, usage: usage, cpuSeconds: nil, peakMemory: nil, seconds: max(1, p.seconds), running: !p.finished,
+                  cost: p.cost)
     }
 
     /// Names counted, most first: "swift-frontend ×120".
@@ -179,7 +182,9 @@ extension ProcessMap {
             : "It used about \(Self.percent(avg)) of one core" + (peak.map { $0 > avg * 1.5 ? ", up to \(Self.percent($0))." : "." } ?? ".")
         guard avg >= 3 || (peak ?? 0) >= 20 else { return level }
         var why: String?
-        if let started = branch(.started), started.total >= 5, let top = started.items.first {
+        if let measured = cost?.cpuSentence {
+            why = measured                      // measured beats inferred
+        } else if let started = branch(.started), started.total >= 5, let top = started.items.first {
             let what = ProcessPurpose.of(name: top.name, path: "")?.does.map { ", which \($0)" } ?? ""
             why = "Much of the work is done by the \(started.total) programs it started, mostly \(top.name)\(what)."
         } else if let files = branch(.files), Double(files.total) / max(seconds / 60, 1) > 100, let top = files.items.first {
@@ -197,7 +202,7 @@ extension ProcessMap {
         guard let m = memory, m > 0 else { return nil }
         let size = m < 100e6 ? "little" : m < 1e9 ? "a moderate amount of" : m < 4e9 ? "a lot of" : "a very large amount of"
         let line = "It holds \(size) memory: \(Self.bytes(m)) at most."
-        return [line, ProcessPurpose.of(name: name, path: path)?.memory].compactMap { $0 }.joined(separator: " ")
+        return [line, cost?.memorySentence ?? ProcessPurpose.of(name: name, path: path)?.memory].compactMap { $0 }.joined(separator: " ")
     }
 
     /// Things worth a second look, in words.

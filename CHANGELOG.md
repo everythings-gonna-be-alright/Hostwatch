@@ -5,6 +5,7 @@
 ### New
 
 - **What a process does, as a map** – ask the assistant why a program uses CPU or what it does, and it draws who started it, what it ran, opened and connected to, with why it uses CPU and memory in plain words. Watch Closely shows the same map, with CPU and memory while it records. *Watch node closely* asks the assistant to start it.
+- **Where its CPU and memory go** – Watch Closely samples the busiest processes and shows what the CPU did (JavaScript, drawing, encryption…) and what holds the memory, as bars with words.
 - **Codex, Gemini or an API instead of Claude** – *Settings ▸ AI ▸ Strong model*: Codex, Gemini CLI, the OpenAI or Google Gemini API, or any OpenAI-compatible server answers Classify with AI, Ask AI, Suggest Rules and the assistant. Gemini CLI runs with every tool denied, Codex in its read-only sandbox.
 
 ## 0.30.0 – Ask your Mac

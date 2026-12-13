@@ -35,12 +35,16 @@ final class AgentWatch: @unchecked Sendable {   // `session` under `lock`
         let started = ProcessInfo.processInfo.systemUptime
         var stopped = false
         var why = ""
+        var measured = false
         init(id: String, recorder: BehaviorRecorder, client: AgentClient?) {
             self.id = id; self.recorder = recorder; self.client = client
         }
     }
 
     init(agent: Agent) { self.agent = agent }
+
+    /// A session's fields are only touched under the lock: for the cost measurement in its own file.
+    func withLock<T>(_ body: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return body() }
 
     /// The event types this macOS's eslogger knows, of the ones a watch wants.
     static let supportedEvents: [String] = {
@@ -149,7 +153,10 @@ final class AgentWatch: @unchecked Sendable {   // `session` under `lock`
                 exitedSince = exitedSince ?? elapsed
             }
             let stopped = s.stopped
+            let measure = !s.measured && !stopped && elapsed >= Self.measureAt(limit)
+            if measure { s.measured = true }
             lock.unlock()
+            if measure { Thread.detachNewThread { [self] in measureCost(s) } }
             var why = ""
             if done { why = "the collector stopped" }
             else if stopped { lock.lock(); why = s.why; lock.unlock() }
