@@ -1438,8 +1438,9 @@ The window's subtitle says the same state as the Overview, the firewall included
 The one next step comes first: **Start Watching** turns on Watch everywhere when all is off, then **Pause for 15
 Minutes** or **Resume**. Pause stops everything, rehearsal included.
 
-Below it is a card per area (Launches, Files, Network) with its four modes, what the chosen one does, today's numbers,
-and one footer to its own page. Found keeps its count in the sidebar. The Help button explains the modes and how quickly Ask and Strict act.
+Below it is a card per area, each in the colour Events gives that kind: Launches (programs that start), Files
+(programs that open the places you protect) and Network (programs that connect out). Each has its four modes, what the
+chosen one does, today's numbers and one footer to its own page. Found keeps its count in the sidebar. The Help button explains the modes and how quickly Ask and Strict act.
 
 Each card has a chart: what was stopped (or would be) in red, what was asked about (or would be) in grey. *24 Hours |
 7 Days | 30 Days* above the cards switches all of them: the last 24 hours by hour, or the last week or month by day.
