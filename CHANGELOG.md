@@ -21,6 +21,10 @@
 - **Settings at a glance** – the sidebar shows each page's current value, such as HUD *On* or Models *Claude*, and an orange dot where something needs you. General opens with the collector, Full Disk Access, encryption and version, each problem with its fix.
 - **Settings, redesigned** – a glass sidebar of eleven pages with search (⌘F, finds settings by the words you use). The HUD page previews the HUD as you set it, AI pages draw where your evidence goes, a dot marks every setting changed from its default, and each page has Restore Defaults. A change offers Undo for ten seconds.
 
+### Fixes
+
+- **Collector log** – every line has a timestamp, eslogger's own messages included. Past 5 MB the log rotates, three old ones kept. A deleted log comes back.
+
 ## 0.30.0 – Ask your Mac
 
 ### New
