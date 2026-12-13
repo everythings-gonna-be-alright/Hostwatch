@@ -14,16 +14,17 @@ questions a run, and the ones that ran out of time were blocked, which failed th
    `ssh git@github.com git-upload-pack ‹any repository›` (`GitFetch`). Only when the remote command is the fetch and one
    plain repository path. A push keeps its repository. Your decisions on old per-repository patterns move with the
    key when all of them are Safe (`renamedKey`, ADR 0026).
-3. **Test runs go on.** A launch question for a program started by Swift's test helper or `xctest`, from Xcode or the
-   Command Line Tools (`TestRun`), still asks. With no answer, it goes on and stays watched, as a paused program does.
-   The app answers a second before the collector's deadline. Blocks, dangerous patterns and drop-zone launches stop as
-   before.
+3. **Test runs go on, unasked.** A program started by Swift's test helper or `xctest`, from Xcode or the Command Line
+   Tools (`TestRun`), goes on at once and stays watched, listed in Found. Blocks, dangerous patterns and drop-zone
+   launches stop as before. At first it still asked and went on at the time-out, but a run raised dozens of cards
+   nobody needed to answer.
 
 **Rejected.** *Allow for This Session as a fifth button*: the card is already full, and the second Allow Once is the
 signal. *One decision for everything a test run starts*: it would trust shells, `nc` and `perl` broadly, which
 Hostwatch never does. The project isn't in the child's event either. *Fetches and pushes alike*: a push to another
 repository on an allowed host is a way out for code.
 
-**Consequences.** A tool you allowed twice runs unasked until you quit Hostwatch. A test helper placed where Xcode lives
-gets only the time-out change, which a paused program already has. New per-repository patterns made before this stay as
-they were, unless decided Safe.
+**Consequences.** A tool you allowed twice runs unasked until you quit Hostwatch. What a test run starts runs unasked,
+from any package you test: only its direct children, what they start in turn is asked about as usual. A test helper
+placed where Xcode lives needs an administrator. New per-repository patterns made before this stay as they were, unless
+decided Safe.
