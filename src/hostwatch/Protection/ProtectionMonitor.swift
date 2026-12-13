@@ -90,8 +90,6 @@ struct ProtectionAsk: Identifiable, Sendable {
     var escapes = false
     /// You allowed its pattern once already this session: Allow Once reads Allow for This Session.
     var again = false
-    /// Started by your test run: no answer lets it go on (`TestRun`).
-    var testRun = false
 }
 
 @MainActor
@@ -603,13 +601,16 @@ final class ProtectionMonitor: ObservableObject {
         case .ask:
             // Let go earlier this session, by the AI or by you: not held or checked again.
             if goesOn(ask.event.signatureKey) { answer?(ask.id, true, 0); return }
+            // Your test run started it: it went on at the time-out anyway, so it goes on now, watched (ADR 0042).
+            if ask.area == .launches, TestRun.isRunner(ask.event.parent) {
+                answer?(ask.id, true, 0)
+                record(area: area, event: ask.event, decision: .init(verdict: .ask, reason: TestRun.reason, group: decision.group),
+                       verdict: .ask, enforced: false)
+                return
+            }
             waiting?(ask.id)
             var held = ask
             held.again = yours.offered(ask.event.signatureKey)
-            if ask.area == .launches, TestRun.isRunner(ask.event.parent) {
-                held.testRun = true
-                held.deadline = ask.deadline.addingTimeInterval(-TestRun.lead)
-            }
             held.reason = decision.reason
             held.group = decision.group
             // A second name outside a protected place is yours to decide: the AI sees a macOS tool and calls it safe.
@@ -773,18 +774,12 @@ final class ProtectionMonitor: ObservableObject {
         return AppFileRulesList.folderChoices(file: ask.event.target, roots: roots, home: home)
     }
 
-    /// No answer in time: the collector decides by the mode, a program Hostwatch paused goes on (as Hold does), and
-    /// so does one your test run started.
+    /// No answer in time: the collector decides by the mode, and a program Hostwatch paused goes on (as Hold does).
     func expire(_ id: Int) {
         if let ask = prompts.first(where: { $0.id == id }) { onExpired?(ask) }
-        if let ask = prompts.first(where: { $0.id == id }), ask.reactive || ask.testRun {
-            if ask.reactive {
-                engine.release(pid: ask.event.pid, path: Self.subject(ask.event), stop: false)
-            } else {
-                answer?(id, true, 0)
-            }
-            let why = ask.testRun ? "no answer: your test run went on" : "no answer: it went on"
-            record(area: ask.area, event: ask.event, decision: .init(verdict: .ask, reason: why, group: ask.group),
+        if let ask = prompts.first(where: { $0.id == id }), ask.reactive {
+            engine.release(pid: ask.event.pid, path: Self.subject(ask.event), stop: false)
+            record(area: ask.area, event: ask.event, decision: .init(verdict: .ask, reason: "no answer: it went on", group: ask.group),
                    verdict: .ask, enforced: false)
         }
         prompts.removeAll { $0.id == id }

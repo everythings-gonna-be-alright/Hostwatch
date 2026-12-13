@@ -11,7 +11,9 @@ struct AssistantDock: ViewModifier {
     /// The page on screen, for what is worth asking there.
     let page: AssistantPlace
     @Environment(\.accessibilityReduceMotion) private var still
+    @StateObject private var lifts = AskBarLifts()
     static let width: CGFloat = 400
+    static let slide = 0.22
 
     func body(content: Content) -> some View {
         let beside = ActivityWindowView.minSize.width + Self.width
@@ -19,13 +21,17 @@ struct AssistantDock: ViewModifier {
         content
             // Still there under a chat that covers it, as hidden tabs are: coming back costs no new layout.
             .allowsHitTesting(!full).accessibilityHidden(full)
-            .padding(.trailing, open && panel.beside ? Self.width : 0)
-            .environment(\.askBarRoom, bar ? AskBarSpace.room : 0)
-            .onPreferenceChange(AskBarLift.self) { [panel] lift in
-                MainActor.assumeIsolated {
+            .padding(.trailing, open && panel.settled && panel.beside ? Self.width : 0)
+            // Steady while the chat opens and closes: a change reached every page, hidden tabs and sections too, and
+            // each scroll view measured its whole content again (64 to 130 ms on every open and close).
+            .environment(\.askBarRoom, settings.enabled && settings.bar ? AskBarSpace.room : 0)
+            .environment(\.askBarLifts, lifts)
+            .onAppear {
+                lifts.changed = { [panel] lift in
                     if lift > panel.lift { panel.giveWay() }              // Time Travel's timeline came up: it would be under the chat
                     if panel.lift != lift { panel.lift = lift }
                 }
+                lifts.changed(lifts.total)                                // what reported before the dock was on screen
             }
             .overlay(alignment: .bottom) {
                 if bar {
@@ -41,22 +47,41 @@ struct AssistantDock: ViewModifier {
                 }
             }
             .overlay(alignment: .trailing) {
+              ZStack(alignment: .trailing) {
                 if open {
-                    AssistantView(assistant: assistant, settings: settings, panel: panel, page: page)
+                    Group {
+                        // Empty glass while it slides in: building the conversation in the slide's first frame stalled it.
+                        if panel.settled { AssistantView(assistant: assistant, settings: settings, panel: panel, page: page) } else { Color.clear }
+                    }
                         .frame(maxWidth: full ? .infinity : Self.width - DS.Space.m, maxHeight: .infinity)
                         // A page of its own: the window's ground, no glass over nothing.
                         .background {
                             if full { Color(nsColor: .windowBackgroundColor).overlay(PageBackdrop(accent: Color(nsColor: AIWorkingGlow.violet))) }
                         }
-                        .glassEffect(full ? .identity : .regular, in: RoundedRectangle(cornerRadius: full ? 0 : DS.Radius.section, style: .continuous))
+                        // One glass in both sizes, the page's ground covering it when full: switching the glass off and
+                        // on made a new glass view each time (35 ms of the switch).
+                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.section, style: .continuous))
                         .padding(.vertical, full ? 0 : DS.Space.m).padding(.trailing, full ? 0 : DS.Space.m)
                         // Side and whole window switch in one step: animating the width laid out the conversation
                         // again every frame (it stuttered), a settle-in scale crashed AppKit, and a keyframe fade left
                         // the side panel blank. Tests draw it after each switch.
                         .transition(still ? .opacity : .move(edge: .trailing).combined(with: .opacity))
                 }
+              }
+              // Only the panel slides: on the whole content, the page's width animated with it, a layout per frame.
+              .animation(.snappy(duration: Self.slide), value: open)
             }
-            .animation(.snappy(duration: 0.22), value: open)
+            .onChange(of: open, initial: true) { _, on in
+                guard panel.settled != on else { return }
+                // A run-loop timer, not the main queue: it also fires while a test spins the run loop.
+                let settle = Timer(timeInterval: still ? 0 : Self.slide + 0.02, repeats: false) { [panel, settings] _ in
+                    MainActor.assumeIsolated {
+                        let now = settings.enabled && panel.shown
+                        if now == on, panel.settled != on { panel.settled = on }   // not switched back meanwhile
+                    }
+                }
+                RunLoop.main.add(settle, forMode: .common)
+            }
             .onGeometryChange(for: Bool.self) { $0.size.width >= beside } action: { panel.beside = $0 }
             .onGeometryChange(for: Bool.self) { $0.size.width >= ToolbarSearchField.roomyWindow } action: { panel.roomy = $0 }
     }
@@ -102,7 +127,7 @@ struct AssistantView: View {
 
     private var header: some View {
         HStack(spacing: DS.Space.s) {
-            BlipView(mood: BlipMood.of(assistant.messages.last, working: assistant.working), size: 24, lively: true)
+            AssistantBlip(assistant: assistant, voice: assistant.voice, size: 24)
             Text("Assistant").font(.headline)
             Spacer()
             // Hidden, the column comes back from here, apart from the buttons that move or close the chat.
@@ -151,6 +176,11 @@ struct AssistantView: View {
         settings.bar = bar
     }
 
+    /// The message you sent among new ones (a question or a UI command), to bring to the top.
+    nonisolated static func asked(_ new: some Sequence<Assistant.Message>) -> UUID? {
+        new.first { $0.kind == .question || $0.kind == .command }?.id
+    }
+
     private var conversation: some View {
         ScrollViewReader { scroll in
             ScrollView {
@@ -160,6 +190,7 @@ struct AssistantView: View {
                         let last = message.id == assistant.messages.last?.id
                         AssistantMessageView(message: message, working: assistant.working && last, busy: assistant.working, last: last, assistant: assistant)
                             .equatable()
+                            .id(message.id)
                     }
                     if let held = assistant.held { AssistantChoice(question: held.shown ?? held.text) { assistant.choose($0) } }
                     Color.clear.frame(height: 1).id("end")
@@ -172,8 +203,16 @@ struct AssistantView: View {
             // offset: a short chat still starts at the top.
             .defaultScrollAnchor(.bottom, for: .initialOffset)
             .onChange(of: panel.full) { Task { @MainActor in scroll.scrollTo("end", anchor: .bottom) } }
-            // New words, not a result you unfold: the list stays where you read.
-            .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count, $0.proposal == nil ? 0 : 1, $0.quit == nil ? 0 : 1, $0.noise == nil ? 0 : 1, $0.forget == nil ? 0 : 1] }) { scroll.scrollTo("end", anchor: .bottom) }
+            // What you just asked goes to the top, and the answer grows under it without moving the list: you read
+            // it from its start and scroll on yourself. Following each new word to the end left the start behind.
+            .onChange(of: assistant.messages.count) { old, new in
+                guard new > old, let asked = Self.asked(assistant.messages.suffix(new - old)) else { return }
+                withAnimation(.smooth(duration: 0.35)) { scroll.scrollTo(asked, anchor: .top) }
+            }
+            // Starting a new message: the end, where it will go.
+            .onChange(of: assistant.draft.isEmpty) { _, empty in
+                if !empty { withAnimation(.smooth(duration: 0.3)) { scroll.scrollTo("end", anchor: .bottom) } }
+            }
             .onChange(of: assistant.held) { scroll.scrollTo("end", anchor: .bottom) }
         }
         .frame(maxHeight: .infinity)
@@ -182,7 +221,7 @@ struct AssistantView: View {
     private var suggestions: some View {
         VStack(alignment: .leading, spacing: DS.Space.s) {
             HStack(spacing: DS.Space.m) {
-                BlipView(mood: .idle, size: 56, lively: true)
+                BlipView(mood: .idle, size: 56, lively: true, pokeable: true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Hi, I'm Blip").font(.headline)
                     Text(settings.commandsOnly ? "I open, filter and select on this Mac. Say or type what to do."
@@ -284,7 +323,7 @@ struct AssistantMessageView: View, @MainActor Equatable {      // an answer bein
         case .note:
             Text(message.text).font(.caption).foregroundStyle(.secondary)
         case .answer:
-            // No Blip here: one in the header, in the latest message's mood, is enough (a face per answer crowded it).
+            // No Blip beside a finished answer: the header's, in the latest message's mood, is enough (one per answer crowded it).
             answer.frame(maxWidth: .infinity, alignment: .leading)
         case .command:
             UICommandLine(said: message.text, done: message.steps.first?.title ?? "")
@@ -301,8 +340,9 @@ struct AssistantMessageView: View, @MainActor Equatable {      // an answer bein
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             } else if working, message.steps.allSatisfy({ $0.state != .running }) {
-                HStack(spacing: 6) {
-                    ProgressView().controlSize(.mini)
+                // Blip thinking where the answer will be, at the size its thought dots show: the wait is its moment.
+                HStack(spacing: DS.Space.s) {
+                    BlipView(mood: .thinking, size: 40)
                     Text("Thinking…").font(.caption).foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)

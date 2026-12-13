@@ -33,17 +33,17 @@ import Testing
         #expect(scrollViews(table().clearsAskBar()).map(\.contentInsets.bottom) == [0])
     }
 
-    private final class Seen { var lift: CGFloat = -1 }
-
     /// The timeline and a details panel add up. One in a tab that isn't shown counts for nothing.
     @Test func whatIsDockedLiftsTheBar() {
-        let seen = Seen()
+        let board = AskBarLifts()
+        var seen: CGFloat = -1
+        board.changed = { seen = $0 }
         _ = scrollViews(VStack {
             Color.clear.frame(height: 50).liftsAskBar()
             Color.clear.frame(height: 30).liftsAskBar()
             Color.clear.frame(height: 70).liftsAskBar().environment(\.tabOnScreen, false)
-        }.onPreferenceChange(AskBarLift.self) { lift in MainActor.assumeIsolated { seen.lift = lift } })
-        #expect(seen.lift == 80)
+        }.environment(\.askBarLifts, board))
+        #expect(board.total == 80 && seen == 80)
     }
 
     /// The toolbar's Ask button says what it is, as high as HUD and Settings beside it.

@@ -12,11 +12,11 @@ struct LiveStep: View {
     var body: some View {
         RailStep(symbol: LiveChip.symbol(live), tint: .primary, quiet: LiveChip.waiting(live), isFirst: true, isLast: last,
                  pulsing: !LiveChip.waiting(live), time: "now") {
-            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            ShownClock(every: 1) { now in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(Self.title(live)).font(.callout.weight(.semibold))
                         .foregroundStyle(LiveChip.waiting(live) ? .secondary : .primary)
-                    Text(LiveChip.elapsed(live, now: ctx.date.timeIntervalSince1970))
+                    Text(LiveChip.elapsed(live, now: now.timeIntervalSince1970))
                         .font(.callout).monospacedDigit().foregroundStyle(.secondary)
                 }
                 .frame(minHeight: RailStep<EmptyView>.node)
@@ -41,14 +41,16 @@ struct LiveChip: View {
     let live: AgentTrace.Live
 
     var body: some View {
-        HStack(spacing: 4) {
-            if !Self.waiting(live) { PulseDot(color: .exec) }
-            Text(Self.waiting(live) ? "Waiting for you" : "Working")
+        Group {
+            if Self.waiting(live) {
+                Text("Waiting for you")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8).padding(.vertical, 2)
+                    .background(Capsule().fill(DS.selectionFill))
+            } else {
+                WorkingChip()
+            }
         }
-        .font(.caption.weight(.semibold))
-        .padding(.horizontal, 7).padding(.vertical, 2)
-        .background(Capsule().fill(DS.selectionFill))
-        .liveGlow(!Self.waiting(live), in: Capsule())
         .help(Self.title(live))
     }
 

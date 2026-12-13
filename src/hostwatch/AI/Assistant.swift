@@ -42,6 +42,9 @@ import Foundation
     @Published var full = false
     /// The window is wide enough to set the panel beside the page instead of over it.
     @Published var beside = false
+    /// `shown`, one slide later: the conversation fills the panel and the page makes room once it has slid in, and
+    /// the page takes its width back once it has slid out. Both in the slide's first frame stalled it 60 to 140 ms.
+    @Published var settled = false
     /// The toolbar has room for a search field at its full width. Below it, an ideal one dropped off the toolbar.
     @Published var roomy = false
     /// What stands at the window's bottom under the ask bar: the timeline, a details panel.

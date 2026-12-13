@@ -14,7 +14,7 @@ struct AssistantPeek: View {
         if !shown.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: DS.Space.s) {
-                    Text("Blip").font(.headline)
+                    Text("Assistant").font(.headline)
                     Spacer(minLength: 0)
                     Button { panel.peek = false; panel.shown = true; panel.focus += 1 } label: {
                         Label("Open in Chat", systemImage: "bubble.left.and.text.bubble.right")

@@ -2,7 +2,7 @@ import SwiftUI
 
 // MARK: - Working or idle
 
-/// A running session's state in a dot: filled and pulsing while it works, a quiet ring while it waits. Checked every
+/// A running session's state in a dot: filled and breathing while it works, a quiet ring while it waits. Checked every
 /// few seconds, as an idle agent sends nothing that would redraw it.
 struct ActivityDot: View {
     let session: AgentSession
@@ -10,24 +10,25 @@ struct ActivityDot: View {
     var said: AgentSession.Activity?
     /// Frozen by you or by a limit: neither working nor idle.
     var paused = false
+    @Environment(\.tabOnScreen) private var onScreen
 
     var body: some View {
         if session.isLive, paused {
             Image(systemName: "pause.fill").font(DS.Face.dot).foregroundStyle(DS.attention)
                 .help("Paused").accessibilityLabel("Paused")
         } else if session.isLive {
-            TimelineView(.periodic(from: .now, by: 5)) { ctx in
-                let a = said ?? session.activity(now: ctx.date)
+            ShownClock(every: 5) { now in
+                let a = said ?? session.activity(now: now)
                 Group {
                     if a == .working {
-                        Image(systemName: "circle.fill").foregroundStyle(.primary).symbolEffect(.pulse, options: .repeating)
+                        Image(systemName: "circle.fill").foregroundStyle(EventKind.exec.color).symbolEffect(.breathe, options: .repeating, isActive: onScreen)
                     } else {
                         Image(systemName: "circle").foregroundStyle(.secondary)
                     }
                 }
                 .font(DS.Face.dot)
-                .help(ActivityBadge.words(a, now: ctx.date))
-                .accessibilityLabel(ActivityBadge.words(a, now: ctx.date))
+                .help(ActivityBadge.words(a, now: now))
+                .accessibilityLabel(ActivityBadge.words(a, now: now))
             }
         }
     }
@@ -53,15 +54,17 @@ struct ActivityBadge: View {
     private var state: some View {
         TimelineView(.periodic(from: .now, by: 5)) { ctx in
             let a = said ?? session.activity(now: ctx.date)
-            HStack(spacing: 4) {
-                if a == .working { PulseDot(color: .exec) }
-                Text(Self.short(a, now: ctx.date))
+            Group {
+                if a == .working {
+                    WorkingChip()
+                } else {
+                    Text(Self.short(a, now: ctx.date))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8).padding(.vertical, 2)
+                        .background(Capsule().fill(DS.insetFill))
+                }
             }
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(a == .working ? .primary : .secondary)
-            .padding(.horizontal, 7).padding(.vertical, 1)
-            .background(Capsule().fill(a == .working ? DS.selectionFill : DS.insetFill))
-            .liveGlow(a == .working, in: Capsule())
             .help(Self.words(a, now: ctx.date))
         }
         .fixedSize()

@@ -65,12 +65,13 @@ import Testing
 
     final class Box { var answers: [(Int, Bool, TimeInterval)] = [] }
 
-    func ask(_ m: ProtectionMonitor, _ id: Int, parent: String = "/bin/zsh", seconds: TimeInterval = 30) {
+    func ask(_ m: ProtectionMonitor, _ id: Int, parent: String = "/bin/zsh", seconds: TimeInterval = 30,
+             status: SignatureStatus = .unclassified) {
         let path = "/usr/bin/curl"
         let e = ActivityEvent(kind: .exec, time: "12:00:00", pid: 5000 + id, ppid: 9, name: "curl", proc: path, target: path,
                               extra: "", parent: parent, args: "curl https://example.com")
         m.handleAsk(ProtectionAsk(id: id, event: e, area: .launches, reason: "", group: nil,
-                                  deadline: Date().addingTimeInterval(seconds)), status: .unclassified)
+                                  deadline: Date().addingTimeInterval(seconds)), status: status)
     }
 
     @Test func theThirdTimeIsNotAsked() {
@@ -85,16 +86,21 @@ import Testing
         #expect(m.prompts.isEmpty && box.answers.last.map { $0.0 == 3 && $0.1 && $0.2 == 0 } == true)
     }
 
-    @Test func aTestRunsQuestionGoesOnWhenUnanswered() {
+    @Test func aTestRunsLaunchGoesOnWithoutAQuestion() {
         let (m, box) = monitor()
         ask(m, 1, parent: "/Library/Developer/CommandLineTools/usr/libexec/swift/pm/swiftpm-testing-helper")
-        let held = m.prompts.first
-        #expect(held?.testRun == true)
-        m.expire(1)
-        #expect(m.prompts.isEmpty && box.answers.last.map { $0.0 == 1 && $0.1 } == true)
-        ask(m, 2)                                                        // anyone else's: the collector blocks it
+        #expect(m.prompts.isEmpty && box.answers.last.map { $0.0 == 1 && $0.1 && $0.2 == 0 } == true)
+        #expect(m.findings.values.contains { $0.reason == TestRun.reason && !$0.enforced })   // still in Found
+        ask(m, 2)                                                        // anyone else's: asked, and blocked unanswered
+        #expect(m.prompts.count == 1)
         m.expire(2)
         #expect(box.answers.last?.0 != 2)
+    }
+
+    @Test func aTestRunsBlockedLaunchStillStops() {
+        let (m, box) = monitor()
+        ask(m, 1, parent: "/Library/Developer/CommandLineTools/usr/libexec/swift/pm/swiftpm-testing-helper", status: .dangerous)
+        #expect(m.prompts.isEmpty && box.answers.last.map { $0.0 == 1 && !$0.1 } == true)
     }
 
     @MainActor @Test func theFirewallCountsTooAndABlockStartsOver() throws {

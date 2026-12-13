@@ -187,10 +187,7 @@ struct AgentTraceView: View {
 
     private var noTranscript: some View {
         VStack(spacing: DS.Space.m) {
-            Image(systemName: "text.book.closed").font(DS.Face.empty).foregroundStyle(.secondary)
-                .frame(width: 52, height: 52)
-                .glassEffect(.regular, in: Circle())
-                .accessibilityHidden(true)
+            EmptySeal("text.book.closed").accessibilityHidden(true)
             Text(session.agent == .claude ? "No transcript found for this session" : "\(session.agent.title) keeps no transcript Hostwatch can read")
                 .font(.headline)
             Text("The trace shows prompts, reasoning and tool calls from Claude Code's transcript. The timeline shows "

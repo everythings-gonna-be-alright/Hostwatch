@@ -432,3 +432,16 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         #expect(!MCPAccess.isEnabled(in: dir))
     }
 }
+
+/// Sending puts what you asked at the top: the answer is read from its start, never chased to its end.
+@Suite struct AssistantReadingPlace {
+    @Test func whatYouSentComesToTheTop() {
+        typealias M = Assistant.Message
+        let q = M(kind: .question, text: "why is node busy"), a = M(kind: .answer)
+        #expect(AssistantView.asked([q, a]) == q.id)
+        let c = M(kind: .command, text: "open the firewall")
+        #expect(AssistantView.asked([c]) == c.id)
+        #expect(AssistantView.asked([a]) == nil)                       // an answer arriving alone moves nothing
+        #expect(AssistantView.asked([M(kind: .note, text: "Stopped")]) == nil)
+    }
+}

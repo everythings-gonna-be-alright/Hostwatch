@@ -1,5 +1,41 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **Blip moves more** – it hops with squash and stretch, follows the pointer with its eyes and dozes when left alone. New faces for listening (your voice as bars), watching a process (a radar) and an answer it couldn't get (a head shake and a question mark). Click the large one and it bounces. It lives in the chat only: the Ask field and the answer above it, now titled *Assistant*, show no face.
+### Fixes
+
+- **Read an answer from its start** – what you send moves to the top, and the chat no longer follows each new word to the end. It goes to the end when you reopen it or start a new message.
+- **A calmer Working** – an agent at work shows a breathing dot and *Working*, with light passing over it, as macOS shows work in progress. Running calls and live steps get the same soft pass instead of a light spinning round their edge. It moves in Core Animation and only while you can see it, so the app draws nothing for it.
+### Faster and lighter
+
+- **Smooth window resizing** – a step of a resize took 46 to 59 ms on Events, a visible stutter. Now about 9 ms on Events, Stories and Network, and 18 on Patterns and Protection. Hidden tabs no longer follow the resize, and the filter bar measures itself once instead of nine times.
+- **Tabs answer the click at once** – a click shows the new tab's shape right away, and its page follows once its lists are ready. Before, the old page stayed on screen until then.
+- **Events, Running Now and Agents switch at once too** – each stays ready once opened. Running Now's list of 800 processes appears in about 10 ms instead of 250, and hidden pages no longer redraw in the background.
+- **Protection and Patterns sections switch at once** – a section draws in 25 to 70 ms instead of 90 to 240, each keeps its own scroll position, and hidden sections no longer redraw in the background.
+- **The chat opens and closes without a stall** – the slide's worst frame took 132 ms to open and 81 to close, now about 50 each. Filling the window and going back to the side drop from about 100 and 80 ms to 60.
+### Fixes
+
+- **No seam at the bottom of Events and Patterns** – the list's ground now runs under the ask bar's room and a trackpad swipe's overscroll, instead of stopping at the last row.
+- **A grey main page** – the Events page sits on a quiet grey ground instead of a blue wash, so its rows and status colours stand out.
+### Fixes
+
+- **A round seal on empty panels** – the circle over *Select anything on the map* was drawn out of round. Empty states now share one plain round seal.
+- **Blip thinks where the answer will be** – while the AI works on your question, Blip thinks in its place, instead of a spinner.
+### Faster and lighter
+
+- **Events in batches** – the app takes the collector's events four times a second, reads each line's kind once at its start and no longer copies the buffer for every line: half the main thread's time on intake. Questions from the firewall and protection still go through at once.
+- **Clocks only on screen** – *Idle 12 min*, a session's timeline and other words that follow the clock tick together, and not at all on a hidden tab.
+### Fixes
+
+- **A calmer Chat button while the chat is open** – a faint tint and a hairline instead of a bright ring and a strong glow.
+- **Clearer Protection cards** – Launches, Files and Network each wear their Events colour, with a seal and a line saying what they watch: programs that start, open the places you protect, or connect out.
+### Fixes
+
+- **Calmer questions** – a firewall or protection question no longer has a coloured stripe down its left edge.
+
 ## 0.30.0 – Ask your Mac
 
 ### New
@@ -104,6 +140,7 @@
 
 ### Fixes
 
+- **No questions while your tests run** – what `swift test` or `xctest` starts goes on at once, watched and listed in Found. A Block still stops it.
 - **Patterns keep every column in view** – with the inspector open, the last column no longer runs past the list's edge.
 - **Hold is gone** – *Hold suspicious processes* froze the same launches Protection already holds, and the two answered the same event twice. Protection stays, and the page is now *Heavy Processes*.
 - **Always Allow sticks for held launches** – a launch from a fresh fork could be judged as an earlier process with the same pid, so it missed your decisions, and Always Allow was lost. A build asked about codesign 10 times.

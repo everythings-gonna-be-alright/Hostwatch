@@ -4,9 +4,15 @@ import SwiftUI
 /// Protection ▸ Packages: malicious packages in your projects' lockfiles, the lists they are checked against, and the
 /// folders you added. source: docs/adr/0024-package-guard.md
 struct PackagesPage: View {
-    @ObservedObject var packages: PackageGuard
+    let packages: PackageGuard          // not observed: followed only on screen (`followsWhileShown`)
+    @StateObject private var pulse = Pulse()
 
     var body: some View {
+        let _ = pulse.beat
+        return shownBody.followsWhileShown(pulse, [packages.objectWillChange])
+    }
+
+    @ViewBuilder private var shownBody: some View {
         VStack(alignment: .leading, spacing: 18) {
             AreaHero(symbol: "shippingbox.fill", title: "Packages", accent: AreaAccent.found,
                      state: AreaState(paused: false, off: !packages.enabled, enforces: packages.mode.enforces),
@@ -207,7 +213,7 @@ struct PackagesPage: View {
             Text("An install whose name is one letter off a well-known package, or off one your projects use, is a story. "
                  + "Claude Code is asked first. Strict refuses it.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Toggle(isOn: $packages.ageCheck) {
+            Toggle(isOn: Binding { packages.ageCheck } set: { packages.ageCheck = $0 }) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Check how new a package is")
                     Text("Asks the public registry when a package installed by name was first published. Only the name "

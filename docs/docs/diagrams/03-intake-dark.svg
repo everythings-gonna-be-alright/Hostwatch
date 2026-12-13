@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1204" viewBox="0 0 1320 1204" role="img" aria-labelledby="t d" shape-rendering="geometricPrecision" text-rendering="optimizeLegibility">
 <title id="t">Intake: from a line to a signature</title>
-<desc id="d">Questions and reports go straight to their owners, even while the list is paused. An event is parsed, filtered and given its signature: who did what.</desc>
+<desc id="d">Questions go to their owners at once, even while the list is paused. Events go in batches, each parsed, filtered and given its signature.</desc>
 <style>
 .page{fill:#ffffff} .card{fill:#ffffff} .band{fill:#f7f8fa} .foot{fill:#fafbfc} .frame{fill:none;stroke:#cfd1d4;stroke-width:1}
 .ink{fill:#0e1014} .body{fill:#2a2e35} .muted{fill:#555b66} .dim{fill:#7a808a} .dimfill{fill:#7a808a} .code{fill:#7a808a} .codeicon{stroke:#7a808a}
@@ -54,20 +54,21 @@
 <text x="74.2" y="50.0" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="13" font-weight="500" text-anchor="start">Intake</text>
 <path d="M132.5,45.5 h40" class="strongline" stroke-width="1"/>
 <text x="40.0" y="92.0" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="34" font-weight="500" text-anchor="start" letter-spacing="-1">Intake: from a line to a signature</text>
-<text x="40.0" y="122.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400" text-anchor="start">Questions and reports go straight to their owners, even while the list is paused. An event is parsed, filtered and given its signature: who did what.</text>
+<text x="40.0" y="122.0" class="muted" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="15.5" font-weight="400" text-anchor="start">Questions go to their owners at once, even while the list is paused. Events go in batches, each parsed, filtered and given its signature.</text>
 <g transform="translate(0 46)">
-<rect x="48.5" y="150.5" width="285" height="150" rx="14" class="card"/>
+<rect x="48.5" y="150.5" width="285" height="154" rx="14" class="card"/>
 <path d="M48.5,218.5 V164.5 A14,14 0 0 1 62.5,150.5 H319.5 A14,14 0 0 1 333.5,164.5 V218.5 Z" class="band"/>
 <path d="M48.5,218.5 H333.5" class="rule" stroke-width="1"/>
-<path d="M48.5,270.5 H333.5 V286.5 A14,14 0 0 1 319.5,300.5 H62.5 A14,14 0 0 1 48.5,286.5 Z" class="foot"/>
-<path d="M48.5,270.5 H333.5" class="rule" stroke-width="1"/>
-<rect x="48.5" y="150.5" width="285" height="150" rx="14" class="frame"/>
+<path d="M48.5,274.5 H333.5 V290.5 A14,14 0 0 1 319.5,304.5 H62.5 A14,14 0 0 1 48.5,290.5 Z" class="foot"/>
+<path d="M48.5,274.5 H333.5" class="rule" stroke-width="1"/>
+<rect x="48.5" y="150.5" width="285" height="154" rx="14" class="frame"/>
 <g transform="translate(66.6 171.6) scale(1.075)" class="glyph intake-glyph" stroke-width="1.40"><path d="M3 13.5L6 5h12l3 8.5V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" class="soft"/><path d="M3 13.5h5l1.5 2.5h5l1.5-2.5h5"/></g>
 <text x="106.5" y="190.5" class="ink" font-family="'Instrument Sans', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="600" text-anchor="start" letter-spacing="-.2">A line arrives</text>
 <text x="315.5" y="189.0" class="dim" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="500" text-anchor="end">01</text>
 <text x="66.5" y="244.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Buffered until its newline.</text>
-<path d="M69.5,282.0 l-3,3.5 3,3.5 M76.5,282.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="84.5" y="289.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">consumeLines</text>
+<text x="66.5" y="265.0" class="body" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start">Events in batches, 4 a second.</text>
+<path d="M69.5,286.0 l-3,3.5 3,3.5 M76.5,286.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="84.5" y="293.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">receive</text>
 <rect x="361.5" y="150.5" width="285" height="150" rx="14" class="card"/>
 <path d="M361.5,218.5 V164.5 A14,14 0 0 1 375.5,150.5 H632.5 A14,14 0 0 1 646.5,164.5 V218.5 Z" class="band"/>
 <path d="M361.5,218.5 H646.5" class="rule" stroke-width="1"/>
@@ -112,7 +113,7 @@
 <path d="M1008.5,286.0 l-3,3.5 3,3.5 M1015.5,286.0 l3,3.5 -3,3.5" class="codeicon" fill="none" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="1023.5" y="293.5" class="code" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="start">SignatureBuilder</text>
 <path d="M962.5,188.0 L984.5,188.0" class="line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
-<path d="M110.0,302.5 L110.0,352.0" class="line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M110.0,306.5 L110.0,352.0" class="line" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <rect x="78.1" y="315.5" width="63.7" height="21" rx="10.5" class="chip"/>
 <text x="110.0" y="330.0" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="500" text-anchor="middle">control</text>
 <text x="48.0" y="372.0" class="muted" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="500" text-anchor="start">Not events: routed by their first key</text>

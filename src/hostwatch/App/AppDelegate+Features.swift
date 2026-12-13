@@ -19,8 +19,16 @@ extension AppDelegate {
         firewall.relayStatus("on", "")
         signatures.showSeenOnce = true
         metrics.demoSample = { Demo.metricSample(at: $0) }
+        // HOSTWATCH_RUNNING_COPIES=n: the list n times over, new pids each time, for a Mac's real count (~800).
+        let copies = max(1, Int(ProcessInfo.processInfo.environment["HOSTWATCH_RUNNING_COPIES"] ?? "") ?? 1)
+        // Answered on a later turn, as the collector's reply comes over its socket.
         running.request = { [weak self] in
-            self?.running.receive(Demo.runningList())
+            let list = Demo.runningList()
+            DispatchQueue.main.async {
+                self?.running.receive((0..<copies).flatMap { n in
+                    list.map { p in var p = p; p.pid += n * 100_000; if p.ppid > 1 { p.ppid += n * 100_000 }; return p }
+                })
+            }
             return true
         }
         if let frame = NSScreen.main?.visibleFrame, let window = activityWindow {
@@ -82,9 +90,33 @@ extension AppDelegate {
                 // HOSTWATCH_DEMO_PAGE=1…7: the welcome guide on that page, for screenshots.
                 activityWindow?.orderOut(nil)
                 openWelcomeGuide(start: (Int(ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_PAGE"] ?? "") ?? 1) - 1)
+            case "resizetiming":
+                // Resizes the main window 80 times, once all tabs are built, and writes how long each step keeps the
+                // main thread (resize, layout and drawing) to resize-timing.txt in the demo folder.
+                // HOSTWATCH_RESIZE_TAB=0…4: on that tab.
+                if let tab = Int(ProcessInfo.processInfo.environment["HOSTWATCH_RESIZE_TAB"] ?? "") { model.windowTab = tab }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 9) { [self] in
+                    guard let window = activityWindow else { return }
+                    let base = window.frame
+                    var ms: [Double] = []
+                    let steps = Int(ProcessInfo.processInfo.environment["HOSTWATCH_RESIZE_STEPS"] ?? "") ?? 80   // more, to sample it
+                    for i in 0..<steps {
+                        let grow = CGFloat(i % 20) * 12
+                        let start = CFAbsoluteTimeGetCurrent()
+                        window.setFrame(NSRect(x: base.minX, y: base.minY, width: 1280 + grow, height: 780 + grow / 2), display: true)
+                        window.contentView?.layoutSubtreeIfNeeded()
+                        window.displayIfNeeded()
+                        ms.append((CFAbsoluteTimeGetCurrent() - start) * 1000)
+                    }
+                    window.setFrame(base, display: true)
+                    let sorted = ms.sorted()
+                    let line = String(format: "resize: median %.1f ms, p90 %.1f ms, max %.1f ms, total %.0f ms over %d steps",
+                                      sorted[sorted.count / 2], sorted[sorted.count * 9 / 10], sorted.last ?? 0, ms.reduce(0, +), ms.count)
+                    try? line.write(to: Demo.root!.appendingPathComponent("resize-timing.txt"), atomically: true, encoding: .utf8)
+                }
             case "tabtiming":
-                // Switches through the tabs twice and writes how long each switch keeps the main thread busy
-                // (until the next turn of the run loop) to tab-timing.txt in the demo folder.
+                // Switches through the tabs twice and writes how long each switch takes to draw, and its catch-up after it,
+                // to tab-timing.txt in the demo folder.
                 var log: [String] = []
                 let order = [0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 2, 0, 3]
                 @MainActor func step(_ i: Int) {
@@ -93,24 +125,109 @@ extension AppDelegate {
                                                                 atomically: true, encoding: .utf8)
                         return
                     }
+                    // The switch's own frame, forced now, then the catch-up the window runs a turn later, forced the
+                    // same way: the first is what you wait for, the second comes after the new page is on screen.
+                    @MainActor func frame() {
+                        activityWindow?.contentView?.layoutSubtreeIfNeeded()
+                        activityWindow?.displayIfNeeded()
+                        CATransaction.flush()
+                    }
                     let start = CFAbsoluteTimeGetCurrent()
                     model.windowTab = order[i]
-                    // Two figures: the next turn of the run loop (state handled), and the turn after it, which comes
-                    // only once SwiftUI has laid out and committed the frame the switch made.
+                    frame()
+                    let switched = (CFAbsoluteTimeGetCurrent() - start) * 1000
                     DispatchQueue.main.async {
                         MainActor.assumeIsolated {
-                            let update = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
+                            let caught = CFAbsoluteTimeGetCurrent()
+                            frame()
+                            log.append(String(format: "tab %d: switch %.0f ms, catch-up %.0f ms", order[i], switched,
+                                              (CFAbsoluteTimeGetCurrent() - caught) * 1000))
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { MainActor.assumeIsolated { step(i + 1) } }
+                        }
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 8) { MainActor.assumeIsolated { step(0) } }   // after the tabs are built ahead
+            case "runningtiming":
+                // Walks Events' own pages (the list, Running Now, Agents) and writes how long each switch takes to draw,
+                // and the page's arrival after it, to running-timing.txt in the demo folder.
+                var log: [String] = []
+                let order: [EventsPage] = [.running, .list, .agents, .list, .running, .agents, .running, .list, .agents, .list]
+                @MainActor func frame() {
+                    activityWindow?.contentView?.layoutSubtreeIfNeeded()
+                    activityWindow?.displayIfNeeded()
+                    CATransaction.flush()
+                }
+                @MainActor func step(_ i: Int) {
+                    guard i < order.count else {
+                        try? log.joined(separator: "\n").write(to: Demo.root!.appendingPathComponent("running-timing.txt"),
+                                                                atomically: true, encoding: .utf8)
+                        return
+                    }
+                    let page = order[i], start = CFAbsoluteTimeGetCurrent()
+                    running.agentsShowing = page == .agents
+                    running.showing = page == .running
+                    frame()
+                    let switched = (CFAbsoluteTimeGetCurrent() - start) * 1000
+                    DispatchQueue.main.async {
+                        MainActor.assumeIsolated {
+                            let arrived = CFAbsoluteTimeGetCurrent()
+                            frame()
+                            log.append(String(format: "%@: switch %.0f ms, page %.0f ms", "\(page)", switched,
+                                              (CFAbsoluteTimeGetCurrent() - arrived) * 1000))
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { MainActor.assumeIsolated { step(i + 1) } }
+                        }
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 8) { MainActor.assumeIsolated { step(0) } }
+            case "sectiontiming":
+                // Walks the Protection tab's sections, then Patterns', and writes how long each switch takes to draw,
+                // and the section's arrival after it, to section-timing.txt in the demo folder.
+                var log: [String] = []
+                let order: [RulesSegment] = [.protectedFiles, .protectionFound, .firewall, .launchKinds, .packages, .decisionLog,
+                                             .protectionOverview, .firewall, .protectedFiles, .protectionOverview,
+                                             .needsYou, .rules, .decided, .allPatterns, .rules, .allPatterns]
+                @MainActor func frame() {
+                    activityWindow?.contentView?.layoutSubtreeIfNeeded()
+                    activityWindow?.displayIfNeeded()
+                    CATransaction.flush()
+                }
+                @MainActor func step(_ i: Int) {
+                    guard i < order.count else {
+                        try? log.joined(separator: "\n").write(to: Demo.root!.appendingPathComponent("section-timing.txt"),
+                                                                atomically: true, encoding: .utf8)
+                        return
+                    }
+                    let page = order[i]
+                    if model.windowTab != page.windowTab { model.windowTab = page.windowTab; frame() }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + (i == 0 || order[i - 1].windowTab != page.windowTab ? 1.5 : 0)) {
+                        MainActor.assumeIsolated {
+                            let start = CFAbsoluteTimeGetCurrent()
+                            self.rulesTab.open(page)
+                            frame()
+                            let switched = (CFAbsoluteTimeGetCurrent() - start) * 1000
                             DispatchQueue.main.async {
                                 MainActor.assumeIsolated {
-                                    let drawn = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
-                                    log.append("tab \(order[i]): \(update) ms, drawn \(drawn) ms")
+                                    let arrived = CFAbsoluteTimeGetCurrent()
+                                    frame()
+                                    log.append(String(format: "%@: switch %.0f ms, page %.0f ms", "\(page)", switched,
+                                                      (CFAbsoluteTimeGetCurrent() - arrived) * 1000))
                                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { MainActor.assumeIsolated { step(i + 1) } }
                                 }
                             }
                         }
                     }
                 }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 8) { MainActor.assumeIsolated { step(0) } }   // after the tabs are built ahead
+                DispatchQueue.main.asyncAfter(deadline: .now() + 8) { MainActor.assumeIsolated { step(0) } }
+            case "chattiming":
+                // Opens, widens, narrows and closes the chat beside Events, and writes the longest stall of the main
+                // thread during each step's slide and after it to chat-timing.txt in the demo folder.
+                let panel = assistant.panel
+                let probe = StallProbe(steps: [
+                    ("nothing", {}), ("open", { panel.shown = true }), ("full", { panel.full = true }), ("side", { panel.full = false }),
+                    ("close", { panel.shown = false }), ("open", { panel.shown = true }), ("full", { panel.full = true }),
+                    ("close", { panel.full = false; panel.shown = false }),
+                ], file: Demo.root!.appendingPathComponent("chat-timing.txt"))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 9) { MainActor.assumeIsolated { probe.run(0) } }
             case "storytime":
                 // The demo's story in Time Travel, only its own events, for screenshots.
                 if let story = stories.stories.first { showInTimeline(story) }
@@ -308,3 +425,38 @@ extension AppDelegate {
         }
     }
 }
+
+#if DEMO
+/// Runs each step and measures the longest stall of the main thread during its slide and after it (a 2 ms timer that runs late).
+@MainActor private final class StallProbe {
+    let steps: [(String, @MainActor () -> Void)]
+    let file: URL
+    private var log: [String] = []
+    private var last = 0.0, worst = 0.0, after = 0.0, start = 0.0
+    private var timer: Timer?
+
+    init(steps: [(String, @MainActor () -> Void)], file: URL) { (self.steps, self.file) = (steps, file) }
+
+    func run(_ i: Int) {
+        guard i < steps.count else { try? log.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8); return }
+        (last, worst, after) = (CFAbsoluteTimeGetCurrent(), 0, 0)
+        start = last
+        let timer = Timer(timeInterval: 0.002, repeats: true) { [self] _ in
+            MainActor.assumeIsolated {
+                let now = CFAbsoluteTimeGetCurrent()
+                // A stall counts where it began: during the slide (its first 0.25 s), or after it.
+                if last - start < 0.25 { worst = max(worst, now - last) } else { after = max(after, now - last) }
+                last = now
+                guard now - start > 0.6 else { return }
+                self.timer?.invalidate()
+                log.append(String(format: "%@: longest stall during the slide %.0f ms, after it %.0f ms", steps[i].0,
+                                  worst * 1000, after * 1000))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { MainActor.assumeIsolated { self.run(i + 1) } }
+            }
+        }
+        self.timer = timer
+        RunLoop.main.add(timer, forMode: .common)
+        steps[i].1()
+    }
+}
+#endif

@@ -72,8 +72,8 @@ extension AppDelegate {
                                            patternKey: p.patternKey, by: .ai))
         }
         protection.onExpired = { [weak log, weak protection] ask in
-            // Paused by Hostwatch, or started by your test run: it goes on without an answer. Else macOS blocks it.
-            let wentOn = ask.reactive || ask.testRun
+            // Paused by Hostwatch: it goes on without an answer. Else macOS blocks it.
+            let wentOn = ask.reactive
             log?.withoutYou(Self.protectionEntry(ask, action: wentOn ? "No Answer: Went On" : "No Answer: Blocked",
                                                  allow: wentOn, by: .noAnswer, aiNote: nil,
                                                  place: ask.group.flatMap { protection?.placeTitle(group: $0) }))

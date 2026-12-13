@@ -79,12 +79,12 @@ struct QuestionSplit<Time: View, Detail: View, Facts: View, Judgement: View, Ans
             }
             .padding(.horizontal, 22).padding(.top, 18).padding(.bottom, 22)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            // The kind at a glance, before a word is read: its colour down the edge and faintly over the top.
+            // The kind at a glance, before a word is read: its colour faintly over the top, beside its icon. A stripe down
+            // the edge as well read as an alarm bar.
             .background(alignment: .top) {
                 LinearGradient(colors: [kind.color.opacity(0.10), kind.color.opacity(0)], startPoint: .top, endPoint: .bottom)
                     .frame(height: 140).allowsHitTesting(false)
             }
-            .overlay(alignment: .leading) { Rectangle().fill(kind.color).frame(width: 4).accessibilityHidden(true) }
             Divider()
             VStack(alignment: .leading, spacing: 12) {
                 QuestionMiddle { judgement }

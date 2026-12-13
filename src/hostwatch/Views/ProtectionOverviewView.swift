@@ -45,7 +45,7 @@ struct ProtectionOverview: View {
                 // Three across when they fit, else two and one, else one per row: the cards' mode switches don't shrink,
                 // and three of them side by side pushed the page past a narrow window's edge.
                 let cards = cardViews(series: series, network: network, range: range, yMax: yMax)
-                let columns = Self.columns(width: layout.width, cards: cards.count)
+                let columns = layout.columns
                 VStack(spacing: 14) {
                     ForEach(Array(stride(from: 0, to: cards.count, by: columns)), id: \.self) { start in
                         HStack(alignment: .top, spacing: 14) {
@@ -63,7 +63,11 @@ struct ProtectionOverview: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)        // a dashboard fills the window, full screen included
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { layout.content = $0; fit() }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in if abs(w - layout.width) >= 1 { layout.width = w } }
+        // Only the number of columns redraws the page: the width itself changed on every step of a window resize.
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { w in
+            let columns = Self.columns(width: w, cards: ProtectionArea.allCases.count + (firewall == nil ? 0 : 1))
+            if columns != layout.columns { layout.columns = columns }
+        }
         .onChange(of: viewport) { fit() }
         }
     }
@@ -459,10 +463,8 @@ private struct AreaCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                KindTile(kind: area == .launches ? .exec : .file, size: 22)
-                Text(area.title).font(.headline)
-            }
+            AreaCardHeader(kind: area == .launches ? .exec : .file, title: area.title,
+                           watches: area == .launches ? "Programs that start on this Mac" : "Programs that open the places you protect")
             Picker(area.title, selection: ProtectionConfirm.mode(area.title, get: { mode }, isOff: { $0 == .off },
                                                                  set: { protection.setMode($0, for: area) })) {
                 ForEach(ProtectionMode.allCases, id: \.self) { Text($0.short).tag($0) }
@@ -497,7 +499,7 @@ private struct AreaCard: View {
             }
             if area == .launches, let list = protection.notWatched { NotWatchedFooter(list: list) }
         }
-        .modifier(OverviewCard())
+        .modifier(OverviewCard(tint: (area == .launches ? EventKind.exec : .file).color))
     }
 }
 
@@ -522,10 +524,7 @@ private struct FirewallCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                KindTile(kind: .net, size: 22)
-                Text("Network").font(.headline)
-            }
+            AreaCardHeader(kind: .net, title: "Network", watches: "Programs that connect out of this Mac")
             Picker("Network", selection: ProtectionConfirm.mode("Network", get: { firewall.mode }, isOff: { $0 == .off },
                                                                 set: { firewall.mode = $0 })) {
                 ForEach(FirewallMode.allCases, id: \.self) { Text($0.short).tag($0) }
@@ -559,7 +558,7 @@ private struct FirewallCard: View {
             Spacer(minLength: 0)
             CardFooter(title: "Network Firewall") { go(.firewall) }
         }
-        .modifier(OverviewCard())
+        .modifier(OverviewCard(tint: EventKind.net.color))
     }
 }
 
@@ -582,21 +581,43 @@ struct OverviewFigure: View {
     }
 }
 
-/// The cards' shared surface: Liquid Glass, as macOS draws widgets.
+/// The cards' shared surface, washed in the colour of what the card watches, as Events colours that kind.
 private struct OverviewCard: ViewModifier {
+    let tint: Color
+
     func body(content: Content) -> some View {
         content
             .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .sectionWash(tint, radius: 20)
             .cardSurface(20)
+    }
+}
+
+/// A protection card's head: the kind's seal in its Events colour, the area, and what it watches in plain words, so
+/// Launches, Files and Network tell apart before any number is read.
+private struct AreaCardHeader: View {
+    let kind: EventKind
+    let title: String
+    let watches: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            SectionSeal(symbol: kind.symbol, tint: kind.color)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.title3.weight(.semibold))
+                Text(watches).font(.callout).foregroundStyle(.secondary).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
 /// The charts' height for the window's size (no @State macro with the command line tools).
 final class OverviewLayout: ObservableObject {
     @Published var chartHeight: CGFloat = 120
-    /// The page's width, for how many cards fit side by side.
-    @Published var width: CGFloat = 0
+    /// How many cards fit side by side at the page's width.
+    @Published var columns = 4                      // all of them, before the width is known
     var content: CGFloat = 0
 }
 

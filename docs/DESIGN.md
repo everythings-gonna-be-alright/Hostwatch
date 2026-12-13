@@ -36,7 +36,7 @@ the ones a machine can check.
   and Finder group. A filled tile is what selection looks like. Rows in a group are not indented: a lone row and a
   grouped one keep their columns in one line.
 - **Page colours are calm:** a page's backdrop (`PageBackdrop`, `AreaAccent`) never wears red or pink, which read as
-  alarm on a page you spend long on.
+  alarm on a page you spend long on. The main page (Events) is grey (`PageBackdrop.grey`): its rows carry the colour.
 - **Status colours are reserved:** red for stopped, blocked or critical, orange for attention and warnings, green for
   allowed or safe (and the AI check's draining bar, which leads to "allowed"), grey for pending or a question.
   Never the accent colour for something that must be noticed: it can be graphite. Always with an icon or a word, never colour alone.
@@ -66,6 +66,10 @@ the ones a machine can check.
 - **Every page works from the minimum window (1,240 × 720 points) to full screen.** Nothing of fixed width may make a
   row wider than the minimum. Bars choose between a full and a compact version with `ViewThatFits` (captions dropped,
   icons alone), and scroll sideways as a last resort. Captions keep one line (`.lineLimit(1).fixedSize()`).
+- **Resizing stays smooth.** Never a `ViewThatFits` inside another one: each measures all its forms on every step of
+  a resize, so nesting multiplies them. The outer bar chooses, and passes the form down (`ShowFilterPicker(icons:)`).
+  What follows the width publishes only what changes the drawing (a column count), never the width itself. Hidden
+  tabs keep their last size. The demo's `resizetiming` scene measures a step, per tab (`HOSTWATCH_RESIZE_TAB`).
 - **Grids of cards measure their width** and choose their columns (`ProtectionOverview.columns`). `ViewThatFits`
   measures text as one unwrapped line and gets this wrong.
 - **Fill the window where the content is a dashboard** (charts take the spare height). Lists and forms keep their
@@ -101,6 +105,9 @@ the ones a machine can check.
   exception is scope: the **Global rules** sections (Protected Files and Folders, Network Firewall) wear a light,
   fixed blue at 6% (`globalRulesCard`, `RuleSections.global`), with a globe beside the heading so the colour is never
   alone. Blue because no status uses it, fixed because the accent can be graphite. Nothing else is blue.
+- **A section may wear the colour of what it is about** (`sectionWash`, under a `SectionSeal`): a `GlassSection`, and the
+  Protection overview's Launches, Files and Network cards in their Events kind colours. A light from the top left corner,
+  faded before the middle, never behind numbers or a chart, and always beside its seal and title.
 
 ## 6. Words
 
@@ -126,7 +133,20 @@ the ones a machine can check.
   things need a look."). Facts wait behind ⓘ.
 - **Motion explains, or it isn't there.** A row that opens grows into what it opens (`matchedGeometryEffect`, the way
   All Sessions does it). Nothing moves for show, and Reduce Motion gets the end state at once.
+- **Endless motion costs nothing.** What moves until work ends runs in Core Animation (`MovingLight`, `AIWorkingGlow`), never a SwiftUI
+  `keyframeAnimator`, `repeatForever` or `TimelineView(.animation)`: those redraw the whole window every frame, its hidden tabs too.
+  It stops while its tab isn't on screen (`tabOnScreen`), repeating symbol effects included.
+- **Words that follow the clock tick together, on screen only.** "Idle 12 min" or a timeline's moving edge redraws through
+  `ShownClock(every:)`, never its own `TimelineView(.periodic(from: .now…))`: each tick updates the whole window, so rows
+  that started apart cost an update each, hidden tabs too. A question's countdown in its own window keeps its exact second.
 - **A pick holds across views of the same thing.** Switching views opens the next one on it.
+- **A page answers the click at once.** Tabs, Events' own pages (the list, Running Now, Agents) and the sections of
+  Patterns and Protection switch through `PageDeck`: the click draws the page's shape (`PagePlaceholder`), and the page takes its place a moment later. Never
+  hold the old page on screen while the new one gets ready. A page kept alive off screen follows its stores only
+  while shown (`followsWhileShown`), never by observing them directly.
+- **A sliding panel slides empty.** The chat slides in as glass alone, and its conversation and the page's room follow
+  once it has arrived (`panel.settled`). Nothing every page reads changes while it moves: what lifts the Ask field
+  reports to the `AskBarLifts` board, never through a preference read at the window root.
 - **Undo, not "are you sure".** A quick act on a row happens at once and offers *Undo* beside the list for ten seconds,
   with ⌘Z after that (`AgentUndo`). Ask first only for what can't be taken back, such as ending a program.
 - **Numbers agree with what they summarise.** A card's figures are the totals of its chart, a badge counts what the
@@ -192,8 +212,9 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `cornerMark` | A count, badge or dot on a corner, its overhang inside the frame in every state |
 | `AreaActivity`, `ActivityTopRow` | An area's chart beside what it found most |
 | `cardSurface()` | A content card: the look of glass, drawn once, optionally tinted (§5) |
-| `GlassSection` | A page section on a `cardSurface`: a seal in its colour, title, subtitle, content |
+| `GlassSection`, `SectionSeal`, `sectionWash` | A page section on a `cardSurface`: a seal in its colour, title, subtitle, content. The seal and wash alone head the Protection overview's area cards |
 | `InsetPanel` | Rows or a note inside a card |
+| `EmptySeal` | The symbol over an empty page or panel, in a plain round seal |
 | `ListCard`, `SidePanel` | A list on a page and the detail beside it |
 | `PlaceChoices`, `ExceptionChips` | A card's second line of choices and the chips for what you added |
 | `IconSegments` | A segmented switch that needs icons. An item without a symbol shows its title alone, for a picker of spans |
@@ -202,7 +223,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `KindTile`, `CountCapsule`, `GroupHeader`, `GroupBand` | The Events and Patterns lists |
 | `SearchActiveBar` | What the list is filtered by, and Clear |
 | `UnselectOnClick` | A click on the selected row of a SwiftUI `Table` unselects it, after the double-click interval (Running Now) |
-| `QuestionSplit`, `QuestionAnswers`, `QuestionKindHeader`, `QuestionSubject`, `QuestionIcon`, `QuestionFact` | A question that waits for your answer: facts left, judgement right, tinted by `QuestionTint`. The kind leads: a filled tile with its name, its colour down the left edge, and the subject on a labelled line (*Connects to*, *Runs*, *Opens*) |
+| `QuestionSplit`, `QuestionAnswers`, `QuestionKindHeader`, `QuestionSubject`, `QuestionIcon`, `QuestionFact` | A question that waits for your answer: facts left, judgement right, tinted by `QuestionTint`. The kind leads: a filled tile with its name, its colour faintly over the top (no stripe down the edge), and the subject on a labelled line (*Connects to*, *Runs*, *Opens*) |
 | `QuestionInboxPanel` | Several questions as a deck: edges behind, a footer to step and answer a program's together |
 | `AIWorkingGlow` | A comet of light round a card or capsule while an AI looks at something (the AI check notices) |
 | `FoldingPanel` | A panel on the right with its hide button in its own corner, folding to a slim rail |
@@ -210,7 +231,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `RailStep`, `ExpandableText` | Things that happened one after another, as nodes on a line (the agent trace, `pulsing` for what is happening now, `time` for a column that says when, `quiet` for a step in passing as a dot), and long text that opens on More |
 | `BranchRow` | A child under its parent as in a tree, an elbow from the line on the left: tool calls under the reply that made them |
 | `ColumnResizer` | A column's edge you drag to resize it: a hairline on hover, the column-resize pointer, double-click for the standard width, VoiceOver adjustable. The agent timeline's names |
-| `liveGlow(_:)` | Something working now: a light running round its edge, a soft halo, a faint tint (Reduce Motion: a still edge). Running calls, live steps, working sessions and lanes |
+| `liveGlow(_:)`, `movingLight(in:color:)`, `WorkingChip` | Something working now: a faint tint in the colour of running work, a still edge, and a band of light crossing it every 2.2 s, then resting (Reduce Motion: tint and edge only). `WorkingChip` is an agent at work: a breathing dot and *Working*, the light passing over the chip. No spinning edges or halos. Running calls, live steps, working sessions and lanes |
 | `TokenTag` | A model's token use as a quiet figure: a step's read and written, or a total, the cache spelled out on hover |
 | `AgentLookPanel` | A review above a page: one thing at a time on a card with its buttons always shown, *1 of 4* and arrows to step, *Show All* for the list, keys, *Undo*, then *All reviewed*. Nothing when clean |
 | `KeyedTitle` | A button's title with its key beside it, quieter (*Fine F*), where the keys work while the view has focus |
@@ -218,12 +239,12 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AgentChangesView` | Files beside their difference, or all of them in one scroll with pinned headers (`AllChangesView`): a tile for created, edited or deleted, green and red lines with the changed words darker (`WordDiff`) and code in colour (`CodeInk`), unchanged stretches as one row |
 | `PageBackdrop`, `SoftBackdrop` | Pools of colour behind a page, for its cards and glass to pick up |
 | `SecondaryWindow`, `titleBarBlur()` | A window beside the main one (see §12) |
-| `BlipView`, `BlipMood` | The assistant's companion: idle, thinking, found something, done. One Canvas. Frames run only while thinking, for 1.6 s after a change of mood (a hop and wave, a start) and in large ones (≥ 40 pt, a float). A small one otherwise moves on timers (a blink, a glance). Still with Reduce Motion. Its mood comes from the records' tones, never the model's words |
+| `BlipView`, `BlipMood`, `Blip`, `AssistantBlip` | The assistant's companion: idle, listening, thinking, crunching, watching, found something, done, puzzled. One Canvas (`Blip.draw`, pure motion in `Blip.motion`). Frames run only while busy, for a moment after a change of mood (a hop with squash and stretch, a start, a head shake), during an eased blink or glance, and in large ones (≥ 40 pt, a float, a doze after 45 s alone). Eyes follow the pointer. `pokeable` ones bounce when clicked. Still with Reduce Motion, keeping each face. Its mood comes from the records' tones, never the model's words |
 | `AssistantAbilitiesView` | Beside the full-window chat: all the assistant can do from `AssistantAbilities`, in groups, each with an example chip to press |
 | `QuickAskView` | A double-click's quick answer: a small window by the pointer, the verdict card, *Open Full Answer…* |
 | `AssistantDock` | The assistant in the window: its field floating over the page, fixed to the window, its panel beside the page when both fit, over it as glass when not. Filling the window it is a page: no glass, text in a 760-point column, and it gives way when you go to a page |
 | `VoiceButton`, `VoiceLine` | The microphone beside a question field: pushed in while it listens, with a ring that follows the voice, and the line that says so or why it can't |
-| `AIGlowButton` | The one look for asking an AI: a glass capsule with a violet light inside, a circle with `iconOnly`. Pressed, it sinks and darkens with a violet edge (on a light window a clear violet tint and a thin violet edge, never grey), and `on` keeps it so while what it opens is open. With `iconOnly` and `lit` it is Send: a solid circle in the AI's colours with a white arrow, faint while there is nothing to send |
+| `AIGlowButton` | The one look for asking an AI: a glass capsule with a violet light inside, a circle with `iconOnly`. Pressed, it sinks and darkens with a violet edge (on a light window a clear violet tint and a thin violet edge, never grey), and `on`, while what it opens is open, is quieter: a faint tint and a hairline, the glow low, no ring. With `iconOnly` and `lit` it is Send: a solid circle in the AI's colours with a white arrow, faint while there is nothing to send |
 | `CapsuleActionStyle` | A toolbar action beside `AIGlowButton`: the same glass capsule, type and fixed height, in the text colour (Pattern Composer, Tried to Connect). `iconOnly` makes a true circle as tall (`ClassifyListButton`, the same while Classify with AI runs and after). Never a tinted fill: a status colour goes on the icon alone |
 | `StatusBar` | The bar at the bottom of a page: counts and quiet status in 11-point secondary text, 12 points in from the edges, 28 high. Events, Patterns, Stories, Network and Rules share it, so changing page doesn't move it |
 | `SelectionChip` | "12 Selected ×" in a list's toolbar from two selected rows: the count a command acts on, and Clear (Esc) |

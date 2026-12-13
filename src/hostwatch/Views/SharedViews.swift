@@ -301,6 +301,16 @@ struct RowBand: NSViewRepresentable {
         override func draw(_ dirtyRect: NSRect) { RowBand.ground.setFill(); dirtyRect.fill() }
     }
 
+    /// The ground under the whole scroll view, once: the room kept for the ask bar and a swipe's overscroll lie past
+    /// the table's frame, and a ground drawn only by the table ended there in a seam.
+    static func groundUnder(_ scroll: NSScrollView) {
+        guard !scroll.subviews.contains(where: { $0.identifier == groundID }) else { return }
+        let ground = GroundView(frame: scroll.bounds)
+        ground.identifier = groundID
+        ground.autoresizingMask = [.width, .height]
+        scroll.addSubview(ground, positioned: .below, relativeTo: scroll.contentView)
+    }
+
     /// The band's outline: inset and rounded the way the inset table style draws its alternating rows.
     static func shape(in bounds: NSRect) -> NSBezierPath {
         NSBezierPath(roundedRect: bounds.insetBy(dx: 10, dy: 0), xRadius: 5, yRadius: 5)
@@ -345,12 +355,7 @@ struct RowBand: NSViewRepresentable {
             override func draw(_ dirtyRect: NSRect) {
                 // SwiftUI re-clears the table's background on every update, which leaves the window's lighter
                 // material under the rows: the Events list's ground is put back as the rows draw.
-                if let scroll = table?.enclosingScrollView, !scroll.subviews.contains(where: { $0.identifier == RowBand.groundID }) {
-                    let ground = GroundView(frame: scroll.bounds)
-                    ground.identifier = RowBand.groundID
-                    ground.autoresizingMask = [.width, .height]
-                    scroll.addSubview(ground, positioned: .below, relativeTo: scroll.contentView)
-                }
+                if let scroll = table?.enclosingScrollView { RowBand.groundUnder(scroll) }
                 // Group rows take part in the zebra like any other row: their heading sets them apart.
                 guard let row, let table, table.row(for: row) % 2 == 1 else { return }
                 NSColor.alternatingContentBackgroundColors[1].setFill()
@@ -639,13 +644,7 @@ struct GlassSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .center, spacing: 12) {
-                Image(systemName: symbol)
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(tint.gradient, in: Circle())
-                    .shadow(color: tint.opacity(0.35), radius: 5, y: 2)
-                    .accessibilityHidden(true)
+                SectionSeal(symbol: symbol, tint: tint)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.title3.weight(.semibold))
                     if !subtitle.isEmpty { Text(subtitle).font(.callout).foregroundStyle(.secondary).lineLimit(1) }
@@ -657,13 +656,37 @@ struct GlassSection<Content: View>: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
+        .sectionWash(tint, radius: DS.Radius.section)
+        .cardSurface(DS.Radius.section)
+    }
+}
+
+/// A section's seal: its symbol in white on a circle of its colour, the first thing the eye finds in the card.
+struct SectionSeal: View {
+    let symbol: String
+    let tint: Color
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 14, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 30, height: 30)
+            .background(tint.gradient, in: Circle())
+            .shadow(color: tint.opacity(0.35), radius: 5, y: 2)
+            .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// A section's colour as light from its top left corner, fading before the middle: which section this is,
+    /// at a glance, without colouring its content.
+    func sectionWash(_ tint: Color, radius: CGFloat) -> some View {
+        background {
             LinearGradient(colors: [tint.opacity(0.12), tint.opacity(0.03), .clear],
                            startPoint: .topLeading, endPoint: UnitPoint(x: 0.5, y: 0.6))
-                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.section, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .allowsHitTesting(false)
         }
-        .cardSurface(DS.Radius.section)
     }
 }
 
