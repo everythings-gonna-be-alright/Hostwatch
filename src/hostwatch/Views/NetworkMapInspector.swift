@@ -35,11 +35,7 @@ struct NetworkMapInspector: View {
 
     private var empty: some View {
         VStack(spacing: 12) {
-            Image(systemName: "cursorarrow.click.2")
-                .font(.system(size: 22, weight: .medium)).foregroundStyle(.secondary)
-                .frame(width: 52, height: 52)
-                .glassEffect(.regular, in: Circle())
-                .accessibilityHidden(true)
+            EmptySeal("cursorarrow.click.2").accessibilityHidden(true)
             Text("Select anything on the map").font(.headline)
             Text("On the left, devices on your network and addresses on the internet that tried to reach this Mac. "
                  + "Then what listens and goes out on it, the way out, and where it goes.")

@@ -349,6 +349,22 @@ struct CapsuleActionStyle: ButtonStyle {
 }
 
 /// "12 Selected ×" in a list's toolbar, from two selected rows: how many a command will act on, and a way out (Esc
+/// The symbol over an empty page or panel, in a plain round seal. Not glass: a seal is content, and glass in a card
+/// inside a page's `GlassEffectContainer` was drawn out of round (the map's details).
+struct EmptySeal<Symbol: View>: View {
+    @ViewBuilder var symbol: Symbol
+
+    var body: some View {
+        symbol.font(DS.Face.empty).foregroundStyle(.secondary)
+            .frame(width: 52, height: 52)
+            .background(Circle().fill(DS.insetFill))
+    }
+}
+
+extension EmptySeal where Symbol == Image {
+    init(_ systemName: String) { self.init { Image(systemName: systemName) } }
+}
+
 /// does the same). The bar's capsule in the text colour.
 struct SelectionChip: View {
     let count: Int

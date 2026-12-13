@@ -208,6 +208,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `cardSurface()` | A content card: the look of glass, drawn once, optionally tinted (§5) |
 | `GlassSection` | A page section on a `cardSurface`: a seal in its colour, title, subtitle, content |
 | `InsetPanel` | Rows or a note inside a card |
+| `EmptySeal` | The symbol over an empty page or panel, in a plain round seal |
 | `ListCard`, `SidePanel` | A list on a page and the detail beside it |
 | `PlaceChoices`, `ExceptionChips` | A card's second line of choices and the chips for what you added |
 | `IconSegments` | A segmented switch that needs icons. An item without a symbol shows its title alone, for a picker of spans |
