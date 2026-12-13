@@ -572,10 +572,10 @@ def capture() -> Diagram:
 
 def intake() -> Diagram:
     d = Diagram("03-intake", "Intake: from a line to a signature",
-                "Questions and reports go straight to their owners, even while the list is paused. An event is parsed, "
-                "filtered and given its signature: who did what.", "intake", step=2)
+                "Questions go to their owners at once, even while the list is paused. Events go in batches, each "
+                "parsed, filtered and given its signature.", "intake", step=2)
     steps = [
-        ("A line arrives", "tray", ["Buffered until its newline."], "consumeLines"),
+        ("A line arrives", "tray", ["Buffered until its newline.", "Events in batches, 4 a second."], "receive"),
         ("Parse", "braces", ["Into an ActivityEvent."], "ActivityEvent.parse"),
         ("Filter", "funnel", ["Not watched, and an app's muted connections unless a threat list knows them."], "rules.excludes"),
         ("Signature", "fingerprint", ["Its pattern, and a first risk opinion."], "SignatureBuilder"),

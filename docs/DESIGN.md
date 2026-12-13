@@ -133,6 +133,9 @@ the ones a machine can check.
 - **Endless motion costs nothing.** What moves until work ends runs in Core Animation (`MovingLight`, `AIWorkingGlow`), never a SwiftUI
   `keyframeAnimator`, `repeatForever` or `TimelineView(.animation)`: those redraw the whole window every frame, its hidden tabs too.
   It stops while its tab isn't on screen (`tabOnScreen`), repeating symbol effects included.
+- **Words that follow the clock tick together, on screen only.** "Idle 12 min" or a timeline's moving edge redraws through
+  `ShownClock(every:)`, never its own `TimelineView(.periodic(from: .now…))`: each tick updates the whole window, so rows
+  that started apart cost an update each, hidden tabs too. A question's countdown in its own window keeps its exact second.
 - **A pick holds across views of the same thing.** Switching views opens the next one on it.
 - **A page answers the click at once.** Tabs, Events' own pages (the list, Running Now, Agents) and the sections of
   Patterns and Protection switch through `PageDeck`: the click draws the page's shape (`PagePlaceholder`), and the page takes its place a moment later. Never

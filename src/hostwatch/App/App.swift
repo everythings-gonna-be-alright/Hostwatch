@@ -227,6 +227,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         }
         metrics.eventsSeen = { [weak self] in self?.model.eventsSeen }              // events per second
         metrics.heavyProvider = { [weak self] in self?.vitals.snapshot ?? [] }      // recorded for Time Travel
+        model.batchInterval = 0.25                 // events in four batches a second: one SwiftUI update each, not one per read
         model.onEvent = { [weak self] event in
             guard let self else { return }
             if event.kind == .exec { self.vitals.noteLaunch(event) }

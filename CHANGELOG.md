@@ -24,6 +24,10 @@
 
 - **A round seal on empty panels** – the circle over *Select anything on the map* was drawn out of round. Empty states now share one plain round seal.
 - **Blip thinks where the answer will be** – while the AI works on your question, Blip thinks in its place, instead of a spinner.
+### Faster and lighter
+
+- **Events in batches** – the app takes the collector's events four times a second, reads each line's kind once at its start and no longer copies the buffer for every line: half the main thread's time on intake. Questions from the firewall and protection still go through at once.
+- **Clocks only on screen** – *Idle 12 min*, a session's timeline and other words that follow the clock tick together, and not at all on a hidden tab.
 
 ## 0.30.0 – Ask your Mac
 

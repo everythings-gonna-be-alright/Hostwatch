@@ -213,6 +213,9 @@ final class HUDModel: ObservableObject {
     private var uiBuffer: [ActivityEvent] = []
     private var countBuffer: [EventKind: Int] = [:]
     private var flushScheduled = false
+    /// How long events wait to be handled together (the app sets 0.25 s). 0: each read at once, as tests expect.
+    var batchInterval: TimeInterval = 0
+    private var batchScheduled = false
     /// Set by the app: the activity window or the HUD is visible on screen.
     var uiVisible = true {
         didSet { if uiVisible && !oldValue { flushUI() } }
@@ -547,14 +550,13 @@ final class HUDModel: ObservableObject {
         }
     }
 
-    private static let topMarker = Data(#""kind":"top""#.utf8)
-    private static let askMarker = Data(#""kind":"fw_ask""#.utf8)
-    private static let statusMarker = Data(#""kind":"fw_status""#.utf8)
+    /// What every collector line starts with. The kind is read there once: a search through the whole line for each
+    /// kind of message cost a scan per kind per event.
+    nonisolated private static let kindPrefix = Data(#"{"kind":""#.utf8)
+    /// The watch report is encoded by JSONEncoder, which may put another key first.
     private static let watchMarker = Data(#""kind":"watch""#.utf8)
-    private static let guardMarker = Data(#""kind":"guard_"#.utf8)
-    private static let processListMarker = Data(#""kind":"proc_list""#.utf8)
-    private static let holdMarker = Data(#"{"kind":"hold_result""#.utf8)
-    private static let netMapMarker = Data(#"{"kind":"netmap""#.utf8)
+    /// Answered while something waits (a connection, a launch, a held program, a list asked for): never batched.
+    nonisolated static let urgentKinds: Set<String> = ["fw_ask", "hold_result", "proc_list"]
     /// The network map's report: listeners, neighbours, routes and incoming tries.
     var onNetMap: ((NetMapMessage) -> Void)?
     /// The collector held a program (or couldn't): "task" (invisible), "signal" (SIGSTOP) or "none".
@@ -566,38 +568,73 @@ final class HUDModel: ObservableObject {
         var vitals: [ProcessVitalSample]?
     }
 
-    /// Collector output (JSON lines, possibly partial) into the model.
+    /// Collector output (JSON lines, possibly partial) into the model. Events wait for the next batch, at most
+    /// `batchInterval`, so the stores they touch publish a few times a second, not once per read. A question that
+    /// waits for an answer takes the batch with it at once, in order.
     func receive(_ data: Data) {
+        let from = pending.endIndex
         pending.append(data)
+        if batchInterval <= 0 || Self.hasUrgentLine(pending, after: from) { consumeLines(); return }
+        guard !batchScheduled else { return }
+        batchScheduled = true
+        // A run-loop timer in the common modes: it also fires while a list scrolls or a menu is open.
+        let drain = Timer(timeInterval: batchInterval, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.drainBatch() }
+        }
+        RunLoop.main.add(drain, forMode: .common)
+    }
+
+    /// The events waiting for their batch, handled now.
+    func drainBatch() {
+        batchScheduled = false
         consumeLines()
+    }
+
+    /// The kind a collector line names first, nil when it starts some other way.
+    nonisolated static func kind(of line: Data) -> Substring? {
+        guard line.starts(with: kindPrefix) else { return nil }
+        let rest = line.dropFirst(kindPrefix.count)
+        guard let end = rest.prefix(32).firstIndex(of: 0x22) else { return nil }
+        return Substring(decoding: rest[..<end], as: UTF8.self)
+    }
+
+    /// Whether a line the new bytes add to waits for an answer. A line cut in two is looked at from its start, which
+    /// came with the bytes before.
+    nonisolated static func hasUrgentLine(_ buffer: Data, after from: Data.Index) -> Bool {
+        var start = buffer[..<from].lastIndex(of: 0x0A).map { buffer.index(after: $0) } ?? buffer.startIndex
+        while start < buffer.endIndex {
+            if let k = kind(of: buffer[start...].prefix(48)), k.hasPrefix("guard_") || urgentKinds.contains(String(k)) { return true }
+            guard let nl = buffer[start...].firstIndex(of: 0x0A) else { return false }
+            start = buffer.index(after: nl)
+        }
+        return false
     }
 
     private func consumeLines() {
         var fresh: [ActivityEvent] = []
-        while let newline = pending.firstIndex(of: 0x0A) {
-            let line = pending[pending.startIndex..<newline]
-            pending.removeSubrange(...newline)
-            if line.range(of: Self.topMarker) != nil {
+        var start = pending.startIndex
+        // The buffer is read by moving forward and trimmed once: cutting each line off its front copied the rest.
+        while let newline = pending[start...].firstIndex(of: 0x0A) {
+            let line = pending[start..<newline]
+            start = pending.index(after: newline)
+            switch Self.kind(of: line).map(String.init) {
+            case "top":
                 if let top = try? decoder.decode(TopMessage.self, from: Data(line)) {
                     onTop?(top.procs, top.disk_read ?? 0, top.disk_write ?? 0)
                     if let vitals = top.vitals { onVitals?(vitals) }
                 }
-                continue
-            }
             // Firewall questions are answered even while paused: a connection is waiting.
-            if line.range(of: Self.askMarker) != nil {
+            case "fw_ask":
                 if let obj = (try? JSONSerialization.jsonObject(with: Data(line))) as? [String: Any], let key = obj["key"] as? String,
                    let netLine = String(decoding: line, as: UTF8.self).replacingOccurrences(of: #""kind":"fw_ask""#, with: #""kind":"net""#)
                        .data(using: .utf8),
                    let event = try? decoder.decode(ActivityEvent.self, from: netLine) {
                     onFirewallAsk?(key, event)
                 }
-                continue
-            }
             // Protection's questions are answered even while paused: a launch or file access is waiting.
-            if line.prefix(40).range(of: Self.guardMarker) != nil {
+            case let k? where k.hasPrefix("guard_"):
                 if let obj = (try? JSONSerialization.jsonObject(with: Data(line))) as? [String: Any] {
-                    switch obj["kind"] as? String {
+                    switch k {
                     case "guard_ask": onGuardAsk?(obj)
                     case "guard_status": onGuardStatus?(obj["state"] as? String ?? "", obj["detail"] as? String ?? "")
                     case "guard_block": onGuardBlock?(obj)
@@ -608,80 +645,75 @@ final class HUDModel: ObservableObject {
                     default: break
                     }
                 }
-                continue
-            }
-            if line.prefix(24).range(of: PlannedRestart.marker) != nil {
+            case "restarting":
                 onPlannedRestart?()
-                continue
-            }
-            if line.prefix(20).range(of: SensorStatus.marker) != nil {
+            case SensorStatus.kind:
                 if let obj = (try? JSONSerialization.jsonObject(with: Data(line))) as? [String: Any],
                    let status = SensorStatus.parse(obj) { onSensor?(status) }
-                continue
-            }
-            // The collector's hold, at the start of the line: an event's text can't put it there.
-            if line.prefix(24).range(of: Self.holdMarker) != nil {
+            case "hold_result":
                 if let obj = (try? JSONSerialization.jsonObject(with: Data(line))) as? [String: Any], let pid = obj["pid"] as? Int {
                     onHoldResult?(pid, obj["method"] as? String ?? "none")
                 }
-                continue
-            }
-            // The network map's report, at the start of the line (the collector's own, never an event's text).
-            if line.prefix(20).range(of: Self.netMapMarker) != nil {
+            case "netmap":
                 if let m = try? decoder.decode(NetMapMessage.self, from: Data(line)) { onNetMap?(m) }
-                continue
-            }
-            // A watch is reported even while paused: you asked for it.
-            if line.range(of: Self.watchMarker) != nil {
-                if let m = try? WatchMessage.decoder.decode(WatchMessage.self, from: Data(line)) { onWatch?(m) }
-                continue
-            }
-            // Asked for, so answered even while paused. The marker is the list's first key: an event's
-            // command line can't put it there.
-            if line.prefix(40).range(of: Self.processListMarker) != nil {
+            // Asked for, so answered even while paused.
+            case "proc_list":
                 if let m = try? decoder.decode(ProcessListMessage.self, from: Data(line)) { onProcessList?(m.list) }
-                continue
-            }
-            if line.range(of: Self.statusMarker) != nil {
+            case "fw_status":
                 if let obj = (try? JSONSerialization.jsonObject(with: Data(line))) as? [String: Any] {
                     onFirewallStatus?(obj["state"] as? String ?? "", obj["detail"] as? String ?? "")
                 }
-                continue
+            // A watch is reported even while paused: you asked for it.
+            case let k where k == "watch" || (k == nil && line.range(of: Self.watchMarker) != nil):
+                if let m = try? WatchMessage.decoder.decode(WatchMessage.self, from: Data(line)) { onWatch?(m) }
+            default:
+                if let event = ingest(line) { fresh.append(event) }
             }
-            guard var event = ActivityEvent.parse(Data(line)),
-                  !rules.excludes(event)
-            else { continue }
-            // An app's connections you don't watch, unless a threat list knows where it went.
-            if rules.mutesConnection(event), intel?.check(event) == nil { continue }
-            event.isFirst = signatures.observe(event)
-            nextSeq += 1
-            event.seq = nextSeq
-            event.session = sessions.observe(event) ?? 0
-            if event.kind == .net {
-                if let domain = domains.observe(event) { event.newDomain = domain }
-                if let beacon = beacons.observe(event) { event.beacon = beacon }
-                event.rawIP = NetSignals.isRawIP(event)
-                if let hit = intel?.check(event) { event.knownBad = hit.summary; event.listedOnly = !hit.confident(for: event.proc) }
-            } else if event.kind == .exec {
-                intel?.checkLaunch(event)       // untrusted programs: SHA-256 against the file lists
-            }
-            let safeByYou = signatures.markedSafeByYou(event)
-            stories.ingest(event, decidedSafe: safeByYou,
-                                        session: event.session > 0 ? sessions.session(event.session)?.name : nil,
-                                        routine: signatures.isRoutine(event))
-            let status = signatures.status(for: event)
-            // A limit on the project's agents comes before every other rule: it is the narrowest thing you said.
-            if event.session == 0 || agentLimits?.enforce(&event) != true { protection?.consider(&event, status: status) }
-            if event.session > 0 {
-                // After protection and the threat lists: what they said is part of what needs a look.
-                if safeByYou { event.quiet = .safe }
-                event.chain = sessions.chain(event)
-                sessions.look(event)
-            }
-            onEvent?(event)
-            fresh.append(event)
-            countBuffer[event.kind, default: 0] += 1
         }
+        pending.removeSubrange(..<start)
+        publish(fresh)
+    }
+
+    /// One event through detection: patterns, sessions, domains, threat lists, stories, protection. Nil when it isn't
+    /// watched or doesn't parse.
+    private func ingest(_ line: Data.SubSequence) -> ActivityEvent? {
+        guard var event = ActivityEvent.parse(Data(line)),
+              !rules.excludes(event)
+        else { return nil }
+        // An app's connections you don't watch, unless a threat list knows where it went.
+        if rules.mutesConnection(event), intel?.check(event) == nil { return nil }
+        event.isFirst = signatures.observe(event)
+        nextSeq += 1
+        event.seq = nextSeq
+        event.session = sessions.observe(event) ?? 0
+        if event.kind == .net {
+            if let domain = domains.observe(event) { event.newDomain = domain }
+            if let beacon = beacons.observe(event) { event.beacon = beacon }
+            event.rawIP = NetSignals.isRawIP(event)
+            if let hit = intel?.check(event) { event.knownBad = hit.summary; event.listedOnly = !hit.confident(for: event.proc) }
+        } else if event.kind == .exec {
+            intel?.checkLaunch(event)       // untrusted programs: SHA-256 against the file lists
+        }
+        let safeByYou = signatures.markedSafeByYou(event)
+        stories.ingest(event, decidedSafe: safeByYou,
+                                     session: event.session > 0 ? sessions.session(event.session)?.name : nil,
+                     routine: signatures.isRoutine(event))
+        let status = signatures.status(for: event)
+        // A limit on the project's agents comes before every other rule: it is the narrowest thing you said.
+        if event.session == 0 || agentLimits?.enforce(&event) != true { protection?.consider(&event, status: status) }
+        if event.session > 0 {
+            // After protection and the threat lists: what they said is part of what needs a look.
+            if safeByYou { event.quiet = .safe }
+            event.chain = sessions.chain(event)
+            sessions.look(event)
+        }
+        onEvent?(event)
+        countBuffer[event.kind, default: 0] += 1
+        return event
+    }
+
+    /// A batch's events to the list, counters and HUD, at most every `uiInterval` and only while they can be seen.
+    private func publish(_ fresh: [ActivityEvent]) {
         guard !fresh.isEmpty else { return }
         uiBuffer.append(contentsOf: fresh)
         // While hidden, keep only what the list could show anyway.
