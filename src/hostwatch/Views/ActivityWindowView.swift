@@ -192,27 +192,33 @@ struct ActivityWindowView: View {
                 let tabs = Array(visitedTabs).sorted()
                 ZStack(alignment: .topLeading) {
                     ForEach(tabs, id: \.self) { tab in
-                        let shown = model.windowTab == tab
-                        let size = shown ? geo.size : (visited.sizes[tab] ?? geo.size)
+                        // A switch in two steps: a placeholder over the old page at once, the pages trade places a
+                        // turn later (`VisitedTabs.live`). Coming on screen is the slow part (40 to 170 ms in the
+                        // demo): a table makes and measures every visible row again, and catches up on what it missed.
+                        let live = visited.live == tab
+                        let size = live ? geo.size : (visited.sizes[tab] ?? geo.size)
                         // Minimized or covered, no tab follows the window's redraws (it would draw for nobody).
-                        HiddenTabGate(shown: shown && model.windowShown) {
-                            tabContent(tab).environment(\.tabOnScreen, shown && model.windowShown)
-                                .modifier(SteadyActivity(shown: shown))
+                        HiddenTabGate(shown: live && model.windowShown) {
+                            tabContent(tab).environment(\.tabOnScreen, live && model.windowShown)
+                                .modifier(SteadyActivity(shown: live))
                         }
                             .equatable()
                             .frame(width: size.width, height: size.height)
                             .onGeometryChange(for: CGSize.self) { $0.size } action: { s in
-                                if model.windowTab == tab || visited.sizes[tab] == nil { visited.sizes[tab] = s }
+                                if visited.live == tab || visited.sizes[tab] == nil { visited.sizes[tab] = s }
                             }
-                            .offset(x: shown ? 0 : geo.size.width + 40)
-                            .allowsHitTesting(shown)
-                            .accessibilityHidden(!shown)
+                            .offset(x: live ? 0 : geo.size.width + 40)
+                            .allowsHitTesting(live)
+                            .accessibilityHidden(!live)
+                    }
+                    if visited.live != model.windowTab {
+                        PagePlaceholder().frame(width: geo.size.width, height: geo.size.height)
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             }
             .clipped()
-            .onAppear { visitedTabs.insert(model.windowTab) }
+            .onAppear { visitedTabs.insert(model.windowTab); visited.live = model.windowTab }
             // The other tabs are built ahead, one at a time once the window has settled, so a first visit is as quick as
             // any other (building one took 100 to 330 ms, which froze the first switch to it).
             .task {
@@ -221,7 +227,14 @@ struct ActivityWindowView: View {
                     if !visitedTabs.contains(tab) { visitedTabs.insert(tab) }
                 }
             }
-            .onChange(of: model.windowTab) { _, tab in visitedTabs.insert(tab) }
+            .onChange(of: model.windowTab) { _, tab in
+                // After this frame: the placeholder is drawn first.
+                DispatchQueue.main.async {
+                    guard model.windowTab == tab else { return }        // another tab was chosen meanwhile
+                    if !visitedTabs.contains(tab) { visitedTabs.insert(tab) }
+                    visited.live = tab
+                }
+            }
         }
         .frame(minWidth: Self.minSize.width, minHeight: Self.minSize.height)     // the toolbar (window controls, five tabs, title, buttons, search) fits whole from here; every page adapts above it
         // The Patterns rows are ready before the tab is opened.
@@ -879,13 +892,6 @@ struct ActivityWindowView: View {
     }
 }
 
-/// Tabs shown at least once (kept alive, see the window body).
-final class VisitedTabs: ObservableObject {
-    @Published var tabs: Set<Int> = []
-    /// Each tab's size when last on screen. Not published: a hidden tab reads it at the next redraw, nothing waits on it.
-    var sizes: [Int: CGSize] = [:]
-}
-
 /// "6 of 5,000 events", with the restored count: the live version follows every batch on its own.
 extension ActivityWindowView {
     /// Events in the rows (a group row counts its events, not itself).
@@ -975,15 +981,3 @@ private struct LiveShowFilter: View {
     var body: some View { ShowFilterPicker(filter: $filter, counts: shown ? counts() : [:], icons: icons) }
 }
 
-/// A tab that isn't shown skips the window's updates: every tab stays alive in the strip, and the window's body runs
-/// again for any change, the current tab included, so each switch rebuilt every hidden tab too (the network map's
-/// graph alone took about 150 ms of a switch). It catches up when it's shown again. What a tab observes itself
-/// (its own stores) still updates it as before.
-private struct HiddenTabGate<Content: View>: View, @MainActor Equatable {
-    let shown: Bool
-    @ViewBuilder let content: () -> Content
-
-    var body: some View { content() }
-
-    static func == (a: Self, b: Self) -> Bool { !a.shown && !b.shown }
-}

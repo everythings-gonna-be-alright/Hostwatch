@@ -5,6 +5,7 @@
 ### Faster and lighter
 
 - **Smooth window resizing** – a step of a resize took 46 to 59 ms on Events, a visible stutter. Now about 9 ms on Events, Stories and Network, and 18 on Patterns and Protection. Hidden tabs no longer follow the resize, and the filter bar measures itself once instead of nine times.
+- **Tabs answer the click at once** – a click shows the new tab's shape right away, and its page follows once its lists are ready. Before, the old page stayed on screen until then.
 
 ## 0.30.0 – Ask your Mac
 

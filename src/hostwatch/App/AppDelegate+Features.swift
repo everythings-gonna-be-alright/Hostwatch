@@ -19,8 +19,13 @@ extension AppDelegate {
         firewall.relayStatus("on", "")
         signatures.showSeenOnce = true
         metrics.demoSample = { Demo.metricSample(at: $0) }
+        // HOSTWATCH_RUNNING_COPIES=n: the list n times over, new pids each time, for a Mac's real count (~800).
+        let copies = max(1, Int(ProcessInfo.processInfo.environment["HOSTWATCH_RUNNING_COPIES"] ?? "") ?? 1)
         running.request = { [weak self] in
-            self?.running.receive(Demo.runningList())
+            let list = Demo.runningList()
+            self?.running.receive((0..<copies).flatMap { n in
+                list.map { p in var p = p; p.pid += n * 100_000; if p.ppid > 1 { p.ppid += n * 100_000 }; return p }
+            })
             return true
         }
         if let frame = NSScreen.main?.visibleFrame, let window = activityWindow {
@@ -107,8 +112,8 @@ extension AppDelegate {
                     try? line.write(to: Demo.root!.appendingPathComponent("resize-timing.txt"), atomically: true, encoding: .utf8)
                 }
             case "tabtiming":
-                // Switches through the tabs twice and writes how long each switch keeps the main thread busy
-                // (until the next turn of the run loop) to tab-timing.txt in the demo folder.
+                // Switches through the tabs twice and writes how long each switch takes to draw, and its catch-up after it,
+                // to tab-timing.txt in the demo folder.
                 var log: [String] = []
                 let order = [0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 2, 0, 3]
                 @MainActor func step(_ i: Int) {
@@ -117,24 +122,61 @@ extension AppDelegate {
                                                                 atomically: true, encoding: .utf8)
                         return
                     }
+                    // The switch's own frame, forced now, then the catch-up the window runs a turn later, forced the
+                    // same way: the first is what you wait for, the second comes after the new page is on screen.
+                    @MainActor func frame() {
+                        activityWindow?.contentView?.layoutSubtreeIfNeeded()
+                        activityWindow?.displayIfNeeded()
+                        CATransaction.flush()
+                    }
                     let start = CFAbsoluteTimeGetCurrent()
                     model.windowTab = order[i]
-                    // Two figures: the next turn of the run loop (state handled), and the turn after it, which comes
-                    // only once SwiftUI has laid out and committed the frame the switch made.
+                    frame()
+                    let switched = (CFAbsoluteTimeGetCurrent() - start) * 1000
                     DispatchQueue.main.async {
                         MainActor.assumeIsolated {
-                            let update = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
-                            DispatchQueue.main.async {
-                                MainActor.assumeIsolated {
-                                    let drawn = Int((CFAbsoluteTimeGetCurrent() - start) * 1000)
-                                    log.append("tab \(order[i]): \(update) ms, drawn \(drawn) ms")
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { MainActor.assumeIsolated { step(i + 1) } }
-                                }
-                            }
+                            let caught = CFAbsoluteTimeGetCurrent()
+                            frame()
+                            log.append(String(format: "tab %d: switch %.0f ms, catch-up %.0f ms", order[i], switched,
+                                              (CFAbsoluteTimeGetCurrent() - caught) * 1000))
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { MainActor.assumeIsolated { step(i + 1) } }
                         }
                     }
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 8) { MainActor.assumeIsolated { step(0) } }   // after the tabs are built ahead
+            case "runningtiming":
+                // Opens and closes Events ▸ Running Now four times and writes, per step, how long its frame takes and
+                // when the process list is first on screen, to running-timing.txt in the demo folder.
+                var log: [String] = []
+                @MainActor func frame() {
+                    activityWindow?.contentView?.layoutSubtreeIfNeeded()
+                    activityWindow?.displayIfNeeded()
+                    CATransaction.flush()
+                }
+                @MainActor func step(_ i: Int) {
+                    guard i < 8 else {
+                        try? log.joined(separator: "\n").write(to: Demo.root!.appendingPathComponent("running-timing.txt"),
+                                                                atomically: true, encoding: .utf8)
+                        return
+                    }
+                    let open = i % 2 == 0, start = CFAbsoluteTimeGetCurrent()
+                    running.showing = open
+                    frame()
+                    let switched = (CFAbsoluteTimeGetCurrent() - start) * 1000
+                    // Opening: wait for the rows, then draw them.
+                    @MainActor func listed() {
+                        guard open, running.rows.isEmpty, CFAbsoluteTimeGetCurrent() - start < 5 else {
+                            frame()
+                            log.append(String(format: "%@: frame %.0f ms, list on screen %.0f ms", open ? "open" : "close",
+                                              switched, (CFAbsoluteTimeGetCurrent() - start) * 1000))
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { MainActor.assumeIsolated { step(i + 1) } }
+                            return
+                        }
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.005) { MainActor.assumeIsolated { listed() } }
+                    }
+                    DispatchQueue.main.async { MainActor.assumeIsolated { listed() } }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 8) { MainActor.assumeIsolated { step(0) } }
             case "storytime":
                 // The demo's story in Time Travel, only its own events, for screenshots.
                 if let story = stories.stories.first { showInTimeline(story) }
