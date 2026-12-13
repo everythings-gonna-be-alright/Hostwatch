@@ -13,6 +13,8 @@ struct AIGlowButton: View {
     var lit = false
     /// Held down: what it opens is open.
     var on = false
+    /// The main way to the AI (Chat) glows at rest. The others glow only under the pointer, or Chat stopped standing out.
+    var main = false
     /// Exactly this high (a circle with `iconOnly`), its icon as large as a toolbar's.
     var side: CGFloat?
     let action: () -> Void
@@ -29,7 +31,7 @@ struct AIGlowButton: View {
             button.buttonStyle(SendStyle(side: size == .small || size == .mini ? 24 : 28, hovered: hover.on && enabled))
                 .onHover { inside in withAnimation(.easeOut(duration: 0.18)) { hover.on = inside } }
         } else {
-            button.buttonStyle(AIGlowButtonStyle(hovered: hover.on && enabled, lit: lit, on: on, iconOnly: iconOnly, side: side))
+            button.buttonStyle(AIGlowButtonStyle(hovered: hover.on && enabled, lit: lit, on: on, main: main, iconOnly: iconOnly, side: side))
                 .onHover { inside in withAnimation(.easeOut(duration: 0.25)) { hover.on = inside } }
         }
     }
@@ -65,6 +67,7 @@ private struct AIGlowButtonStyle: ButtonStyle {
     let hovered: Bool
     var lit = false
     var on = false
+    var main = false
     var iconOnly = false
     var side: CGFloat?
     @Environment(\.isEnabled) private var enabled
@@ -76,7 +79,7 @@ private struct AIGlowButtonStyle: ButtonStyle {
         let pressed = enabled && configuration.isPressed
         let light = scheme == .light
         let round = side ?? (size == .small || size == .mini ? 24 : 30)
-        let strength: Double = !enabled ? 0 : pressed ? (light ? 0.42 : 0.7) : on ? (light ? 0.16 : 0.24) : hovered || lit ? 0.34 : 0.12
+        let strength: Double = !enabled ? 0 : pressed ? (light ? 0.42 : 0.7) : on ? (light ? 0.16 : 0.24) : hovered || lit ? 0.34 : main ? 0.12 : 0
         configuration.label
             .font(size == .small || size == .mini ? .callout : .body)
             .imageScale(side == nil ? .medium : .large)

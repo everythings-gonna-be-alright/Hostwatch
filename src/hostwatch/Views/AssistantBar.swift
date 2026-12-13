@@ -98,7 +98,7 @@ struct AssistantToolbarButton: View {
 
     var body: some View {
         let here = (panel.shown || !settings.bar) && !flight.flying
-        AIGlowButton(title: "Chat", on: panel.shown, side: DS.toolbarButton) {
+        AIGlowButton(title: "Chat", on: panel.shown, main: true, side: DS.toolbarButton) {
             // The chat itself, not the field: pressing Chat to get a field at the bottom read as the button failing.
             // A double click's second press arrives after the first opened the side: it fills the window instead of closing.
             if (NSApp.currentEvent?.clickCount ?? 1) >= 2 { panel.peek = false; panel.shown = true; panel.full = true; panel.focus += 1 }
