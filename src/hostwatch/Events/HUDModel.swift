@@ -187,7 +187,7 @@ final class HUDModel: ObservableObject {
         didSet { UserDefaults.standard.set(Double(overlayScale), forKey: Keys.overlayScale) }
     }
     /// Height of the HUD's fixed parts (title, resource line, padding), at text scale `s`.
-    func overlayChrome(_ s: CGFloat) -> CGFloat { (62 + (overlayShowResources ? 17 : 0)) * s }
+    func overlayChrome(_ s: CGFloat) -> CGFloat { (54 + (overlayShowResources ? 15 : 0)) * s }
 
     /// A compact CPU / memory / network / disk line under the HUD's title.
     @Published var overlayShowResources: Bool =

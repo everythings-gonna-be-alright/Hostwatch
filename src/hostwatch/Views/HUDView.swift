@@ -55,7 +55,8 @@ struct HUDView: View {
     private var s: CGFloat { model.overlayScale }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6 * s) {
+        // The same measures as the preview in Settings (HUDPreview): what you set up there is what you get.
+        VStack(alignment: .leading, spacing: 4 * s) {
             header
             Rectangle().fill(HUDInk.hairline).frame(height: 0.5)
             // What needs a look first, only when something does.
@@ -127,7 +128,7 @@ struct HUDView: View {
                     .padding(.leading, model.overlayClickThrough ? 0 : 14 * s)    // clear of the resize grip
             }
         }
-        .padding(10 * s)
+        .padding(DS.Space.s * s)
         // Dragging anywhere moves the HUD. A SwiftUI gesture, because SwiftUI's text and shapes take the clicks before an
         // AppKit drag view behind them (it only ever fired on empty pixels). Clicks and double-clicks still reach
         // buttons and rows: the drag starts only once the mouse has moved a few points.
@@ -249,8 +250,8 @@ struct HUDView: View {
             HStack(spacing: 5 * s) {
                 Circle().fill(model.paused ? Color.yellow : model.connected ? Color.green : Color.orange)
                     .frame(width: 6 * s, height: 6 * s)
-                Text("Hostwatch").font(.system(size: 12 * s, weight: .semibold))
-                Text("· \(stateWord)").font(.system(size: 12 * s)).foregroundStyle(HUDInk.secondary)
+                Text("Hostwatch").font(.system(size: 11 * s, weight: .semibold))
+                Text("· \(stateWord)").font(.system(size: 11 * s)).foregroundStyle(HUDInk.secondary)
             }
             Spacer(minLength: 4)
             if !model.overlayClickThrough {
@@ -293,8 +294,11 @@ struct HUDSurface: ViewModifier {
             .background { layer }
             .clipShape(shape)
             .overlay {
-                // Glass only: a faint edge while the HUD can be moved and resized. No border on Solid.
-                if interactive, effective != .solid {
+                if behindWindow, effective != .solid {
+                    // The light rim SwiftUI's glass draws in the preview, which AppKit's glass leaves out.
+                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.5), .white.opacity(0.14), .white.opacity(0.3)],
+                                                      startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                } else if interactive, effective != .solid {
                     shape.strokeBorder(.white.opacity(0.28), lineWidth: 0.5)
                 }
             }
@@ -303,8 +307,9 @@ struct HUDSurface: ViewModifier {
     @ViewBuilder private var layer: some View {
         switch effective {
         case .glass where behindWindow, .clear where behindWindow:
+            // AppKit tints much harder than SwiftUI at the same alpha: 0.6 of it matches the preview's darkness.
             WindowGlass(clear: effective == .clear,
-                        tint: Self.floor(tint) * (effective == .clear ? 0.5 : 1), cornerRadius: shape.cornerSize.width)
+                        tint: Self.floor(tint) * (effective == .clear ? 0.5 : 1) * 0.6, cornerRadius: shape.cornerSize.width)
         case .glass:
             shape.fill(Color.black.opacity(0.001))
                 .glassEffect(.regular.tint(.black.opacity(Self.floor(tint))), in: shape)

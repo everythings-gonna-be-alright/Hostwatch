@@ -73,7 +73,7 @@ struct HUDResourceLine: View {
             line(upload: false, events: true)
             line(upload: false, events: false)
         }
-        .font(.system(size: 10 * s).monospacedDigit())
+        .font(.system(size: 9.5 * s, design: .monospaced))
         .foregroundStyle(HUDInk.tertiary)
         .lineLimit(1)
         .help("CPU · memory (coloured under pressure) · network download and upload · events per second")
