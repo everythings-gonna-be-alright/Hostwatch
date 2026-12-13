@@ -101,15 +101,17 @@ struct PatternsView: View {
 
     var body: some View {
         let rows = list.rows
-        VStack(spacing: 8) {
+        VStack(spacing: 0) {
             toolbar(count: list.shown)
                 .sheet(isPresented: $combine.show) { CombineSheet(state: combine, signatures: signatures) }
+                .padding(.bottom, 8)
             HStack(spacing: 10) {
                 table(rows).listCard()
                 FoldingPanel(title: "Inspector", width: 320, shown: $inspector.shown) {
                     PatternInspector(signatures: signatures, actions: actions)
                 }
             }
+            // Right under the list, as in Events: the bar belongs to it.
             footer(rows)
         }
         .padding(.horizontal, 12).padding(.top, 10)

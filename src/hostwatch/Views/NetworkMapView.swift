@@ -169,7 +169,7 @@ struct NetworkMapView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.vertical, 12)
+                    .padding(.top, 12)
                     .background {
                         // As many tiles as show clear of the ask bar.
                         Color.clear.padding(.bottom, askBarRoom)
@@ -182,7 +182,7 @@ struct NetworkMapView: View {
                                         interfaceName: interfaceName, actions: actions,
                                         showProcess: hud == nil ? nil : { state.toggleProcess($0) })
                         .frame(width: 300)
-                        .padding(.vertical, 12)
+                        .padding(.top, 12)
                 }
             }
             .padding(.horizontal, 16)

@@ -70,7 +70,7 @@ the ones a machine can check.
   measures text as one unwrapped line and gets this wrong.
 - **Fill the window where the content is a dashboard** (charts take the spare height). Lists and forms keep their
   natural height.
-- **A page's bottom bar is `StatusBar`**, never a styled `HStack`: one height on every page.
+- **A page's bottom bar is `StatusBar`**, never a styled `HStack`: one height on every page, right under the list with no gap.
 - **A sidebar collapses to a rail of icons**, never disappears: where you are and what waits stay in view.
 
 ## 5. Liquid Glass
