@@ -1534,7 +1534,8 @@ place on the program's card in *Protected Files and Folders*. Python, shells and
 are told get a card of their own, so the app around them (Xcode for its Python) isn't allowed too.
 
 macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked. A
-program your test run started (`swift test`, `xctest`) goes on instead, still watched (ADR 0042).
+program your test run started (`swift test`, `xctest`) isn't asked about: it goes on, still watched and listed in Found
+(ADR 0042). A Block still stops it.
 
 Launch and file questions share one window, like the firewall's, with the same split card. When more wait they stack
 as a deck, each with its time left. Step through them, or answer all of a program's at once in the footer. The

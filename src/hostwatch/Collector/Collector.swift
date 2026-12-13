@@ -326,6 +326,8 @@ final class Collector: ObservableObject {
     /// locations are unreadable. A false "true" just means the collector
     /// reports the problem after the password prompt instead of before it.
     static var appearsToHaveFullDiskAccess: Bool {
+        // A test that makes Settings would read Safari's folder, and Hostwatch flags the test helper for it.
+        if Vault.isTestProcess { return true }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         let probes = ["\(home)/Library/Safari", "\(home)/Library/Mail",
                       "/Library/Application Support/com.apple.TCC/TCC.db"]

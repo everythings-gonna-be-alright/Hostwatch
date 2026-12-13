@@ -30,8 +30,8 @@ struct ProtectionPromptView: View {
                       subject: launch ? ("Runs", ask.event.args.isEmpty ? ask.event.proc : ask.event.args) : ("Opens", ask.event.target)) {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, Int(ask.deadline.timeIntervalSince(context.date).rounded(.up)))
-                // Paused by Hostwatch, or started by your test run: it goes on without an answer. Else blocked.
-                Label(ask.reactive || ask.testRun ? "Continues in \(left) s" : "Blocks in \(left) s", systemImage: "timer")
+                // Paused by Hostwatch: it goes on without an answer. Else blocked.
+                Label(ask.reactive ? "Continues in \(left) s" : "Blocks in \(left) s", systemImage: "timer")
                     .font(.callout.monospacedDigit()).foregroundStyle(.orange)
             }
         } detail: {
