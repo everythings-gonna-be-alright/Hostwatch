@@ -39,8 +39,8 @@ struct AgentTimelineView: View {
                 content(end: frozenEnd, live: false)
             } else {
                 // Once a second: the right edge is now, so a live session moves left as it runs.
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in
-                    content(end: ctx.date.timeIntervalSince1970, live: session.isLive)
+                ShownClock(every: 1) { now in
+                    content(end: now.timeIntervalSince1970, live: session.isLive)
                 }
             }
             Divider()

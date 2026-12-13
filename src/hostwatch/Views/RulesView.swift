@@ -939,8 +939,8 @@ private struct RuleProgressCard: View {
                     Text("Claude is suggesting rules from your \(book.sentDecisions) decisions…")
                         .font(.system(size: 13, weight: .semibold))
                     if let start = book.startedAt {
-                        TimelineView(.periodic(from: start, by: 1)) { context in
-                            let s = max(0, Int(context.date.timeIntervalSince(start)))
+                        ShownClock(every: 1) { now in
+                            let s = max(0, Int(now.timeIntervalSince(start)))
                             Text(String(format: "%d:%02d", s / 60, s % 60))
                                 .font(.system(size: 12).monospacedDigit()).foregroundStyle(.secondary)
                         }

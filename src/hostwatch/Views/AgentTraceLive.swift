@@ -12,11 +12,11 @@ struct LiveStep: View {
     var body: some View {
         RailStep(symbol: LiveChip.symbol(live), tint: .primary, quiet: LiveChip.waiting(live), isFirst: true, isLast: last,
                  pulsing: !LiveChip.waiting(live), time: "now") {
-            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            ShownClock(every: 1) { now in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(Self.title(live)).font(.callout.weight(.semibold))
                         .foregroundStyle(LiveChip.waiting(live) ? .secondary : .primary)
-                    Text(LiveChip.elapsed(live, now: ctx.date.timeIntervalSince1970))
+                    Text(LiveChip.elapsed(live, now: now.timeIntervalSince1970))
                         .font(.callout).monospacedDigit().foregroundStyle(.secondary)
                 }
                 .frame(minHeight: RailStep<EmptyView>.node)

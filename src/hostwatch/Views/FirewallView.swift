@@ -19,8 +19,8 @@ struct FirewallWaitingRow: View {
                     Text("\(prompt.destination):\(prompt.event.remotePort)").font(.system(size: 12, design: .monospaced))
                         .lineLimit(1).truncationMode(.middle)
                 }
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text("Waiting \(FirewallPromptView.waited(context.date.timeIntervalSince(prompt.since))) · \(prompt.reason)")
+                ShownClock(every: 1) { now in
+                    Text("Waiting \(FirewallPromptView.waited(now.timeIntervalSince(prompt.since))) · \(prompt.reason)")
                         .font(.caption.monospacedDigit()).foregroundStyle(.orange).lineLimit(1)
                 }
             }

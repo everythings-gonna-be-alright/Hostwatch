@@ -16,8 +16,8 @@ struct ActivityDot: View {
             Image(systemName: "pause.fill").font(DS.Face.dot).foregroundStyle(DS.attention)
                 .help("Paused").accessibilityLabel("Paused")
         } else if session.isLive {
-            TimelineView(.periodic(from: .now, by: 5)) { ctx in
-                let a = said ?? session.activity(now: ctx.date)
+            ShownClock(every: 5) { now in
+                let a = said ?? session.activity(now: now)
                 Group {
                     if a == .working {
                         Image(systemName: "circle.fill").foregroundStyle(.primary).symbolEffect(.pulse, options: .repeating)
@@ -26,8 +26,8 @@ struct ActivityDot: View {
                     }
                 }
                 .font(DS.Face.dot)
-                .help(ActivityBadge.words(a, now: ctx.date))
-                .accessibilityLabel(ActivityBadge.words(a, now: ctx.date))
+                .help(ActivityBadge.words(a, now: now))
+                .accessibilityLabel(ActivityBadge.words(a, now: now))
             }
         }
     }

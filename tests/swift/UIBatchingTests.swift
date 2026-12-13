@@ -49,6 +49,59 @@ import Testing
         #expect(model.history.map(\.pid) == [7])
     }
 
+    // MARK: Events in batches
+
+    @Test func eventsWaitForTheirBatch() {
+        var seen: [Int] = []
+        model.onEvent = { seen.append($0.pid) }
+        model.batchInterval = 0.25
+        model.receive(line(1, "a"))
+        model.receive(line(2, "b"))
+        #expect(seen.isEmpty)                                            // one batch, not one per read
+        model.drainBatch()
+        #expect(seen == [1, 2])
+    }
+
+    @Test func aQuestionTakesTheBatchAlongInOrder() {
+        var order: [String] = []
+        model.onEvent = { order.append("event \($0.pid)") }
+        model.onFirewallAsk = { key, _ in order.append("ask \(key)") }
+        model.batchInterval = 0.25
+        model.receive(line(1, "a"))
+        model.receive(Data((#"{"kind":"fw_ask","id":3,"key":"k","time":"12:00:00","pid":7,"ppid":1,"name":"Tool","proc":"/Applications/Tool.app/Contents/MacOS/Tool","target":"93.184.216.34:443","extra":"TCP"}"# + "\n").utf8))
+        #expect(order == ["event 1", "ask k"])                           // at once, after what came before it
+    }
+
+    @Test func aQuestionCutInTwoIsAnsweredWhenWhole() {
+        var asked = 0
+        model.onFirewallAsk = { _, _ in asked += 1 }
+        model.batchInterval = 0.25
+        let ask = Data((#"{"kind":"fw_ask","id":3,"key":"k","time":"12:00:00","pid":7,"ppid":1,"name":"Tool","proc":"/x","target":"1.2.3.4:443","extra":"TCP"}"# + "\n").utf8)
+        model.receive(ask.prefix(5))
+        model.receive(ask.dropFirst(5))
+        #expect(asked == 1)
+    }
+
+    @Test func theKindIsReadAtTheStartOnly() {
+        #expect(HUDModel.kind(of: Data(#"{"kind":"top","procs":[]}"#.utf8)) == "top")
+        #expect(HUDModel.kind(of: Data(#"{"pid":1,"kind":"fw_ask"}"#.utf8)) == nil)
+        // An event's own text can't name a kind: its quotes are escaped.
+        let spoof = line(9, #"x\\\"kind\\\":\\\"fw_ask"#)
+        #expect(HUDModel.kind(of: spoof) == "exec")
+        #expect(!HUDModel.hasUrgentLine(spoof, after: spoof.startIndex))
+    }
+
+    @Test func aWatchReportWithAnotherKeyFirstStillArrives() throws {
+        var got = 0
+        model.onWatch = { _ in got += 1 }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys                           // "id" before "kind"
+        var data = try encoder.encode(WatchMessage(id: "w", state: "done"))
+        data.append(0x0A)
+        model.receive(data)
+        #expect(got == 1)
+    }
+
     // MARK: After a restart
 
     @Test func restartShowsTheNewestRecordedEventsBelowLiveOnes() async throws {

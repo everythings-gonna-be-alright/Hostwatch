@@ -126,6 +126,9 @@ the ones a machine can check.
   things need a look."). Facts wait behind ⓘ.
 - **Motion explains, or it isn't there.** A row that opens grows into what it opens (`matchedGeometryEffect`, the way
   All Sessions does it). Nothing moves for show, and Reduce Motion gets the end state at once.
+- **Words that follow the clock tick together, on screen only.** "Idle 12 min" or a timeline's moving edge redraws through
+  `ShownClock(every:)`, never its own `TimelineView(.periodic(from: .now…))`: each tick updates the whole window, so rows
+  that started apart cost an update each, hidden tabs too. A question's countdown in its own window keeps its exact second.
 - **A pick holds across views of the same thing.** Switching views opens the next one on it.
 - **Undo, not "are you sure".** A quick act on a row happens at once and offers *Undo* beside the list for ten seconds,
   with ⌘Z after that (`AgentUndo`). Ask first only for what can't be taken back, such as ending a program.
