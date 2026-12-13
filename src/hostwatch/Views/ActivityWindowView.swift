@@ -174,28 +174,33 @@ struct ActivityWindowView: View {
             FirewallFallbackBanner(firewall: firewall, openSettings: actions.openFirewallSettings)
             // A search left in the field filters quietly: say so where you look, with the way out.
             if searchFiltering && !showsHistoryScope { SearchActiveBar(text: searchText); Divider() }
-            // Every tab visited stays alive and *attached*: the tabs sit side by side in a strip as wide as all of
-            // them, slid so the current one shows. Hiding a tab (opacity, zIndex changes) made SwiftUI detach or
-            // re-add its AppKit table, and re-attaching a table costs ~2 ms per cell view (a sample showed 0.6 s of
-            // every switch in NSTableView _setWindow:). A slide is only a position change.
+            // Every tab visited stays alive and *attached*: the others wait just past the right edge. Hiding a tab
+            // (opacity, zIndex changes) made SwiftUI detach or re-add its AppKit table, and re-attaching a table costs
+            // ~2 ms per cell view (a sample showed 0.6 s of every switch in NSTableView _setWindow:). Moving it is only
+            // a position change. A hidden tab keeps the size it was last seen at and catches up when shown: all five
+            // following a resize made each step 46 to 59 ms, against 24 now (the demo's resizetiming).
             GeometryReader { geo in
                 let tabs = Array(visitedTabs).sorted()
-                let index = CGFloat(tabs.firstIndex(of: model.windowTab) ?? 0)
-                HStack(spacing: 0) {
+                ZStack(alignment: .topLeading) {
                     ForEach(tabs, id: \.self) { tab in
+                        let shown = model.windowTab == tab
+                        let size = shown ? geo.size : (visited.sizes[tab] ?? geo.size)
                         // Minimized or covered, no tab follows the window's redraws (it would draw for nobody).
-                        HiddenTabGate(shown: model.windowTab == tab && model.windowShown) {
-                            tabContent(tab).environment(\.tabOnScreen, model.windowTab == tab && model.windowShown)
-                                .modifier(SteadyActivity(shown: model.windowTab == tab))
+                        HiddenTabGate(shown: shown && model.windowShown) {
+                            tabContent(tab).environment(\.tabOnScreen, shown && model.windowShown)
+                                .modifier(SteadyActivity(shown: shown))
                         }
                             .equatable()
-                            .frame(width: geo.size.width, height: geo.size.height)
-                            .allowsHitTesting(model.windowTab == tab)
-                            .accessibilityHidden(model.windowTab != tab)
+                            .frame(width: size.width, height: size.height)
+                            .onGeometryChange(for: CGSize.self) { $0.size } action: { s in
+                                if model.windowTab == tab || visited.sizes[tab] == nil { visited.sizes[tab] = s }
+                            }
+                            .offset(x: shown ? 0 : geo.size.width + 40)
+                            .allowsHitTesting(shown)
+                            .accessibilityHidden(!shown)
                     }
                 }
-                .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
-                .offset(x: -index * geo.size.width)
+                .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
             }
             .clipped()
             .onAppear { visitedTabs.insert(model.windowTab) }
@@ -864,7 +869,11 @@ struct ActivityWindowView: View {
 }
 
 /// Tabs shown at least once (kept alive, see the window body).
-final class VisitedTabs: ObservableObject { @Published var tabs: Set<Int> = [] }
+final class VisitedTabs: ObservableObject {
+    @Published var tabs: Set<Int> = []
+    /// Each tab's size when last on screen. Not published: a hidden tab reads it at the next redraw, nothing waits on it.
+    var sizes: [Int: CGSize] = [:]
+}
 
 /// "6 of 5,000 events", with the restored count: the live version follows every batch on its own.
 extension ActivityWindowView {

@@ -82,6 +82,28 @@ extension AppDelegate {
                 // HOSTWATCH_DEMO_PAGE=1…7: the welcome guide on that page, for screenshots.
                 activityWindow?.orderOut(nil)
                 openWelcomeGuide(start: (Int(ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_PAGE"] ?? "") ?? 1) - 1)
+            case "resizetiming":
+                // Resizes the main window 80 times, once all tabs are built, and writes how long each step keeps the
+                // main thread (resize, layout and drawing) to resize-timing.txt in the demo folder.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 9) { [self] in
+                    guard let window = activityWindow else { return }
+                    let base = window.frame
+                    var ms: [Double] = []
+                    let steps = Int(ProcessInfo.processInfo.environment["HOSTWATCH_RESIZE_STEPS"] ?? "") ?? 80   // more, to sample it
+                    for i in 0..<steps {
+                        let grow = CGFloat(i % 20) * 12
+                        let start = CFAbsoluteTimeGetCurrent()
+                        window.setFrame(NSRect(x: base.minX, y: base.minY, width: 1280 + grow, height: 780 + grow / 2), display: true)
+                        window.contentView?.layoutSubtreeIfNeeded()
+                        window.displayIfNeeded()
+                        ms.append((CFAbsoluteTimeGetCurrent() - start) * 1000)
+                    }
+                    window.setFrame(base, display: true)
+                    let sorted = ms.sorted()
+                    let line = String(format: "resize: median %.1f ms, p90 %.1f ms, max %.1f ms, total %.0f ms over %d steps",
+                                      sorted[sorted.count / 2], sorted[sorted.count * 9 / 10], sorted.last ?? 0, ms.reduce(0, +), ms.count)
+                    try? line.write(to: Demo.root!.appendingPathComponent("resize-timing.txt"), atomically: true, encoding: .utf8)
+                }
             case "tabtiming":
                 // Switches through the tabs twice and writes how long each switch keeps the main thread busy
                 // (until the next turn of the run loop) to tab-timing.txt in the demo folder.
