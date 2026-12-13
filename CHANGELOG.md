@@ -4,6 +4,8 @@
 
 ### New
 
+- **What a process does, as a map** – ask the assistant why a program uses CPU or what it does, and it draws who started it, what it ran, opened and connected to, with why it uses CPU and memory in plain words. Watch Closely shows the same map, with CPU and memory while it records. *Trace node for 30 seconds* runs Watch Closely in the chat and explains it.
+- **Where its CPU and memory go** – Watch Closely samples the busiest processes and shows what the CPU did (JavaScript, drawing, encryption…) and what holds the memory, as bars with words.
 - **Codex, Gemini or an API instead of Claude** – *Settings ▸ AI ▸ Strong model*: Codex, Gemini CLI, the OpenAI or Google Gemini API, or any OpenAI-compatible server answers Classify with AI, Ask AI, Suggest Rules and the assistant. Gemini CLI runs with every tool denied, Codex in its read-only sandbox.
 - **New launches by kind** – in Ask, allow, ask or block whole kinds: scripts in your folders, Apple's tools, what your builds make. *Ask Less* allows the usual ones. A script counts as yours only in a repository you committed in or one a week old, so a fresh clone still asks. On a busy day, 483 questions became 34.
 - **The AI judges the whole chain** – a paused launch goes to the AI with every step above it and its command line, what the chain ran just before, and the start of the script python or a shell runs.

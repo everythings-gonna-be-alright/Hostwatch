@@ -140,6 +140,7 @@ extension AppDelegate {
         let session = WatchSession(pid: event.pid, name: event.name, path: path.isEmpty ? ProcessList.path(event.pid) : path,
                                    seconds: seconds)
         session.send = AppPaths.isDemo ? { _ in true } : { [weak self] watch in self?.model.sendWatch(watch) ?? false }
+        session.requestProcesses = { [weak self] in self?.model.requestProcesses() ?? false }
         let window = SecondaryWindow.make(title: "Watch Closely: \(event.name)", size: NSSize(width: 820, height: 860),
                                           root: WatchView(session: session))
         let id = session.id

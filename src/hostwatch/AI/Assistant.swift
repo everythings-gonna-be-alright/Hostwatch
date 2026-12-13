@@ -131,6 +131,12 @@ import Foundation
     /// The way back from each card's Allow, by its message.
     var noiseUndo: [Message.ID: () -> Void] = [:]
     var lookup: @Sendable (AssistantCall) async -> Found = { await Assistant.look($0) }
+    /// Watch Closely without its window, set by AppDelegate: records the process for that long, says how far it is,
+    /// and gives back what it did. The answer waits for it.
+    var watchProcess: @MainActor (_ pid: Int, _ seconds: Int, _ progress: @escaping @MainActor (String) -> Void) async -> WatchOutcome = { _, _, _ in
+        WatchOutcome(problem: "Watch Closely isn't available here.")
+    }
+    struct WatchOutcome { var profile: BehaviorProfile?; var map: ProcessMap?; var problem: String? }
     var makeBrain: (AssistantEngine) -> AssistantBrain = { Assistant.brain($0) }
     static func brain(_ engine: AssistantEngine) -> AssistantBrain {
         switch engine {
@@ -363,7 +369,9 @@ import Foundation
             let step = Step(title: call.words, number: shows || proposes ? 0 : looked, round: round, call: call)
             update { $0.steps.append(step) }
             let found: Found
-            if shows {
+            if call.tool == AssistantTools.watch {
+                found = await watch(call, step)
+            } else if shows {
                 opened += 1
                 if opened > Self.opensPerQuestion {
                     found = Found(text: "That is enough pages for one question.", failed: true)
@@ -391,6 +399,31 @@ import Foundation
             results.append((step.number > 0 ? "Result \(step.number). " : "") + Self.framed(call.tool, found.text, limit: limit))
         }
         return (results.joined(separator: "\n\n"), onlyOpened)
+    }
+
+    /// Watch Closely in the chat: the step counts the seconds, then shows the map with what stands out, and the
+    /// model reads the same evidence the Watch Closely window gives an AI.
+    private func watch(_ call: AssistantCall, _ step: Step) async -> Found {
+        guard case .watch(let pid, let seconds)? = call.target else {
+            return Found(text: "Name a running process by its pid, from a result.", failed: true)
+        }
+        let outcome = await watchProcess(pid, seconds) { [weak self] line in self?.retitle(step, line) }
+        if let problem = outcome.problem { return Found(text: problem, failed: true) }
+        guard let p = outcome.profile else { return Found(text: "Nothing was recorded.", failed: true) }
+        retitle(step, "Watched \(AssistantTools.plain(p.name, 40)) closely for \(Int(p.seconds)) s")
+        var result = AssistantResult(title: "\(p.name) (\(p.pid)), watched \(Int(p.seconds)) s", rows: Self.standsOut(p),
+                                     page: .process(p.pid), next: ["Is this normal for this program?"])
+        result.map = outcome.map
+        return Found(text: p.evidence(limit: 8_000), result: result)
+    }
+
+    /// What stands out, as rows under the map.
+    static func standsOut(_ p: BehaviorProfile) -> [AssistantResult.Row] {
+        p.highlights().prefix(8).enumerated().map { i, h in
+            AssistantResult.Row(id: i, symbol: h.level == .info ? "info.circle" : "exclamationmark.triangle.fill", title: h.text, detail: "",
+                                badge: h.level == .risky ? .init(text: "Risky", tone: .attention) : nil,
+                                group: h.level == .info ? "Seen" : "Stands out", record: h.text)
+        }
     }
 
     /// The chart under an answer for another stretch of time. You asked by a click, so no model hears of it.

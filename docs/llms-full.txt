@@ -2564,7 +2564,7 @@ Record a program and everything it starts for a minute, then read a plain summar
 
 ![Watch Closely: what a program called CleanMyDisk did in a minute.](../images/site/watch.webp)
 
-- **Where:** right-click an event, or *Activity ▸ Watch Selected Process Closely…* (⌥⌘W).
+- **Where:** right-click an event, *Activity ▸ Watch Selected Process Closely…* (⌥⌘W), or ask the assistant.
 - **You do:** read *What stands out*, *Ask* for an explanation, or *Watch Again*.
 - **Default:** 1 minute, from 30 seconds to 5 minutes. Only the summary is kept.
 
@@ -2581,7 +2581,16 @@ Record a program and everything it starts for a minute, then read a plain summar
 
 ##### What the window shows
 
-**What stands out** comes first. These are local rules that flag:
+**What stands out** comes first. Then **What it does**, a map of the process. What started it is on the left. What it
+started, and the files, hosts and other programs it touched, are on the right. Changes to the Mac are in orange. Under it come
+its CPU and memory while it ran, sampled every 3 s, and why it uses them in plain words.
+
+**Where its CPU and memory go** is measured once, halfway through (5 to 20 s in). The collector samples the stacks
+of the three busiest processes for 2 s and reads their memory map. The bars show what the CPU did, such as running
+JavaScript or drawing, and what holds the memory, such as its working data or graphics. If macOS won't let it look
+inside a program, the window says so.
+
+What stands out uses local rules that flag:
 
 - persistence
 - privacy changes
@@ -2592,6 +2601,9 @@ Record a program and everything it starts for a minute, then read a plain summar
 - removed quarantine
 - executables made in temporary folders
 - mass renames
+
+Many hits in one place make one line, and a program in its own data (Chrome in its profile) is not a warning. The
+five most telling show first, *Show More* opens the rest. Files show their first five folders the same way.
 
 Below that you see processes as a tree, then network, other processes, persistence, privileges, system, services,
 files grouped by folder (changes first) and event counts.
@@ -3286,6 +3298,10 @@ It glances around now and then, hops and waves when an answer is done, and start
 - **Events at a moment, with their CPU:** *What did node run this morning, and how much CPU did it use?* Each event shows
   its process's CPU at that moment, and a chart shows the busiest of their processes. Press an event to see it in Time
   Travel. *Take me back to 10 am* opens Time Travel there.
+- **What a process does:** *Why does node use so much CPU? What does mds_stores do?* It traces the process and draws a
+  map, with why it uses CPU and memory in plain words.
+- **Watch one live:** *Trace node for 30 seconds.* It runs Watch Closely here in the chat, counting the seconds, then
+  draws the map with what stands out and explains what it did.
 - **What happened in a time range:** *What ran between 2 and 3 pm? What connected to the internet yesterday 9:30 to 10?*
   Times are this Mac's. The ⓘ on an event shows it in full: the second it happened, the command, the process and its
   parent, where it connected.
@@ -3499,7 +3515,7 @@ Access is off by default.
 | `agent_sessions` | coding-agent sessions Hostwatch follows or followed in the last 30 minutes: pid, project, start and end, launches, file opens, connections, new patterns. `trace_process` with the pid shows what one did |
 | `top_processes` | the processes that use the most, `by` `cpu` (default), `memory` or `disk`, largest first, `limit` (default 5): now, at a moment (`at`), or added up over a range (`since`/`until`) |
 | `process_usage` | CPU, memory and disk use over time, added up for an app with its helpers or for a group: `programs` (names or pids, separated by commas), `by`, `since`/`until` (default the last hour, at most 7 days). One line per part, program or app, the average and the highest, and the processes behind them |
-| `trace_process` | one process's life (`pid`, `at` to pick the run when a pid was reused, and `children`): ancestors, child tree, CPU/memory/disk use over its life, what it (and its tree) ran, opened and connected to, and a timeline. For a process running for days, children and activity cover its last 6 h. A huge tree is followed for its first 200 descendants |
+| `trace_process` | one process's life (`pid`, `at` to pick the run when a pid was reused, and `children`): ancestors, child tree, CPU/memory/disk use over its life, what it (and its tree) ran, opened and connected to, and a timeline. For a process running for days, children and activity cover its last 6 h. A huge tree is followed for its first 200 descendants. In the assistant it is drawn as a map, with why it uses CPU and memory in plain words |
 | `signing_info` | signer, Team ID, ad-hoc, quarantine, Apple, trusted, replaced-at-path, full validity check |
 | `protection_findings` | launches and protected-file opens that were stopped, would be stopped or ask: program, pattern, reason, how often (`stopped`: only what was really stopped) |
 | `decision_log` | what you, the AI or a timeout allowed, blocked or changed: `query`, `since` (default last 24 h), `limit` |

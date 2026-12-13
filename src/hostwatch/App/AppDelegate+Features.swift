@@ -179,7 +179,10 @@ extension AppDelegate {
         firewall.onModeChange = { [weak self] mode in self?.model.firewallMode = mode.collector }
         model.onFirewallAsk = { [weak self] key, event in self?.firewall.handleAsk(key: key, event: event) }
         model.onFirewallStatus = { [weak self] state, detail in self?.firewall.relayStatus(state, detail) }
-        model.onWatch = { [weak self] message in self?.watches[message.id]?.session.receive(message) }
+        model.onWatch = { [weak self] message in
+            self?.watches[message.id]?.session.receive(message)
+            self?.chatWatches[message.id]?.receive(message)
+        }
         model.firewallMode = firewall.mode.collector
     }
 

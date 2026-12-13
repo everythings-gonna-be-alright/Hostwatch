@@ -15,9 +15,17 @@ final class WatchSession: ObservableObject, Identifiable {
     @Published private(set) var profile: BehaviorProfile?
     @Published private(set) var analysis: AIAnalysis?
     @Published var seconds: Double
+    /// CPU and memory of the watched tree while it records, from the collector's process lists.
+    @Published private(set) var usage: [ProcessMap.Sample] = []
+    /// Who started it, nearest first, read when recording starts (it may be gone by the end).
+    private(set) var ancestors: [String] = []
 
     /// Sends {"watch": …} to the collector (wired by the app); false when the collector isn't connected.
     var send: ([String: Any]) -> Bool = { _ in false }
+    /// Asks the collector for a process list (wired by the app): it comes back through `receive(processes:)`.
+    var requestProcesses: () -> Bool = { false }
+    private var sampler: Timer?
+    static let sampleEvery: TimeInterval = 3
 
     init(pid: Int, name: String, path: String, seconds: Double = 60) {
         self.pid = pid; self.name = name; self.path = path; self.seconds = seconds
@@ -28,13 +36,40 @@ final class WatchSession: ObservableObject, Identifiable {
     func start() {
         profile = nil
         analysis = nil
+        usage = []
+        ancestors = Self.parentChain(pid).components(separatedBy: " ← ").map { $0.replacingOccurrences(of: #" \(\d+\)$"#, with: "", options: .regularExpression) }
+            .filter { !$0.isEmpty }
         state = .starting
+        sampler?.invalidate()
+        sampler = Timer.scheduledTimer(withTimeInterval: Self.sampleEvery, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if self.isRecording { _ = self.requestProcesses() } else { self.sampler?.invalidate(); self.sampler = nil }
+            }
+        }
         if !send(["id": id, "pid": pid, "seconds": seconds]) {
             state = .failed("The collector isn't running. Start it (Activity ▸ Start Collector), then watch again.")
         }
     }
 
     func stop() { _ = send(["id": id, "stop": true]) }
+
+    /// A process list: the watched tree's CPU (summed, % of one core) and memory. A list without a CPU figure (the
+    /// first after a while) has nothing to compare with, so it is skipped.
+    func receive(processes list: [RunningProcessInfo]) {
+        guard isRecording else { return }
+        let tree = Set([pid] + (profile?.processes.filter { !$0.exited }.map(\.pid) ?? []))
+        let mine = list.filter { tree.contains($0.pid) }
+        guard !mine.isEmpty, mine.contains(where: { $0.cpu != nil }) else { return }
+        usage.append(ProcessMap.Sample(date: Date(), cpu: mine.compactMap(\.cpu).reduce(0, +), memory: Double(mine.map(\.mem).reduce(0, +))))
+    }
+
+    /// The map of what it did, once there is something to draw.
+    var map: ProcessMap? {
+        guard let profile else { return nil }
+        let m = ProcessMap(profile: profile, usage: usage, ancestors: ancestors)
+        return m.isEmpty ? nil : m
+    }
 
     /// A message from the collector for this session.
     func receive(_ m: WatchMessage) {
@@ -79,6 +114,8 @@ final class WatchSession: ObservableObject, Identifiable {
 /// on-device model's explanation.
 struct WatchView: View {
     @ObservedObject var session: WatchSession
+    @StateObject private var moreHighlights = ExpandState()
+    @StateObject private var moreFiles = ExpandState()
     /// Off only for rendering previews (scroll views don't render offscreen).
     var scrollable = true
 
@@ -109,15 +146,26 @@ struct WatchView: View {
             }
             if let p = session.profile {
                 highlights(p)
+                if let map = session.map { mapCard(map) }
                 summary(p)
                 details(p)
             }
             if let analysis = session.analysis { AIEvidenceSection(analysis: analysis) }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 20)
+        .padding(20)                // the same room above as at the sides: 8 ran the header into the title bar
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Map
+
+    private func mapCard(_ map: ProcessMap) -> some View {
+        VStack(alignment: .leading, spacing: DS.Space.s) {
+            Label("What it does", systemImage: "point.3.connected.trianglepath.dotted").font(.headline)
+            ProcessMapView(map: map)
+        }
+        .padding(DS.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
     }
 
     // MARK: Header
@@ -139,8 +187,8 @@ struct WatchView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Recording: tinted red while it records, the one state worth colour here.
-        .cardSurface(18, tint: session.isRecording ? Color.red.opacity(0.10) : nil)
+        // Neutral while recording: the pulsing dot says it. A red wash over the whole card read as an alarm.
+        .cardSurface(18)
     }
 
     @ViewBuilder private var controls: some View {
@@ -201,19 +249,30 @@ struct WatchView: View {
 
     private func highlights(_ p: BehaviorProfile) -> some View {
         let list = p.highlights()
+        // The most telling five, the rest on request: a long list hid what mattered.
+        let shown = moreHighlights.open ? list : Array(list.prefix(Self.highlightsShown))
         return Card(title: "What stands out", symbol: "exclamationmark.bubble") {
             if list.isEmpty {
                 Text(p.events == 0 ? "Nothing recorded yet." : "Nothing unusual so far.").foregroundStyle(.secondary)
             }
-            ForEach(list) { h in
+            ForEach(shown) { h in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: Self.symbol(h.level)).foregroundStyle(Self.color(h.level)).frame(width: 16)
                     Text(h.text).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 }
                 .font(.callout)
             }
+            if list.count > Self.highlightsShown {
+                Button(moreHighlights.open ? "Show Fewer" : "Show \(list.count - Self.highlightsShown) More") {
+                    withAnimation(.snappy) { moreHighlights.open.toggle() }
+                }
+                .buttonStyle(.borderless)
+                .font(.callout)
+            }
         }
     }
+
+    static let highlightsShown = 5
 
     private func summary(_ p: BehaviorProfile) -> some View {
         let written = p.changedFiles
@@ -266,7 +325,9 @@ struct WatchView: View {
                     Text("Plus \(p.routineReads) routine system reads (libraries, locale, certificates, preferences), listed last.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                ForEach((FileGroup.groups(p.files, home: p.home).prefix(40) + routine.prefix(20)).map { $0 }) { group in
+                // Five folders, the rest on request, as in What stands out: changes come first, routine reads last.
+                let groups = Array(FileGroup.groups(p.files, home: p.home).prefix(40) + routine.prefix(20))
+                ForEach(moreFiles.open ? groups : Array(groups.prefix(Self.highlightsShown))) { group in
                     DisclosureGroup {
                         VStack(alignment: .leading, spacing: 4) {
                             ForEach(group.files.prefix(100), id: \.path) { f in
@@ -291,6 +352,13 @@ struct WatchView: View {
                             Text(group.summary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
+                }
+                if groups.count > Self.highlightsShown {
+                    Button(moreFiles.open ? "Show Fewer" : "Show \(groups.count - Self.highlightsShown) More Folders") {
+                        withAnimation(.snappy) { moreFiles.open.toggle() }
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.callout)
                 }
             }
         }
@@ -350,17 +418,19 @@ struct WatchView: View {
 
     static func symbol(_ l: BehaviorHighlight.Level) -> String {
         switch l {
-        case .risky: return "exclamationmark.octagon.fill"
-        case .notable: return "exclamationmark.triangle.fill"
+        case .risky: return "exclamationmark.triangle.fill"
+        case .notable: return "exclamationmark.circle"
         case .info: return "info.circle"
         }
     }
 
     static func color(_ l: BehaviorHighlight.Level) -> Color {
         switch l {
-        case .risky: return .red
-        case .notable: return .orange
-        case .info: return .secondary
+        // Orange for what deserves a look, the quiet text colours for the rest. Red is for what was stopped or
+        // blocked (DESIGN.md ▸ Colour), and a column of red octagons over ordinary browser files read as an alarm.
+        case .risky: return DS.attention
+        case .notable: return .secondary
+        case .info: return Color(nsColor: .tertiaryLabelColor)
         }
     }
 

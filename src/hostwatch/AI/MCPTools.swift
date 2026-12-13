@@ -214,7 +214,7 @@ extension MCPServer {
                              "total": .whole, "processes": .list(.of(["pid": .whole, "name": .text, "path": .text, "command": .text, "series": .text, "running": .flag,
                                                                      "cpu_seconds": .number, "memory_bytes": .whole, "written_bytes": .whole])), "truncated?": .flag])),
         MCPTool(name: "trace_process", title: "Trace process",
-                description: "One process's life: ancestors, child tree, CPU/memory/disk use over time, what it ran, opened and connected to (summary and timeline). A reused pid is told apart by `at`.",
+                description: "One process's life: ancestors, child tree, CPU/memory/disk use over time, what it ran, opened and connected to. Explains its CPU or memory use. A reused pid is told apart by `at`.",
                 properties: ["pid": ["type": "integer", "description": "Process id."],
                              "at": ["type": "string", "description": "A time it was running (same formats as since). Default: its latest run."],
                              "children": ["type": "boolean", "description": "Include its child tree's activity (default true)."],

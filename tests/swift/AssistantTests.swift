@@ -172,6 +172,32 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         #expect(a.messages.last!.steps.map(\.title) == ["Highlighted 2 processes in Running Now"])
     }
 
+    @Test func watchingAProcessRecordsItInTheChatAndTracingIsReading() async {
+        let brain = ScriptedBrain(["Watching it.\n" + block(#"{"tool": "watch_process", "arguments": {"pid": 4242, "seconds": 100}}"#),
+                                   "It read its config and connected once."])
+        let a = assistant(brain)
+        var asked: [(Int, Int)] = []
+        a.watchProcess = { pid, seconds, progress in
+            asked.append((pid, seconds))
+            progress("Watching node closely · 10 of \(seconds) s")
+            var p = BehaviorProfile(pid: pid, name: "node", path: "/usr/local/bin/node", home: "/Users/me")
+            p.seconds = Double(seconds)
+            p.network = ["TCP registry.npmjs.org:443": 1]
+            p.events = 3
+            return .init(profile: p, map: ProcessMap(profile: p, usage: [], ancestors: ["zsh"]))
+        }
+        await ask(a, "trace node")
+        #expect(asked.map(\.0) == [4242] && asked.map(\.1) == [120], "the nearest length Watch Closely offers")
+        let step = a.messages.last!.steps.first!
+        #expect(step.title == "Watched node closely for 120 s")
+        #expect(step.result?.map != nil, "the map is drawn in the chat")
+        #expect(brain.got[1].last!.text.contains("registry.npmjs.org"), "the model reads what it did")
+        #expect(a.messages.last!.text == "It read its config and connected once.")
+        let full = AssistantTools.instructions(brief: false), brief = AssistantTools.instructions(brief: true)
+        #expect(full.contains("- watch_process:") && full.contains("tracing a process with trace_process is reading"))
+        #expect(brief.contains("- trace_process:"), "a small model is told it can trace")
+    }
+
     @Test func aPagesNameNeedsNoModel() async {
         let brain = ScriptedBrain([])
         let a = assistant(brain)
@@ -307,6 +333,10 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         #expect(AssistantReply(json).calls == [one])
         #expect(AssistantReply("<think>maybe {\"tool\": \"run\"}</think>" + json).calls == [one])
         #expect(AssistantReply("```hostwatch\n" + Array(repeating: json, count: 9).joined(separator: "\n") + "\n```").calls.count == 4)
+        // A sentence, then the request on its own line without a fence, then an HTML line break: as seen from a model.
+        let bare = AssistantReply("I'll trace that one.\n\n\n\(json)\n</br>")
+        #expect(bare.calls == [one] && bare.text == "I'll trace that one.")
+        #expect(AssistantReply.showable("I'll trace that one.\n{\"tool\": \"trace_pro") == "I'll trace that one.")
     }
 
     @Test func ordinaryCodeAndWordsAreNotRequests() {

@@ -72,12 +72,14 @@ struct AssistantResult: Equatable, Sendable {
     var total: Int?
     var usage: [Point] = []
     var chart: Usage?
+    /// A traced process as a map: what started it, what it did, why it uses CPU and memory.
+    var map: ProcessMap?
     /// The page that shows all of it.
     var page: AssistantTarget?
     /// Questions that come next, in Hostwatch's words.
     var next: [String] = []
 
-    var isEmpty: Bool { rows.isEmpty && figures.isEmpty && chart == nil }
+    var isEmpty: Bool { rows.isEmpty && figures.isEmpty && chart == nil && map == nil }
     /// The filter's choices, in the order they appear. One group is nothing to choose from.
     var groups: [(name: String, count: Int)] {
         var order: [String] = [], counts: [String: Int] = [:]
@@ -294,7 +296,7 @@ extension AssistantResult {
             Row(symbol: "network", title: h.text("name", 120), detail: "Connected to", figure: "\(h.int("count"))×", group: "Hosts",
                 target: .place(.network, search: h.text("name", 120)), record: h.record)
         }
-        return AssistantResult(
+        var out = AssistantResult(
             title: "\(p.text("name", 60)) (\(p.int("pid")))",
             figures: [Figure(value: "\(f.int("child_count"))", label: "Started", target: me), Figure(value: "\(f.int("connections"))", label: "Connections", target: me),
                       Figure(value: "\(f.int("file_opens"))", label: "Files", target: me)]
@@ -302,6 +304,8 @@ extension AssistantResult {
             rows: hosts + f.list("children").map { relative($0, "Started") } + f.list("events").reversed().map(event),
             usage: f.list("usage").compactMap { u in u.date("time").map { Point(date: $0, cpu: u.double("cpu_percent"), memory: u.double("memory_bytes")) } },
             page: me, next: ["Is this normal for this program?"])
+        out.map = ProcessMap(trace: f.o)
+        return out
     }
 
     private static func agent(_ f: Fields) -> Row {
