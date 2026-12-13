@@ -2484,7 +2484,7 @@ Its face comes from Hostwatch's records, never from the model's words.
 - **Done:** it hops and waves. It lights its antenna when what it found holds something marked dangerous or worth a look.
 - **Stuck:** when it couldn't get an answer, it shakes its head and a question mark appears.
 
-It glances around now and then, hops and waves when an answer is done, and starts when it found something. With Reduce Motion it stays still.
+It glances around now and then, hops and waves when an answer is done, and starts when it found something. While you wait, a second Blip thinks where the answer will appear. With Reduce Motion it stays still.
 
 - **Where:** the field that floats over every page, *Chat* in the toolbar when you closed the field, *View ▸ Assistant* (⌥⌘A), or *Ask
   Hostwatch…* in the menu bar icon's menu.

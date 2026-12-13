@@ -323,7 +323,7 @@ struct AssistantMessageView: View, @MainActor Equatable {      // an answer bein
         case .note:
             Text(message.text).font(.caption).foregroundStyle(.secondary)
         case .answer:
-            // No Blip here: one in the header, in the latest message's mood, is enough (a face per answer crowded it).
+            // No Blip beside a finished answer: the header's, in the latest message's mood, is enough (one per answer crowded it).
             answer.frame(maxWidth: .infinity, alignment: .leading)
         case .command:
             UICommandLine(said: message.text, done: message.steps.first?.title ?? "")
@@ -340,8 +340,9 @@ struct AssistantMessageView: View, @MainActor Equatable {      // an answer bein
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             } else if working, message.steps.allSatisfy({ $0.state != .running }) {
-                HStack(spacing: 6) {
-                    ProgressView().controlSize(.mini)
+                // Blip thinking where the answer will be, at the size its thought dots show: the wait is its moment.
+                HStack(spacing: DS.Space.s) {
+                    BlipView(mood: .thinking, size: 40)
                     Text("Thinking…").font(.caption).foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)

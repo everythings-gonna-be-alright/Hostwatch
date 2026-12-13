@@ -23,6 +23,7 @@
 ### Fixes
 
 - **A round seal on empty panels** – the circle over *Select anything on the map* was drawn out of round. Empty states now share one plain round seal.
+- **Blip thinks where the answer will be** – while the AI works on your question, Blip thinks in its place, instead of a spinner.
 
 ## 0.30.0 – Ask your Mac
 
