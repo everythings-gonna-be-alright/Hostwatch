@@ -1,15 +1,13 @@
 import SwiftUI
 
-/// The light on what the assistant points at: a comet goes round it once, to catch the eye, and a violet wash and
-/// outline stay while it is lit, the app's look for AI. A comet going round for the whole half minute pulled the eye
-/// back again and again.
+/// The light on what the assistant points at: a violet wash and outline while it is lit, the app's look for AI. No
+/// comet: one going round, even once, read as a glowing dot running over the page.
 struct SpotlightGlow: View {
     var radius: CGFloat = DS.Radius.inset
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: min(radius, 60), style: .continuous)
-        AIWorkingGlow(cornerRadius: radius, once: Spotlight.shared.shown?.at ?? Date())
-            .background(Self.wash, in: shape)
+        shape.fill(Self.wash)
             .overlay { shape.strokeBorder(Self.edge, lineWidth: 1.5) }
             .allowsHitTesting(false)
             .accessibilityHidden(true)

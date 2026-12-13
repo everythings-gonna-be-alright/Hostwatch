@@ -106,7 +106,7 @@ struct AssistantToolbarButton: View {
             else if panel.shown { panel.shown = false } else { panel.peek = false; panel.shown = true; panel.focus += 1 }
         }
         .background(FlightAnchor { flight.button = $0 })
-        .overlay { if assistant.working { AIWorkingGlow(cornerRadius: .infinity).allowsHitTesting(false) } }
+        // No comet here while it works: the chat shows that, and a light circling the toolbar pulled the eye away.
         .help(panel.shown ? "Close the assistant (⌥⌘A)" : "Open the chat: ask about this Mac and open pages (⌥⌘A). Double-click to fill the window.")
         .spotlight(.ask, radius: .infinity, room: 0)
         .accessibilityLabel("Assistant")

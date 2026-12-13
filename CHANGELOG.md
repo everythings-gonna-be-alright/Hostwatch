@@ -50,6 +50,10 @@
 
 - **Devices reaching this Mac show their IPv4 address** – a try from an IPv6 link-local address (`fe80::…`) showed as an unknown device. The device now keeps its IPv6 addresses after the Mac's neighbour table forgets them, so the try lands on the device with its name and IPv4 address.
 
+### Fixes
+
+- **No light circling the Chat button or what is highlighted** – while the assistant answers, the chat shows it working. What it highlights gets a violet outline, with no dot running round it.
+
 ## 0.30.0 – Ask your Mac
 
 ### New
