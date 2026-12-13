@@ -110,7 +110,7 @@ final class AgentFirewall: @unchecked Sendable {   // state under `lock`; `turnO
             r.decide = { [weak self] flow in self?.decide(flow) ?? .pass }
             r.onEnd = { [weak self] flow in self?.report(flow) }
             let sockets = agent.recentSockets
-            r.recentOwner = { tcp, port in sockets.owner(tcp: tcp, port: port, wait: 0.15) }
+            r.recentOwner = { tcp, port, wait in sockets.owner(tcp: tcp, port: port, wait: wait) }
             do { try r.start() } catch {
                 Agent.logError("firewall relay: \(error)")
                 status("failed", "The relay couldn't start: \(error)")

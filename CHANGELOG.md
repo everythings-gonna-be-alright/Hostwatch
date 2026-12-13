@@ -6,6 +6,10 @@
 
 - **Codex, Gemini or an API instead of Claude** – *Settings ▸ AI ▸ Strong model*: Codex, Gemini CLI, the OpenAI or Google Gemini API, or any OpenAI-compatible server answers Classify with AI, Ask AI, Suggest Rules and the assistant. Gemini CLI runs with every tool denied, Codex in its read-only sandbox.
 
+### Fixes
+
+- **Firewall names more programs** – a connection not named at once is looked up again, a second longer, before the question: Chrome's network helper showed as an unknown program.
+
 ## 0.30.0 – Ask your Mac
 
 ### New
