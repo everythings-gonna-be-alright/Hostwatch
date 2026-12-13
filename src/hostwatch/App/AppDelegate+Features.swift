@@ -259,6 +259,8 @@ extension AppDelegate {
                 a.settings.enabled = true
                 a.settings.bar = true
                 a.settings.abilities = true
+                a.settings.commandsOnly = false
+                a.settings.engine = .claude          // a fresh demo folder has no engine chosen: the question waited for one
                 a.makeBrain = { _ in DemoAssistantBrain() }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                     _ = a.send("What did CleanMyDisk do?")
