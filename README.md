@@ -58,6 +58,8 @@ start in *Watch*, and the firewall is off until you turn it on. [All features](h
 - 🤖 **Agents** – what your coding agents do, change and need, with a live trace, review and pause.
 - 🧩 **Pattern Composer** – say what work you do and approve its patterns at once. It learns from your past answers.
 - 🔔 **Fewer, clearer questions** – one command asks once, each says what it is about, and new stories, ports and knocks notify you.
+- 🗺️ **What a process does, as a map** – who started it, what it ran, opened and connected to, and where its CPU and memory go.
+- ☁️ **Any cloud model** – Codex, Gemini or an API instead of Claude, and a redesigned Settings.
 
 **0.28.0** (0.28.1: clearer Light Mode)
 - 🃏 **Question pop-ups in a deck** – one split card each, a burst stepped through with ⌘[ and ⌘].
