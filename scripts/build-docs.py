@@ -2382,6 +2382,9 @@ def main():
             markdown=f'{SITE}reference/{ch["file"]}', jsonld=ld(*nodes),
             body=re.sub(r"<h2( id=\"[^\"]+\">.*?)</h2>", r"<h1\1</h1>", chapter_section(ch["body"], prev, nxt), count=1, flags=re.S)))
         sitemap.append((url, changed, "0.8"))
+    # The blog's pages, written by hand.
+    for post in sorted((ROOT / "docs" / "blog").glob("*.html")):
+        sitemap.append((SITE + "blog/" + ("" if post.name == "index.html" else post.name), last_changed(post), "0.7"))
     write_sitemap(sitemap)
     write_llms(chapters, blurbs, intro_md, faq_pairs)
     print(f"wrote docs/docs/index.html and {len(chapters)} chapter pages ({len(index)} sections in search)")

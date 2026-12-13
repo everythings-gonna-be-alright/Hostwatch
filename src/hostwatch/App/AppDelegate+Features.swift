@@ -252,6 +252,21 @@ extension AppDelegate {
                         w.session.analysis?.demoAnswer(Demo.watchAnswer)
                     }
                 }
+            case "assistant":
+                // HOSTWATCH_DEMO_PAGE=side, full or ask: the assistant's answer about CleanMyDisk, for screenshots.
+                let place = ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_PAGE"] ?? "side"
+                let a = assistant
+                a.settings.enabled = true
+                a.settings.bar = true
+                a.settings.abilities = true
+                a.makeBrain = { _ in DemoAssistantBrain() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                    _ = a.send("What did CleanMyDisk do?")
+                    Task { @MainActor in
+                        while a.working { try? await Task.sleep(for: .milliseconds(50)) }
+                        if place == "ask" { a.panel.peek = true } else { a.panel.show(full: place == "full") }
+                    }
+                }
             case "live":
                 // New events keep arriving, like a real Mac (for the website's video).
                 model.windowTab = 0

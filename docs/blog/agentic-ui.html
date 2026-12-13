@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hostwatch 0.30.0: Agentic UI</title>
+<meta name="description" content="Hostwatch 0.30.0 puts an assistant on every page. Ask your Mac what happened, typed or spoken, and work with what it finds. It changes nothing without you.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://hostwatch.tech/blog/agentic-ui.html">
+<meta name="theme-color" content="#08090a">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Hostwatch">
+<meta property="og:url" content="https://hostwatch.tech/blog/agentic-ui.html">
+<meta property="og:title" content="Hostwatch 0.30.0: Agentic UI">
+<meta property="og:description" content="An assistant on every page. Ask your Mac what happened, typed or spoken, and work with what it finds.">
+<meta property="og:image" content="https://hostwatch.tech/images/blog/agentic-ui/chat.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Hostwatch 0.30.0: Agentic UI">
+<meta name="twitter:description" content="An assistant on every page. Ask your Mac what happened, typed or spoken, and work with what it finds.">
+<meta name="twitter:image" content="https://hostwatch.tech/images/blog/agentic-ui/chat.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "Hostwatch 0.30.0: Agentic UI",
+  "datePublished": "2026-12-13",
+  "url": "https://hostwatch.tech/blog/agentic-ui.html",
+  "image": "https://hostwatch.tech/images/blog/agentic-ui/chat.png",
+  "inLanguage": "en",
+  "author": { "@type": "Person", "name": "everythings-gonna-be-alright", "url": "https://github.com/everythings-gonna-be-alright" },
+  "publisher": { "@type": "Organization", "name": "Hostwatch", "url": "https://hostwatch.tech/" }
+}
+</script>
+<link rel="icon" href="../images/site/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/site/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="../"><img class="mark" src="../images/site/mark.svg" alt=""><span>Host<span class="soft">watch</span></span></a>
+    <div class="links">
+      <a href="./" aria-current="page">Blog</a>
+      <a class="hide-s" href="../docs/">Docs</a>
+      <a class="btn" href="https://github.com/everythings-gonna-be-alright/Hostwatch/releases/latest">Download</a>
+    </div>
+  </div>
+</nav>
+
+<main class="post">
+  <div class="kicker"><b>0.30.0</b><time datetime="2026-12-13">December 13, 2026</time></div>
+  <h1>Agentic <span class="ai">UI</span></h1>
+  <p class="lead">Hostwatch now has an assistant on every page. <em>Ask your Mac what happened</em>, typed or spoken.
+    It looks it up in what Hostwatch recorded, shows what it found and opens the place where it lives.
+    <em>It changes nothing without you.</em></p>
+
+  <figure>
+    <div class="frame"><img src="../images/blog/agentic-ui/chat.webp" width="1800" height="1125"
+      alt="The assistant beside the Events page: it followed CleanMyDisk and answers with a map of what it did" fetchpriority="high"></div>
+    <figcaption>Asked what CleanMyDisk did, the assistant followed the process and answered with its map. Made-up demo data.</figcaption>
+  </figure>
+
+  <h2><span class="num">01</span>Ask where you are</h2>
+  <p>The Ask field floats over every page. Press <kbd>⌥⌘A</kbd> and type, or say it. The answer shows right above the field,
+    so a quick question needs no chat at all. <b>Open in Chat</b> has the whole conversation.</p>
+  <p>It knows the page you're on. An empty chat offers questions and actions that fit it, each one press away.</p>
+
+  <figure>
+    <div class="frame"><img src="../images/blog/agentic-ui/ask.webp" width="1800" height="1125" loading="lazy"
+      alt="The Ask field at the bottom of the window with the answer shown above it"></div>
+    <figcaption>The answer above the Ask field. No chat opened.</figcaption>
+  </figure>
+
+  <h2><span class="num">02</span>Answers you can work with</h2>
+  <p>Not a wall of text. What the assistant finds comes back as Hostwatch draws it from its own records:</p>
+  <ul>
+    <li><b>A list</b> to filter, with every row one click from where it lives.</li>
+    <li><b>A chart</b> of CPU, memory or disk, for an hour up to a week. <i>Compare Chrome and Slack by memory.</i></li>
+    <li><b>A map of a process</b>: who started it, what it ran, opened and connected to.</li>
+  </ul>
+  <p>The model only says which result matters. The numbers and names are Hostwatch's own, so they can't be made up.</p>
+
+  <h2><span class="num">03</span>Room for long answers</h2>
+  <p><kbd>⇧⌥⌘A</kbd> fills the window. On the right, everything the assistant can do, each with an example to press.
+    Open a page and the chat steps back to its side.</p>
+
+  <figure>
+    <div class="frame"><img src="../images/blog/agentic-ui/full.webp" width="1800" height="1125" loading="lazy"
+      alt="The assistant filling the window, with the list of what it can do on the right"></div>
+    <figcaption>The whole window for a long answer, and what it can do beside it.</figcaption>
+  </figure>
+
+  <h2><span class="num">04</span>Speak, or just command</h2>
+  <p>Press <kbd>⌥⌘S</kbd> and talk, in English or Ukrainian. Your voice becomes text on this Mac, in a small program of its
+    own that has no network access.</p>
+  <p><b>UI commands</b> like <i>Open the firewall</i>, <i>Filter by curl</i> or <i>Select Slack</i> are done at once by
+    Hostwatch, with no AI and no chat. Choose <b>Commands only</b> and nothing you say ever leaves the Mac.</p>
+
+  <figure class="art">
+    <div class="frame">
+      <svg class="draw" viewBox="0 0 560 170" role="img" aria-label="Your voice becomes text on this Mac, then Hostwatch does the command">
+        <!-- the microphone -->
+        <rect x="52" y="40" width="34" height="58" rx="17" class="ln"/>
+        <path d="M40 78 a29 29 0 0 0 58 0 M69 107 v18 M55 125 h28" class="ln"/>
+        <text x="69" y="152" class="cap">you say it</text>
+        <path d="M120 75 h70" class="soft"/>
+        <!-- the words, on this Mac -->
+        <rect x="200" y="46" width="160" height="58" rx="10" class="ln"/>
+        <text x="280" y="80" class="mono" text-anchor="middle">"open the firewall"</text>
+        <text x="280" y="152" class="cap">text, on this Mac</text>
+        <path d="M370 75 h60" class="soft"/>
+        <!-- done -->
+        <rect x="440" y="40" width="84" height="70" rx="10" class="ln"/>
+        <path d="M440 58 h84" class="ln thin"/>
+        <circle cx="452" cy="49" r="2.4" class="fill"/><circle cx="461" cy="49" r="2.4" class="fill"/><circle cx="470" cy="49" r="2.4" class="fill"/>
+        <path d="M467 84 l9 9 l17 -19" class="ln"/>
+        <text x="482" y="152" class="cap">done, no AI</text>
+      </svg>
+    </div>
+    <figcaption>A command goes from your voice to the page without leaving the Mac.</figcaption>
+  </figure>
+
+  <h2><span class="num">05</span>Meet Blip</h2>
+  <p>The assistant has a face: Blip, a little robot with a terminal for a visor. It thinks while the model works, its eyes
+    reading across the screen, and its antenna sends out rings while results arrive. It lives in the chat's header and in
+    an empty chat, never in your way.</p>
+
+  <figure class="art">
+    <div class="frame">
+      <svg class="draw" viewBox="0 0 300 220" role="img" aria-label="Blip, a small robot with a terminal visor, thinking">
+        <defs><linearGradient id="ai" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9b0ff"/><stop offset=".55" stop-color="#8fb2ff"/><stop offset="1" stop-color="#72e0ff"/></linearGradient></defs>
+        <!-- antenna and its rings -->
+        <path d="M150 58 v-22" class="ln"/>
+        <circle cx="150" cy="30" r="6" fill="url(#ai)"/>
+        <circle cx="150" cy="30" r="14" class="ring" fill="none" stroke="url(#ai)" stroke-width="1.4"/>
+        <circle cx="150" cy="30" r="14" class="ring r2" fill="none" stroke="url(#ai)" stroke-width="1.4"/>
+        <!-- head and visor -->
+        <rect x="88" y="58" width="124" height="96" rx="30" class="ln"/>
+        <rect x="104" y="78" width="92" height="52" rx="14" class="glass"/>
+        <rect x="104" y="78" width="92" height="52" rx="14" class="ln thin"/>
+        <g class="blink"><rect x="124" y="96" width="12" height="16" rx="4" class="fill"/><rect x="164" y="96" width="12" height="16" rx="4" class="fill"/></g>
+        <!-- ears -->
+        <rect x="78" y="92" width="10" height="28" rx="5" class="ln"/>
+        <rect x="212" y="92" width="10" height="28" rx="5" class="ln"/>
+        <!-- body -->
+        <path d="M118 154 v10 a12 12 0 0 0 12 12 h40 a12 12 0 0 0 12 -12 v-10" class="ln"/>
+        <path d="M108 196 h84" class="soft"/>
+        <text x="150" y="214" class="cap">thinking</text>
+      </svg>
+    </div>
+    <figcaption>Blip, thinking. In the app it moves only while there is something to show.</figcaption>
+  </figure>
+
+  <h2><span class="num">06</span>Your coding agents, in plain view</h2>
+  <p>Claude Code and other agents run commands on your Mac. Hostwatch shows what each one does, changes and needs, live:</p>
+  <ul>
+    <li><b>Sessions in a sidebar</b>, in sections: <i>Needs You</i>, <i>Working</i> and <i>Waiting</i>.</li>
+    <li><b>The agent graph is a tree.</b> The agent leads to your prompts, each prompt to its commands. What no prompt asked for sits in a box of its own.</li>
+    <li><b>Dive into one prompt.</b> The timeline's lanes show only its stretch. Review what changed, or pause the agent.</li>
+  </ul>
+
+  <figure class="art">
+    <div class="frame">
+      <svg class="draw" viewBox="0 0 560 230" role="img" aria-label="An agent leads to your prompts, each prompt to its commands, and what no prompt asked for stands apart">
+        <rect x="20" y="92" width="96" height="44" rx="10" class="ln"/>
+        <text x="68" y="119" class="word" text-anchor="middle">Agent</text>
+        <path d="M116 114 C150 114 150 50 186 50 M116 114 C150 114 150 140 186 140" class="ln thin"/>
+        <rect x="186" y="30" width="120" height="40" rx="10" class="ln"/>
+        <text x="246" y="55" class="word" text-anchor="middle">Prompt 1</text>
+        <rect x="186" y="120" width="120" height="40" rx="10" class="ln"/>
+        <text x="246" y="145" class="word" text-anchor="middle">Prompt 2</text>
+        <path d="M306 50 C336 50 336 22 366 22 M306 50 C336 50 336 70 366 70 M306 140 C336 140 336 130 366 130" class="ln thin"/>
+        <rect x="366" y="8" width="160" height="28" rx="8" class="ln thin"/><text x="446" y="27" class="mono" text-anchor="middle">npm install</text>
+        <rect x="366" y="56" width="160" height="28" rx="8" class="ln thin"/><text x="446" y="75" class="mono" text-anchor="middle">git commit</text>
+        <rect x="366" y="116" width="160" height="28" rx="8" class="ln thin"/><text x="446" y="135" class="mono" text-anchor="middle">swift test</text>
+        <!-- not asked for -->
+        <rect x="366" y="176" width="160" height="40" rx="10" class="ln" stroke-dasharray="4 4"/>
+        <text x="446" y="194" class="mono" text-anchor="middle">curl …</text>
+        <text x="446" y="209" class="cap">no prompt asked for it</text>
+        <path d="M116 120 C170 200 300 196 366 196" class="soft"/>
+      </svg>
+    </div>
+    <figcaption>What your agent did, by the prompt that asked for it.</figcaption>
+  </figure>
+
+  <h2><span class="num">07</span>Fewer, clearer questions</h2>
+  <p>One command asks once, and every question says what it is about. Tell the chat what got noisy, and a card offers each
+    program, folder and exact command to allow. Touch ID approves it.</p>
+  <p><b>Pattern Composer</b> (<kbd>⇧⌘P</kbd>) goes the other way: say what work you do, and approve its patterns together.
+    It learns from answers you gave the same way three times.</p>
+
+  <h2><span class="num">08</span>Lighter</h2>
+  <p>An assistant that is always there has to cost almost nothing while you don't use it. This release moves endless motion
+    to the system's animator, hands events to the screen in batches and stops clocks you can't see.</p>
+  <dl class="facts">
+    <div><dt>~1/5</dt><dd>of one CPU core at idle on our test Mac, down from a whole core</dd></div>
+    <div><dt>4×</dt><dd>a second at most, events reach the pages. Questions still come at once.</dd></div>
+    <div><dt>0</dt><dd>redraws for animations on a page you can't see</dd></div>
+  </dl>
+
+  <h2><span class="num">09</span>Your model, your call</h2>
+  <p>Claude, Codex, Gemini or an API, Apple's on-device model, or your own server. What you ask goes only to the model you
+    chose, and everything Hostwatch sends is masked first. The assistant can read and open pages. Quitting an app or
+    allowing one asks for Touch ID.</p>
+
+  <div class="end">
+    <p>Hostwatch 0.30.0 is free, for macOS 26 or later.</p>
+    <a class="btn" href="https://github.com/everythings-gonna-be-alright/Hostwatch/releases/latest">Download for macOS</a>
+    <a class="btn ghost" href="https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/CHANGELOG.md">Everything in 0.30.0</a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="fname">Hostwatch</span>
+    <a href="../">Home</a>
+    <a href="./">Blog</a>
+    <a href="../docs/">Docs</a>
+    <a href="https://github.com/everythings-gonna-be-alright/Hostwatch">Source code</a>
+  </div>
+</footer>
+</body>
+</html>
