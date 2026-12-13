@@ -139,7 +139,7 @@ struct HUDView: View {
         // Legibility shadow: subtle on glass (like macOS does for text over vibrant backgrounds).
         .shadow(color: .black.opacity(model.overlayBackground == .solid ? 0 : 0.45), radius: 0.8)
         .modifier(HUDSurface(style: model.overlayBackground, tint: model.overlayOpacity,
-                             interactive: !model.overlayClickThrough, shape: hudShape))
+                             interactive: !model.overlayClickThrough, shape: hudShape, behindWindow: true))
         .overlay(alignment: .leading) {
             // Left edge: width only (the HUD keeps its top-right corner).
             if !model.overlayClickThrough {
@@ -274,6 +274,9 @@ struct HUDSurface: ViewModifier {
     let tint: Double
     let interactive: Bool
     let shape: RoundedRectangle
+    /// The HUD's own panel: glass from AppKit, which bends what is behind the window. SwiftUI's glass bends only what
+    /// the same window draws below it, so on the empty panel it came out as flat tint. The previews keep SwiftUI's.
+    var behindWindow = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     /// Contrast 0…1 → how dark the floor under the text is: 0 none (pure glass), the default 0.45
@@ -299,6 +302,9 @@ struct HUDSurface: ViewModifier {
 
     @ViewBuilder private var layer: some View {
         switch effective {
+        case .glass where behindWindow, .clear where behindWindow:
+            WindowGlass(clear: effective == .clear,
+                        tint: Self.floor(tint) * (effective == .clear ? 0.5 : 1), cornerRadius: shape.cornerSize.width)
         case .glass:
             shape.fill(Color.black.opacity(0.001))
                 .glassEffect(.regular.tint(.black.opacity(Self.floor(tint))), in: shape)
@@ -313,6 +319,21 @@ struct HUDSurface: ViewModifier {
             }
             .clipShape(shape)
         }
+    }
+}
+
+/// AppKit's Liquid Glass, for a borderless panel over other apps and the desktop.
+private struct WindowGlass: NSViewRepresentable {
+    let clear: Bool
+    let tint: Double
+    let cornerRadius: CGFloat
+
+    func makeNSView(context: Context) -> NSGlassEffectView { NSGlassEffectView() }
+
+    func updateNSView(_ view: NSGlassEffectView, context: Context) {
+        view.style = clear ? .clear : .regular
+        view.tintColor = NSColor.black.withAlphaComponent(tint)
+        view.cornerRadius = cornerRadius
     }
 }
 
