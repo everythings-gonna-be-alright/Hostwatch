@@ -208,3 +208,14 @@ import Testing
         #expect(!a.panel.peek && a.panel.shown)
     }
 }
+
+/// The bar offers one question at a time, a new one every few seconds, every one in turn.
+@Suite struct AskBarOffers {
+    @Test func everyQuestionComesInTurn() {
+        let start = Date(timeIntervalSinceReferenceDate: AssistantBar.turn * 30)      // a whole turn, offer 0 of 5
+        let shown = (0..<5).map { AssistantBar.offer(at: start.addingTimeInterval(Double($0) * AssistantBar.turn), of: 5) }
+        #expect(shown == [0, 1, 2, 3, 4])
+        #expect(AssistantBar.offer(at: start.addingTimeInterval(AssistantBar.turn - 0.1), of: 5) == 0)   // it stays its whole turn
+        #expect(AssistantBar.offer(at: start, of: 1) == 0)
+    }
+}
