@@ -57,7 +57,7 @@ struct EventsTable: NSViewRepresentable {
         outline.rowSizeStyle = .custom                  // else AppKit picks its own, taller rows
         outline.intercellSpacing = NSSize(width: 3, height: 2)
         outline.usesAlternatingRowBackgroundColors = false
-        outline.backgroundColor = RowBand.ground             // the list's ground, as Patterns has (RowBand.GroundView)
+        outline.backgroundColor = .clear                     // the ground is the scroll view's (RowBand.groundUnder)
         outline.allowsMultipleSelection = true
         outline.allowsColumnReordering = false
         outline.indentationPerLevel = 0     // a lone row and a grouped one line up: the heading marks the group
@@ -95,6 +95,7 @@ struct EventsTable: NSViewRepresentable {
         scroll.drawsBackground = false
         scroll.contentView.drawsBackground = false
         scroll.documentView = outline
+        RowBand.groundUnder(scroll)
         scroll.hasVerticalScroller = true
         scroll.hasHorizontalScroller = true
         scroll.autohidesScrollers = true
@@ -529,8 +530,6 @@ final class OutlineView: NSOutlineView {
     /// dark mode), only where there are rows, none behind a group's tile. A fainter colour of our own read weaker
     /// than Patterns, AppKit's own opaque stripes stronger.
     override func drawBackground(inClipRect clipRect: NSRect) {
-        backgroundColor.setFill()
-        clipRect.fill()
         let visible = rows(in: clipRect)
         guard visible.length > 0 else { return }
         NSColor.alternatingContentBackgroundColors[1].setFill()

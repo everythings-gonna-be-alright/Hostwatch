@@ -301,6 +301,16 @@ struct RowBand: NSViewRepresentable {
         override func draw(_ dirtyRect: NSRect) { RowBand.ground.setFill(); dirtyRect.fill() }
     }
 
+    /// The ground under the whole scroll view, once: the room kept for the ask bar and a swipe's overscroll lie past
+    /// the table's frame, and a ground drawn only by the table ended there in a seam.
+    static func groundUnder(_ scroll: NSScrollView) {
+        guard !scroll.subviews.contains(where: { $0.identifier == groundID }) else { return }
+        let ground = GroundView(frame: scroll.bounds)
+        ground.identifier = groundID
+        ground.autoresizingMask = [.width, .height]
+        scroll.addSubview(ground, positioned: .below, relativeTo: scroll.contentView)
+    }
+
     /// The band's outline: inset and rounded the way the inset table style draws its alternating rows.
     static func shape(in bounds: NSRect) -> NSBezierPath {
         NSBezierPath(roundedRect: bounds.insetBy(dx: 10, dy: 0), xRadius: 5, yRadius: 5)
@@ -345,12 +355,7 @@ struct RowBand: NSViewRepresentable {
             override func draw(_ dirtyRect: NSRect) {
                 // SwiftUI re-clears the table's background on every update, which leaves the window's lighter
                 // material under the rows: the Events list's ground is put back as the rows draw.
-                if let scroll = table?.enclosingScrollView, !scroll.subviews.contains(where: { $0.identifier == RowBand.groundID }) {
-                    let ground = GroundView(frame: scroll.bounds)
-                    ground.identifier = RowBand.groundID
-                    ground.autoresizingMask = [.width, .height]
-                    scroll.addSubview(ground, positioned: .below, relativeTo: scroll.contentView)
-                }
+                if let scroll = table?.enclosingScrollView { RowBand.groundUnder(scroll) }
                 // Group rows take part in the zebra like any other row: their heading sets them apart.
                 guard let row, let table, table.row(for: row) % 2 == 1 else { return }
                 NSColor.alternatingContentBackgroundColors[1].setFill()
