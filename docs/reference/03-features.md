@@ -2541,6 +2541,9 @@ Chat* shows the whole conversation, and × or Esc hides the answer. The bubble i
 The × closes the field: it flies into *Chat* in the toolbar, and stays there after a restart. Press *Chat* to open the
 chat. While the chat is open, *Chat* looks pushed in and closes it.
 
+What you send moves to the top of the chat, and the answer grows under it while you read from its start. The chat
+opens at its end, and goes there when you start a new message.
+
 In the chat, the chevron folds it into the field at the bottom, to go on from there. Its × closes both and leaves *Chat* in
 the toolbar. Either way the chat stays until you quit.
 

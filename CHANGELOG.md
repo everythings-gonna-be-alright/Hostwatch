@@ -5,6 +5,9 @@
 ### New
 
 - **Blip moves more** – it hops with squash and stretch, follows the pointer with its eyes and dozes when left alone. New faces for listening (your voice as bars), watching a process (a radar) and an answer it couldn't get (a head shake and a question mark). Click the large one and it bounces. It lives in the chat only: the Ask field and the answer above it, now titled *Assistant*, show no face.
+### Fixes
+
+- **Read an answer from its start** – what you send moves to the top, and the chat no longer follows each new word to the end. It goes to the end when you reopen it or start a new message.
 
 ## 0.30.0 – Ask your Mac
 
