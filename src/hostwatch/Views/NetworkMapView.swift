@@ -276,15 +276,12 @@ struct NetworkMapView: View {
     }
 
     private func footer(_ graph: NetworkGraph) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 18) { legend; Spacer(minLength: 12); Text(graph.summary).lineLimit(1) }
-            HStack(spacing: 18) { legend; Spacer(minLength: 0) }
+        StatusBar {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 18) { legend; Spacer(minLength: 12); Text(graph.summary) }
+                HStack(spacing: 18) { legend; Spacer(minLength: 0) }
+            }
         }
-        .font(.system(size: 11))
-        .foregroundStyle(.secondary)
-        .monospacedDigit()
-        .padding(.horizontal, 18)
-        .padding(.bottom, 8)
         .help(graph.summary)
     }
 

@@ -265,7 +265,7 @@ struct PatternsView: View {
     }
 
     private func footer(_ rows: [PatternItem]) -> some View {
-            HStack {
+            StatusBar {
                 Text(!classifier.lastMessage.isEmpty ? classifier.lastMessage
                      : !signatures.tidySummary.isEmpty ? signatures.tidySummary
                      : hint.line(signatures))
@@ -275,12 +275,7 @@ struct PatternsView: View {
                 Text("·")
                 Text("\(signatures.keys(forSelection: signatures.selection).count) selected · \(list.shown) shown"
                      + (signatures.groupBySession ? " · \(rows.count) groups" : signatures.groupByProcess ? " · \(rows.count) programs" : ""))
-                    .monospacedDigit()
             }
-            .font(.system(size: 11))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 4)
-            .padding(.vertical, 6)
     }
 
     /// The first version of the bar that fits the window. Its controls keep their size, so a bar wider than the window
