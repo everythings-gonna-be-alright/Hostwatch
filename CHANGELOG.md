@@ -185,6 +185,7 @@
 - **A calmer Chat button while the chat is open** – a faint tint and a hairline instead of a bright ring and a strong glow.
 - **Clearer Protection cards** – Launches, Files and Network each wear their Events colour, with a seal and a line saying what they watch: programs that start, open the places you protect, or connect out.
 - **Calmer questions** – a firewall or protection question no longer has a coloured stripe down its left edge.
+- **Whole times in a narrow window** – the Events Time column no longer shrinks to the minutes. Only Detail gives way, and Time widens for dates in Time Travel’s search.
 
 ## 0.28.1 – Questions in a deck
 
