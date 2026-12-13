@@ -81,7 +81,8 @@ the AI's notices in *Checks and Suggestions*.
 
 The HUD is Hostwatch's on-screen overlay. This page sets what it shows and how it looks.
 
-- **Preview:** the HUD as you set it, with the latest activity, over a desktop. It changes as you do.
+- **Preview:** the HUD as you set it, with the latest activity, over a desktop. It changes as you do. Its glass is
+  as dark as the HUD's: macOS draws glass bright only in the window you work in, and the HUD never takes focus.
 - **Show HUD:** turns it on or off. It is off by default. Shortcut: ⌃⌥⌘H.
 - **Click-through:** off by default.
 - **Show CPU, memory, network and events per second:** on by default.

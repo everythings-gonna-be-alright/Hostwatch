@@ -178,7 +178,7 @@ struct HUDPreview: View {
                 }
                 .padding(DS.Space.s * s)
                 .frame(width: 280 * s, alignment: .leading)
-                .modifier(HUDSurface(style: model.overlayBackground, tint: model.overlayOpacity, shape: RoundedRectangle(cornerRadius: 12, style: .continuous)))
+                .modifier(HUDSurface(style: model.overlayBackground, tint: model.overlayOpacity, shape: RoundedRectangle(cornerRadius: 12, style: .continuous), asInactive: true))
                 .padding(DS.Space.m)
                 .opacity(model.overlayEnabled ? 1 : 0.55)
             }

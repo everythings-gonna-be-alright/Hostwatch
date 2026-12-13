@@ -273,6 +273,9 @@ struct HUDSurface: ViewModifier {
     let style: OverlayBackground
     let tint: Double
     let shape: RoundedRectangle
+    /// Drawn as the real HUD looks. macOS gives glass its bright, lit look only in the window you work in, and the HUD
+    /// never takes focus: in Settings (the window you work in) a preview would promise more than the HUD shows.
+    var asInactive = false
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     /// Contrast 0…1 → how dark the floor under the text is: 0 none (pure glass), the default 0.45
@@ -291,9 +294,11 @@ struct HUDSurface: ViewModifier {
             .overlay {
                 if effective != .solid {
                     // A light rim, brightest at the top left where the light comes from, with a soft glow inside.
-                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.16), .white.opacity(0.32)],
+                    // Its glow is cut at the HUD panel's edge, and the rim is fainter there.
+                    let rim = asInactive ? 0.6 : 1.0
+                    shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.55 * rim), .white.opacity(0.16 * rim), .white.opacity(0.32 * rim)],
                                                       startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
-                        .shadow(color: .white.opacity(0.18), radius: 4)
+                        .shadow(color: .white.opacity(asInactive ? 0 : 0.18), radius: 4)
                         .allowsHitTesting(false)
                 }
             }
@@ -307,6 +312,9 @@ struct HUDSurface: ViewModifier {
             // glass darkens faster still, so half of that.
             WindowGlass(clear: effective == .clear,
                         tint: Self.floor(tint) * (effective == .clear ? 0.5 : 1) * 0.35, cornerRadius: shape.cornerSize.width)
+                // Glass in a window you aren't working in: darker and flatter, as macOS draws the HUD.
+                .overlay { if asInactive { Color.black.opacity(0.2).saturation(0) } }
+                .saturation(asInactive ? 0.8 : 1)
         case .solid:
             ZStack {
                 Rectangle().fill(.thickMaterial)
@@ -351,7 +359,7 @@ struct HUDBackgroundTile: View {
                 }
                 .padding(8)
                 .shadow(color: .black.opacity(0.3), radius: 0.8)
-                .modifier(HUDSurface(style: style, tint: tint, shape: RoundedRectangle(cornerRadius: 8, style: .continuous)))
+                .modifier(HUDSurface(style: style, tint: tint, shape: RoundedRectangle(cornerRadius: 8, style: .continuous), asInactive: true))
             }
             .frame(width: 92, height: 60)
             .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
