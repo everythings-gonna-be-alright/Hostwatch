@@ -179,6 +179,45 @@ extension AppDelegate {
                     }
                 }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 8) { MainActor.assumeIsolated { step(0) } }
+            case "sectiontiming":
+                // Walks the Protection tab's sections, then Patterns', and writes how long each switch takes to draw,
+                // and the section's arrival after it, to section-timing.txt in the demo folder.
+                var log: [String] = []
+                let order: [RulesSegment] = [.protectedFiles, .protectionFound, .firewall, .launchKinds, .packages, .decisionLog,
+                                             .protectionOverview, .firewall, .protectedFiles, .protectionOverview,
+                                             .needsYou, .rules, .decided, .allPatterns, .rules, .allPatterns]
+                @MainActor func frame() {
+                    activityWindow?.contentView?.layoutSubtreeIfNeeded()
+                    activityWindow?.displayIfNeeded()
+                    CATransaction.flush()
+                }
+                @MainActor func step(_ i: Int) {
+                    guard i < order.count else {
+                        try? log.joined(separator: "\n").write(to: Demo.root!.appendingPathComponent("section-timing.txt"),
+                                                                atomically: true, encoding: .utf8)
+                        return
+                    }
+                    let page = order[i]
+                    if model.windowTab != page.windowTab { model.windowTab = page.windowTab; frame() }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + (i == 0 || order[i - 1].windowTab != page.windowTab ? 1.5 : 0)) {
+                        MainActor.assumeIsolated {
+                            let start = CFAbsoluteTimeGetCurrent()
+                            self.rulesTab.open(page)
+                            frame()
+                            let switched = (CFAbsoluteTimeGetCurrent() - start) * 1000
+                            DispatchQueue.main.async {
+                                MainActor.assumeIsolated {
+                                    let arrived = CFAbsoluteTimeGetCurrent()
+                                    frame()
+                                    log.append(String(format: "%@: switch %.0f ms, page %.0f ms", "\(page)", switched,
+                                                      (CFAbsoluteTimeGetCurrent() - arrived) * 1000))
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { MainActor.assumeIsolated { step(i + 1) } }
+                                }
+                            }
+                        }
+                    }
+                }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 8) { MainActor.assumeIsolated { step(0) } }
             case "storytime":
                 // The demo's story in Time Travel, only its own events, for screenshots.
                 if let story = stories.stories.first { showInTimeline(story) }

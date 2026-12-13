@@ -34,7 +34,7 @@ private struct FirewallSidebarRow: View {
 /// Protection: a mode per area, the protected-files cards, and what the rehearsal found, to decide before
 /// anything is stopped. source: docs/adr/0011-protection.md
 struct ProtectionView: View {
-    @ObservedObject var protection: ProtectionMonitor
+    let protection: ProtectionMonitor          // not observed: followed only on screen (`followsWhileShown`)
     var firewall: FirewallMonitor? = nil
     /// The firewall's findings, shown in Found with launches and files.
     var connections: () -> [(FirewallEntry, FirewallDecision)] = { [] }
@@ -48,8 +48,14 @@ struct ProtectionView: View {
     var go: (RulesSegment) -> Void = { _ in }
 
     static let placeOptions: [(ProtectionVerdict, String)] = [(.ask, "Ask me"), (.block, "Block")]
+    @StateObject private var pulse = Pulse()
 
     var body: some View {
+        let _ = pulse.beat
+        return shownBody.followsWhileShown(pulse, [protection.objectWillChange])
+    }
+
+    @ViewBuilder private var shownBody: some View {
         let _ = protection.revision
         GlassEffectContainer(spacing: 12) {
             VStack(alignment: .leading, spacing: 22) {
@@ -88,7 +94,7 @@ struct ProtectionView: View {
             Text("For every program. Each place lists the programs expected there, which always pass. Choose what happens "
                  + "when any other program opens it, Ask me or Block. An app's own rules below win over these.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            Picker("Protect", selection: $protection.onlyYourPlaces) {
+            Picker("Protect", selection: Binding { protection.onlyYourPlaces } set: { protection.onlyYourPlaces = $0 }) {
                 Text("Sensitive Places and Yours").tag(false)
                 Text("Only Places You Add").tag(true)
             }

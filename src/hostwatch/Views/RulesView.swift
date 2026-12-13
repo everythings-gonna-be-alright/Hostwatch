@@ -74,6 +74,7 @@ struct RulesView: View {
     var onScreen = true
     /// The detail's visible height, for pages that fill a tall window (the Protection overview).
     @StateObject private var viewport = ViewportState()
+    @StateObject private var sections = VisitedTabs()
     @Environment(\.askBarRoom) private var askBarRoom
     @StateObject private var found = ViewMemo<[(FirewallEntry, FirewallDecision)]>()
 
@@ -177,16 +178,34 @@ struct RulesView: View {
         }
     }
 
-    @ViewBuilder private var detail: some View {
-        if page == .allPatterns, let allPatterns {
-            allPatterns.frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            pages
+    /// The sections switch as the tabs do (`PageDeck`): each stays alive once built, a placeholder answers the click.
+    /// Built in the switch's frame, a section took 86 to 237 ms (the demo's sectiontiming).
+    private var detail: some View {
+        VStack(spacing: 0) {
+            PageDeck(deck: sections, current: page.rawValue) { p in section(RulesSegment(rawValue: p) ?? page) }
+            if page != .allPatterns {
+                Divider()
+                StatusBar {
+                    Text(footer)
+                    Spacer()
+                    Text("\(signatures.yourDecisionCount) of your decisions")
+                }
+            }
+        }
+        // The other sections of this tab, built ahead one at a time once the window has settled.
+        .task {
+            try? await Task.sleep(for: .seconds(6))
+            for p in RulesSegment.allCases where p.isProtection == (scope == .protection) && !sections.tabs.contains(p.rawValue) {
+                try? await Task.sleep(for: .seconds(1))
+                sections.tabs.insert(p.rawValue)
+            }
         }
     }
 
-    private var pages: some View {
-        VStack(spacing: 0) {
+    @ViewBuilder private func section(_ page: RulesSegment) -> some View {
+        if page == .allPatterns {
+            if let allPatterns { allPatterns.frame(maxWidth: .infinity, maxHeight: .infinity) }
+        } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     switch page {
@@ -240,12 +259,6 @@ struct RulesView: View {
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewport.height = $0 - 32 }   // less the page's padding
             .environment(\.viewportHeight, max(0, viewport.height - askBarRoom))
-            Divider()
-            StatusBar {
-                Text(footer)
-                Spacer()
-                Text("\(signatures.yourDecisionCount) of your decisions")
-            }
         }
     }
 
@@ -792,7 +805,7 @@ private struct ReviewPatternLine: View {
 
 /// Who decided what: you, AI, your rules, the baseline. Grouped by app; AI and your decisions can be undone.
 private struct DecidedView: View {
-    @ObservedObject var signatures: SignatureStore
+    let signatures: SignatureStore          // not observed: followed only on screen (`followsWhileShown`)
     let showKeys: (String, [String]) -> Void
     /// Protection ▸ Decision Log: the same decisions of yours over time, with answers, rules and modes.
     var openLog: (() -> Void)? = nil
@@ -837,8 +850,14 @@ private struct DecidedView: View {
 
     @StateObject private var grouping = ViewMemo<[Who: [Group]]>()
     @Environment(\.tabOnScreen) private var onScreen
+    @StateObject private var pulse = Pulse()
 
     var body: some View {
+        let _ = pulse.beat
+        return shownBody.followsWhileShown(pulse, [signatures.objectWillChange])
+    }
+
+    @ViewBuilder private var shownBody: some View {
         let groups = grouping.value(signatures.revision, live: onScreen) { grouped() }
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .firstTextBaseline, spacing: DS.Space.m) {

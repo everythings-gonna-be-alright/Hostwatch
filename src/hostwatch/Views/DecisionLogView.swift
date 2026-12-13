@@ -4,14 +4,20 @@ import SwiftUI
 /// Protection ▸ Decision Log: every decision you made, newest first, with its time. Answers to questions, patterns
 /// you marked, rules and modes you changed.
 struct DecisionLogPage: View {
-    @ObservedObject var log: DecisionLog
+    let log: DecisionLog          // not observed: followed only on screen (`followsWhileShown`)
     /// Opens Patterns showing this pattern.
     var showPattern: ((String) -> Void)? = nil
     /// Patterns ▸ Decided Patterns: where every pattern stands now, whoever decided it.
     var openDecided: (() -> Void)? = nil
     @StateObject private var view = DecisionLogFilter()
+    @StateObject private var pulse = Pulse()
 
     var body: some View {
+        let _ = pulse.beat
+        return shownBody.followsWhileShown(pulse, [log.objectWillChange])
+    }
+
+    @ViewBuilder private var shownBody: some View {
         let (shown, matching) = view.lines(log.decisions)
         GlassSection(symbol: "clock.arrow.circlepath", tint: .blue, title: "Decision Log",
                      subtitle: "\(log.decisions.count.formatted()) decision\(log.decisions.count == 1 ? "" : "s") · newest first") {
