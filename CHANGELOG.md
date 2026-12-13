@@ -1,63 +1,5 @@
 # Changelog
 
-## Unreleased
-
-### New
-
-- **What a process does, as a map** – ask the assistant why a program uses CPU or what it does, and it draws who started it, what it ran, opened and connected to, with why it uses CPU and memory in plain words. Watch Closely shows the same map, with CPU and memory while it records. *Trace node for 30 seconds* runs Watch Closely in the chat and explains it.
-- **Where its CPU and memory go** – Watch Closely samples the busiest processes and shows what the CPU did (JavaScript, drawing, encryption…) and what holds the memory, as bars with words.
-- **Codex, Gemini or an API instead of Claude** – *Settings ▸ AI ▸ Strong model*: Codex, Gemini CLI, the OpenAI or Google Gemini API, or any OpenAI-compatible server answers Classify with AI, Ask AI, Suggest Rules and the assistant. Gemini CLI runs with every tool denied, Codex in its read-only sandbox.
-- **New launches by kind** – in Ask, allow, ask or block whole kinds: scripts in your folders, Apple's tools, what your builds make. *Ask Less* allows the usual ones. A script counts as yours only in a repository you committed in or one a week old, so a fresh clone still asks. On a busy day, 483 questions became 34.
-- **The AI judges the whole chain** – a paused launch goes to the AI with every step above it and its command line, what the chain ran just before, and the start of the script python or a shell runs.
-
-### Fixes
-
-- **One header for Launches, Files and Network** – the mode and *?* in the same place on each, no *…* menu, and every Overview card ends with its own page.
-- **Always Allow sticks for held launches** – a launch from a fresh fork could be judged as an earlier process with the same pid, so it missed your decisions, and Always Allow was lost. A build asked about codesign 10 times.
-- **Counts on corners stay whole** – the Agents rail no longer cuts a session's count.
-- **Codex and Gemini guarded too** – *Settings ▸ Coding Agents*: the guard's hook and the read-only MCP server work with Codex CLI and Gemini CLI, not only Claude Code. Codex and Gemini can't ask, so Hostwatch's panel asks for them.
-- **Hold is gone** – *Hold suspicious processes* froze the same launches Protection already holds, and the two answered the same event twice. Protection stays, and the page is now *Heavy Processes*.
-- **Any cloud model, not only Claude Code** – *Settings ▸ Models ▸ Cloud provider and model*: Codex CLI, Gemini CLI, the Claude, OpenAI or Gemini API, or your own OpenAI-compatible server answers Classify with AI, Ask AI, Suggest Rules and the assistant. Gemini CLI runs with every tool denied, Codex in its read-only sandbox.
-- **Settings at a glance** – the sidebar shows each page's current value, such as HUD *On* or Models *Claude*, and an orange dot where something needs you. General opens with the collector, Full Disk Access, encryption and version, each problem with its fix.
-- **Settings, redesigned** – a glass sidebar of eleven pages with search (⌘F, finds settings by the words you use). The HUD page previews the HUD as you set it, AI pages draw where your evidence goes, a dot marks every setting changed from its default, and each page has Restore Defaults. A change offers Undo for ten seconds.
-
-### Fixes
-
-- **Collector log** – every line has a timestamp, eslogger's own messages included. Past 5 MB the log rotates, three old ones kept. A deleted log comes back.
-
-### Fixes
-
-- **The main window keeps its minimum size** – 1,240 × 720. It went down to a few hundred points and every page broke.
-
-### Fixes
-
-- **Firewall names more programs** – a connection not named at once is looked up again, a second longer, before the question: Chrome's network helper showed as an unknown program.
-
-### Fixes
-
-- **Running Now: click again to unselect** – a second click on the selected row unselects it and closes its panel. The menu reads *Watch Closely…*, without the name.
-
-### Fixes
-
-- **A script in the agent trace shows in full** – the step's title keeps its first line, opening it shows every line. Programs Claude Code runs on its own, such as keychain reads and git polls, no longer land under the command running then.
-- **Clear Found from the chat** – say *clear everything in Found*, and a card shows how many entries would leave, by program. You forget them with Touch ID. Decisions and patterns stay.
-
-### Fixes
-
-- **One bottom bar** – Events, Patterns, Stories, Network and Rules share one bar at the bottom, the same height and margins on every page.
-
-### Fixes
-
-- **Devices reaching this Mac show their IPv4 address** – a try from an IPv6 link-local address (`fe80::…`) showed as an unknown device. The device now keeps its IPv6 addresses after the Mac's neighbour table forgets them, so the try lands on the device with its name and IPv4 address.
-
-### Fixes
-
-- **No light circling the Chat button or what is highlighted** – while the assistant answers, the chat shows it working. What it highlights gets a violet outline, with no dot running round it.
-
-### Fixes
-
-- **The chat opens at the latest messages** – on the side or in the whole window, not at the start of the conversation.
-
 ## 0.30.0 – Ask your Mac
 
 ### New
@@ -142,6 +84,17 @@
 - **Ask AI knows published Mac attacks** – it gets the ones most like your story, from a built-in list.
 - **Events per second** – in the Events footer, the HUD and Time Travel, recorded every 5 seconds.
 - **Tried to Connect says who** – name, address, ports and when. Click one to see it on the map.
+- **What a process does, as a map** – ask the assistant why a program uses CPU or what it does, and it draws who started it, what it ran, opened and connected to, with why it uses CPU and memory in plain words. Watch Closely shows the same map, with CPU and memory while it records. *Trace node for 30 seconds* runs Watch Closely in the chat and explains it.
+- **Where its CPU and memory go** – Watch Closely samples the busiest processes and shows what the CPU did (JavaScript, drawing, encryption…) and what holds the memory, as bars with words.
+- **Any cloud model, not only Claude Code** – *Settings ▸ Models ▸ Cloud provider and model*: Codex CLI, Gemini CLI, the Claude, OpenAI or Gemini API, or your own OpenAI-compatible server answers Classify with AI, Ask AI, Suggest Rules and the assistant. Gemini CLI runs with every tool denied, Codex in its read-only sandbox.
+- **New launches by kind** – in Ask, allow, ask or block whole kinds: scripts in your folders, Apple's tools, what your builds make. *Ask Less* allows the usual ones. A script counts as yours only in a repository you committed in or one a week old, so a fresh clone still asks. On a busy day, 483 questions became 34.
+- **The AI judges the whole chain** – a paused launch goes to the AI with every step above it and its command line, what the chain ran just before, and the start of the script python or a shell runs.
+- **Codex and Gemini guarded too** – *Settings ▸ Coding Agents*: the guard's hook and the read-only MCP server work with Codex CLI and Gemini CLI, not only Claude Code. Codex and Gemini can't ask, so Hostwatch's panel asks for them.
+- **Clear Found from the chat** – say *clear everything in Found*, and a card shows how many entries would leave, by program. You forget them with Touch ID. Decisions and patterns stay.
+- **Settings, redesigned** – a glass sidebar of eleven pages with search (⌘F, finds settings by the words you use). The HUD page previews the HUD as you set it, AI pages draw where your evidence goes, a dot marks every setting changed from its default, and each page has Restore Defaults. A change offers Undo for ten seconds.
+- **Settings at a glance** – the sidebar shows each page's current value, such as HUD *On* or Models *Claude*, and an orange dot where something needs you. General opens with the collector, Full Disk Access, encryption and version, each problem with its fix.
+- **One header for Launches, Files and Network** – the mode and *?* in the same place on each, no *…* menu, and every Overview card ends with its own page.
+- **One bottom bar** – Events, Patterns, Stories, Network and Rules share one bar at the bottom, the same height and margins on every page.
 
 ### Faster and lighter
 
@@ -151,11 +104,22 @@
 
 ### Fixes
 
+- **Patterns keep every column in view** – with the inspector open, the last column no longer runs past the list's edge.
+- **Hold is gone** – *Hold suspicious processes* froze the same launches Protection already holds, and the two answered the same event twice. Protection stays, and the page is now *Heavy Processes*.
+- **Always Allow sticks for held launches** – a launch from a fresh fork could be judged as an earlier process with the same pid, so it missed your decisions, and Always Allow was lost. A build asked about codesign 10 times.
+- **Counts on corners stay whole** – the Agents rail no longer cuts a session's count.
+- **Collector log** – every line has a timestamp, eslogger's own messages included. Past 5 MB the log rotates, three old ones kept. A deleted log comes back.
+- **The main window keeps its minimum size** – 1,240 × 720. It went down to a few hundred points and every page broke.
+- **Firewall names more programs** – a connection not named at once is looked up again, a second longer, before the question: Chrome's network helper showed as an unknown program.
+- **Running Now: click again to unselect** – a second click on the selected row unselects it and closes its panel. The menu reads *Watch Closely…*, without the name.
+- **A script in the agent trace shows in full** – the step's title keeps its first line, opening it shows every line. Programs Claude Code runs on its own, such as keychain reads and git polls, no longer land under the command running then.
+- **Devices reaching this Mac show their IPv4 address** – a try from an IPv6 link-local address (`fe80::…`) showed as an unknown device. The device now keeps its IPv6 addresses after the Mac's neighbour table forgets them, so the try lands on the device with its name and IPv4 address.
+- **No light circling the Chat button or what is highlighted** – while the assistant answers, the chat shows it working. What it highlights gets a violet outline, with no dot running round it.
+- **The chat opens at the latest messages** – on the side or in the whole window, not at the start of the conversation.
 - **Patterns and Events line up** – a pattern on its own and one in a group start their columns at the same place.
 
 - **A held AI button on a light window** – Chat and the other AI buttons show a clear violet tint with a thin edge, not a muddy grey.
 
-- **A highlight catches the eye once** – the light goes round once, then a still outline stays. The chat says what it lit, with *Show Again* and a *Highlight* button on results.
 - **⌘A no longer freezes the window** – selecting every row on Patterns or Events stays quick with thousands of them.
 - **Calmer Patterns** – a slate blue page instead of pink, and groups as headings under a line, not grey tiles that looked selected.
 - **Several selected rows read as selected** – one outlined block with a mark down its edge, not a stack of grey lenses, and *12 Selected ×* in the toolbar. Classify with AI's progress fits beside Pattern Composer, and its list button looks the same while it runs and after.
