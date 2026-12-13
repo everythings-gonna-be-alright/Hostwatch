@@ -262,7 +262,8 @@ includes memory the process shares with others.
 
 #### Process information
 
-Double-click a row, or right-click ▸ *Show Info*, to open a panel below the list.
+Double-click a row, or right-click ▸ *Show Info*, to open a panel below the list. Click the selected row again to
+unselect it and close the panel.
 
 The panel follows the selection until you close it. It shows:
 

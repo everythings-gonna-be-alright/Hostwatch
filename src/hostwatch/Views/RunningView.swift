@@ -321,6 +321,7 @@ struct RunningProcessesView: View {
                 }
                 }
                 .background(SpotlightRow(content: row.isGroup ? AnyView(RunningRow.band(row)) : nil) { !row.isGroup && $0.lights(process: row.pid) })
+                .background(UnselectOnClick { [running] in running.selection = nil; running.showInfo = false })
                 }
                 .font(.system(size: 12))
             }
@@ -438,7 +439,7 @@ struct RunningProcessesView: View {
 
     @ViewBuilder private func menu(_ row: RunningRow, _ launch: ActivityEvent?) -> some View {
         Button("Show Info") { running.selection = row.id; running.showInfo = true }
-        Button("Watch \(row.name) Closely…") { actions.watch(Self.event(for: row)) }
+        Button("Watch Closely…") { actions.watch(Self.event(for: row)) }
         if let e = launch {
             Button("Ask AI: Is This Dangerous?…") { actions.askAI(e) }
         }

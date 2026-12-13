@@ -1776,7 +1776,7 @@ Record a program and everything it starts for a minute, then read a plain summar
 
 ![Watch Closely: what a program called CleanMyDisk did in a minute.](../images/site/watch.webp)
 
-- **Where:** right-click an event, or *Activity ▸ Watch Selected Process Closely…* (⌥⌘W).
+- **Where:** right-click an event, or *Activity ▸ Watch Closely…* (⌥⌘W).
 - **You do:** read *What stands out*, *Ask* for an explanation, or *Watch Again*.
 - **Default:** 1 minute, from 30 seconds to 5 minutes. Only the summary is kept.
 
@@ -1784,7 +1784,7 @@ Record a program and everything it starts for a minute, then read a plain summar
 
 ##### Using it
 
-1. Right-click an event, or choose Activity ▸ *Watch Selected Process Closely…* (⌥⌘W).
+1. Right-click an event, or choose Activity ▸ *Watch Closely…* (⌥⌘W).
 2. Hostwatch records what its process, and every process it starts, does for 30 seconds, 1, 2 or 5 minutes (the
    window's duration menu). The default is 1 minute.
 3. Recording ends at the time limit, when you click *Stop*, when every watched process has exited, or when the app
