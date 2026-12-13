@@ -12,8 +12,17 @@ struct ShowFilterPicker: View {
     let counts: [SignatureFilter: Int]
     /// In a very narrow toolbar, a popup menu instead of the buttons (never on Patterns: one click, like Events).
     var allowsMenu = true
+    /// Set: the buttons with or without icons, chosen by the bar around it. A fit inside a fit measured every form of
+    /// this one for every form of the bar, on each step of a window resize.
+    var icons: Bool? = nil
 
     var body: some View {
+        if let icons { bar(counts, icons: icons).help(Self.help) } else { fitted }
+    }
+
+    private static let help = "Show: filter by how patterns are decided (Events, Patterns and the HUD)"
+
+    private var fitted: some View {
         ViewThatFits(in: .horizontal) {
             bar(counts, icons: true)
             bar(counts, icons: false)
@@ -25,7 +34,7 @@ struct ShowFilterPicker: View {
                 .fixedSize()
             }
         }
-        .help("Show: filter by how patterns are decided (Events, Patterns and the HUD)")
+        .help(Self.help)
     }
 
     private func bar(_ counts: [SignatureFilter: Int], icons: Bool) -> some View {
@@ -595,16 +604,18 @@ struct ActivityWindowView: View {
     }
 
     /// The first version of the bar that fits the window. Its controls keep their size, so a bar wider than the
-    /// window made the page wider and cut both ends off: full, then compact, then compact scrolling sideways.
+    /// window made the page wider and cut both ends off: full, full without the Show icons, compact, then compact
+    /// scrolling sideways. One level of fitting: the Show buttons take the form the bar gives them.
     private var filterBar: some View {
         ViewThatFits(in: .horizontal) {
             filterRow(compact: false)
+            filterRow(compact: false, icons: false)
             filterRow(compact: true)
             ScrollView(.horizontal, showsIndicators: false) { filterRow(compact: true) }
         }
     }
 
-    private func filterRow(compact: Bool) -> some View {
+    private func filterRow(compact: Bool, icons: Bool = true) -> some View {
         HStack(spacing: 12) {
             let heavyCount = heavy.entries.count
             // Where the heavy card folds to: a flame and the count while something runs heavy.
@@ -638,10 +649,10 @@ struct ActivityWindowView: View {
                     .fixedSize()
                     .help("Show: filter by how patterns are decided")
                 } else if traveling {
-                    ShowFilterPicker(filter: $model.signatureFilter, counts: travelDerived.counts)
+                    ShowFilterPicker(filter: $model.signatureFilter, counts: travelDerived.counts, icons: icons)
                 } else {
                     LiveShowFilter(feed: model.live, filter: $model.signatureFilter, shown: model.windowTab == 0 && model.windowShown,
-                                   counts: { liveDerived.counts })
+                                   counts: { liveDerived.counts }, icons: icons)
                 }
                 groupingPicker(compact: compact)
                 if model.onlySession != nil {
@@ -959,8 +970,9 @@ private struct LiveShowFilter: View {
     /// counting rebuilt the Events rows for each one, under whatever tab you were on.
     let shown: Bool
     let counts: () -> [SignatureFilter: Int]
+    var icons: Bool? = nil
 
-    var body: some View { ShowFilterPicker(filter: $filter, counts: shown ? counts() : [:]) }
+    var body: some View { ShowFilterPicker(filter: $filter, counts: shown ? counts() : [:], icons: icons) }
 }
 
 /// A tab that isn't shown skips the window's updates: every tab stays alive in the strip, and the window's body runs

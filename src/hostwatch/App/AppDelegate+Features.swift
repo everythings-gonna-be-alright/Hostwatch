@@ -85,6 +85,8 @@ extension AppDelegate {
             case "resizetiming":
                 // Resizes the main window 80 times, once all tabs are built, and writes how long each step keeps the
                 // main thread (resize, layout and drawing) to resize-timing.txt in the demo folder.
+                // HOSTWATCH_RESIZE_TAB=0…4: on that tab.
+                if let tab = Int(ProcessInfo.processInfo.environment["HOSTWATCH_RESIZE_TAB"] ?? "") { model.windowTab = tab }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 9) { [self] in
                     guard let window = activityWindow else { return }
                     let base = window.frame

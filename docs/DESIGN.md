@@ -66,6 +66,10 @@ the ones a machine can check.
 - **Every page works from the minimum window (1,240 × 720 points) to full screen.** Nothing of fixed width may make a
   row wider than the minimum. Bars choose between a full and a compact version with `ViewThatFits` (captions dropped,
   icons alone), and scroll sideways as a last resort. Captions keep one line (`.lineLimit(1).fixedSize()`).
+- **Resizing stays smooth.** Never a `ViewThatFits` inside another one: each measures all its forms on every step of
+  a resize, so nesting multiplies them. The outer bar chooses, and passes the form down (`ShowFilterPicker(icons:)`).
+  What follows the width publishes only what changes the drawing (a column count), never the width itself. Hidden
+  tabs keep their last size. The demo's `resizetiming` scene measures a step, per tab (`HOSTWATCH_RESIZE_TAB`).
 - **Grids of cards measure their width** and choose their columns (`ProtectionOverview.columns`). `ViewThatFits`
   measures text as one unwrapped line and gets this wrong.
 - **Fill the window where the content is a dashboard** (charts take the spare height). Lists and forms keep their
