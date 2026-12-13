@@ -21,6 +21,7 @@ struct RailStep<Content: View>: View {
     /// When, in the time column ("+1:40", "now"). Nil: no column. Empty: the column, blank.
     var time: String? = nil
     @ViewBuilder var content: Content
+    @Environment(\.tabOnScreen) private var onScreen
 
     static var node: CGFloat { 22 }
     /// The time column's width: "+12:05" in small digits.
@@ -65,7 +66,7 @@ struct RailStep<Content: View>: View {
             Image(systemName: attention ? "exclamationmark.triangle.fill" : symbol)
                 .font(DS.Face.mark)
                 .foregroundStyle(color)
-                .symbolEffect(.pulse, options: .repeating, isActive: pulsing)
+                .symbolEffect(.pulse, options: .repeating, isActive: pulsing && onScreen)
                 .frame(width: Self.node, height: Self.node)
                 .background(Circle().fill(color.opacity(0.16)))
                 .overlay(Circle().strokeBorder(color.opacity(0.22), lineWidth: 0.5))

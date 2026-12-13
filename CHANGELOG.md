@@ -8,6 +8,7 @@
 ### Fixes
 
 - **Read an answer from its start** – what you send moves to the top, and the chat no longer follows each new word to the end. It goes to the end when you reopen it or start a new message.
+- **A calmer Working** – an agent at work shows a breathing dot and *Working*, with light passing over it, as macOS shows work in progress. Running calls and live steps get the same soft pass instead of a light spinning round their edge. It moves in Core Animation and only while you can see it, so the app draws nothing for it.
 
 ## 0.30.0 – Ask your Mac
 
