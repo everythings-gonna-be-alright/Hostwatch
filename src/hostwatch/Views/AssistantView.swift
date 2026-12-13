@@ -151,6 +151,11 @@ struct AssistantView: View {
         settings.bar = bar
     }
 
+    /// The message you sent among new ones (a question or a UI command), to bring to the top.
+    nonisolated static func asked(_ new: some Sequence<Assistant.Message>) -> UUID? {
+        new.first { $0.kind == .question || $0.kind == .command }?.id
+    }
+
     private var conversation: some View {
         ScrollViewReader { scroll in
             ScrollView {
@@ -160,6 +165,7 @@ struct AssistantView: View {
                         let last = message.id == assistant.messages.last?.id
                         AssistantMessageView(message: message, working: assistant.working && last, busy: assistant.working, last: last, assistant: assistant)
                             .equatable()
+                            .id(message.id)
                     }
                     if let held = assistant.held { AssistantChoice(question: held.shown ?? held.text) { assistant.choose($0) } }
                     Color.clear.frame(height: 1).id("end")
@@ -172,8 +178,16 @@ struct AssistantView: View {
             // offset: a short chat still starts at the top.
             .defaultScrollAnchor(.bottom, for: .initialOffset)
             .onChange(of: panel.full) { Task { @MainActor in scroll.scrollTo("end", anchor: .bottom) } }
-            // New words, not a result you unfold: the list stays where you read.
-            .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count, $0.proposal == nil ? 0 : 1, $0.quit == nil ? 0 : 1, $0.noise == nil ? 0 : 1, $0.forget == nil ? 0 : 1] }) { scroll.scrollTo("end", anchor: .bottom) }
+            // What you just asked goes to the top, and the answer grows under it without moving the list: you read
+            // it from its start and scroll on yourself. Following each new word to the end left the start behind.
+            .onChange(of: assistant.messages.count) { old, new in
+                guard new > old, let asked = Self.asked(assistant.messages.suffix(new - old)) else { return }
+                withAnimation(.smooth(duration: 0.35)) { scroll.scrollTo(asked, anchor: .top) }
+            }
+            // Starting a new message: the end, where it will go.
+            .onChange(of: assistant.draft.isEmpty) { _, empty in
+                if !empty { withAnimation(.smooth(duration: 0.3)) { scroll.scrollTo("end", anchor: .bottom) } }
+            }
             .onChange(of: assistant.held) { scroll.scrollTo("end", anchor: .bottom) }
         }
         .frame(maxHeight: .infinity)
