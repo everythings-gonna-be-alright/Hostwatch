@@ -1,46 +1,11 @@
 # Changelog
 
-## Unreleased
-
-### New
-
-- **Blip moves more** – it hops with squash and stretch, follows the pointer with its eyes and dozes when left alone. New faces for listening (your voice as bars), watching a process (a radar) and an answer it couldn't get (a head shake and a question mark). Click the large one and it bounces. It lives in the chat only: the Ask field and the answer above it, now titled *Assistant*, show no face.
-### Fixes
-
-- **Read an answer from its start** – what you send moves to the top, and the chat no longer follows each new word to the end. It goes to the end when you reopen it or start a new message.
-- **A calmer Working** – an agent at work shows a breathing dot and *Working*, with light passing over it, as macOS shows work in progress. Running calls and live steps get the same soft pass instead of a light spinning round their edge. It moves in Core Animation and only while you can see it, so the app draws nothing for it.
-### Faster and lighter
-
-- **Smooth window resizing** – a step of a resize took 46 to 59 ms on Events, a visible stutter. Now about 9 ms on Events, Stories and Network, and 18 on Patterns and Protection. Hidden tabs no longer follow the resize, and the filter bar measures itself once instead of nine times.
-- **Tabs answer the click at once** – a click shows the new tab's shape right away, and its page follows once its lists are ready. Before, the old page stayed on screen until then.
-- **Events, Running Now and Agents switch at once too** – each stays ready once opened. Running Now's list of 800 processes appears in about 10 ms instead of 250, and hidden pages no longer redraw in the background.
-- **Protection and Patterns sections switch at once** – a section draws in 25 to 70 ms instead of 90 to 240, each keeps its own scroll position, and hidden sections no longer redraw in the background.
-- **The chat opens and closes without a stall** – the slide's worst frame took 132 ms to open and 81 to close, now about 50 each. Filling the window and going back to the side drop from about 100 and 80 ms to 60.
-### Fixes
-
-- **No seam at the bottom of Events and Patterns** – the list's ground now runs under the ask bar's room and a trackpad swipe's overscroll, instead of stopping at the last row.
-- **A grey main page** – the Events page sits on a quiet grey ground instead of a blue wash, so its rows and status colours stand out.
-### Fixes
-
-- **A round seal on empty panels** – the circle over *Select anything on the map* was drawn out of round. Empty states now share one plain round seal.
-- **Blip thinks where the answer will be** – while the AI works on your question, Blip thinks in its place, instead of a spinner.
-### Faster and lighter
-
-- **Events in batches** – the app takes the collector's events four times a second, reads each line's kind once at its start and no longer copies the buffer for every line: half the main thread's time on intake. Questions from the firewall and protection still go through at once.
-- **Clocks only on screen** – *Idle 12 min*, a session's timeline and other words that follow the clock tick together, and not at all on a hidden tab.
-### Fixes
-
-- **A calmer Chat button while the chat is open** – a faint tint and a hairline instead of a bright ring and a strong glow.
-- **Clearer Protection cards** – Launches, Files and Network each wear their Events colour, with a seal and a line saying what they watch: programs that start, open the places you protect, or connect out.
-### Fixes
-
-- **Calmer questions** – a firewall or protection question no longer has a coloured stripe down its left edge.
-
-## 0.30.0 – Ask your Mac
+## 0.30.0 – Agentic UI
 
 ### New
 
 - **Blip** – the assistant's companion, a little robot with a terminal face. Thinking, its eyes read across its screen and its antenna sends out rings. Going through records, data streams past and it types. It hops and waves when done, and starts with its antenna lit when it found something worth a look.
+- **Blip moves more** – it hops with squash and stretch, follows the pointer with its eyes and dozes when left alone. New faces for listening (your voice as bars), watching a process (a radar) and an answer it couldn't get (a head shake and a question mark). Click the large one and it bounces. It lives in the chat only: the Ask field and the answer above it, now titled *Assistant*, show no face.
 - **Events in a time range, in full** – ask for *between 2 and 3 pm* or *yesterday 9:30* in this Mac's time. The ⓘ on an event in the chat shows all its details.
 - **Events with their CPU** – the assistant finds events at any moment with each one's CPU then and a chart of their processes, in the app and in MCP hosts. An event opens Time Travel at its moment.
 - **What the assistant can do** – the full-window chat lists it at the right: UI commands, every lookup and action, each with an example to press. The sidebar button hides it, with a short slide.
@@ -137,6 +102,13 @@
 - **Running Now's charts rest between samples** – a new sample slides in for 0.6 s. The charts slid all the time, so the app drew every frame while the page was open.
 - **Decision Log** – shows 100 decisions at a time, filters once per change instead of on every redraw, and redraws only the row you open.
 - **Automatic suggestions every ten minutes or so** – not every 90 seconds, so they spend far less of your Claude plan. A random one to three minutes is added each time.
+- **Smooth window resizing** – a step of a resize took 46 to 59 ms on Events, a visible stutter. Now about 9 ms on Events, Stories and Network, and 18 on Patterns and Protection. Hidden tabs no longer follow the resize, and the filter bar measures itself once instead of nine times.
+- **Tabs answer the click at once** – a click shows the new tab's shape right away, and its page follows once its lists are ready. Before, the old page stayed on screen until then.
+- **Events, Running Now and Agents switch at once too** – each stays ready once opened. Running Now's list of 800 processes appears in about 10 ms instead of 250, and hidden pages no longer redraw in the background.
+- **Protection and Patterns sections switch at once** – a section draws in 25 to 70 ms instead of 90 to 240, each keeps its own scroll position, and hidden sections no longer redraw in the background.
+- **The chat opens and closes without a stall** – the slide's worst frame took 132 ms to open and 81 to close, now about 50 each. Filling the window and going back to the side drop from about 100 and 80 ms to 60.
+- **Events in batches** – the app takes the collector's events four times a second, reads each line's kind once at its start and no longer copies the buffer for every line: half the main thread's time on intake. Questions from the firewall and protection still go through at once.
+- **Clocks only on screen** – *Idle 12 min*, a session's timeline and other words that follow the clock tick together, and not at all on a hidden tab.
 
 ### Fixes
 
@@ -204,6 +176,15 @@
 - **An agent running `curl … | sh` is now a story** – the steps of one command belong together.
 - **One package's stopped attempts are one story**, not one each.
 - **Times read in hours and days** – a threat list updated last week no longer says "10080 min ago".
+- **Read an answer from its start** – what you send moves to the top, and the chat no longer follows each new word to the end. It goes to the end when you reopen it or start a new message.
+- **A calmer Working** – an agent at work shows a breathing dot and *Working*, with light passing over it, as macOS shows work in progress. Running calls and live steps get the same soft pass instead of a light spinning round their edge. It moves in Core Animation and only while you can see it, so the app draws nothing for it.
+- **No seam at the bottom of Events and Patterns** – the list's ground now runs under the ask bar's room and a trackpad swipe's overscroll, instead of stopping at the last row.
+- **A grey main page** – the Events page sits on a quiet grey ground instead of a blue wash, so its rows and status colours stand out.
+- **A round seal on empty panels** – the circle over *Select anything on the map* was drawn out of round. Empty states now share one plain round seal.
+- **Blip thinks where the answer will be** – while the AI works on your question, Blip thinks in its place, instead of a spinner.
+- **A calmer Chat button while the chat is open** – a faint tint and a hairline instead of a bright ring and a strong glow.
+- **Clearer Protection cards** – Launches, Files and Network each wear their Events colour, with a seal and a line saying what they watch: programs that start, open the places you protect, or connect out.
+- **Calmer questions** – a firewall or protection question no longer has a coloured stripe down its left edge.
 
 ## 0.28.1 – Questions in a deck
 
