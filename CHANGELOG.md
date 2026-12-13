@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- **A grey main page** – the Events page sits on a quiet grey ground instead of a blue wash, so its rows and status colours stand out.
+
 ## 0.30.0 – Ask your Mac
 
 ### New

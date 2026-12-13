@@ -36,7 +36,7 @@ the ones a machine can check.
   and Finder group. A filled tile is what selection looks like. Rows in a group are not indented: a lone row and a
   grouped one keep their columns in one line.
 - **Page colours are calm:** a page's backdrop (`PageBackdrop`, `AreaAccent`) never wears red or pink, which read as
-  alarm on a page you spend long on.
+  alarm on a page you spend long on. The main page (Events) is grey (`PageBackdrop.grey`): its rows carry the colour.
 - **Status colours are reserved:** red for stopped, blocked or critical, orange for attention and warnings, green for
   allowed or safe (and the AI check's draining bar, which leads to "allowed"), grey for pending or a question.
   Never the accent colour for something that must be noticed: it can be graphite. Always with an icon or a word, never colour alone.

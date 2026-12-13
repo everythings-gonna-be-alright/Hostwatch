@@ -255,7 +255,7 @@ struct ActivityWindowView: View {
                     eventsBody
                 }
                 .padding(.horizontal, 12).padding(.top, 10)
-                .background(PageBackdrop(accent: AreaAccent.events))
+                .background(PageBackdrop.grey)
             default:
                 otherTab(tab)
             }
