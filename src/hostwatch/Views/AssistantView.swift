@@ -168,6 +168,10 @@ struct AssistantView: View {
                 .frame(maxWidth: panel.full ? Self.column : .infinity, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
+            // Opened (on the side or in the whole window), it shows the latest messages, not the start. Only the first
+            // offset: a short chat still starts at the top.
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .onChange(of: panel.full) { Task { @MainActor in scroll.scrollTo("end", anchor: .bottom) } }
             // New words, not a result you unfold: the list stays where you read.
             .onChange(of: assistant.messages.map { [$0.text.count, $0.steps.count, $0.cards.count, $0.proposal == nil ? 0 : 1, $0.quit == nil ? 0 : 1, $0.noise == nil ? 0 : 1] }) { scroll.scrollTo("end", anchor: .bottom) }
             .onChange(of: assistant.held) { scroll.scrollTo("end", anchor: .bottom) }
