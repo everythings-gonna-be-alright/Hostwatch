@@ -43,7 +43,7 @@ extension AppDelegate {
             // A few decisions, as if made over the past days.
             let safeKeys = model.history.filter { ["git", "ssh", "python3"].contains($0.name) }.map(\.signatureKey)
             signatures.set(.safe, keys: Array(Set(safeKeys)), note: "demo")
-            let cleanerLaunch = model.history.first { $0.kind == .exec && $0.name == "CleanMyDisk" }
+            let cleanerLaunch = model.history.first { $0.kind == .exec && $0.name == "DiskTonic" }
             // DEMO_SEARCH=text: the search field filled in (screenshots of a filtered list).
             if let q = ProcessInfo.processInfo.environment["DEMO_SEARCH"], !q.isEmpty { model.searchText = q }
             switch Demo.scene {
@@ -54,7 +54,7 @@ extension AppDelegate {
                 model.windowTab = 0
                 running.showing = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [self] in
-                    running.selection = running.rows.first { $0.name == "CleanMyDisk" }?.id
+                    running.selection = running.rows.first { $0.name == "DiskTonic" }?.id
                     running.showInfo = true
                 }
             case "patterns": model.windowTab = 1
@@ -63,12 +63,12 @@ extension AppDelegate {
                 if let story = stories.stories.first { openStoryDetails(story) }
             case "network": model.windowTab = 3
             case "map":
-                // HOSTWATCH_DEMO_MEASURE=sent: the map by data sent, CleanMyDisk selected.
+                // HOSTWATCH_DEMO_MEASURE=sent: the map by data sent, DiskTonic selected.
                 networkMap.announced = { Demo.announced[$0] }
                 networkMap.apply(Demo.netMap(late: false), now: Date().addingTimeInterval(-3 * 86400))
                 networkMap.apply(Demo.netMap(late: true))
                 networkMap.demoAge(keepingNew: [Demo.cleaner, "/usr/bin/curl"])
-                domains.setKnown(domains.records.keys.filter { !$0.contains("cleanmydisk") }, true)
+                domains.setKnown(domains.records.keys.filter { !$0.contains("disktonic") }, true)
                 networkState.mode = .map
                 let sent = ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_MEASURE"] == "sent"
                 networkState.mapState.measure = sent ? .sent : .connections
@@ -253,7 +253,7 @@ extension AppDelegate {
                     }
                 }
             case "assistant":
-                // HOSTWATCH_DEMO_PAGE=side, full or ask: the assistant's answer about CleanMyDisk, for screenshots.
+                // HOSTWATCH_DEMO_PAGE=side, full or ask: the assistant's answer about DiskTonic, for screenshots.
                 let place = ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_PAGE"] ?? "side"
                 let a = assistant
                 a.settings.enabled = true
@@ -265,7 +265,7 @@ extension AppDelegate {
                 // The demo writes no history: a real trace found nothing, the step failed and no map was drawn.
                 a.lookup = { _ in await DemoAssistantBrain.cleanerTrace() }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                    _ = a.send("What did CleanMyDisk do?")
+                    _ = a.send("What did DiskTonic do?")
                     Task { @MainActor in
                         while a.working { try? await Task.sleep(for: .milliseconds(50)) }
                         if place == "ask" { a.panel.peek = true } else { a.panel.show(full: place == "full") }
