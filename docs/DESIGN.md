@@ -126,6 +126,9 @@ the ones a machine can check.
   things need a look."). Facts wait behind ⓘ.
 - **Motion explains, or it isn't there.** A row that opens grows into what it opens (`matchedGeometryEffect`, the way
   All Sessions does it). Nothing moves for show, and Reduce Motion gets the end state at once.
+- **Endless motion costs nothing.** What moves until work ends runs in Core Animation (`MovingLight`, `AIWorkingGlow`), never a SwiftUI
+  `keyframeAnimator`, `repeatForever` or `TimelineView(.animation)`: those redraw the whole window every frame, its hidden tabs too.
+  It stops while its tab isn't on screen (`tabOnScreen`), repeating symbol effects included.
 - **A pick holds across views of the same thing.** Switching views opens the next one on it.
 - **Undo, not "are you sure".** A quick act on a row happens at once and offers *Undo* beside the list for ten seconds,
   with ⌘Z after that (`AgentUndo`). Ask first only for what can't be taken back, such as ending a program.
@@ -210,7 +213,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `RailStep`, `ExpandableText` | Things that happened one after another, as nodes on a line (the agent trace, `pulsing` for what is happening now, `time` for a column that says when, `quiet` for a step in passing as a dot), and long text that opens on More |
 | `BranchRow` | A child under its parent as in a tree, an elbow from the line on the left: tool calls under the reply that made them |
 | `ColumnResizer` | A column's edge you drag to resize it: a hairline on hover, the column-resize pointer, double-click for the standard width, VoiceOver adjustable. The agent timeline's names |
-| `liveGlow(_:)`, `shimmer()`, `WorkingChip` | Something working now: a faint tint in the colour of running work, a still edge, and a band of light crossing it every 2.2 s, then resting (Reduce Motion: tint and edge only). `shimmer()` lights a text's letters the same way. `WorkingChip` is an agent at work: a breathing dot and *Working* with the shimmer. No spinning edges or halos. Running calls, live steps, working sessions and lanes |
+| `liveGlow(_:)`, `movingLight(in:color:)`, `WorkingChip` | Something working now: a faint tint in the colour of running work, a still edge, and a band of light crossing it every 2.2 s, then resting (Reduce Motion: tint and edge only). `WorkingChip` is an agent at work: a breathing dot and *Working*, the light passing over the chip. No spinning edges or halos. Running calls, live steps, working sessions and lanes |
 | `TokenTag` | A model's token use as a quiet figure: a step's read and written, or a total, the cache spelled out on hover |
 | `AgentLookPanel` | A review above a page: one thing at a time on a card with its buttons always shown, *1 of 4* and arrows to step, *Show All* for the list, keys, *Undo*, then *All reviewed*. Nothing when clean |
 | `KeyedTitle` | A button's title with its key beside it, quieter (*Fine F*), where the keys work while the view has focus |

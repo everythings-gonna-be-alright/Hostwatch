@@ -4,7 +4,7 @@
 
 ### New
 
-- **A calmer Working** – an agent at work shows a breathing dot and *Working* with light passing over the word, as macOS shows work in progress. Running calls and live steps get the same soft pass instead of a light spinning round their edge.
+- **A calmer Working** – an agent at work shows a breathing dot and *Working*, with light passing over it, as macOS shows work in progress. Running calls and live steps get the same soft pass instead of a light spinning round their edge. It moves in Core Animation and only while you can see it, so the app draws nothing for it.
 
 ## 0.30.0 – Ask your Mac
 

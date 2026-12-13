@@ -25,6 +25,7 @@ struct AgentGraphView: View {
     @ObservedObject var state: AgentsState
     @ObservedObject var hover: GraphHover
     @Environment(\.askBarRoom) private var askBarRoom
+    @Environment(\.tabOnScreen) private var onScreen
 
     var body: some View {
         HStack(alignment: .top, spacing: DS.Space.m) {
@@ -178,7 +179,7 @@ struct AgentGraphView: View {
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 if session.isLive {
                     Label("Live", systemImage: "circle.fill").font(.caption2.weight(.semibold))
-                        .symbolEffect(.pulse, options: .repeating)
+                        .symbolEffect(.pulse, options: .repeating, isActive: onScreen)
                 }
             }
             .padding(.vertical, DS.Space.m).padding(.horizontal, DS.Space.s)

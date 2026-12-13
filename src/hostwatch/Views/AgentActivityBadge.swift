@@ -10,6 +10,7 @@ struct ActivityDot: View {
     var said: AgentSession.Activity?
     /// Frozen by you or by a limit: neither working nor idle.
     var paused = false
+    @Environment(\.tabOnScreen) private var onScreen
 
     var body: some View {
         if session.isLive, paused {
@@ -20,7 +21,7 @@ struct ActivityDot: View {
                 let a = said ?? session.activity(now: ctx.date)
                 Group {
                     if a == .working {
-                        Image(systemName: "circle.fill").foregroundStyle(EventKind.exec.color).symbolEffect(.breathe, options: .repeating)
+                        Image(systemName: "circle.fill").foregroundStyle(EventKind.exec.color).symbolEffect(.breathe, options: .repeating, isActive: onScreen)
                     } else {
                         Image(systemName: "circle").foregroundStyle(.secondary)
                     }
