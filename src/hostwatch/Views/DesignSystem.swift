@@ -194,9 +194,10 @@ struct KeyedTitle: View {
 struct TitleBarBlur: ViewModifier {
     /// How far the fade runs below the title bar.
     var fade: CGFloat = 24
+    var on = true
 
     func body(content: Content) -> some View {
-        content.overlay(alignment: .top) {
+        content.overlay(alignment: .top) { if on {
             GeometryReader { g in
                 let bar = max(g.safeAreaInsets.top, 28)
                 Rectangle()
@@ -210,7 +211,7 @@ struct TitleBarBlur: ViewModifier {
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-        }
+        } }
     }
 }
 
@@ -252,13 +253,17 @@ extension View {
 @MainActor
 enum SecondaryWindow {
     static func make(title: String, size: NSSize, minSize: NSSize? = nil, showsTitle: Bool = true,
-                     miniaturizable: Bool = true, root: some View) -> NSWindow {
-        make(title: title, size: size, minSize: minSize, showsTitle: showsTitle, miniaturizable: miniaturizable) { _ in root }
+                     miniaturizable: Bool = true, titleBlur: Bool = true, sidebar: Bool = false, root: some View) -> NSWindow {
+        make(title: title, size: size, minSize: minSize, showsTitle: showsTitle, miniaturizable: miniaturizable,
+             titleBlur: titleBlur, sidebar: sidebar) { _ in root }
     }
 
     /// The same, for a page with its own Close or Dismiss: `content` gets the action that closes this window.
+    /// `titleBlur: false` for a page that keeps its own top clear, such as a sidebar running under the traffic lights.
+    /// `sidebar: true` for an inset glass sidebar: an empty toolbar moves the traffic lights in from the corner, where
+    /// the sidebar's rounded edge cut through them, and gives the window macOS's larger, concentric corner.
     static func make<Content: View>(title: String, size: NSSize, minSize: NSSize? = nil, showsTitle: Bool = true,
-                                    miniaturizable: Bool = true,
+                                    miniaturizable: Bool = true, titleBlur: Bool = true, sidebar: Bool = false,
                                     content: (_ close: @escaping () -> Void) -> Content) -> NSWindow {
         var style: NSWindow.StyleMask = [.titled, .closable, .resizable, .fullSizeContentView]
         if miniaturizable { style.insert(.miniaturizable) }
@@ -270,8 +275,12 @@ enum SecondaryWindow {
         window.titleVisibility = showsTitle ? .visible : .hidden
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
+        if sidebar {
+            window.toolbar = NSToolbar(identifier: "hostwatch.sidebar")
+            window.toolbarStyle = .unified
+        }
         let close: () -> Void = { [weak window] in window?.close() }
-        let host = NSHostingView(rootView: content(close).titleBarBlur().hostwatchStyle())
+        let host = NSHostingView(rootView: content(close).modifier(TitleBarBlur(fade: titleBlur ? 24 : 0, on: titleBlur)).hostwatchStyle())
         // The window's size is its own. SwiftUI would set the least height from text wrapped as narrow as it goes, and
         // macOS would push the window past the screen, its bottom buttons with it.
         host.sizingOptions = []

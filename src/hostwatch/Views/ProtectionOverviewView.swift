@@ -299,20 +299,28 @@ struct StatusFact {
 
 struct StatusFactView: View {
     let fact: StatusFact
+    /// It needs you: its name in the attention colour and an edge round it, with the fix under it when there is one.
+    var attention = false
+    var action: (title: String, run: () -> Void)? = nil
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         VStack(alignment: .leading, spacing: 4) {
-            Label(fact.title, systemImage: fact.symbol)
-                .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            Label(fact.title, systemImage: attention ? "exclamationmark.triangle.fill" : fact.symbol)
+                .font(.caption.weight(.medium)).foregroundStyle(attention ? DS.attention : .secondary)
             Text(fact.value).font(.headline).lineLimit(1).truncationMode(.middle).help(fact.value)
             Text(fact.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                 .help(fact.detail)
+            if let action {
+                Button(action.title, action: action.run).buttonStyle(.glass).controlSize(.small).padding(.top, 2)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.primary.opacity(0.045), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .accessibilityElement(children: .combine)
+        .background(Color.primary.opacity(0.045), in: shape)
+        .overlay { if attention { shape.strokeBorder(DS.attention.opacity(0.55), lineWidth: 1) } }
+        .accessibilityElement(children: action == nil ? .combine : .contain)
     }
 }
 

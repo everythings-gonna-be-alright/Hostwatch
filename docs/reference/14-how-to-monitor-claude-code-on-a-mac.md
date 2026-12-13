@@ -21,7 +21,7 @@ and how to stop the commands you'd never allow. It works for the Cursor agent, C
 
 ### Stop the dangerous commands
 
-Turn on *Settings ▸ AI ▸ Claude Code guard*. Hostwatch then checks each command before it runs.
+Turn on *Settings ▸ Coding Agents ▸ Claude Code guard*. Hostwatch then checks each command before it runs.
 
 - **Blocked:** deleting your home folder, switching off macOS protections, sending a secret to a paste site,
   reaching a known malware server.

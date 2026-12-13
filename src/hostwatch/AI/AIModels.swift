@@ -119,6 +119,8 @@ struct CustomAIConfig: Equatable, Sendable {
 
     /// OpenAI's own API: newer models refuse `max_tokens` and a temperature, and take `max_completion_tokens`.
     var openAIStyle: Bool { host == "api.openai.com" }
+    /// Anthropic's API speaks its own Messages format, not chat completions.
+    var anthropicStyle: Bool { host == "api.anthropic.com" }
 
     var host: String { URL(string: baseURL)?.host ?? baseURL }
 
@@ -175,6 +177,7 @@ struct CustomAIModel: LocalAIModel {
 
     /// A conversation, secrets masked in everything but Hostwatch's own instructions.
     func converse(_ turns: [(role: String, text: String)], maxTokens: Int) async throws -> String {
+        if config.anthropicStyle { return try await AnthropicMessages.converse(config, turns, maxTokens: maxTokens) }
         guard let base = config.endpoint else { throw URLError(.badURL) }
         var request = URLRequest(url: base.appendingPathComponent("chat/completions"))
         request.httpMethod = "POST"
@@ -202,6 +205,7 @@ struct CustomAIModel: LocalAIModel {
 
     /// The server's models, for the Settings picker.
     static func models(_ config: CustomAIConfig) async throws -> [String] {
+        if config.anthropicStyle { return try await AnthropicMessages.models(config) }
         guard let base = config.endpoint else { throw URLError(.badURL) }
         var request = URLRequest(url: base.appendingPathComponent("models"))
         request.timeoutInterval = 10

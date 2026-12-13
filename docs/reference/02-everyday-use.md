@@ -69,7 +69,6 @@ actions.
   - **Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow**, or **Resume Protection** while paused. Hostwatch
     asks first, and a pause always ends by itself.
   - **Show HUD** (⌃⌥⌘H). This shortcut works from any app.
-  - Hold Suspicious Processes
   - **Settings…** (⌘,)
   - **Quit** (⌘Q)
 
@@ -84,8 +83,8 @@ The app's menus are available while a Hostwatch window is open.
 | *View* | Events ⌘1 · Patterns ⌘2 · Protection ⌘3 · Stories ⌘4 · Network ⌘5, Collapse Sidebar (⌃⌘S: to a rail of icons, on Patterns, Protection and Agents), Two-Line Rows (Patterns), Running Now (⌥⌘R), Agents (⌥⌘G), Agent View (⌥1 to ⌥4, Go to Needs a Look ⌥⌘N), Assistant (⌥⌘A), Assistant in Full Window (⇧⌥⌘A), **Show** (event kinds in Events, the pattern filter in Patterns), Show HUD, Enter Full Screen (⌃⌘F, Esc leaves) |
 | *History* | Time Travel (⌥⌘T), Earlier (⌘[), Later (⌘]), Back to Now, Pause List (⌥⌘P), Clear List (⌘K) |
 | *Selection* | Ask AI… (⌘↩), Watch Closely… (⌥⌘W), Show Launch Chain (⌥⌘L), Mark As ▸ Safe / Suspicious / Blocked / Unclassified, Pattern Composer… (⇧⌘P), Stop Watching… |
-| *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Hold Suspicious Processes, Start/Stop Collector, Protection Overview |
-| *Window* | Hostwatch (⌘0), Held Processes |
+| *Protection* | Whether you're protected, Pause Protection ▸ 15 Minutes / 1 Hour / Until Tomorrow, Resume Protection, the mode of Launches, Files and Network, Start/Stop Collector, Protection Overview |
+| *Window* | Hostwatch (⌘0) |
 | *Help* | **Hostwatch Help** (these docs), Welcome Guide, Threat Model and Coverage, Collector Log, Full Disk Access Settings |
 
 #### Right-click a row
@@ -414,7 +413,7 @@ shows a warning sign and a count while a session did something worth a look.
   - **Plain Words** (the graph and the timeline): what each command does, in a short sentence. Claude Code's own
     description comes first (marked with a speech bubble). The rest are written by the local AI model in *Settings ▸
     AI* (marked with sparkles), a dozen at a time, secrets masked, and kept so a command is asked once. Turn them
-    on or off in *Settings ▸ AI ▸ Agents*.
+    on or off in *Settings ▸ Models ▸ Agents*.
 - **One pick in every view:** the call, box or file you click stays picked when you switch. Click a file's write in the
   trace, and the timeline, the graph and *Changes* open on it.
 - **Ask AI…** in the header asks whether the session did anything risky. The AI reads the whole session: its
@@ -541,7 +540,7 @@ Heavy means sustained use, by either measure.
 - **CPU:** averaged over 30 s (at least 25 s of samples), at or above the limit. The default is 50% of one core.
 - **Memory:** a memory footprint at or above the limit. The default is 1 GB.
 
-*Settings ▸ Detection ▸ Heavy processes* sets both limits, or turns the feature off.
+*Settings ▸ Heavy Processes* sets both limits, or turns the feature off.
 
 #### What you see
 

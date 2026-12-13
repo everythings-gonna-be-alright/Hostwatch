@@ -45,7 +45,7 @@ Optional. Two commands show that the file and the app are the real ones.
    learned. They wait in Needs You for your own decision.
 4. **The day ends.** The menu bar icon shows how long is left. After that, only what is new comes to you.
 
-*Settings ▸ Detection ▸ Learning day* makes it 3 or 7 days, and *End Now* finishes it.
+*Settings ▸ Learning This Mac ▸ Learning day* makes it 3 or 7 days, and *End Now* finishes it.
 
 More in [Baseline: the learning day](03-features.md#baseline-the-learning-day).
 

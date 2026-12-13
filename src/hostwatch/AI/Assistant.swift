@@ -212,7 +212,7 @@ import Foundation
     }
 
     static let commandsOnlyNote = "Commands only, so no AI answers this. Try “Open the firewall”, “Filter by curl” or “Select Slack”. "
-        + "Settings ▸ AI ▸ Assistant turns on answers."
+        + "Settings ▸ Assistant and Voice turns on answers."
 
     /// The page's name when it was done, nil when it couldn't be (then it is a question after all).
     private func run(_ command: UICommand) -> String? {

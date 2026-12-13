@@ -8,7 +8,7 @@ extension AppDelegate {
 
     func setUpPanel() {
         let size = overlaySize()
-        let panel = NSPanel(
+        let panel = HUDPanel(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
@@ -62,7 +62,7 @@ extension AppDelegate {
     /// Room for the configured rows at the configured text size, plus header and padding.
     func overlaySize() -> NSSize {
         let s = model.overlayScale
-        let rows = CGFloat(model.overlayRows) * (rowHeight(s) + 1)
+        let rows = CGFloat(model.overlayRows) * rowPitch(s)
         return NSSize(width: model.overlayWidth + 2, height: (rows + model.overlayChrome(s)).rounded(.up))
     }
 
@@ -116,4 +116,11 @@ extension AppDelegate {
         }
         UIPresence.shared.set(visible: shown, active: NSApp.isActive)
     }
+}
+
+/// The HUD's panel. It never takes focus, and macOS draws Liquid Glass in a window that isn't key in its dim, flat
+/// inactive look: the HUD looked nothing like its preview in the (key) Settings window. Saying it is key only changes
+/// how it draws. Keys still go to the real key window, which AppKit tracks on its own.
+final class HUDPanel: NSPanel {
+    override var isKeyWindow: Bool { true }
 }

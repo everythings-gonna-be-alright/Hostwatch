@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Settings ▸ AI: which model each engine uses. The local model (Apple's or a custom server), Apple's model, and the
-/// Claude model. A custom server is tested from here before it classifies anything.
+/// Settings ▸ Models: the local model (Apple's or a custom server) and the agents' plain words. A custom server is
+/// tested from here before it classifies anything. The strong model is `StrongModelSettings`.
 struct AIModelSettings: View {
     @StateObject private var state = AIModelSettingsState()
+    var revision = 0
     /// The assistant can use the server while patterns stay with Apple's model, so its fields show for either.
     @ObservedObject private var assistant = AssistantSettings.shared
     private var serverUsed: Bool { state.local == .custom || assistantOnServer }
@@ -16,11 +17,12 @@ struct AIModelSettings: View {
 
     var body: some View {
         Section {
-            Picker("Local model", selection: $state.local) {
+            Picker("Provider", selection: $state.local) {
                 ForEach(LocalModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
             }
+            .onChange(of: revision) { state.reload() }
             if state.local == .apple {
-                Picker("Apple model", selection: $state.apple) {
+                Picker("Model", selection: $state.apple) {
                     ForEach(AppleModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             }
@@ -50,7 +52,7 @@ struct AIModelSettings: View {
                 }
             }
         } header: {
-            Text("Local model")
+            Text("Local provider and model")
         } footer: {
             Footnote(!serverUsed ? state.apple.help
                      : state.config.isLocal
@@ -66,13 +68,38 @@ struct AIModelSettings: View {
                      ? "A short sentence under each command in the agent graph and timeline. Claude Code's own come first. The rest are written by the server at \(state.config.host): the commands are sent there, secrets masked."
                      : "A short sentence under each command in the agent graph and timeline. Claude Code's own come first. The rest are written by the local model, on this Mac.")
         }
+    }
+
+    /// What it's used for, where the evidence goes, and what the model can do besides writing text.
+    static func strongNote(_ p: AIProvider) -> String {
+        let use = "Ask AI, the assistant, classifying new patterns and Suggest Rules use it when the engine includes it. "
+            + "Evidence goes to \(p.receiver), secrets masked."
+        switch p {
+        case .claudeCode: return use + " Claude Code runs with no tools, unless Ask AI may read files."
+        case .codex: return use + " Codex runs in its read-only sandbox. It has no switch to turn its tools off, so it could still read files on this Mac while it answers."
+        case .geminiCLI: return use + " Gemini CLI runs with every tool and MCP server denied."
+        case .anthropic, .openAI, .gemini, .custom: return use + " An API only writes text back. Ask AI can't read files with it."
+        }
+    }
+}
+
+/// Settings ▸ Models: who answers when the engine includes the cloud model, right under the engine's choice.
+/// `changed` lets the page name the new model at once (the flow says who it is). `revision` reads the saved
+/// choice again after Restore Defaults or Undo. Modifiers go on rows, never on the Section: a Section with one
+/// lost its place in the form and spilled its header and footer into the section above.
+struct StrongModelSettings: View {
+    @StateObject private var state = AIModelSettingsState()
+    var revision = 0
+    var changed: () -> Void = {}
+
+    var body: some View {
         Section {
-            Picker("Provider", selection: $state.provider) {
-                ForEach(AIProvider.allCases, id: \.self) { Text($0.title).tag($0) }
-            }
+            CloudProviderPicker(selection: $state.provider)
+            .onChange(of: state.provider) { changed() }
+            .onChange(of: revision) { state.reload() }
             switch state.provider {
             case .claudeCode:
-                Picker("Claude model", selection: $state.claude) {
+                Picker("Model", selection: $state.claude) {
                     ForEach(ClaudeModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
             case .codex, .geminiCLI:
@@ -81,14 +108,14 @@ struct AIModelSettings: View {
                         .font(.system(.callout, design: .monospaced)).lineLimit(1).truncationMode(.middle)
                 }
                 TextField("Model", text: $state.cliModel, prompt: Text("its own default"))
-            case .openAI, .gemini, .custom:
+            case .anthropic, .openAI, .gemini, .custom:
                 if state.provider == .custom {
                     TextField("Server", text: $state.strong.baseURL, prompt: Text("https://example.com/v1"))
                         .font(.system(.body, design: .monospaced))
                 }
                 HStack {
                     if state.strongModels.isEmpty {
-                        TextField("Model", text: $state.strong.model, prompt: Text(state.provider == .gemini ? "e.g. gemini-2.5-pro" : "e.g. gpt-5"))
+                        TextField("Model", text: $state.strong.model, prompt: Text(Self.modelHint(state.provider)))
                     } else {
                         Picker("Model", selection: $state.strong.model) {
                             if !state.strongModels.contains(state.strong.model) {
@@ -111,21 +138,32 @@ struct AIModelSettings: View {
                 }
             }
         } header: {
-            Text("Strong model")
+            Text("Cloud provider and model")
         } footer: {
-            Footnote(Self.strongNote(state.provider))
+            Footnote(AIModelSettings.strongNote(state.provider))
         }
     }
 
-    /// What it's used for, where the evidence goes, and what the model can do besides writing text.
-    static func strongNote(_ p: AIProvider) -> String {
-        let use = "Ask AI, the assistant, classifying new patterns and Suggest Rules use it when the engine includes it. "
-            + "Evidence goes to \(p.receiver), secrets masked."
+    static func modelHint(_ p: AIProvider) -> String {
         switch p {
-        case .claudeCode: return use + " Claude Code runs with no tools, unless Ask AI may read files."
-        case .codex: return use + " Codex runs in its read-only sandbox. It has no switch to turn its tools off, so it could still read files on this Mac while it answers."
-        case .geminiCLI: return use + " Gemini CLI runs with every tool and MCP server denied."
-        case .openAI, .gemini, .custom: return use + " An API only writes text back. Ask AI can't read files with it."
+        case .anthropic: "e.g. claude-opus-5-5"
+        case .gemini: "e.g. gemini-2.5-pro"
+        default: "e.g. gpt-5"
+        }
+    }
+}
+
+/// Who the cloud model is, grouped: apps on this Mac, APIs, your own server. Settings ▸ Models and the assistant
+/// share it, so both always name the same one.
+struct CloudProviderPicker: View {
+    @Binding var selection: AIProvider
+    var body: some View {
+        Picker("Provider", selection: $selection) {
+            ForEach(AIProvider.Kind.allCases, id: \.self) { kind in
+                Section(kind.rawValue) {
+                    ForEach(AIProvider.allCases.filter { $0.kind == kind }, id: \.self) { Text($0.title).tag($0) }
+                }
+            }
         }
     }
 }
@@ -156,6 +194,14 @@ final class AIModelSettingsState: ObservableObject {
     @Published var result = ""
     @Published var ok = false
     @Published var testing = false
+
+    /// Reads the saved choices again: Restore Defaults and Undo change them behind this view.
+    func reload() {
+        if local != LocalModelChoice.current { local = LocalModelChoice.current }
+        if apple != AppleModelChoice.current { apple = AppleModelChoice.current }
+        if claude != ClaudeModelChoice.current { claude = ClaudeModelChoice.current }
+        if provider != AIProvider.current { provider = AIProvider.current }
+    }
 
     /// A harmless, obviously ordinary pattern: a working model calls it Safe.
     static let testPattern = "Program: Finder (/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder)\n"

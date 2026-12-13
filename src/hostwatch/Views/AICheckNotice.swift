@@ -143,6 +143,8 @@ final class AICheckNotices: ObservableObject {
     /// A card's width and the room around it for the glass's edge.
     static let cardWidth: CGFloat = 360
     static let margin = DS.floatingRoom
+    /// Every one-line notice is this wide, so a column of them lines up instead of following each name's length.
+    static let lineWidth: CGFloat = 280
     static var columnWidth: CGFloat { cardWidth + 2 * margin }
     /// Cards side by side at most. More than this: the last one becomes a stack, the rest behind it.
     static let shownAtOnce = 3
@@ -209,7 +211,7 @@ struct AICheckNoticeView: View {
 
 /// Settings ▸ AI ▸ Notices ▸ One line: every check running as one small capsule ("Checking curl and python3"), and
 /// each outcome as one line for a moment. For when a card per check is too much.
-private struct CompactNotices: View {
+struct CompactNotices: View {
     let items: [AICheckNotices.Item]
     let engine: String
 
@@ -222,9 +224,11 @@ private struct CompactNotices: View {
                     Icons(paths: checking.map(\.path))
                     Text(AICheckNotices.checkingLine(checking.map(\.name)))
                         .font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                    Spacer(minLength: 0)
                     SecondsLeft(started: first.started)
                 }
                 .padding(.leading, 6).padding(.trailing, 6).padding(.vertical, 5)
+                .frame(width: AICheckNotices.lineWidth)
                 .glassEffect(.regular, in: Capsule())
                 .overlay { AIWorkingGlow(cornerRadius: .infinity) }
                 .help("\(engine) is looking")
@@ -236,10 +240,12 @@ private struct CompactNotices: View {
                     Image(nsImage: ProcessIcons.icon(item.path)).resizable().frame(width: 20, height: 20)
                     Text(allowed ? "\(item.name) allowed this time" : "\(item.name) needs you")
                         .font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                    Spacer(minLength: 0)
                     Image(systemName: allowed ? "checkmark.circle.fill" : "hand.raised.circle.fill")
                         .font(.system(size: 16)).foregroundStyle(allowed ? Color.green : DS.attention)
                 }
                 .padding(.leading, 6).padding(.trailing, 8).padding(.vertical, 5)
+                .frame(width: AICheckNotices.lineWidth)
                 .glassEffect(.regular, in: Capsule())
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             }
@@ -305,7 +311,7 @@ private struct StackedBehind: View {
 /// (with the outcome on its corner once there is one), a bold title, which AI and what it decided in grey, then what waits or why. The time
 /// sits top right, as a banner's "now". Neutral glass: the badge carries the colour (a wash across the card, a chip
 /// and an inset box made three colours and three shapes for one line of news).
-private struct AICheckCard: View {
+struct AICheckCard: View {
     let item: AICheckNotices.Item
     let engine: String
 
@@ -418,5 +424,56 @@ private struct SecondsLeft: View {
                 .contentTransition(.numericText(countsDown: true))
         }
         .accessibilityLabel("Checking with AI")
+    }
+}
+
+/// Settings ▸ Checks and Suggestions: the notices as they look in the style you chose, drawn by the same views over
+/// the same desktop as the HUD's preview. Every ten seconds the check starts again, so its bar keeps moving.
+struct AICheckNoticePreview: View {
+    let style: AINoticePreference.Style
+    let on: Bool
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            PreviewWallpaper()
+            TimelineView(.periodic(from: .now, by: 10)) { context in
+                let items = Self.samples(context.date)
+                Group {
+                    switch style {
+                    case .cards:
+                        VStack(alignment: .trailing, spacing: DS.Space.s) {
+                            ForEach(items) { AICheckCard(item: $0, engine: "On-device AI") }
+                        }
+                        .padding(DS.Space.m)
+                    case .compact: CompactNotices(items: items, engine: "On-device AI")
+                    case .off: EmptyView()
+                    }
+                }
+                .opacity(on ? 1 : 0.55)
+                .allowsHitTesting(false)
+            }
+            Text(caption)
+                .font(.caption2.weight(.medium)).foregroundStyle(.white.opacity(0.8))
+                .padding(DS.Space.s)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        }
+        // One height for every style: switching doesn't move the settings below.
+        .frame(height: 230)
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
+        .animation(.snappy, value: style)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Preview of the AI check notices")
+    }
+
+    private var caption: String {
+        if !on { return "Preview · checks are off" }
+        return style == .off ? "Preview · no notices, the checks still run" : "Preview"
+    }
+
+    static func samples(_ now: Date) -> [AICheckNotices.Item] {
+        [AICheckNotices.Item(id: "preview-launch", kind: .launch, name: "curl", path: "/usr/bin/curl",
+                             subject: "curl -fsSL https://example.com/install.sh", state: .checking, started: now),
+         AICheckNotices.Item(id: "preview-file", kind: .file, name: "python3", path: "/usr/bin/python3",
+                             subject: "~/.ssh/config", state: .allowed("Reads its own config"), started: now)]
     }
 }

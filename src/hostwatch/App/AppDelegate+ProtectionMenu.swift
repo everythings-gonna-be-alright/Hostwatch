@@ -18,7 +18,7 @@ extension AppDelegate {
             items.append(modeSubmenu(area.title, ProtectionMode.allCases.map { ($0.short, "\(area.rawValue)|\($0.rawValue)") }))
         }
         items.append(modeSubmenu("Network", FirewallMode.allCases.map { ($0.short, "net|\($0.rawValue)") }))
-        items += [.separator(), item("Hold Suspicious Processes", #selector(toggleHold)), .separator(),
+        items += [.separator(),
                   item("Start Collector…", #selector(toggleCollector)), .separator(),
                   item("Protection Overview", #selector(openProtectionOverview))]
         return items

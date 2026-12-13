@@ -59,7 +59,11 @@ extension AppDelegate {
             networkState.mapState.selection = "dev:" + device.mac
             return (what, "\(device.title) on the network map")
         case .element(let element):
-            // In the toolbar of the window that is open, or on its own page.
+            // On its Settings page, in the toolbar of the window that is open, or on its own page.
+            if let page = SettingsPage.of(element) {
+                openSettings(page)
+                return (what, "\(element.title) in Settings ▸ \(page.title)")
+            }
             if let place = element.place { _ = openPlace(place, search: "") } else { openActivityWindow(fullScreen: false) }
             return (what, element.place.map { "\(element.title) in \($0.title)" } ?? "\(element.title) in the toolbar")
         }

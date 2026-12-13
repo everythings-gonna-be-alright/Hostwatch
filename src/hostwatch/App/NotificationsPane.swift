@@ -50,7 +50,7 @@ struct NotificationsPane: View {
                 Text("Sounds")
             } footer: {
                 Footnote("For a new story and for a question that waits for your answer. Questions always show. Urgent security "
-                         + "notices are in General, and the AI's notices in AI.")
+                         + "notices are in General, and the AI's notices in Checks and Suggestions.")
             }
         }
         .onAppear { alerts.checkPermission() }

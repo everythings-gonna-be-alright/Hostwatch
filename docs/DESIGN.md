@@ -195,7 +195,8 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `ListCard`, `SidePanel` | A list on a page and the detail beside it |
 | `PlaceChoices`, `ExceptionChips` | A card's second line of choices and the chips for what you added |
 | `IconSegments` | A segmented switch that needs icons. An item without a symbol shows its title alone, for a picker of spans |
-| `StatusFactView`, `OverviewFigure`, `CardFooter`, `OffHint` | Facts, figures, a card's way onward, an off state that says what to do |
+| `StatusFactView`, `OverviewFigure`, `CardFooter`, `OffHint` | Facts, figures, a card's way onward, an off state that says what to do. A fact that needs you takes `attention` (orange name and edge) and its fix as `action` |
+| `SettingsSidebarPages`, `SettingsHealthStrip` | Settings at a glance: each page's value beside it, an orange dot where it needs you (`SettingsGlance`), and General's facts on top |
 | `KindTile`, `CountCapsule`, `GroupHeader`, `GroupBand` | The Events and Patterns lists |
 | `SearchActiveBar` | What the list is filtered by, and Clear |
 | `QuestionSplit`, `QuestionAnswers`, `QuestionKindHeader`, `QuestionSubject`, `QuestionIcon`, `QuestionFact` | A question that waits for your answer: facts left, judgement right, tinted by `QuestionTint`. The kind leads: a filled tile with its name, its colour down the left edge, and the subject on a labelled line (*Connects to*, *Runs*, *Opens*) |
@@ -229,6 +230,12 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AssistantResultView` | What a lookup found: figures, a chart, filter chips, five rows and *Show All*, each row opens its page or asks about itself |
 | `AssistantQuitCard` | Something the assistant asks you to end: macOS's facts, what stays and why, one button that asks for Touch ID, and *Force Quit* only for what stayed |
 | `ChartReadout` | Over every resource chart: the scale in a column at its right with what 100% is (never over the data), dashed lines across, the peak as a ring on the line with its words above the chart where the card doesn't say them, and under the pointer the moment, the program there, its value and its peak |
+| `Pane`, `Footnote`, `InfoButton` | A Settings page's grouped form, scrolling under its header, and the line under a section: short, with the rest behind ⓘ |
+| `SettingsTile` | A page's icon on a coloured tile, as System Settings draws its own: the colour names the page, never a state |
+| `SettingValue` | Reads, sets and restores a setting, for Restore Defaults and Undo |
+| `DangerZone` | What erases, last on its page, in red, each action confirming what goes |
+| `AIFlowStrip` | Where evidence goes when an AI looks at it: this Mac, the local model, the strong model. What leaves the Mac has an orange edge and a globe |
+| `HUDPreview`, `AICheckNoticePreview`, `PreviewWallpaper` | A setting with a look shows it: the HUD as set with the latest rows, the AI check notices in their style, both over the same desktop. A preview of glass that floats over other apps draws it as macOS does there, inactive (`HUDSurface(asInactive:)`): darker, flatter, a fainter rim |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
 | `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |
 
@@ -258,6 +265,9 @@ it never sets its own `.controlSize`. A small button next to a regular switch si
   downwards (`titleBarBlur()`), and the window opens over a full-screen Hostwatch. Without the blur, a page scrolled
   up ran into the traffic lights and the title. Its size is its own: content scrolls inside it and never grows it, it opens no
   larger than the screen, and `minSize` is the least the page works at.
+- **Settings** is a `SecondaryWindow` without the title blur (`titleBlur: false`): a glass search field over a glass
+  sidebar of pages, both below the traffic lights, never under them, and each page has a fixed header over its scrolling form.
+  It opens on the page you left.
 - **A small fixed window** (Full Disk Access, Welcome, an update) has no title bar content of its own: its hero runs to
   the top edge, it moves by its background, and its title stays for the Window menu.
 - `DesignRules` fails the gate on a resizable window with a clear title bar made by hand.

@@ -423,7 +423,7 @@ struct RulesView: View {
                         .buttonStyle(.glass)
                         .disabled(classifier.engine == .onDevice || signatures.yourDecisionCount < 2)
                         .help(classifier.engine == .onDevice
-                              ? "Needs Claude: rule learning is beyond the on-device model (Settings ▸ AI)."
+                              ? "Needs Claude: rule learning is beyond the on-device model (Settings ▸ Models)."
                               : "Sends your decisions (patterns you marked, secrets masked) to Claude for rule proposals.")
                 }
             }
@@ -436,7 +436,7 @@ struct RulesView: View {
                      : "No learned rules yet. Mark at least two patterns Safe or Suspicious yourself, then ask for suggestions.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 if classifier.engine == .onDevice {
-                    Text("Suggest Rules needs Claude: choose an engine with Claude in Settings ▸ AI.")
+                    Text("Suggest Rules needs the cloud model: choose an engine with it in Settings ▸ Models.")
                         .font(.callout).foregroundStyle(.orange)
                 }
             } else {

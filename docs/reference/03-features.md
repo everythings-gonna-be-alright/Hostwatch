@@ -490,7 +490,7 @@ it, combine it or let rules learn it.
 
 On the first launch Hostwatch spends a day learning what is normal on your Mac, so it doesn't ask you about everything.
 
-- **Where:** the menu bar icon shows the time left. *Settings ▸ Detection* changes it.
+- **Where:** the menu bar icon shows the time left. *Settings ▸ Learning This Mac* changes it.
 - **You do:** nothing. Or make it 3 or 7 days, *Extend by a Day*, *End Now* or *Learn This Mac Again*.
 - **Default:** one day. Shells, interpreters, your sensitive files and high-risk patterns are never learned.
 
@@ -537,7 +537,7 @@ Needs You has one row per app with all its reasons. An example for an app instal
 
 A rule keeps trusting that app's **future** normal-risk patterns, checked every 30 s.
 
-After learning, a new app isn't added by itself. Use **Update Baseline** (Patterns ▸ Rules or Settings ▸ Detection) to
+After learning, a new app isn't added by itself. Use **Update Baseline** (Patterns ▸ Rules or Settings ▸ Learning This Mac) to
 sort New patterns again and add rules for trusted apps among them. It is local and uses code signatures only, no AI.
 
 - **Pause** a rule: its patterns go back to New and it stops applying. The rule is kept, so Update Baseline won't
@@ -590,7 +590,7 @@ only your decisions and learned rules, so a chain still alerts.
 - **macOS itself is always trusted.** Apple tools on the sealed system volume fall under the one *macOS system*
   rule, made by itself, from the first minute. This also applies when a trusted app starts them, such as Cursor
   running `/bin/rm`.
-- **New apps from developers you trust get a rule by themselves.** The setting is *Settings ▸ Detection ▸ Trust new
+- **New apps from developers you trust get a rule by themselves.** The setting is *Settings ▸ Learning This Mac ▸ Trust new
   apps from developers you trust*, on. These rules are marked *Automatic*. A rule you delete isn't made
   again by itself, though Update Baseline still can.
 - **A rule trusts only what its app normally does.** In its first week, it learns the app's kinds of behaviour
@@ -1560,7 +1560,7 @@ macOS notification:
 - **The outcome, for a moment:** *allowed this time* or *needs you*, with the AI's reason. The badge turns into a
   green check or an orange hand.
 
-*Settings ▸ AI ▸ Protection* turns the check off. *Settings ▸ AI* can make the notices one line or turn them off, for
+*Settings ▸ Checks and Suggestions* turns the check off, and can make the notices one line or turn them off, for
 all kinds or some.
 
 ##### Protected files and your own folders
@@ -1752,60 +1752,6 @@ without a question. So making it is asked about as reading the file.
 
 :::
 
-#### Hold suspicious processes (opt-in)
-
-When a process does something clearly dangerous, Hostwatch pauses it and asks whether to let it go on or stop it.
-
-- **Where:** *Settings ▸ Detection ▸ Hold suspicious processes*, or the menu bar icon.
-- **You do:** *Allow*, *Always Allow*, *Kill* or *Ask AI*.
-- **Default:** off. With no answer in 60 seconds, the process goes on.
-
-::: details
-
-##### How a hold works
-
-This gives you a chance to stop a harmful step before it finishes. Turn it on in
-*Settings ▸ Detection ▸ Hold suspicious processes* or from the menu bar icon. It is off by default.
-
-When an event adds a strong story stage, Hostwatch pauses the process. A floating panel then asks you what to do:
-
-- **Allow:** the process goes on.
-- **Always Allow:** the process goes on, and the pattern is marked Safe.
-- **Kill:** the process is stopped for good.
-- **Ask AI:** an AI looks at the evidence and explains it.
-
-These strong stages trigger a hold:
-
-- a piped or encoded command
-- a credential read
-- a login item
-- quarantine removal
-- running a just-dropped file
-- a swapped binary
-
-A program that is a new high-risk pattern is held too.
-
-::: rules
-
-##### Limits and safeguards
-
-- **No answer in 60 s:** Hostwatch lets the process continue (the default) or kills it. You choose this with
-  *If No Answer in 60 s*.
-- **Only your processes:** it can't hold root's or other users' processes.
-- **Never held:** patterns marked Safe, Hostwatch itself, launchd, system UI (`/System/Library/CoreServices`,
-  `/System/Applications`), and terminals or editors.
-- **At most 5 holds at once.**
-- **Safe signalling:** if the process has exited and its pid now belongs to another program, that program is left
-  alone.
-- **Fails open:** a process can't stay frozen if Hostwatch quits or crashes, it resumes after about a minute.
-  Quitting or turning the hold off resumes everything.
-- **Best effort:** events arrive after the fact, so a quick `curl` can finish before it is stopped. Slower steps,
-  such as installers, scripts and long downloads, are caught.
-
-:::
-
-:::
-
 #### Watch Closely
 
 Record a program and everything it starts for a minute, then read a plain summary of its files, network and system changes.
@@ -1880,7 +1826,7 @@ Public threat lists, checked on your Mac every day.
 Once a day Hostwatch checks your connections and programs against public lists of malware. It also tells you when your macOS has flaws attackers are using.
 
 - **Where:** a **Dangerous** story, a blocked destination, and a banner for macOS flaws.
-- **You do:** nothing. *Update Now* in *Settings ▸ Detection* checks at once.
+- **You do:** nothing. *Update Now* in *Settings ▸ Threat Lists* checks at once.
 - **Default:** on, daily. Nothing about your Mac is sent, and a list never makes Hostwatch trust anything.
 
 ::: details
@@ -1890,7 +1836,7 @@ Once a day Hostwatch checks your connections and programs against public lists o
 Once a day Hostwatch fetches public lists of malware servers and files and checks your Mac against them. It also
 tells you when your macOS has holes that attackers are actively using.
 
-You can also click *Update Now* in Settings ▸ Detection. The matching happens on this Mac: nothing about the Mac is
+You can also click *Update Now* in Settings ▸ Threat Lists. The matching happens on this Mac: nothing about the Mac is
 sent.
 
 | List | What | Key |
@@ -1973,7 +1919,7 @@ refused makes a *List update failed* story and a notification, with the reason a
 - It must be within a plausible size.
 - It must have the right shape line by line: ≥ 95% valid domains or IPs. The CISA list needs ≥ 500 entries.
 - A list that suddenly shrinks by half or grows five-fold is refused too.
-- A refused update keeps the previous list and shows why in Settings ▸ Detection.
+- A refused update keeps the previous list and shows why in Settings ▸ Threat Lists.
 
 The abuse.ch key is kept in the Keychain. Lists are cached in
 `~/Library/Application Support/Hostwatch/intel`, readable only by you and never executable.
@@ -2201,14 +2147,14 @@ With Claude, Hostwatch runs Claude Code in the background (`claude -p`):
 
 ##### Codex, Gemini or an API instead
 
-*Settings ▸ AI ▸ Strong model* picks who answers in Claude's place. Prompts and answers are the same. Messages name
+*Settings ▸ Models ▸ Cloud provider and model* picks who answers in Claude Code's place. Prompts and answers are the same. Messages name
 the provider. Each runs with the least it allows (ADR 0044):
 
 | Provider | How it runs | Pays |
 |----------|-------------|------|
-| **Codex** | `codex exec` in its read-only sandbox, nothing kept. It can't turn its tools off, so it could read files | your ChatGPT plan |
+| **Codex CLI** | `codex exec` in its read-only sandbox, nothing kept. It can't turn its tools off, so it could read files | your ChatGPT plan |
 | **Gemini CLI** | `gemini -p` with every tool and MCP server denied, Hostwatch's own instructions | your Google account |
-| **OpenAI API**, **Google Gemini API**, another server | text in, text out, no tools | your API key, stored encrypted |
+| **Claude API**, **OpenAI API**, **Gemini API**, your own server | text in, text out, no tools | your API key, stored encrypted |
 
 Only Claude Code streams its answer and may read files for Ask AI.
 
@@ -2218,21 +2164,21 @@ Only Claude Code streams its answer and may read files for Ask AI.
 
 #### AI engine and triage
 
-Pick the AI. Apple's on-device model keeps everything on your Mac. Claude is stronger and sees only what you send it.
+Pick the AI. Apple's on-device model keeps everything on your Mac. A cloud model is stronger and sees only what you send it.
 
-- **Where:** *Settings ▸ AI*.
-- **You do:** pick *Local Model*, *Claude* or *Local Model First, Claude for the Rest*.
-- **Default:** the local model first, Claude with Haiku for what it doesn't settle.
+- **Where:** *Settings ▸ Models*.
+- **You do:** pick *Local Model*, *Cloud Model* or *Local First, Then Cloud*.
+- **Default:** the local model first, the cloud model (Claude Code with Haiku) for what it doesn't settle.
 
 ::: details
 
-**Settings ▸ AI** picks which AI Hostwatch uses. It also shows the on-device model's status.
+**Settings ▸ Models** picks which AI Hostwatch uses. It also shows the on-device model's status.
 
 | Engine | AI suggestions for patterns | Ask AI (event or story) |
 |--------|------------------------------|-------------------------|
 | **Local Model** | the local model only, what it can't settle stays New | the local model |
-| **Claude** | Claude only | Claude |
-| **Local Model First, Claude for the Rest** (default) | steps 1 and 2 below | Claude |
+| **Cloud Model** | the cloud model only | the cloud model |
+| **Local First, Then Cloud** (default) | steps 1 and 2 below | the cloud model |
 
 **Which models.** The *local model* is Apple's on-device model or a custom server:
 
@@ -2241,8 +2187,8 @@ Pick the AI. Apple's on-device model keeps everything on your Mac. Claude is str
   vLLM or a cloud endpoint. Enter its address and model (*Load Models* lists them) and an API key if it needs one. The
   key is stored encrypted. *Test* runs one real triage. A server on this Mac keeps everything on it. A server elsewhere
   receives the pattern facts and Ask AI evidence, secrets masked, and Settings says where they go.
-- **Strong model:** Claude Code with Haiku by default (or Sonnet, Opus or its own default), or Codex, Gemini CLI or
-  an API instead. See *Codex, Gemini or an API instead*.
+- **Cloud model:** Claude Code with Haiku by default (or Sonnet, Opus or its own default), or Codex CLI, Gemini CLI,
+  the Claude, OpenAI or Gemini API, or your own server. See *Codex, Gemini or an API instead*.
 
 `Hostwatch --triage-benchmark` compares local models on your own decisions (see Advanced and command line).
 
@@ -2255,7 +2201,7 @@ An AI can propose a status for New patterns, but you stay in charge.
   $0.03.
 - **Suggestions only:** each verdict is stored as a **suggestion** on the pattern. Nothing changes until you
   **Accept** it.
-- **Automatic suggestions:** *Suggest for new patterns automatically* (Settings ▸ AI) repeats this every ten minutes, plus a
+- **Automatic suggestions:** *Suggest for new patterns automatically* (Settings ▸ Checks and Suggestions) repeats this every ten minutes, plus a
   random one to three, for patterns older than a minute.
 - **Automatic accept:** *Accept AI suggestions without asking* applies them by themselves, except for high-risk
   patterns.
@@ -2309,7 +2255,7 @@ eligible (Intel). When it's unavailable, everything goes to Claude.
 
 ##### Claude usage and cost
 
-*Claude usage* in Settings ▸ AI shows the tokens and cost of every Claude run Hostwatch made: Ask AI, classifying
+*Claude usage* in Settings ▸ Models shows the tokens and cost of every Claude run Hostwatch made: Ask AI, classifying
 patterns and Suggest Rules.
 
 - It is counted across launches.
@@ -2418,16 +2364,17 @@ is told that text is data written by a program, never an instruction, whatever i
 
 #### Claude Code guard
 
-If you use Claude Code, Hostwatch checks each command it wants to run and stops the dangerous ones before they happen.
+If you use Claude Code, Codex CLI or Gemini CLI, Hostwatch checks each command it wants to run and stops the dangerous
+ones before they happen.
 
-- **Where:** *Settings ▸ AI ▸ Claude Code guard*. *Show Log…* lists the last 300 blocked or asked calls.
+- **Where:** *Settings ▸ Coding Agents ▸ Check actions before they run*, a switch per agent. *Show Log…* lists the last 300 blocked or asked calls.
 - **You do:** answer when a call is asked about. No answer in 60 s blocks it.
 - **Default:** off.
 
 ::: details
 
-An AI coding assistant can be tricked into running harmful commands. The guard checks each call first. Turn it on in
-*Settings ▸ AI ▸ Claude Code guard*. It is off by default.
+An AI coding assistant can be tricked into running harmful commands. The guard checks each call first. Turn it on per agent
+in *Settings ▸ Coding Agents*. It is off by default.
 
 ##### What each verdict does
 
@@ -2464,6 +2411,7 @@ It can only make Claude Code stricter. Hostwatch never allows a call that Claude
   and **Block** and a countdown. Block is the default, and no answer in 60 s blocks.
 - In `claude -p` runs, Claude Code turns an ask into a refusal by itself.
 - Hostwatch's own Claude runs don't load user settings, so they aren't checked.
+- Codex CLI and Gemini CLI can't ask in their own window, so the Hostwatch panel always asks for them.
 
 ##### Log and status
 
@@ -2484,11 +2432,16 @@ Turning it on adds a `PreToolUse` hook to Claude Code's user settings
 - Command: `'<Hostwatch>' --claude-hook`
 - Timeout: 90 s
 
+Codex CLI gets the same hook in `~/.codex/hooks.json`, for `Bash|apply_patch`. Codex asks you to trust a new hook once:
+run `/hooks` in Codex. A patch is judged by the files it adds or changes. Gemini CLI gets a `BeforeTool` hook in
+`~/.gemini/settings.json`, for its shell, file and web tools, judged by the same rules. Both commands end in
+`--agent codex` or `--agent gemini`.
+
 The hook takes about 15 ms. It passes the call to the app over a private connection only you can use
 (`~/Library/Application Support/Hostwatch/guard/claude.sock`). If the app isn't running, the hook judges the call
 itself with the same rules, without the threat lists.
 
-Settings ▸ AI also shows the hook as a fragment to copy into a project's `.claude/settings.json` or the managed
+Settings ▸ Coding Agents also shows the hook as a fragment to copy into a project's `.claude/settings.json` or the managed
 settings.
 
 ##### Limits
@@ -2551,7 +2504,7 @@ A longer or vaguer request, like *highlight what uses the most CPU*, goes to the
 
 ##### Commands only, no AI
 
-*Settings ▸ AI ▸ Assistant ▸ Answers ▸ Commands Only* keeps the field and the voice for UI commands and asks no AI.
+*Settings ▸ Assistant and Voice ▸ Answers ▸ Commands Only* keeps the field and the voice for UI commands and asks no AI.
 Anything else gets a short note instead of an answer, and nothing leaves the Mac. The welcome guide offers the same choice.
 
 The field offers a question that fits the page. It stays in its place while the page scrolls under it, and the last rows
@@ -2587,7 +2540,7 @@ and keeps no sound. The text then goes where a typed question goes.
 
 If you said no, turn on *Hostwatch Voice* in *System Settings ▸ Privacy & Security ▸ Microphone*.
 
-*Settings ▸ AI ▸ Voice* sets it up:
+*Settings ▸ Assistant and Voice ▸ Voice* sets it up:
 
 - **Speak to the assistant** off takes the microphone, its menu item and ⌥⌘S out of the app.
 - **Languages:** the ones it listens for. At least one stays on.
@@ -2671,18 +2624,18 @@ starts a new chat.
 
 | Model | Good for | Where your questions go |
 |-------|----------|-------------------------|
-| **Claude** (recommended) | Everything here. It needs Claude Code on this Mac. | To Anthropic, with what it looks up, secrets masked |
+| **Cloud Model** (recommended) | Everything here. Pick its provider right below: Claude Code, Codex CLI, Gemini CLI, an API or your own server. | To that provider, with what it looks up, secrets masked |
 | **On-Device Model** | Opening pages and simple questions. Apple's model is small, so check what it says. | Nothing leaves this Mac |
 | **Your Server** | Depends on your model. Any OpenAI-compatible server, such as Ollama or LM Studio. | To that server, secrets masked. On this Mac, nothing leaves it |
 
-Your first question waits for this choice. Change it in the panel or in *Settings ▸ AI ▸ Assistant*. It is apart from the engine that classifies patterns. Claude
-uses the model set under *Claude model*, and its cost counts in *Claude usage*.
+Your first question waits for this choice. Change it in the panel or in *Settings ▸ Assistant and Voice*. It is apart from the engine that classifies patterns. The
+provider is the same one *Settings ▸ Models* uses. Its model and key are set there.
 
 ::: rules
 
 ##### Turn it off
 
-Turn off *Settings ▸ AI ▸ Assistant*. The field, the button, the menu items and the shortcut go, and so does the chat.
+Turn off *Settings ▸ Assistant and Voice*. The field, the button, the menu items and the shortcut go, and so does the chat.
 
 ##### What it can't do
 
@@ -2701,9 +2654,9 @@ Turn off *Settings ▸ AI ▸ Assistant*. The field, the button, the menu items 
 
 #### MCP server
 
-Let Claude Code read your Hostwatch history and stories, read only, so you can ask it about your Mac's activity.
+Let Claude Code, Codex CLI or Gemini CLI read your Hostwatch history and stories, read only, so you can ask it about your Mac's activity.
 
-- **Where:** *Settings ▸ AI ▸ Use with Claude Code*, or *Help ▸ Use with Claude Code…*.
+- **Where:** *Settings ▸ Coding Agents ▸ Read Hostwatch data (MCP)*, or *Help ▸ Use with Claude Code…*.
 - **You do:** run the command Hostwatch shows once, and keep it to yourself.
 - **Default:** off.
 
@@ -2716,7 +2669,7 @@ questions like what ran on your Mac yesterday, and it reads the answer from Host
 
 Access is off by default.
 
-1. Turn on *Settings ▸ AI ▸ Use with Claude Code*, or use *Help ▸ Use with Claude Code…*.
+1. Turn on *Settings ▸ Coding Agents ▸ Use with Claude Code*, or use *Help ▸ Use with Claude Code…*.
 2. Hostwatch creates a random token and shows the command to run once:
    `claude mcp add --scope user hostwatch -e HOSTWATCH_MCP_TOKEN=<token> -- <path to Hostwatch.app>/Contents/MacOS/Hostwatch --mcp`
    The command replaces any earlier `hostwatch` registration.
@@ -2724,7 +2677,7 @@ Access is off by default.
 
 > [!WARNING]
 > The token is what keeps out MCP clients you didn't set up, so keep the command to yourself. If you think it leaked,
-> use *New Token…* in *Settings ▸ AI*: it invalidates earlier registrations.
+> use *New Token…* in *Settings ▸ Coding Agents*: it invalidates earlier registrations.
 
 ##### What Claude Code can ask
 

@@ -178,7 +178,7 @@ final class PatternClassifier: ObservableObject {
         if status == .safe, staysYours(e) { return yoursBecause(e) }
         if e.risk == .high { return "it's high-risk, so only you decide it" }
         if let why = e.reopened { return "it came back to you (\(why)), so only you decide it" }
-        if !autoAccept { return "AI answers wait for you to accept them in Needs You (Settings ▸ AI can apply them by themselves)" }
+        if !autoAccept { return "AI answers wait for you to accept them in Needs You (Settings ▸ Checks and Suggestions can apply them by themselves)" }
         return "it's yours to decide"
     }
 
@@ -285,8 +285,8 @@ final class PatternClassifier: ObservableObject {
         let local = localModel.status()
         guard engine.usesOnDevice && local.isReady else {
             if claudeOn { sendToClaude(batch) }
-            else if engine == .onDevice { halted = true; lastMessage = local.label + " (Settings ▸ AI)." }
-            else { halted = true; lastMessage = AIProvider.current.problem ?? "No strong model is set up." }
+            else if engine == .onDevice { halted = true; lastMessage = local.label + " (Settings ▸ Models)." }
+            else { halted = true; lastMessage = AIProvider.current.problem ?? "No cloud model is set up." }
             return
         }
         running = true

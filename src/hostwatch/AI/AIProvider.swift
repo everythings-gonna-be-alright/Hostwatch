@@ -1,28 +1,33 @@
 import Foundation
 
-// The strong model (Settings ▸ AI): who answers Classify with AI, Ask AI, Suggest Rules and the assistant when the
+// The cloud model (Settings ▸ Models): who answers Classify with AI, Ask AI, Suggest Rules and the assistant when the
 // engine includes it. Claude Code keeps its own path (streaming, file reading). The others answer through
 // `StrongAI.complete`: text in, text out. Pattern decisions keep the source "claude" whoever answered: it names the
 // strong tier in the precedence (you > rules > strong AI and on-device > automatic), not a vendor.
 
 enum AIProvider: String, CaseIterable, Sendable {
-    case claudeCode, codex, geminiCLI, openAI, gemini, custom
+    case claudeCode, codex, geminiCLI, anthropic, openAI, gemini, custom
 
     var title: String {
         switch self {
         case .claudeCode: "Claude Code"
-        case .codex: "Codex (OpenAI)"
-        case .geminiCLI: "Gemini CLI (Google)"
+        case .codex: "Codex CLI"
+        case .geminiCLI: "Gemini CLI"
+        case .anthropic: "Claude API"
         case .openAI: "OpenAI API"
-        case .gemini: "Google Gemini API"
-        case .custom: "Other OpenAI-Compatible Server"
+        case .gemini: "Gemini API"
+        case .custom: "Custom Server"
         }
     }
+
+    /// The picker's groups: apps on this Mac you're signed in to, APIs with a key, and any server.
+    enum Kind: String, CaseIterable, Sendable { case app = "Apps on This Mac", api = "APIs", server = "Your Own" }
+    var kind: Kind { isCLI ? .app : self == .custom ? .server : .api }
 
     /// The short name in messages: "Classifying 12 patterns with Codex…".
     var name: String {
         switch self {
-        case .claudeCode: "Claude"
+        case .claudeCode, .anthropic: "Claude"
         case .codex: "Codex"
         case .geminiCLI, .gemini: "Gemini"
         case .openAI: "OpenAI"
@@ -42,7 +47,7 @@ enum AIProvider: String, CaseIterable, Sendable {
     /// Who receives the evidence (secrets masked), for Settings.
     var receiver: String {
         switch self {
-        case .claudeCode: "Anthropic"
+        case .claudeCode, .anthropic: "Anthropic"
         case .codex, .openAI: "OpenAI"
         case .geminiCLI, .gemini: "Google"
         case .custom: CustomAIConfig.address(slot: slot).host
@@ -75,6 +80,7 @@ enum AIProvider: String, CaseIterable, Sendable {
 
     var defaultBaseURL: String {
         switch self {
+        case .anthropic: "https://api.anthropic.com/v1"
         case .openAI: "https://api.openai.com/v1"
         case .gemini: "https://generativelanguage.googleapis.com/v1beta/openai"
         default: ""
@@ -115,8 +121,8 @@ enum AIProvider: String, CaseIterable, Sendable {
         if isCLI { return path == nil ? "\(title) isn't installed. \(installHint)" : nil }
         let c = apiConfig()
         if c.endpoint == nil { return "The \(title) address isn't a URL." }
-        if c.model.isEmpty { return "Choose a \(title) model in Settings ▸ AI." }
-        if self != .custom, c.apiKey.isEmpty { return "Add your \(title) key in Settings ▸ AI." }
+        if c.model.isEmpty { return "Choose a \(title) model in Settings ▸ Models." }
+        if self != .custom, c.apiKey.isEmpty { return "Add your \(title) key in Settings ▸ Models." }
         return nil
     }
 }

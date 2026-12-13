@@ -52,6 +52,35 @@ struct CommandGuard {
     /// The tools the hook is installed for.
     static let tools = ["Bash", "Write", "Edit", "MultiEdit", "NotebookEdit", "Read", "Grep", "WebFetch"]
 
+    /// Gemini CLI's tools by Claude Code's names, so one set of rules judges both. Codex already says `Bash`.
+    static func canonical(_ tool: String) -> String {
+        switch tool {
+        case "run_shell_command": "Bash"
+        case "write_file": "Write"
+        case "replace": "Edit"
+        case "read_file": "Read"
+        case "web_fetch": "WebFetch"
+        default: tool
+        }
+    }
+
+    /// The files a Codex patch adds or changes, each with the lines it writes. A deleted file writes nothing.
+    static func patchFiles(_ patch: String) -> [(path: String, text: String)] {
+        var files: [(path: String, text: String)] = []
+        for line in patch.split(separator: "\n", omittingEmptySubsequences: false) {
+            if let range = line.range(of: #"^\*\*\* (Add|Update) File: "#, options: .regularExpression) {
+                files.append((String(line[range.upperBound...]).trimmingCharacters(in: .whitespaces), ""))
+            } else if line.hasPrefix("*** Move to: "), !files.isEmpty {
+                files[files.count - 1].path = String(line.dropFirst("*** Move to: ".count)).trimmingCharacters(in: .whitespaces)
+            } else if line.hasPrefix("*** ") {
+                continue
+            } else if line.hasPrefix("+"), !files.isEmpty {
+                files[files.count - 1].text += line.dropFirst() + "\n"
+            }
+        }
+        return files
+    }
+
     func assess(tool: String, input: [String: Any], cwd: String) -> GuardVerdict {
         let cwd = cwd.isEmpty ? home : cwd
         switch tool {
@@ -62,15 +91,18 @@ struct CommandGuard {
             var text = [input["content"], input["new_string"], input["new_source"]].compactMap { $0 as? String }
             text += (input["edits"] as? [[String: Any]] ?? []).compactMap { $0["new_string"] as? String }
             return GuardVerdict(write(path, text: text.joined(separator: "\n"), cwd: cwd))
+        case "apply_patch":
+            let files = Self.patchFiles(input["command"] as? String ?? "")
+            return GuardVerdict(files.flatMap { write($0.path, text: $0.text, cwd: cwd) })
         case "Read", "Grep":
-            let path = input["file_path"] as? String ?? input["path"] as? String ?? ""
+            let path = input["file_path"] as? String ?? input["absolute_path"] as? String ?? input["path"] as? String ?? ""
             guard !path.isEmpty else { return .ok }
             let target = lower(resolve(path, cwd: cwd))
             return GuardVerdict(Self.secrets.filter { $0.0.matches(target) }.map {
-                GuardFinding(level: .ask, reason: "reads \($0.1); what it reads goes to Claude")
+                GuardFinding(level: .ask, reason: "reads \($0.1); what it reads goes to the agent's model")
             })
         case "WebFetch":
-            let url = (input["url"] as? String ?? "").lowercased()
+            let url = (input["url"] as? String ?? input["prompt"] as? String ?? "").lowercased()   // Gemini: URLs in a prompt
             return GuardVerdict(knownBad(in: url))
         default:
             return .ok

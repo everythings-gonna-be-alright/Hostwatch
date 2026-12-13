@@ -167,7 +167,7 @@ struct ClassifyAllButton: View {
                  : "You accept them in Patterns ▸ Needs You.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
-                Text("Engine: Settings ▸ AI").font(.caption).foregroundStyle(.tertiary)
+                Text("Engine: Settings ▸ Models").font(.caption).foregroundStyle(.tertiary)
                 Spacer()
                 Button("Cancel") { ui.show = false }.keyboardShortcut(.cancelAction)
                 Button("Classify") {

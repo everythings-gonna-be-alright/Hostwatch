@@ -32,11 +32,6 @@ extension AppDelegate {
         status.image = symbol("circle.fill", color: protection.paused ? .systemYellow : model.connected ? .systemGreen : .systemOrange)
         status.isEnabled = false
         menu.addItem(status)
-        if !hold.held.isEmpty {
-            let held = item("\(hold.held.count) \(hold.held.count == 1 ? "process" : "processes") held — Review…",
-                            #selector(showHeld), symbol: "pause.circle.fill")
-            menu.addItem(held)
-        }
         if firewall.fallback != nil {
             menu.addItem(item("Firewall turned itself to Watch…", #selector(openFirewallPane), symbol: "exclamationmark.triangle.fill"))
         }
@@ -108,10 +103,6 @@ extension AppDelegate {
         let hud = item("Show HUD", #selector(toggleOverlay), key: "h", modifiers: [.control, .option, .command])
         hud.state = model.overlayEnabled ? .on : .off
         menu.addItem(hud)
-        let holdItem = item("Hold Suspicious Processes", #selector(toggleHold))
-        holdItem.state = hold.enabled ? .on : .off
-        holdItem.toolTip = "Freeze your own processes the moment they do something suspicious, and ask you."
-        menu.addItem(holdItem)
         menu.addItem(.separator())
         menu.addItem(item("Settings…", #selector(showSettings), key: ","))
         menu.addItem(item("Quit Hostwatch", #selector(quit), key: "q"))
@@ -224,7 +215,6 @@ extension AppDelegate {
          std("Zoom", #selector(NSWindow.performZoom(_:))),
          .separator(),
          item("Hostwatch", #selector(openWindowed), key: "0"),
-         item("Held Processes", #selector(showHeld)),
          .separator(),
          std("Bring All to Front", #selector(NSApplication.arrangeInFront(_:)))].forEach(windowMenu.addItem)
         let windowHolder = NSMenuItem(title: "Window", action: nil, keyEquivalent: "")
@@ -275,8 +265,6 @@ extension AppDelegate {
             return model.windowTab == 0                                         // an Events filter
         case #selector(toggleOverlay):
             mi.state = model.overlayEnabled ? .on : .off
-        case #selector(toggleHold):
-            mi.state = hold.enabled ? .on : .off
         case #selector(toggleTimeTravel):
             mi.state = travel.active ? .on : .off
         case #selector(timeTravelEarlier), #selector(timeTravelLater):
@@ -298,8 +286,6 @@ extension AppDelegate {
                 mi.title = collector.isRunning ? "Stop Collector" : "Start Collector…"
             }
             return collector.state != .starting && (collector.isRunning || !model.connected)
-        case #selector(showHeld):
-            return !hold.held.isEmpty
         case #selector(checkForUpdates):
             return !updates.checking
         case #selector(askAboutSelection), #selector(markSelection(_:)), #selector(excludeSelection), #selector(watchSelection):
@@ -505,21 +491,16 @@ extension AppDelegate {
     }
 
     @objc func showSettings() { openSettings(nil) }
-    @objc func showAISettings() { openSettings(.ai) }
+    @objc func showAISettings() { openSettings(.models) }
     @objc func showCollectorLog() { collector.openLog() }
 
-    func openSettings(_ pane: SettingsPane?) { settings.show(pane) }
+    func openSettings(_ page: SettingsPage?) { settings.show(page) }
 
     /// The firewall's settings live in Protection ▸ Network Firewall, with launch and file protection.
     @objc func openFirewallPane() {
         rulesTab.open(.firewall)
         model.windowTab = 4
         openActivityWindow(fullScreen: false)
-    }
-
-    @objc func showHeld() {
-        refreshHeldPanel()
-        heldPanel?.makeKeyAndOrderFront(nil)
     }
 
     @objc func openHelp() {

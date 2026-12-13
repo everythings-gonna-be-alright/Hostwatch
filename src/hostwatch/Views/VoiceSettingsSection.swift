@@ -30,9 +30,11 @@ struct VoiceSettingsSection: View {
             } header: {
                 Text("Voice")
             } footer: {
-                Footnote("Speak with the microphone beside the question or ⌥⌘S. Hostwatch Voice turns it into text on this Mac and "
-                         + "has no network access. It listens only for the languages you pick. With Send after a pause off, it listens "
-                         + "until you press the microphone again, and you send the words yourself. Off takes the microphone out of the app.")
+                Footnote("Your voice never leaves this Mac. A speech model built into Hostwatch Voice turns it into text here, with "
+                         + "no network access, so no cloud provider hears it. Only the text goes to whoever answers.",
+                         more: "Speak with the microphone beside the question or ⌥⌘S. It listens only for the languages you pick. "
+                         + "With Send after a pause off, it listens until you press the microphone again, and you send the words "
+                         + "yourself. Off takes the microphone out of the app.")
             }
         }
     }

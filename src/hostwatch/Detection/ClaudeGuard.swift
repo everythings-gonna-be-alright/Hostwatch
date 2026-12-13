@@ -1,10 +1,10 @@
 import AppKit
 import Foundation
 
-// Claude Code guard: a PreToolUse hook (`Hostwatch --claude-hook`) hands every Bash command, file write, read
-// and web fetch to Hostwatch before it happens. Dangerous → blocked; risky → you're asked (in Claude Code, or in
-// a Hostwatch panel when Claude Code won't ask); everything else → Claude Code's normal permissions. Hostwatch
-// never answers "allow", so it can only make Claude Code stricter.
+// Coding agent guard: a hook before each tool call (`Hostwatch --claude-hook [--agent codex|gemini]`) hands every
+// shell command, file write, read and web fetch to Hostwatch before it happens. Dangerous → blocked; risky → you're
+// asked (in Claude Code, or in a Hostwatch panel when the agent won't or can't ask); everything else → the agent's
+// normal permissions. Hostwatch never answers "allow", so it can only make an agent stricter.
 
 /// The app's answer to the hook.
 struct GuardReply: Codable, Equatable, Sendable {
@@ -14,16 +14,8 @@ struct GuardReply: Codable, Equatable, Sendable {
 
     static let none = GuardReply(decision: .none)
 
-    /// What the hook prints: nothing (normal permissions) or Claude Code's PreToolUse decision.
-    var hookOutput: Data? {
-        guard decision != .none else { return nil }
-        let out: [String: Any] = ["hookSpecificOutput": [
-            "hookEventName": "PreToolUse",
-            "permissionDecision": decision.rawValue,
-            "permissionDecisionReason": reason,
-        ]]
-        return try? JSONSerialization.data(withJSONObject: out)
-    }
+    /// What Claude Code's hook prints: nothing (normal permissions) or its PreToolUse decision.
+    var hookOutput: Data? { AgentIntegration.claudeCode.hookOutput(self) }
 }
 
 /// One tool call, as the hook receives it.
@@ -37,11 +29,14 @@ struct GuardRequest: Sendable {
     var agentPid: Int
     /// Claude Code's transcript file for the session (its first lines carry the session's title).
     var transcript: String
+    /// Which agent made the call (told by the hook, which knows from its flag).
+    var agent: AgentIntegration
 
     init?(json: Data) {
         guard let obj = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any],
               let tool = obj["tool_name"] as? String else { return nil }
-        self.tool = tool
+        self.tool = CommandGuard.canonical(tool)
+        agent = (obj[Self.agentKey] as? String).flatMap(AgentIntegration.init(rawValue:)) ?? .claudeCode
         input = (obj["tool_input"] as? [String: Any] ?? [:]).compactMapValues { Self.sendable($0) }
         cwd = obj["cwd"] as? String ?? ""
         mode = obj["permission_mode"] as? String ?? "default"
@@ -50,13 +45,15 @@ struct GuardRequest: Sendable {
         transcript = obj["transcript_path"] as? String ?? ""
     }
 
-    /// Added by the hook before it asks the app: the agent process's pid.
+    /// Added by the hook before it asks the app: the agent process's pid, and which agent it is.
     static let agentPidKey = "hostwatch_agent_pid"
+    static let agentKey = "hostwatch_agent"
 
     /// The hook's input with the agent pid added (the app can't see the hook's lineage, the hook can).
-    static func withAgentPid(_ json: Data, pid: Int) -> Data {
-        guard pid > 0, var obj = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any] else { return json }
-        obj[agentPidKey] = pid
+    static func withAgentPid(_ json: Data, pid: Int, agent: AgentIntegration = .claudeCode) -> Data {
+        guard var obj = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any] else { return json }
+        if pid > 0 { obj[agentPidKey] = pid }
+        if agent != .claudeCode { obj[agentKey] = agent.rawValue }
         return (try? JSONSerialization.data(withJSONObject: obj)) ?? json
     }
 
@@ -71,18 +68,21 @@ struct GuardRequest: Sendable {
 
     /// What the call is about, for the panel and the log: the command, the file or the URL.
     var subject: String {
-        for key in ["command", "file_path", "notebook_path", "url", "path"] {
+        for key in ["command", "file_path", "absolute_path", "notebook_path", "url", "path", "prompt"] {
             if let s = input[key] as? String, !s.isEmpty { return s }
         }
         return tool
     }
 
-    /// Claude Code won't show its own prompt in these modes, so "ask" would mean "run".
-    var claudeWontAsk: Bool { ["bypassPermissions", "dontAsk"].contains(mode) }
+    /// The agent won't show its own prompt: Claude Code in these modes, Codex and Gemini never. "Ask" would mean
+    /// "run", so Hostwatch asks in its panel.
+    var agentWontAsk: Bool { !agent.canAsk || ["bypassPermissions", "dontAsk"].contains(mode) }
 }
 
 enum ClaudeHook {
     static let flag = "--claude-hook"
+    /// Followed by `codex` or `gemini`: whose dialect the hook reads and answers in.
+    static let agentFlag = "--agent"
     /// Seconds the hook may take (Claude Code cancels it after this, set in the hook's settings).
     static let timeout = 90
     /// How long Hostwatch's panel waits for you before it blocks the call.
@@ -99,13 +99,13 @@ enum ClaudeHook {
             return GuardReply(decision: .deny, reason: "Hostwatch blocked this: it \(v.summary). If it's really needed, "
                               + "ask the user to run it themselves.")
         case .ask:
-            guard request.claudeWontAsk else { return GuardReply(decision: .ask, reason: "Hostwatch: this \(v.summary).") }
+            guard request.agentWontAsk else { return GuardReply(decision: .ask, reason: "Hostwatch: this \(v.summary).") }
             switch confirm?(v.summary) {
             case true?: return .none
             case false?: return GuardReply(decision: .deny, reason: "The user declined this in Hostwatch: it \(v.summary).")
             case nil:
-                return GuardReply(decision: .deny, reason: "Hostwatch couldn't ask the user (Claude Code isn't asking in this "
-                                  + "mode and Hostwatch didn't get an answer): it \(v.summary). Ask the user to run it themselves.")
+                return GuardReply(decision: .deny, reason: "Hostwatch couldn't ask the user (\(request.agent.title) isn't asking "
+                                  + "and Hostwatch didn't get an answer): it \(v.summary). Ask the user to run it themselves.")
             }
         }
     }
@@ -114,12 +114,15 @@ enum ClaudeHook {
     /// built-in rules when the app isn't running), prints the decision. Always exits 0: a broken hook mustn't
     /// break Claude Code, and blocking is said in JSON.
     static func run() -> Never {
+        let args = CommandLine.arguments
+        let agent = args.firstIndex(of: agentFlag).flatMap { args.indices.contains($0 + 1) ? AgentIntegration(rawValue: args[$0 + 1]) : nil }
+            ?? .claudeCode
         let input = FileHandle.standardInput.readDataToEndOfFile()
-        guard let request = GuardRequest(json: input) else { exit(0) }
-        let tagged = GuardRequest.withAgentPid(input, pid: AgentSessions.agentAncestor(of: Int(getpid())))
+        let tagged = GuardRequest.withAgentPid(input, pid: AgentSessions.agentAncestor(of: Int(getpid())), agent: agent)
+        guard let request = GuardRequest(json: tagged) else { exit(0) }
         let reply = askApp(tagged) ?? Self.reply(CommandGuard().assess(tool: request.tool, input: request.input, cwd: request.cwd),
                                                request: request, confirm: nil)
-        if let out = reply.hookOutput { FileHandle.standardOutput.write(out) }
+        if let out = agent.hookOutput(reply) { FileHandle.standardOutput.write(out) }
         exit(0)
     }
 
@@ -183,14 +186,17 @@ enum UnixSocket {
 
 // MARK: - Claude Code's settings file
 
-/// Adds and removes Hostwatch's hook in Claude Code's user settings (~/.claude/settings.json), leaving
-/// everything else as it is.
+/// Adds and removes Hostwatch's hook in an agent's user settings (~/.claude/settings.json, ~/.codex/hooks.json,
+/// ~/.gemini/settings.json), leaving everything else as it is.
 enum ClaudeSettingsFile {
-    static var defaultURL: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/settings.json") }
-    static let matcher = CommandGuard.tools.joined(separator: "|")
+    static var defaultURL: URL { url(.claudeCode) }
+    static func url(_ agent: AgentIntegration) -> URL {
+        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(agent.settingsPath)
+    }
 
-    static func command(executable: String) -> String {
+    static func command(executable: String, agent: AgentIntegration = .claudeCode) -> String {
         "'" + executable.replacingOccurrences(of: "'", with: "'\\''") + "' " + ClaudeHook.flag
+            + (agent == .claudeCode ? "" : " \(ClaudeHook.agentFlag) \(agent.rawValue)")
     }
 
     enum Problem: Error, Equatable { case unreadable(String) }
@@ -205,8 +211,8 @@ enum ClaudeSettingsFile {
     }
 
     /// Our hook's command line, if installed.
-    static func installedCommand(in json: [String: Any]) -> String? {
-        let groups = (json["hooks"] as? [String: Any])?["PreToolUse"] as? [[String: Any]] ?? []
+    static func installedCommand(in json: [String: Any], agent: AgentIntegration = .claudeCode) -> String? {
+        let groups = (json["hooks"] as? [String: Any])?[agent.hookEvent] as? [[String: Any]] ?? []
         for group in groups {
             for hook in group["hooks"] as? [[String: Any]] ?? [] {
                 if let c = hook["command"] as? String, c.contains(ClaudeHook.flag) { return c }
@@ -215,22 +221,25 @@ enum ClaudeSettingsFile {
         return nil
     }
 
-    static func hooksDisabled(in json: [String: Any]) -> Bool { json["disableAllHooks"] as? Bool == true }
+    /// Claude Code's switch for every hook. Codex keeps its switch in config.toml, Gemini in a session command.
+    static func hooksDisabled(in json: [String: Any], agent: AgentIntegration = .claudeCode) -> Bool {
+        agent == .claudeCode && json["disableAllHooks"] as? Bool == true
+    }
 
-    static func adding(_ command: String, to json: [String: Any]) -> [String: Any] {
-        var json = removing(from: json)
+    static func adding(_ command: String, to json: [String: Any], agent: AgentIntegration = .claudeCode) -> [String: Any] {
+        var json = removing(from: json, agent: agent)
         var hooks = json["hooks"] as? [String: Any] ?? [:]
-        var groups = hooks["PreToolUse"] as? [[String: Any]] ?? []
-        groups.append(["matcher": matcher,
-                       "hooks": [["type": "command", "command": command, "timeout": ClaudeHook.timeout]]])
-        hooks["PreToolUse"] = groups
+        var groups = hooks[agent.hookEvent] as? [[String: Any]] ?? []
+        groups.append(["matcher": agent.matcher, "hooks": [agent.hookEntry(command)]])
+        hooks[agent.hookEvent] = groups
         json["hooks"] = hooks
         return json
     }
 
-    static func removing(from json: [String: Any]) -> [String: Any] {
+    static func removing(from json: [String: Any], agent: AgentIntegration = .claudeCode) -> [String: Any] {
         var json = json
-        guard var hooks = json["hooks"] as? [String: Any], let groups = hooks["PreToolUse"] as? [[String: Any]] else { return json }
+        let event = agent.hookEvent
+        guard var hooks = json["hooks"] as? [String: Any], let groups = hooks[event] as? [[String: Any]] else { return json }
         let kept: [[String: Any]] = groups.compactMap { group in
             var group = group
             let list = (group["hooks"] as? [[String: Any]] ?? []).filter { !(($0["command"] as? String ?? "").contains(ClaudeHook.flag)) }
@@ -238,7 +247,7 @@ enum ClaudeSettingsFile {
             group["hooks"] = list
             return group
         }
-        if kept.isEmpty { hooks.removeValue(forKey: "PreToolUse") } else { hooks["PreToolUse"] = kept }
+        if kept.isEmpty { hooks.removeValue(forKey: event) } else { hooks[event] = kept }
         if hooks.isEmpty { json.removeValue(forKey: "hooks") } else { json["hooks"] = hooks }
         return json
     }
@@ -258,9 +267,10 @@ enum ClaudeSettingsFile {
 
 // MARK: - The app's side
 
-/// A call Hostwatch is asking you about (Claude Code won't ask in its current mode).
+/// A call Hostwatch is asking you about (the agent won't ask itself).
 struct GuardPrompt: Identifiable {
     let id = UUID()
+    var agent: AgentIntegration = .claudeCode
     let tool: String
     let subject: String
     let reason: String
@@ -278,6 +288,8 @@ struct GuardLogEntry: Codable, Identifiable, Equatable {
     var reason: String
     var cwd: String
     var outcome: Outcome
+    /// Nil in entries from before other agents were guarded: Claude Code.
+    var agent: AgentIntegration?
 }
 
 @MainActor
@@ -286,8 +298,14 @@ final class ClaudeGuard: ObservableObject {
         case off, active, missing, hooksDisabled, failed(String)
     }
 
-    @Published private(set) var enabled: Bool
-    @Published private(set) var status: Status = .off
+    /// The agents whose hook is on.
+    @Published private(set) var agents: Set<AgentIntegration>
+    @Published private(set) var statuses: [AgentIntegration: Status] = [:]
+    /// Claude Code's switch and state, the ones the menus and the welcome guide show.
+    var enabled: Bool { agents.contains(.claudeCode) }
+    var status: Status { status(.claudeCode) }
+    func isOn(_ agent: AgentIntegration) -> Bool { agents.contains(agent) }
+    func status(_ agent: AgentIntegration) -> Status { statuses[agent] ?? .off }
     @Published private(set) var log: [GuardLogEntry] = []
     @Published private(set) var checked = 0
     @Published private(set) var prompts: [GuardPrompt] = []
@@ -305,6 +323,8 @@ final class ClaudeGuard: ObservableObject {
     var onAnswered: ((GuardPrompt, Bool) -> Void)?
 
     let settingsURL: URL
+    /// Each agent's hooks file. Beside `settingsURL` when that isn't the real one (tests never touch ~/.codex).
+    let settingsURLs: [AgentIntegration: URL]
     let executable: String
     let socketPath: String
     private let defaults: UserDefaults
@@ -317,11 +337,17 @@ final class ClaudeGuard: ObservableObject {
          defaults: UserDefaults = .standard, logURL: URL = AppPaths.support.appendingPathComponent("claude-guard.json"),
          socketPath: String = ClaudeHook.socketPath) {
         self.settingsURL = settingsURL
+        let real = settingsURL == ClaudeSettingsFile.defaultURL
+        settingsURLs = Dictionary(uniqueKeysWithValues: AgentIntegration.allCases.map { agent in
+            (agent, agent == .claudeCode ? settingsURL
+                : real ? ClaudeSettingsFile.url(agent)
+                : settingsURL.deletingLastPathComponent().appendingPathComponent("\(agent.rawValue)-hooks.json"))
+        })
         self.socketPath = socketPath
         self.executable = executable
         self.defaults = defaults
         self.logURL = logURL
-        enabled = defaults.bool(forKey: "claudeGuard")
+        agents = Set(AgentIntegration.allCases.filter { defaults.bool(forKey: $0.guardKey) })
         if let data = Vault.shared.read(logURL), let saved = try? JSONDecoder.iso.decode(Saved.self, from: data) {
             log = saved.log; checked = saved.checked
         }
@@ -362,11 +388,13 @@ final class ClaudeGuard: ObservableObject {
         return out.joined(separator: "\n")
     }
 
-    var hookCommand: String { ClaudeSettingsFile.command(executable: executable) }
+    var hookCommand: String { hookCommand(.claudeCode) }
+    func hookCommand(_ agent: AgentIntegration) -> String { ClaudeSettingsFile.command(executable: executable, agent: agent) }
 
-    /// The hook as a settings fragment, to paste into another Claude Code settings file.
-    var configFragment: String {
-        let json = ClaudeSettingsFile.adding(hookCommand, to: [:])
+    /// The hook as a settings fragment, to paste into another settings file of the agent (a project's, a managed one).
+    var configFragment: String { configFragment(.claudeCode) }
+    func configFragment(_ agent: AgentIntegration) -> String {
+        let json = ClaudeSettingsFile.adding(hookCommand(agent), to: [:], agent: agent)
         guard let data = try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         else { return "" }
         return String(decoding: data, as: UTF8.self)
@@ -374,31 +402,38 @@ final class ClaudeGuard: ObservableObject {
 
     // MARK: Installing
 
-    func setEnabled(_ on: Bool) {
+    func setEnabled(_ on: Bool) { setEnabled(on, for: .claudeCode) }
+
+    func setEnabled(_ on: Bool, for agent: AgentIntegration) {
+        let url = settingsURLs[agent] ?? ClaudeSettingsFile.url(agent)
         do {
-            let json = try ClaudeSettingsFile.read(settingsURL)
-            let updated = on ? ClaudeSettingsFile.adding(hookCommand, to: json) : ClaudeSettingsFile.removing(from: json)
-            try ClaudeSettingsFile.write(updated, to: settingsURL)
-            enabled = on
-            defaults.set(on, forKey: "claudeGuard")
+            let json = try ClaudeSettingsFile.read(url)
+            let updated = on ? ClaudeSettingsFile.adding(hookCommand(agent), to: json, agent: agent)
+                : ClaudeSettingsFile.removing(from: json, agent: agent)
+            try ClaudeSettingsFile.write(updated, to: url)
+            if on { agents.insert(agent) } else { agents.remove(agent) }
+            defaults.set(on, forKey: agent.guardKey)
             refreshStatus()
         } catch {
-            status = .failed((error as? ClaudeSettingsFile.Problem).map { if case .unreadable(let s) = $0 { s } else { "" } }
-                             ?? error.localizedDescription)
+            statuses[agent] = .failed((error as? ClaudeSettingsFile.Problem).map { if case .unreadable(let s) = $0 { s } else { "" } }
+                                      ?? error.localizedDescription)
         }
     }
 
-    /// Whether the hook is still in Claude Code's settings; keeps its path current if the app moved.
+    /// Whether each hook is still in its agent's settings; keeps its path current if the app moved.
     func refreshStatus() {
-        guard enabled else { status = .off; return }
-        guard let json = try? ClaudeSettingsFile.read(settingsURL) else {
-            status = .failed("\(settingsURL.path) isn't valid JSON"); return
+        for agent in AgentIntegration.allCases { statuses[agent] = currentStatus(agent) }
+    }
+
+    private func currentStatus(_ agent: AgentIntegration) -> Status {
+        guard agents.contains(agent) else { return .off }
+        let url = settingsURLs[agent] ?? ClaudeSettingsFile.url(agent)
+        guard let json = try? ClaudeSettingsFile.read(url) else { return .failed("\(url.path) isn't valid JSON") }
+        guard let installed = ClaudeSettingsFile.installedCommand(in: json, agent: agent) else { return .missing }
+        if installed != hookCommand(agent), FileManager.default.isExecutableFile(atPath: executable) {
+            try? ClaudeSettingsFile.write(ClaudeSettingsFile.adding(hookCommand(agent), to: json, agent: agent), to: url)
         }
-        guard let installed = ClaudeSettingsFile.installedCommand(in: json) else { status = .missing; return }
-        if installed != hookCommand, FileManager.default.isExecutableFile(atPath: executable) {
-            try? ClaudeSettingsFile.write(ClaudeSettingsFile.adding(hookCommand, to: json), to: settingsURL)
-        }
-        status = ClaudeSettingsFile.hooksDisabled(in: json) ? .hooksDisabled : .active
+        return ClaudeSettingsFile.hooksDisabled(in: json, agent: agent) ? .hooksDisabled : .active
     }
 
     // MARK: Serving the hook
@@ -494,11 +529,11 @@ final class ClaudeGuard: ObservableObject {
         case .deny:
             record(request, verdict, .blocked)
             reply(ClaudeHook.reply(verdict, request: request, confirm: nil))
-        case .ask where !request.claudeWontAsk:
+        case .ask where !request.agentWontAsk:
             record(request, verdict, .asked)
             reply(ClaudeHook.reply(verdict, request: request, confirm: nil))
         case .ask:
-            let prompt = GuardPrompt(tool: request.tool, subject: request.subject, reason: verdict.summary, cwd: request.cwd,
+            let prompt = GuardPrompt(agent: request.agent, tool: request.tool, subject: request.subject, reason: verdict.summary, cwd: request.cwd,
                                      deadline: Date().addingTimeInterval(ClaudeHook.confirmSeconds)) { [weak self] answer in
                 guard let self else { return }
                 self.record(request, verdict, answer == true ? .allowedHere : answer == false ? .declinedHere : .noAnswer)
@@ -524,7 +559,8 @@ final class ClaudeGuard: ObservableObject {
     private func record(_ request: GuardRequest, _ verdict: GuardVerdict, _ outcome: GuardLogEntry.Outcome) {
         let entry = GuardLogEntry(date: Date(), tool: request.tool,
                                   subject: String(Secrets.mask(request.subject, marker: Secrets.historyMarker).prefix(2_000)),
-                                  reason: verdict.summary, cwd: request.cwd, outcome: outcome)
+                                  reason: verdict.summary, cwd: request.cwd, outcome: outcome,
+                                  agent: request.agent == .claudeCode ? nil : request.agent)
         log.insert(entry, at: 0)
         if log.count > Self.maxLog { log.removeLast(log.count - Self.maxLog) }
         save()
