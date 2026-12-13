@@ -8,7 +8,7 @@
 
 ### Fixes
 
-- **No light circling the Chat button** – while the assistant answers, the chat shows it working, not the toolbar.
+- **No light circling the Chat button or what is highlighted** – while the assistant answers, the chat shows it working. What it highlights gets a violet outline, with no dot running round it.
 
 ## 0.30.0 – Ask your Mac
 
