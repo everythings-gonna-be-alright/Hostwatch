@@ -223,7 +223,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `SettingValue` | Reads, sets and restores a setting, for Restore Defaults and Undo |
 | `DangerZone` | What erases, last on its page, in red, each action confirming what goes |
 | `AIFlowStrip` | Where evidence goes when an AI looks at it: this Mac, the local model, the strong model. What leaves the Mac has an orange edge and a globe |
-| `HUDPreview` | A setting with a look shows it: the HUD as set, over a desktop, with the latest rows |
+| `HUDPreview`, `AICheckNoticePreview`, `PreviewWallpaper` | A setting with a look shows it: the HUD as set with the latest rows, the AI check notices in their style, both over the same desktop |
 | `ViewMemo`, `tabOnScreen` | A list a view works out from its stores: once per store revision, kept while its tab is hidden or minimized |
 | `SteadyActivity`, `WindowActivity` | The window's active state held for hidden tabs and while minimizing, so focus changes redraw nothing there |
 

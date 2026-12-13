@@ -136,6 +136,20 @@ struct AIFlowStrip: View {
 
 /// Settings ▸ HUD's preview: the HUD as you set it, over a desktop, with the latest rows. It reads them every two
 /// seconds while it is on screen rather than at each batch.
+/// The desktop a Settings preview draws over: a wallpaper-like gradient with a window on it, so glass has
+/// something to bend.
+struct PreviewWallpaper: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.17, green: 0.29, blue: 0.48), Color(red: 0.42, green: 0.24, blue: 0.48),
+                                    Color(red: 0.76, green: 0.42, blue: 0.29)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(.white.opacity(0.16))
+                .frame(width: 200, height: 110).padding(DS.Space.l)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+}
+
 struct HUDPreview: View {
     @ObservedObject var model: HUDModel
     let signatures: SignatureStore
@@ -143,11 +157,7 @@ struct HUDPreview: View {
     var body: some View {
         let s = model.overlayScale
         ZStack(alignment: .topTrailing) {
-            LinearGradient(colors: [Color(red: 0.17, green: 0.29, blue: 0.48), Color(red: 0.42, green: 0.24, blue: 0.48),
-                                    Color(red: 0.76, green: 0.42, blue: 0.29)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous).fill(.white.opacity(0.16))
-                .frame(width: 200, height: 110).padding(DS.Space.l)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            PreviewWallpaper()
             TimelineView(.periodic(from: .now, by: 2)) { _ in
                 VStack(alignment: .leading, spacing: 4 * s) {
                     Text("Hostwatch").font(.system(size: 11 * s, weight: .semibold)).foregroundStyle(HUDInk.primary)

@@ -210,7 +210,8 @@ struct AICheckSettingSection: View {
     @AppStorage(AINoticePreference.key(.file)) private var files = true
     @AppStorage(AINoticePreference.key(.connection)) private var connections = true
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        Section { AICheckNoticePreview(style: AINoticePreference.Style(rawValue: style) ?? .cards, on: on) }
         Section {
             Toggle("Check new launches, file access and connections with AI first", isOn: $on).spotlight(.aiCheck)
             Picker("Notices while the AI checks", selection: $style) {
