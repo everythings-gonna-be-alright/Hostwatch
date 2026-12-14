@@ -1760,7 +1760,7 @@ without a question. So making it is asked about as reading the file.
 
 Record a program and everything it starts for a minute, then read a plain summary of its files, network and system changes.
 
-![Watch Closely: what a program called CleanMyDisk did in a minute.](../images/site/watch.webp)
+![Watch Closely: what a program called DiskTonic did in a minute.](../images/site/watch.webp)
 
 - **Where:** right-click an event, *Activity ▸ Watch Closely…* (⌥⌘W), or ask the assistant.
 - **You do:** read *What stands out*, *Ask* for an explanation, or *Watch Again*.

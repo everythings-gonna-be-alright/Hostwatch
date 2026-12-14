@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>What's new in Hostwatch</title>
+    <link>https://hostwatch.tech/blog/</link>
+    <description>Hostwatch, intrusion detection for macOS: each release, with pictures.</description>
+    <language>en</language>
+    <lastBuildDate>Mon, 14 Dec 2026 09:00:00 +0000</lastBuildDate>
+    <atom:link href="https://hostwatch.tech/blog/feed.xml" rel="self" type="application/rss+xml"/>
+    <image>
+      <url>https://hostwatch.tech/images/site/icon.png</url>
+      <title>What's new in Hostwatch</title>
+      <link>https://hostwatch.tech/blog/</link>
+    </image>
+    <item>
+      <title>Ask your Mac what happened: Hostwatch 0.30 Agentic UI</title>
+      <link>https://hostwatch.tech/blog/agentic-ui.html</link>
+      <guid isPermaLink="true">https://hostwatch.tech/blog/agentic-ui.html</guid>
+      <pubDate>Sun, 13 Dec 2026 09:00:00 +0000</pubDate>
+      <category>Release notes</category>
+      <description>Hostwatch 0.30 puts an AI assistant on every page: ask what a process did, see what your coding agents run and watch any process closely. Free for macOS.</description>
+      <enclosure url="https://hostwatch.tech/images/blog/agentic-ui/og.png" type="image/png" length="312184"/>
+    </item>
+  </channel>
+</rss>

@@ -4,16 +4,41 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blog · Hostwatch</title>
-<meta name="description" content="What's new in Hostwatch, intrusion detection for macOS: releases, with pictures.">
+<meta name="description" content="What's new in Hostwatch, intrusion detection for macOS: each release, with pictures. Latest: 0.30, an AI assistant on every page.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://hostwatch.tech/blog/">
+<link rel="alternate" type="application/rss+xml" title="Hostwatch blog" href="https://hostwatch.tech/blog/feed.xml">
 <meta name="theme-color" content="#08090a">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hostwatch">
+<meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://hostwatch.tech/blog/">
-<meta property="og:title" content="Blog · Hostwatch">
-<meta property="og:image" content="https://hostwatch.tech/images/blog/agentic-ui/chat.png">
+<meta property="og:title" content="What's new in Hostwatch">
+<meta property="og:description" content="What's new in Hostwatch, intrusion detection for macOS: each release, with pictures. Latest: 0.30, an AI assistant on every page.">
+<meta property="og:image" content="https://hostwatch.tech/images/blog/agentic-ui/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Ask your Mac what happened: Hostwatch 0.30, with Blip and the assistant's map of what a process did">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="What's new in Hostwatch">
+<meta name="twitter:description" content="What's new in Hostwatch, intrusion detection for macOS: each release, with pictures. Latest: 0.30, an AI assistant on every page.">
+<meta name="twitter:image" content="https://hostwatch.tech/images/blog/agentic-ui/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Blog",
+  "name": "What's new in Hostwatch",
+  "url": "https://hostwatch.tech/blog/",
+  "inLanguage": "en",
+  "publisher": { "@type": "Organization", "name": "Hostwatch", "url": "https://hostwatch.tech/", "logo": { "@type": "ImageObject", "url": "https://hostwatch.tech/images/site/icon.png" } },
+  "blogPost": [
+    { "@type": "BlogPosting", "headline": "Ask your Mac what happened: Hostwatch 0.30 Agentic UI", "url": "https://hostwatch.tech/blog/agentic-ui.html",
+      "datePublished": "2026-12-13T09:00:00+00:00", "image": "https://hostwatch.tech/images/blog/agentic-ui/og.png" }
+  ]
+}
+</script>
 <link rel="icon" href="../images/site/mark.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../images/site/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35,18 +60,22 @@
 </nav>
 
 <main class="list">
-  <div class="kicker">Blog</div>
-  <h1>What's new</h1>
-  <p class="lead">Releases of Hostwatch, with pictures. Every change is in the
-    <a href="https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/CHANGELOG.md">changelog</a>.</p>
+  <header class="intro">
+    <div class="label"><span class="num">Blog</span> Release notes</div>
+    <h1>What's new <span class="quiet">in Hostwatch</span></h1>
+    <p class="sub">Each release, with pictures and the reasons behind it. Every change is in the
+      <a href="https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/CHANGELOG.md">changelog</a>.</p>
+  </header>
 
-  <a class="card" href="agentic-ui.html">
-    <img src="../images/blog/agentic-ui/chat.webp" width="1800" height="1121" alt="The assistant beside the Events page">
+  <a class="card feature" href="agentic-ui.html">
+    <div class="shot"><img src="../images/blog/agentic-ui/ask.webp" width="1800" height="1153" fetchpriority="high"
+      alt="Blip in the Ask field, with the answer and a process map above it"></div>
     <div class="text">
-      <div class="kicker"><b>0.30.0</b><time datetime="2026-12-13">December 13, 2026</time></div>
-      <h2>Agentic <span class="ai-text">UI</span></h2>
-      <p>An assistant on every page. Ask your Mac what happened, typed or spoken, and work with what it finds.
-        Your coding agents in plain view, and Blip.</p>
+      <div class="kicker"><b>0.30.0</b><span>Agentic UI</span><span aria-hidden="true">·</span><time datetime="2026-12-13">December 13, 2026</time></div>
+      <h2>Ask your Mac <span class="ai-text">what happened.</span></h2>
+      <p>Meet Blip, an assistant on every page. Ask by typing or speaking, see what your coding agents run, and use the
+        AI you already have, or your own.</p>
+      <span class="more">Read the post <span aria-hidden="true">→</span></span>
     </div>
   </a>
 </main>
@@ -54,10 +83,14 @@
 <footer>
   <div class="wrap">
     <span class="fname">Hostwatch</span>
-    <a href="../">Home</a>
-    <a href="./">Blog</a>
-    <a href="../docs/">Docs</a>
-    <a href="https://github.com/everythings-gonna-be-alright/Hostwatch">Source code</a>
+    <p class="contact"><span>Found a bug? <a href="https://github.com/everythings-gonna-be-alright/Hostwatch/issues/new?labels=bug" target="_blank" rel="noopener">Report it on GitHub ↗</a></span><span class="sep" aria-hidden="true">·</span><span>Questions: <a href="mailto:contact@hostwatch.tech">contact@hostwatch.tech</a></span><span class="sep" aria-hidden="true">·</span><span>Security reports: <a href="mailto:security@hostwatch.tech">security@hostwatch.tech</a></span></p>
+    <div class="cols">
+      <a href="../">Home</a>
+      <a href="https://github.com/everythings-gonna-be-alright/Hostwatch">Source code</a>
+      <a href="https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="../docs/">Docs</a>
+      <a href="./">Blog</a>
+    </div>
   </div>
 </footer>
 </body>
