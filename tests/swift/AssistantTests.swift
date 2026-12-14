@@ -433,9 +433,9 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
     }
 }
 
-/// Sending puts what you asked at the top: the answer is read from its start, never chased to its end.
+/// The chat follows an answer to its end, until you scroll up. Sending follows again.
 @Suite struct AssistantReadingPlace {
-    @Test func whatYouSentComesToTheTop() {
+    @Test func sendingFollowsAgain() {
         typealias M = Assistant.Message
         let q = M(kind: .question, text: "why is node busy"), a = M(kind: .answer)
         #expect(AssistantView.asked([q, a]) == q.id)
@@ -443,5 +443,11 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         #expect(AssistantView.asked([c]) == c.id)
         #expect(AssistantView.asked([a]) == nil)                       // an answer arriving alone moves nothing
         #expect(AssistantView.asked([M(kind: .note, text: "Stopped")]) == nil)
+    }
+
+    @Test func aScrollNearTheEndKeepsFollowing() {
+        #expect(AssistantView.nearEnd(offset: 600, visible: 400, content: 1000))      // at the end
+        #expect(AssistantView.nearEnd(offset: 560, visible: 400, content: 1000))      // a line above
+        #expect(!AssistantView.nearEnd(offset: 300, visible: 400, content: 1000))     // reading further up
     }
 }
