@@ -50,6 +50,10 @@ struct PatternsTable: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSScrollView, context: Context) -> CGSize? {
+        ScrollingList.size(proposal)
+    }
+
     func makeNSView(context: Context) -> NSScrollView {
         let outline = OutlineView()
         outline.style = .inset

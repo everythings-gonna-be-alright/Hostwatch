@@ -36,6 +36,13 @@ struct EventsTable: NSViewRepresentable {
         let keyPath: PartialKeyPath<EventItem>
     }
 
+    /// The narrowest Time column that shows a whole time in its font, with the outline's indent and the cell's margins.
+    static func timeWidth(withDay: Bool) -> CGFloat {
+        let sample = withDay ? ActivityEvent.dayTime(Date(timeIntervalSince1970: 1_790_000_000)) : "00:00:00.00"
+        let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
+        return ceil((sample as NSString).size(withAttributes: [.font: font]).width) + 32
+    }
+
     static let columns: [Column] = [
         Column(id: "time", title: "Time", width: 108, min: 72, max: 240, keyPath: \EventItem.seq),
         Column(id: "kind", title: "Kind", width: 56, min: 20, max: 120, keyPath: \EventItem.kind),
@@ -48,6 +55,10 @@ struct EventsTable: NSViewRepresentable {
     ]
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSScrollView, context: Context) -> CGSize? {
+        ScrollingList.size(proposal)
+    }
 
     func makeNSView(context: Context) -> NSScrollView {
         let outline = OutlineView()
@@ -66,8 +77,11 @@ struct EventsTable: NSViewRepresentable {
             let column = NSTableColumn(identifier: .init(c.id))
             column.title = c.title
             column.width = c.width
-            column.minWidth = c.min
+            column.minWidth = c.id == "time" ? Self.timeWidth(withDay: withDay) : c.min
             column.maxWidth = c.max
+            // Only Detail gives way to a narrower window: AppKit squeezed the others to their minimum, and Time
+            // showed only the minutes.
+            if c.id != "detail" { column.resizingMask = .userResizingMask }
             column.sortDescriptorPrototype = NSSortDescriptor(key: c.id, ascending: true)
             outline.addTableColumn(column)
         }
@@ -100,6 +114,9 @@ struct EventsTable: NSViewRepresentable {
         scroll.hasHorizontalScroller = true
         scroll.autohidesScrollers = true
         scroll.contentView.postsBoundsChangedNotifications = true
+        scroll.contentView.postsFrameChangedNotifications = true
+        NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.resized),
+                                               name: NSView.frameDidChangeNotification, object: scroll.contentView)
         NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.scrolled),
                                                name: NSView.boundsDidChangeNotification, object: scroll.contentView)
         context.coordinator.outline = outline
@@ -149,6 +166,12 @@ struct EventsTable: NSViewRepresentable {
                 }
             }
             if reload || withDay != next.withDay {
+                if withDay != next.withDay, let time = outline?.tableColumn(withIdentifier: .init("time")) {
+                    // Dates in Time Travel's search need a wider column: it grows to show them whole, and back.
+                    let least = EventsTable.timeWidth(withDay: next.withDay)
+                    time.minWidth = least
+                    if next.withDay ? time.width < least : time.width > least + 40 { time.width = least }
+                }
                 withDay = next.withDay
                 load(next.rows, version: next.version)
             }
@@ -429,6 +452,17 @@ struct EventsTable: NSViewRepresentable {
                 if picked.count > 1 { return parent.menu(picked) }
             }
             return parent.menu([clicked])
+        }
+
+        /// The list got narrower or wider: Detail takes what's left, so the table is never wider than its view and
+        /// never scrolls sideways out of its first column.
+        @objc func resized() {
+            guard let outline, let clip = outline.enclosingScrollView?.contentView else { return }
+            outline.sizeLastColumnToFit()
+            if clip.bounds.origin.x != 0, outline.frame.width <= clip.bounds.width {
+                clip.scroll(to: NSPoint(x: 0, y: clip.bounds.origin.y))
+                outline.enclosingScrollView?.reflectScrolledClipView(clip)
+            }
         }
 
         @objc func scrolled() {

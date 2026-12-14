@@ -15,6 +15,12 @@ struct AssistantBar: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s) {
+            // Blip in colour, as in the chat: it thinks while the assistant works and listens while you speak. A click
+            // opens the chat beside the page.
+            Button { panel.show(full: false) } label: { AssistantBlip(assistant: assistant, voice: voice, size: 26).contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .help("Open the chat")
+                .accessibilityLabel("Open the chat")
             TextField("Ask about this Mac", text: $assistant.draft, prompt: Text(settings.commandsOnly ? "Say what to open, filter or select" : "Ask about this Mac, or say what to open"))
                 .textFieldStyle(.plain)
                 .focused($typing)
@@ -24,15 +30,25 @@ struct AssistantBar: View {
             } else if assistant.working {
                 Text("Looking…").font(.callout).foregroundStyle(.secondary)
             } else if assistant.draft.isEmpty {
-                if let first = settings.commandsOnly ? page.actions.first(where: { UICommand.parse($0, on: page) != nil }) : page.starters.first {
-                    Button { ask(first) } label: {
-                        Text(first).font(.callout).lineLimit(1)
-                            .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.xs)
-                            .background(DS.insetFill, in: Capsule())
-                            .contentShape(Capsule())
+                let offers = settings.commandsOnly ? page.actions.filter { UICommand.parse($0, on: page) != nil } : page.starters
+                if !offers.isEmpty {
+                    // A new idea every few seconds, held while the pointer is on the bar so the one you aim at stays.
+                    TimelineView(.animation(minimumInterval: Self.turn, paused: hover.on || offers.count < 2)) { context in
+                        let first = offers[Self.offer(at: context.date, of: offers.count)]
+                        ZStack {
+                            Button { ask(first) } label: {
+                                Text(first).font(.callout).lineLimit(1)
+                                    .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.xs)
+                                    .background(DS.insetFill, in: Capsule())
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .help("Ask this")
+                            .id(first)
+                            .transition(.opacity)
+                        }
+                        .animation(.easeInOut(duration: 0.35), value: first)
                     }
-                    .buttonStyle(.plain)
-                    .help("Ask this")
                 }
             }
             if !assistant.messages.isEmpty, assistant.draft.isEmpty, !panel.peek {
@@ -76,6 +92,14 @@ struct AssistantBar: View {
         .accessibilityLabel("Assistant")
     }
 
+    /// Seconds each offered question stays.
+    static let turn: TimeInterval = 8
+
+    /// Which offered question shows at a moment: the same for everyone looking, one after another.
+    static func offer(at date: Date, of count: Int) -> Int {
+        count < 2 ? 0 : Int(date.timeIntervalSinceReferenceDate / turn) % count
+    }
+
     /// The answer shows above the field. A UI command needs nothing: the page itself is the answer. Choosing who answers
     /// needs the chat.
     private func ask(_ text: String?) {
@@ -98,7 +122,7 @@ struct AssistantToolbarButton: View {
 
     var body: some View {
         let here = (panel.shown || !settings.bar) && !flight.flying
-        AIGlowButton(title: "Chat", on: panel.shown, side: DS.toolbarButton) {
+        AIGlowButton(title: "Chat", on: panel.shown, main: true, side: DS.toolbarButton) {
             // The chat itself, not the field: pressing Chat to get a field at the bottom read as the button failing.
             // A double click's second press arrives after the first opened the side: it fills the window instead of closing.
             if (NSApp.currentEvent?.clickCount ?? 1) >= 2 { panel.peek = false; panel.shown = true; panel.full = true; panel.focus += 1 }

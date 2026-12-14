@@ -339,6 +339,24 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         #expect(AssistantReply.showable("I'll trace that one.\n{\"tool\": \"trace_pro") == "I'll trace that one.")
     }
 
+    /// Claude's own tool format instead of the block it was asked for: as seen in the chat, the tags printed as the answer.
+    @Test func requestsInAModelsOwnXMLForm() {
+        let xml = AssistantReply("""
+            <invoke name="search_events">
+            <parameter name="query">git</parameter>
+            <parameter name="limit">10</parameter>
+            </invoke>
+            """)
+        #expect(xml.calls == [AssistantCall(tool: "search_events", arguments: #"{"limit":10,"query":"git"}"#)] && xml.text.isEmpty)
+        let wrapped = AssistantReply("Looking.\n<function_calls>\n<x:invoke name=\"get_story\"><x:parameter name=\"id\">1</x:parameter></x:invoke>\n<x:invoke name=\"open\"><x:parameter name=\"place\">firewall</x:parameter></x:invoke>\n</function_calls>")
+        #expect(wrapped.calls.map(\.tool) == ["get_story", "open"] && wrapped.text == "Looking.")
+        #expect(AssistantReply.showable("Looking.\n<invoke name=\"search_ev") == "Looking.")
+        #expect(AssistantReply.showable("Looking.\n<function_calls>\n<inv") == "Looking.")
+        #expect(AssistantReply("Use <invoke> tags in XML.").calls.isEmpty)                  // words about it, no request
+        let id = AssistantReply(#"<invoke name="get_story"><parameter name="id">01234567</parameter></invoke>"#)
+        #expect(id.calls == [AssistantCall(tool: "get_story", arguments: #"{"id":"01234567"}"#)])
+    }
+
     @Test func ordinaryCodeAndWordsAreNotRequests() {
         let code = "Run this:\n```sh\nls -la {a,b}\n```\nDone."
         #expect(AssistantReply(code).calls.isEmpty && AssistantReply(code).text == code)
@@ -433,9 +451,9 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
     }
 }
 
-/// Sending puts what you asked at the top: the answer is read from its start, never chased to its end.
+/// The chat follows an answer to its end, until you scroll up. Sending follows again.
 @Suite struct AssistantReadingPlace {
-    @Test func whatYouSentComesToTheTop() {
+    @Test func sendingFollowsAgain() {
         typealias M = Assistant.Message
         let q = M(kind: .question, text: "why is node busy"), a = M(kind: .answer)
         #expect(AssistantView.asked([q, a]) == q.id)
@@ -443,5 +461,11 @@ private func block(_ lines: String...) -> String { "```hostwatch\n" + lines.join
         #expect(AssistantView.asked([c]) == c.id)
         #expect(AssistantView.asked([a]) == nil)                       // an answer arriving alone moves nothing
         #expect(AssistantView.asked([M(kind: .note, text: "Stopped")]) == nil)
+    }
+
+    @Test func aScrollNearTheEndKeepsFollowing() {
+        #expect(AssistantView.nearEnd(offset: 600, visible: 400, content: 1000))      // at the end
+        #expect(AssistantView.nearEnd(offset: 560, visible: 400, content: 1000))      // a line above
+        #expect(!AssistantView.nearEnd(offset: 300, visible: 400, content: 1000))     // reading further up
     }
 }

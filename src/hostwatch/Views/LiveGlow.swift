@@ -148,18 +148,25 @@ struct PulseDot: View {
     }
 }
 
+extension View {
+    /// The size of a session's state chip (Working, Idle, Paused, Waiting for you): the same in every state, large
+    /// enough to read beside the session's title.
+    func stateChip() -> some View {
+        font(.subheadline.weight(.semibold)).padding(.horizontal, 10).padding(.vertical, 4)
+    }
+}
+
 /// "Working" as a chip: a breathing dot and the word, light passing over it, a tint in the colour of running work.
 /// The one look for an agent at work, in the session list, its header and the live trace.
 struct WorkingChip: View {
     var title = "Working"
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: 6) {
             PulseDot(color: .exec)
             Text(title)
         }
-        .font(.caption.weight(.semibold))
-        .padding(.horizontal, 8).padding(.vertical, 2)
+        .stateChip()
         .movingLight(in: Capsule(), color: EventKind.exec.color.opacity(0.3))
         .background(Capsule().fill(EventKind.exec.color.opacity(0.16)))
         .overlay(Capsule().strokeBorder(EventKind.exec.color.opacity(0.3), lineWidth: 0.5))

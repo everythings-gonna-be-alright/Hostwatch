@@ -5,7 +5,8 @@
 ### New
 
 - **Blip** – the assistant's companion, a little robot with a terminal face. Thinking, its eyes read across its screen and its antenna sends out rings. Going through records, data streams past and it types. It hops and waves when done, and starts with its antenna lit when it found something worth a look.
-- **Blip moves more** – it hops with squash and stretch, follows the pointer with its eyes and dozes when left alone. New faces for listening (your voice as bars), watching a process (a radar) and an answer it couldn't get (a head shake and a question mark). Click the large one and it bounces. It lives in the chat only: the Ask field and the answer above it, now titled *Assistant*, show no face.
+- **Blip moves more** – it hops with squash and stretch, follows the pointer with its eyes and dozes when left alone. New faces for listening (your voice as bars), watching a process (a radar) and an answer it couldn't get (a head shake and a question mark). Click the large one and it bounces. It sits at the left of the Ask bar too, in colour, and a click opens the chat. The answer above the bar, now titled *Assistant*, and the chat's title show no face: in the chat it appears only in the conversation.
+- **New ideas on the Ask bar** – the question it offers changes every few seconds, from the ones that fit the page. It holds still under the pointer.
 - **Events in a time range, in full** – ask for *between 2 and 3 pm* or *yesterday 9:30* in this Mac's time. The ⓘ on an event in the chat shows all its details.
 - **Events with their CPU** – the assistant finds events at any moment with each one's CPU then and a chart of their processes, in the app and in MCP hosts. An event opens Time Travel at its moment.
 - **What the assistant can do** – the full-window chat lists it at the right: UI commands, every lookup and action, each with an example to press. The sidebar button hides it, with a short slide.
@@ -112,6 +113,8 @@
 
 ### Fixes
 
+- **Larger session state chips** – Working, Idle and Paused read at a glance beside an agent session’s title.
+- **Chat is the one glowing button** – Classify with AI and the other AI buttons glow only under the pointer.
 - **No questions while your tests run** – what `swift test` or `xctest` starts goes on at once, watched and listed in Found. A Block still stops it.
 - **Patterns keep every column in view** – with the inspector open, the last column no longer runs past the list's edge.
 - **Hold is gone** – *Hold suspicious processes* froze the same launches Protection already holds, and the two answered the same event twice. Protection stays, and the page is now *Heavy Processes*.
@@ -125,6 +128,7 @@
 - **Devices reaching this Mac show their IPv4 address** – a try from an IPv6 link-local address (`fe80::…`) showed as an unknown device. The device now keeps its IPv6 addresses after the Mac's neighbour table forgets them, so the try lands on the device with its name and IPv4 address.
 - **No light circling the Chat button or what is highlighted** – while the assistant answers, the chat shows it working. What it highlights gets a violet outline, with no dot running round it.
 - **The chat opens at the latest messages** – on the side or in the whole window, not at the start of the conversation.
+- **No tags instead of an answer** – when Claude wrote a lookup in its own `<invoke>` tool format, the tags showed as the answer. Hostwatch now runs it.
 - **Patterns and Events line up** – a pattern on its own and one in a group start their columns at the same place.
 
 - **A held AI button on a light window** – Chat and the other AI buttons show a clear violet tint with a thin edge, not a muddy grey.
@@ -176,7 +180,7 @@
 - **An agent running `curl … | sh` is now a story** – the steps of one command belong together.
 - **One package's stopped attempts are one story**, not one each.
 - **Times read in hours and days** – a threat list updated last week no longer says "10080 min ago".
-- **Read an answer from its start** – what you send moves to the top, and the chat no longer follows each new word to the end. It goes to the end when you reopen it or start a new message.
+- **The chat follows the answer** – the newest part stays in view as it arrives. Scroll up to read and it stays put. Scroll back or send again and it follows again.
 - **A calmer Working** – an agent at work shows a breathing dot and *Working*, with light passing over it, as macOS shows work in progress. Running calls and live steps get the same soft pass instead of a light spinning round their edge. It moves in Core Animation and only while you can see it, so the app draws nothing for it.
 - **No seam at the bottom of Events and Patterns** – the list's ground now runs under the ask bar's room and a trackpad swipe's overscroll, instead of stopping at the last row.
 - **A grey main page** – the Events page sits on a quiet grey ground instead of a blue wash, so its rows and status colours stand out.
@@ -185,6 +189,7 @@
 - **A calmer Chat button while the chat is open** – a faint tint and a hairline instead of a bright ring and a strong glow.
 - **Clearer Protection cards** – Launches, Files and Network each wear their Events colour, with a seal and a line saying what they watch: programs that start, open the places you protect, or connect out.
 - **Calmer questions** – a firewall or protection question no longer has a coloured stripe down its left edge.
+- **Whole times in a narrow window** – the Events Time column no longer shrinks to the minutes or slides past the window’s left edge. Only Detail gives way, and Time widens for dates in Time Travel’s search.
 
 ## 0.28.1 – Questions in a deck
 
