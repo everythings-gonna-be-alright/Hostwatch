@@ -419,7 +419,7 @@ shows a warning sign and a count while a session did something worth a look.
 - **Sessions on the left,** in sections: *Needs You* (something worth a look), *Working*, *Waiting*, and in Time
   Travel *Ended*. Newest first in each, so a session moves only when its state changes. An agent that quits leaves
   the list.
-- **A row** has its topic in bold, where it works and when it started (*ProcessHUD › brant · main · 20:56*), and an
+- **A row** has its topic in bold, where it works and when it started (*shop-app › login-page · main · 20:56*), and an
   orange count of what is worth a look. A filled, pulsing dot means it is working, a ring means it waits for you.
 - **Fold the sidebar** with its button or ⌃⌘S, as on Protection: a rail keeps each agent's mark, its dot and its
   count in view.
@@ -1540,9 +1540,9 @@ what one session did, not just what `zsh` or `git` did in general.
 - **The topic:** Claude Code's latest title for the session (or a title you set yourself, which wins), else the
   first prompt, else where it works. Hostwatch reads the transcript again whenever it changes, so a renamed session
   shows its new name. *Last asked* is your latest prompt.
-- **Where it works:** the folder, with its repository for a git worktree (*ProcessHUD › brant*), and the branch
+- **Where it works:** the folder, with its repository for a git worktree (*shop-app › login-page*), and the branch
   checked out now.
-- **One conversation, one session:** a front end such as Orca or an IDE starts a new `claude --resume` for the same
+- **One conversation, one session:** a front end or an IDE starts a new `claude --resume` for the same
   chat. Hostwatch reads the session id on its command line and keeps one session across those restarts.
 - **One-off runs:** `claude -p` calls a front end makes (naming a chat, writing a commit message) join only once
   they run a command. One that runs nothing leaves no session.
