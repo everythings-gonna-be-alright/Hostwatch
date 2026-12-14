@@ -2474,7 +2474,9 @@ then runs.
 Ask about this Mac in your own words. It looks things up in what Hostwatch recorded, explains them, shows what it found
 and opens the right page.
 
-Blip, a small robot with a terminal for a face, stands for it. One Blip sits in the chat's header for the whole chat. The Ask field and the answer above it show none.
+Blip, a small robot with a terminal for a face, stands for it. On the Ask field it shows what the assistant is doing.
+In the chat it appears only in the conversation: it greets you in an empty chat and thinks where the answer will be.
+The chat's header and the answer above the Ask field show none.
 Its face comes from Hostwatch's records, never from the model's words.
 
 - **Waiting:** it blinks, glances round, and its eyes follow the pointer. Left alone a while, the large one dozes off.

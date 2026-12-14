@@ -127,7 +127,6 @@ struct AssistantView: View {
 
     private var header: some View {
         HStack(spacing: DS.Space.s) {
-            AssistantBlip(assistant: assistant, voice: assistant.voice, size: 24)
             Text("Assistant").font(.headline)
             Spacer()
             // Hidden, the column comes back from here, apart from the buttons that move or close the chat.
