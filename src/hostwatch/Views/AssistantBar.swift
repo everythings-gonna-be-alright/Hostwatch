@@ -16,7 +16,10 @@ struct AssistantBar: View {
     var body: some View {
         HStack(spacing: DS.Space.s) {
             // Blip as a line drawing, as on the website: company on the bar without competing with the page.
-            AssistantBlipLine(assistant: assistant, voice: voice)
+            Button { panel.show(full: false) } label: { AssistantBlipLine(assistant: assistant, voice: voice).contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .help("Open the chat")
+                .accessibilityLabel("Open the chat")
             TextField("Ask about this Mac", text: $assistant.draft, prompt: Text(settings.commandsOnly ? "Say what to open, filter or select" : "Ask about this Mac, or say what to open"))
                 .textFieldStyle(.plain)
                 .focused($typing)
