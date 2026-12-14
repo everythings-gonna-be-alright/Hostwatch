@@ -15,8 +15,8 @@ struct AssistantBar: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s) {
-            // Blip in grey: on the bar it keeps you company without competing with the page. Colour stays in the chat.
-            AssistantBlip(assistant: assistant, voice: voice, size: 24).grayscale(1)
+            // Blip as a line drawing, as on the website: company on the bar without competing with the page.
+            AssistantBlipLine(assistant: assistant, voice: voice)
             TextField("Ask about this Mac", text: $assistant.draft, prompt: Text(settings.commandsOnly ? "Say what to open, filter or select" : "Ask about this Mac, or say what to open"))
                 .textFieldStyle(.plain)
                 .focused($typing)
