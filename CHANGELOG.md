@@ -5,7 +5,7 @@
 ### New
 
 - **Blip** – the assistant's companion, a little robot with a terminal face. Thinking, its eyes read across its screen and its antenna sends out rings. Going through records, data streams past and it types. It hops and waves when done, and starts with its antenna lit when it found something worth a look.
-- **Blip moves more** – it hops with squash and stretch, follows the pointer with its eyes and dozes when left alone. New faces for listening (your voice as bars), watching a process (a radar) and an answer it couldn't get (a head shake and a question mark). Click the large one and it bounces. The Ask bar has Blip's head as a line drawing, as on the website, and a click on it opens the chat, and the answer above it is titled *Assistant*.
+- **Blip moves more** – it hops with squash and stretch, follows the pointer with its eyes and dozes when left alone. New faces for listening (your voice as bars), watching a process (a radar) and an answer it couldn't get (a head shake and a question mark). Click the large one and it bounces. It lives in the chat only: the Ask bar and the answer above it, now titled *Assistant*, show no face.
 - **New ideas on the Ask bar** – the question it offers changes every few seconds, from the ones that fit the page. It holds still under the pointer.
 - **Events in a time range, in full** – ask for *between 2 and 3 pm* or *yesterday 9:30* in this Mac's time. The ⓘ on an event in the chat shows all its details.
 - **Events with their CPU** – the assistant finds events at any moment with each one's CPU then and a chart of their processes, in the app and in MCP hosts. An event opens Time Travel at its moment.
