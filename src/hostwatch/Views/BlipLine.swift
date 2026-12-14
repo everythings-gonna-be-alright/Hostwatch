@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Blip as a line drawing, the way the website draws it: thin strokes in the text colour, the eyes and the antenna's
-/// tip filled. It blinks now and then, and rings leave its antenna while the assistant works or listens. The motion runs
+/// Blip's head as a line drawing, the way the website draws it: thin strokes in the text colour, the eyes and the
+/// antenna's tip filled. It blinks now and then, and rings leave its antenna while the assistant works or listens. The motion runs
 /// in Core Animation, so the app draws nothing per frame. For the Ask bar, where a coloured Blip pulled the eye.
 struct BlipLine: NSViewRepresentable {
     var mood: BlipMood
@@ -47,8 +47,9 @@ struct BlipLine: NSViewRepresentable {
             needsLayout = true
         }
 
-        // The drawing is the website's, on its 300 × 220 grid: this square of it holds Blip and its widest ring.
-        private static let origin = CGPoint(x: 62, y: 4), side: CGFloat = 176
+        // The drawing is the website's, on its 300 × 220 grid. At the bar's size the head alone reads as a mark: this
+        // square is centred on the head, ears and antenna, so Blip sits in the middle of the bar. A ring may pass its top.
+        private static let origin = CGPoint(x: 75, y: 14), side: CGFloat = 150
 
         override func layout() {
             super.layout()
@@ -72,11 +73,6 @@ struct BlipLine: NSViewRepresentable {
             outline.addPath(rounded(box(88, 58, 124, 96), 30))                                  // head
             outline.addPath(rounded(box(78, 92, 10, 28), 5))                                    // ears
             outline.addPath(rounded(box(212, 92, 10, 28), 5))
-            outline.move(to: p(118, 154)); outline.addLine(to: p(118, 164))                     // body
-            outline.addArc(center: p(130, 164), radius: 12 * k, startAngle: .pi, endAngle: 1.5 * .pi, clockwise: false)
-            outline.addLine(to: p(170, 176))
-            outline.addArc(center: p(170, 164), radius: 12 * k, startAngle: 1.5 * .pi, endAngle: 0, clockwise: false)
-            outline.addLine(to: p(182, 154))
             lines.path = outline
             lines.lineWidth = 1.25                                                              // points, not scaled: crisp at any size
             lines.strokeColor = ink
@@ -137,7 +133,7 @@ struct BlipLine: NSViewRepresentable {
 struct AssistantBlipLine: View {
     @ObservedObject var assistant: Assistant
     @ObservedObject var voice: VoiceInput
-    var size: CGFloat = 26
+    var size: CGFloat = 24
 
     var body: some View {
         BlipLine(mood: BlipMood.of(assistant.messages.last, working: assistant.working, listening: voice.state == .listening), size: size)
