@@ -113,12 +113,8 @@ private struct StoryCard: View {
             actionsRow
         }
         .padding(18)
-        .background {
-            LinearGradient(colors: [tint.opacity(0.16), tint.opacity(0.04), .clear],
-                           startPoint: .topLeading, endPoint: UnitPoint(x: 0.6, y: 0.7))
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .allowsHitTesting(false)
-        }
+        // Neutral, as every card in a list: the icon and the signs carry the severity. A red wash over the glass
+        // read as a dirty brown.
         .cardSurface(22)
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { actions.openStory(story) }
@@ -131,7 +127,7 @@ private struct StoryCard: View {
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(width: 34, height: 34)
-                .background(tint.gradient, in: Circle())
+                .background(story.severity == .dangerous ? DS.danger.gradient : tint.gradient, in: Circle())
                 .shadow(color: tint.opacity(0.4), radius: 6, y: 2)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
@@ -185,18 +181,12 @@ private struct StoryCard: View {
         return "\(status) · \(origin) · \(StoryEngine.ago(story.lastSeen)) · score \(story.score)"
     }
 
-    /// The stages as plain capsules (no glass on the glass card); the strong ones in the story's colour.
+    /// The stages as plain capsules (no glass on the glass card). A strong stage of a dangerous story is a danger
+    /// sign, of a suspicious one the story's colour on its tint.
     private var stagesRow: some View {
         HStack(spacing: 6) {
             ForEach(story.stages, id: \.self) { stage in
-                Label(stage.title, systemImage: stage.symbol)
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(stage.isStrong ? tint : .primary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(stage.isStrong ? tint.opacity(0.16) : Color.primary.opacity(0.06)))
-                    .lineLimit(1)
-                    .fixedSize()
+                StageCapsule(stage: stage, tint: tint, danger: stage.isStrong && story.severity == .dangerous)
             }
         }
     }
@@ -326,15 +316,38 @@ private extension Array where Element: Hashable {
 }
 
 /// Pinned alert at the top of the HUD.
+private struct StageCapsule: View {
+    let stage: StoryStage
+    let tint: Color
+    let danger: Bool
+
+    var body: some View {
+        let label = Label(stage.title, systemImage: stage.symbol)
+            .font(.callout.weight(.medium))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .lineLimit(1)
+            .fixedSize()
+        if danger {
+            label.dangerSign()
+        } else {
+            label.foregroundStyle(stage.isStrong ? tint : .primary)
+                .background(Capsule().fill(stage.isStrong ? tint.opacity(0.16) : Color.primary.opacity(0.06)))
+        }
+    }
+}
+
 struct StoryBanner: View {
     let story: Story
     let s: CGFloat
 
     var body: some View {
+        // A dangerous story wears the danger sign: white on bright red.
+        let danger = story.severity == .dangerous
         HStack(spacing: 6 * s) {
-            Image(systemName: story.severity == .dangerous ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
+            Image(systemName: danger ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
                 .font(.system(size: 10 * s, weight: .bold))
-                .foregroundStyle(Color(nsColor: story.severity.nsColor))
+                .foregroundStyle(danger ? DS.onDanger : Color(nsColor: story.severity.nsColor))
             VStack(alignment: .leading, spacing: 0) {
                 Text(story.title)
                     .font(.system(size: 11 * s, weight: .semibold))
@@ -348,11 +361,11 @@ struct StoryBanner: View {
             Spacer(minLength: 2)
             Text(StoryEngine.ago(story.lastSeen))
                 .font(.system(size: 9.5 * s).monospacedDigit())
-                .foregroundStyle(HUDInk.tertiary)
+                .foregroundStyle(danger ? DS.onDanger.opacity(0.75) : HUDInk.tertiary)
         }
         .padding(.horizontal, 7 * s)
         .padding(.vertical, 4 * s)
         .background(RoundedRectangle(cornerRadius: 8 * s, style: .continuous)
-            .fill(Color(nsColor: story.severity.nsColor).opacity(0.35)))
+            .fill(danger ? DS.dangerFill : Color(nsColor: story.severity.nsColor).opacity(0.35)))
     }
 }

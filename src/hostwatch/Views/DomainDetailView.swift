@@ -17,11 +17,9 @@ struct DomainDetailView: View {
             if scrollable { ScrollView { content } } else { content }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { AIAskBar(analysis: analysis) }
-        // Soft colour for the glass to pick up, as on the Network page: a connection's, then the risk's or verdict's.
+        // Soft colour for the glass to pick up, as on the Network page. Never the risk or verdict: those are on the cards.
         .background {
-            SoftBackdrop(colors: [EventKind.net.color.opacity(0.14),
-                                  (analysis.verdict?.color ?? RiskScale.color(details.risk.score)).opacity(0.12), Color.indigo.opacity(0.08)])
-                .animation(.easeInOut(duration: 0.6), value: analysis.verdict)
+            SoftBackdrop(colors: [EventKind.net.color.opacity(0.14), Color.teal.opacity(0.10), Color.indigo.opacity(0.08)])
         }
         .frame(minWidth: 640, minHeight: 600)
     }

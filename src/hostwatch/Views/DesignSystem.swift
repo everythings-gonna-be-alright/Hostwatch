@@ -78,6 +78,40 @@ enum DS {
     /// Mode, which reads as yellow, and more so inside the toolbar's Liquid Glass lens. Apple's deeper orange stays
     /// orange there and in screenshots.
     static let attention = Color(.sRGB, red: 1.0, green: 0.584, blue: 0.0)
+
+    /// Danger: what is dangerous, blocked or known bad. A sign fills with `dangerFill` and writes on it in `onDanger`.
+    /// Red words on a pale red tint looked like old paint. Light is nearly solid, so white still reads on a white page.
+    static let danger = Color.red
+    static let dangerFill = Color(nsColor: NSColor(name: nil) { appearance in
+        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        return NSColor.systemRed.withAlphaComponent(dark ? 0.7 : 0.88)
+    })
+    static let onDanger = Color.white
+}
+
+extension View {
+    /// A capsule danger sign (a chip, a pill): white on the bright danger red. The one way small red signs look.
+    func dangerSign() -> some View {
+        foregroundStyle(DS.onDanger).background(Capsule().fill(DS.dangerFill))
+    }
+}
+
+/// A chip on a danger sign (the red card of a dangerous story). An important one is inverted, solid white with red
+/// words, so it is read first. A minor one is a quiet veil of white. Outlined white chips of both kinds looked alike.
+struct OnDangerChip: View {
+    let text: String
+    let symbol: String
+    var strong = true
+
+    var body: some View {
+        Label(text, systemImage: symbol)
+            .font(.caption.weight(strong ? .semibold : .medium))
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .foregroundStyle(strong ? DS.danger : DS.onDanger.opacity(0.85))
+            .background(Capsule().fill(strong ? DS.onDanger : DS.onDanger.opacity(0.14)))
+    }
 }
 
 // MARK: Status bar
@@ -120,7 +154,8 @@ struct CardSurface: ViewModifier {
             // One even fill (a gradient across a big card showed as steps on an 8-bit window). Dark matches real glass
             // in an active window (85 vs 86). Light is more solid than glass on purpose: glass's white on a pale page
             // left cards, text and pills too faint to read.
-            .fill(Color.white.opacity(dark ? 0.18 : 0.66))
+            // A tinted card washes less white under its colour: the full wash greyed a red verdict into dull brown.
+            .fill(Color.white.opacity(dark ? (tint == nil ? 0.18 : 0.07) : 0.66))
             .overlay { if let tint { shape.fill(tint) } }
             // The rim: light catching the top edge, a hairline below. In light, a hairline all round sets the card off.
             .overlay(shape.strokeBorder(LinearGradient(colors: dark
