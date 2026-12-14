@@ -128,6 +128,7 @@
 - **Devices reaching this Mac show their IPv4 address** – a try from an IPv6 link-local address (`fe80::…`) showed as an unknown device. The device now keeps its IPv6 addresses after the Mac's neighbour table forgets them, so the try lands on the device with its name and IPv4 address.
 - **No light circling the Chat button or what is highlighted** – while the assistant answers, the chat shows it working. What it highlights gets a violet outline, with no dot running round it.
 - **The chat opens at the latest messages** – on the side or in the whole window, not at the start of the conversation.
+- **No tags instead of an answer** – when Claude wrote a lookup in its own `<invoke>` tool format, the tags showed as the answer. Hostwatch now runs it.
 - **Patterns and Events line up** – a pattern on its own and one in a group start their columns at the same place.
 
 - **A held AI button on a light window** – Chat and the other AI buttons show a clear violet tint with a thin edge, not a muddy grey.
