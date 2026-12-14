@@ -65,7 +65,38 @@
     <figcaption>Asked what DiskTonic did, the assistant followed the process: its CPU, the hosts it reached, what it started. Made-up demo data.</figcaption>
   </figure>
 
-  <h2><span class="num">01</span>Ask where you are</h2>
+  <h2><span class="num">01</span>Meet Blip</h2>
+  <p>The assistant has a face: Blip, a little robot with a terminal for a visor. It thinks while the model works, its eyes
+    reading across the screen, and its antenna sends out rings while results arrive. It sits at the left of the Ask field,
+    in the chat's header and in an empty chat, never in your way. Click it and the chat opens.</p>
+
+  <figure class="art">
+    <div class="frame">
+      <svg class="draw" viewBox="0 0 300 220" role="img" aria-label="Blip, a small robot with a terminal visor, thinking">
+        <defs><linearGradient id="ai" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9b0ff"/><stop offset=".55" stop-color="#8fb2ff"/><stop offset="1" stop-color="#72e0ff"/></linearGradient></defs>
+        <!-- antenna and its rings -->
+        <path d="M150 58 v-22" class="ln"/>
+        <circle cx="150" cy="30" r="6" fill="url(#ai)"/>
+        <circle cx="150" cy="30" r="14" class="ring" fill="none" stroke="url(#ai)" stroke-width="1.4"/>
+        <circle cx="150" cy="30" r="14" class="ring r2" fill="none" stroke="url(#ai)" stroke-width="1.4"/>
+        <!-- head and visor -->
+        <rect x="88" y="58" width="124" height="96" rx="30" class="ln"/>
+        <rect x="104" y="78" width="92" height="52" rx="14" class="glass"/>
+        <rect x="104" y="78" width="92" height="52" rx="14" class="ln thin"/>
+        <g class="blink"><rect x="124" y="96" width="12" height="16" rx="4" class="fill"/><rect x="164" y="96" width="12" height="16" rx="4" class="fill"/></g>
+        <!-- ears -->
+        <rect x="78" y="92" width="10" height="28" rx="5" class="ln"/>
+        <rect x="212" y="92" width="10" height="28" rx="5" class="ln"/>
+        <!-- body -->
+        <path d="M118 154 v10 a12 12 0 0 0 12 12 h40 a12 12 0 0 0 12 -12 v-10" class="ln"/>
+        <path d="M108 196 h84" class="soft"/>
+        <text x="150" y="214" class="cap">thinking</text>
+      </svg>
+    </div>
+    <figcaption>Blip, thinking. In the app it moves only while there is something to show.</figcaption>
+  </figure>
+
+  <h2><span class="num">02</span>Ask where you are</h2>
   <p>The Ask field floats over every page. Press <kbd>⌥⌘A</kbd> and type, or say it. The answer shows right above the field,
     so a quick question needs no chat at all. <b>Open in Chat</b> has the whole conversation.</p>
   <p>It knows the page you're on. An empty chat offers questions and actions that fit it, each one press away.</p>
@@ -76,7 +107,7 @@
     <figcaption>The answer above the Ask field, map included. No chat opened.</figcaption>
   </figure>
 
-  <h2><span class="num">02</span>Answers you can work with</h2>
+  <h2><span class="num">03</span>Answers you can work with</h2>
   <p>Not a wall of text. What the assistant finds comes back as Hostwatch draws it from its own records:</p>
   <ul>
     <li><b>A list</b> to filter, with every row one click from where it lives.</li>
@@ -85,7 +116,7 @@
   </ul>
   <p>The model only says which result matters. The numbers and names are Hostwatch's own, so they can't be made up.</p>
 
-  <h2><span class="num">03</span>Room for long answers</h2>
+  <h2><span class="num">04</span>Room for long answers</h2>
   <p><kbd>⇧⌥⌘A</kbd> fills the window. On the right, everything the assistant can do, each with an example to press.
     Open a page and the chat steps back to its side.</p>
 
@@ -95,7 +126,7 @@
     <figcaption>The whole window for a long answer: DiskTonic's map, and what the assistant can do beside it.</figcaption>
   </figure>
 
-  <h2><span class="num">04</span>Speak, or just command</h2>
+  <h2><span class="num">05</span>Speak, or just command</h2>
   <p>Press <kbd>⌥⌘S</kbd> and talk, in English or Ukrainian. Your voice becomes text on this Mac, in a small program of its
     own that has no network access.</p>
   <p><b>UI commands</b> like <i>Open the firewall</i>, <i>Filter by curl</i> or <i>Select Slack</i> are done at once by
@@ -123,37 +154,6 @@
       </svg>
     </div>
     <figcaption>A command goes from your voice to the page without leaving the Mac.</figcaption>
-  </figure>
-
-  <h2><span class="num">05</span>Meet Blip</h2>
-  <p>The assistant has a face: Blip, a little robot with a terminal for a visor. It thinks while the model works, its eyes
-    reading across the screen, and its antenna sends out rings while results arrive. It lives in the chat's header and in
-    an empty chat, never in your way.</p>
-
-  <figure class="art">
-    <div class="frame">
-      <svg class="draw" viewBox="0 0 300 220" role="img" aria-label="Blip, a small robot with a terminal visor, thinking">
-        <defs><linearGradient id="ai" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9b0ff"/><stop offset=".55" stop-color="#8fb2ff"/><stop offset="1" stop-color="#72e0ff"/></linearGradient></defs>
-        <!-- antenna and its rings -->
-        <path d="M150 58 v-22" class="ln"/>
-        <circle cx="150" cy="30" r="6" fill="url(#ai)"/>
-        <circle cx="150" cy="30" r="14" class="ring" fill="none" stroke="url(#ai)" stroke-width="1.4"/>
-        <circle cx="150" cy="30" r="14" class="ring r2" fill="none" stroke="url(#ai)" stroke-width="1.4"/>
-        <!-- head and visor -->
-        <rect x="88" y="58" width="124" height="96" rx="30" class="ln"/>
-        <rect x="104" y="78" width="92" height="52" rx="14" class="glass"/>
-        <rect x="104" y="78" width="92" height="52" rx="14" class="ln thin"/>
-        <g class="blink"><rect x="124" y="96" width="12" height="16" rx="4" class="fill"/><rect x="164" y="96" width="12" height="16" rx="4" class="fill"/></g>
-        <!-- ears -->
-        <rect x="78" y="92" width="10" height="28" rx="5" class="ln"/>
-        <rect x="212" y="92" width="10" height="28" rx="5" class="ln"/>
-        <!-- body -->
-        <path d="M118 154 v10 a12 12 0 0 0 12 12 h40 a12 12 0 0 0 12 -12 v-10" class="ln"/>
-        <path d="M108 196 h84" class="soft"/>
-        <text x="150" y="214" class="cap">thinking</text>
-      </svg>
-    </div>
-    <figcaption>Blip, thinking. In the app it moves only while there is something to show.</figcaption>
   </figure>
 
   <h2><span class="num">06</span>Your coding agents, in plain view</h2>
