@@ -15,6 +15,8 @@ struct AssistantBar: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s) {
+            // Blip in grey: on the bar it keeps you company without competing with the page. Colour stays in the chat.
+            AssistantBlip(assistant: assistant, voice: voice, size: 24).grayscale(1)
             TextField("Ask about this Mac", text: $assistant.draft, prompt: Text(settings.commandsOnly ? "Say what to open, filter or select" : "Ask about this Mac, or say what to open"))
                 .textFieldStyle(.plain)
                 .focused($typing)
@@ -24,15 +26,25 @@ struct AssistantBar: View {
             } else if assistant.working {
                 Text("Looking…").font(.callout).foregroundStyle(.secondary)
             } else if assistant.draft.isEmpty {
-                if let first = settings.commandsOnly ? page.actions.first(where: { UICommand.parse($0, on: page) != nil }) : page.starters.first {
-                    Button { ask(first) } label: {
-                        Text(first).font(.callout).lineLimit(1)
-                            .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.xs)
-                            .background(DS.insetFill, in: Capsule())
-                            .contentShape(Capsule())
+                let offers = settings.commandsOnly ? page.actions.filter { UICommand.parse($0, on: page) != nil } : page.starters
+                if !offers.isEmpty {
+                    // A new idea every few seconds, held while the pointer is on the bar so the one you aim at stays.
+                    TimelineView(.animation(minimumInterval: Self.turn, paused: hover.on || offers.count < 2)) { context in
+                        let first = offers[Self.offer(at: context.date, of: offers.count)]
+                        ZStack {
+                            Button { ask(first) } label: {
+                                Text(first).font(.callout).lineLimit(1)
+                                    .padding(.horizontal, DS.Space.m).padding(.vertical, DS.Space.xs)
+                                    .background(DS.insetFill, in: Capsule())
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .help("Ask this")
+                            .id(first)
+                            .transition(.opacity)
+                        }
+                        .animation(.easeInOut(duration: 0.35), value: first)
                     }
-                    .buttonStyle(.plain)
-                    .help("Ask this")
                 }
             }
             if !assistant.messages.isEmpty, assistant.draft.isEmpty, !panel.peek {
@@ -74,6 +86,14 @@ struct AssistantBar: View {
         .onExitCommand { if voice.on { assistant.unspeak() } else if panel.peek { panel.peek = false } else { typing = false } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Assistant")
+    }
+
+    /// Seconds each offered question stays.
+    static let turn: TimeInterval = 8
+
+    /// Which offered question shows at a moment: the same for everyone looking, one after another.
+    static func offer(at date: Date, of count: Int) -> Int {
+        count < 2 ? 0 : Int(date.timeIntervalSinceReferenceDate / turn) % count
     }
 
     /// The answer shows above the field. A UI command needs nothing: the page itself is the answer. Choosing who answers
