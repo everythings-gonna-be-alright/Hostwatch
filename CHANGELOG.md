@@ -179,7 +179,7 @@
 - **An agent running `curl … | sh` is now a story** – the steps of one command belong together.
 - **One package's stopped attempts are one story**, not one each.
 - **Times read in hours and days** – a threat list updated last week no longer says "10080 min ago".
-- **Read an answer from its start** – what you send moves to the top, and the chat no longer follows each new word to the end. It goes to the end when you reopen it or start a new message.
+- **The chat follows the answer** – the newest part stays in view as it arrives. Scroll up to read and it stays put. Scroll back or send again and it follows again.
 - **A calmer Working** – an agent at work shows a breathing dot and *Working*, with light passing over it, as macOS shows work in progress. Running calls and live steps get the same soft pass instead of a light spinning round their edge. It moves in Core Animation and only while you can see it, so the app draws nothing for it.
 - **No seam at the bottom of Events and Patterns** – the list's ground now runs under the ask bar's room and a trackpad swipe's overscroll, instead of stopping at the last row.
 - **A grey main page** – the Events page sits on a quiet grey ground instead of a blue wash, so its rows and status colours stand out.
