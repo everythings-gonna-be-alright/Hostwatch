@@ -155,11 +155,13 @@ struct StoryHeader: View {
     let story: Story
 
     var body: some View {
+        // A dangerous story wears the danger sign: white on bright red, its chips white too, so they read on it.
+        let danger = story.severity == .dangerous, ink = danger ? DS.onDanger : story.severity.color
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 12) {
-                Image(systemName: story.severity == .dangerous ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
+                Image(systemName: danger ? "xmark.octagon.fill" : "exclamationmark.triangle.fill")
                     .font(.system(size: 30))
-                    .foregroundStyle(story.severity.color)
+                    .foregroundStyle(ink)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(story.title).font(.title2.weight(.semibold)).lineLimit(2).textSelection(.enabled)
                     Text("\(StoryText.origin(story)) · \(story.steps.count) suspicious step\(story.steps.count == 1 ? "" : "s") "
@@ -169,16 +171,23 @@ struct StoryHeader: View {
                 Spacer()
                 VStack(spacing: 0) {
                     Text("\(story.score)").font(.system(size: 26, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(story.severity.color)
+                        .foregroundStyle(ink)
                     Text("score").font(.caption).foregroundStyle(.secondary)
                 }
                 .help("Each distinct stage adds its weight. Persistence, credentials and swapped binaries weigh most")
             }
             FlowLayout(spacing: 6) {
-                StatusPill(status: story.severity)
+                if danger {
+                    OnDangerChip(text: story.severity.title, symbol: story.severity.symbol, strong: true)
+                } else {
+                    StatusPill(status: story.severity)
+                }
                 ForEach(story.stages, id: \.self) { stage in
-                    Chip(text: stage.title, symbol: stage.symbol,
-                         color: stage.isStrong ? story.severity.color : .secondary)
+                    if danger {
+                        OnDangerChip(text: stage.title, symbol: stage.symbol, strong: stage.isStrong)
+                    } else {
+                        Chip(text: stage.title, symbol: stage.symbol, color: stage.isStrong ? story.severity.color : .secondary)
+                    }
                 }
                 if story.dismissed { Chip(text: "Dismissed", symbol: "eye.slash", color: .secondary) }
                 if story.steps.contains(where: { $0.delisted != nil }) {
@@ -190,7 +199,7 @@ struct StoryHeader: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         // Tinted with the story's severity: the one card whose colour carries state.
-        .cardSurface(18, tint: story.severity.color.opacity(0.14))
+        .cardSurface(18, tint: danger ? DS.dangerFill : story.severity.color.opacity(0.14))
     }
 }
 
@@ -211,7 +220,8 @@ struct StoryDetailView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
         // Soft colour for the glass to pick up, as on the Network page: the story's severity first.
-        .background { SoftBackdrop(colors: [story.severity.color.opacity(0.14), Color.indigo.opacity(0.10), Color.teal.opacity(0.08)]) }
+        // Calm, whatever the story: its card carries the severity. A red wash made the whole window look stained.
+        .background { SoftBackdrop(colors: [Color.indigo.opacity(0.10), Color.teal.opacity(0.08), Color.indigo.opacity(0.06)]) }
         .frame(minWidth: 680, minHeight: 560)
     }
 
@@ -225,7 +235,7 @@ struct StoryDetailView: View {
                 processCard
             }
             .padding(.horizontal, 20)
-            .padding(.top, 8)
+            .padding(.top, DS.Space.l)       // clear of the title bar, which the first card sat against
             .padding(.bottom, 20)
         }
     }
