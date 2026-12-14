@@ -165,7 +165,7 @@
 - **An agent you stop with Esc is waiting** – it read as *Working* until your next prompt, and the stop showed as a prompt of yours.
 - **An agent that thinks isn't idle** – the sidebar, All Sessions and the menu bar now go by the transcript too, not only the session on screen.
 - **Fewer false "outside its project"** – caches, package stores, logs and git's own files no longer count, git hooks still do.
-- **Agent sessions hold still** – a chat that Orca or an IDE restarts stays one session, one-off `claude -p` calls and Claude Code's helpers stay out, the chips keep their order.
+- **Agent sessions hold still** – a chat that a front end or an IDE restarts stays one session, one-off `claude -p` calls and Claude Code's helpers stay out, the chips keep their order.
 - **Agents already running show at once** – at launch the Agents view says it is looking, not that none run, and finds them in a second or two instead of up to a minute.
 - **A huge agent transcript opens fast** – the trace reads its last 16 MB, not all of it (758 MB seen).
 - **The agent graph's lines stay on their boxes** – no line over a box or beside it while the boxes move, the graph scrolls sideways, its panel hides.

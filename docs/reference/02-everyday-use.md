@@ -313,7 +313,7 @@ shows a warning sign and a count while a session did something worth a look.
 - **Sessions on the left,** in sections: *Needs You* (something worth a look), *Working*, *Waiting*, and in Time
   Travel *Ended*. Newest first in each, so a session moves only when its state changes. An agent that quits leaves
   the list.
-- **A row** has its topic in bold, where it works and when it started (*ProcessHUD › brant · main · 20:56*), and an
+- **A row** has its topic in bold, where it works and when it started (*shop-app › login-page · main · 20:56*), and an
   orange count of what is worth a look. A filled, pulsing dot means it is working, a ring means it waits for you.
 - **Fold the sidebar** with its button or ⌃⌘S, as on Protection: a rail keeps each agent's mark, its dot and its
   count in view.
