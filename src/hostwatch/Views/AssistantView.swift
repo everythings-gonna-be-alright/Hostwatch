@@ -95,6 +95,7 @@ struct AssistantView: View {
     @ObservedObject var panel: AssistantPanelState
     let page: AssistantPlace
     @FocusState private var typing: Bool
+    @StateObject private var follow = ChatFollow()
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
@@ -127,7 +128,6 @@ struct AssistantView: View {
 
     private var header: some View {
         HStack(spacing: DS.Space.s) {
-            AssistantBlip(assistant: assistant, voice: assistant.voice, size: 24)
             Text("Assistant").font(.headline)
             Spacer()
             // Hidden, the column comes back from here, apart from the buttons that move or close the chat.
@@ -176,9 +176,20 @@ struct AssistantView: View {
         settings.bar = bar
     }
 
-    /// The message you sent among new ones (a question or a UI command), to bring to the top.
+    /// The message you sent among new ones (a question or a UI command): the chat follows its answer again.
     nonisolated static func asked(_ new: some Sequence<Assistant.Message>) -> UUID? {
         new.first { $0.kind == .question || $0.kind == .command }?.id
+    }
+
+    /// Within a few lines of the end: a scroll that stops here keeps following the answer, one above it stops.
+    nonisolated static func nearEnd(offset: CGFloat, visible: CGFloat, content: CGFloat) -> Bool {
+        offset + visible >= content - 48
+    }
+
+    /// What grows while an answer arrives: each change brings its newest part into view.
+    private var growth: [Int] {
+        guard let m = assistant.messages.last else { return [] }
+        return [assistant.messages.count, m.text.count, m.steps.count, m.cards.count, assistant.working ? 1 : 0]
     }
 
     private var conversation: some View {
@@ -203,15 +214,24 @@ struct AssistantView: View {
             // offset: a short chat still starts at the top.
             .defaultScrollAnchor(.bottom, for: .initialOffset)
             .onChange(of: panel.full) { Task { @MainActor in scroll.scrollTo("end", anchor: .bottom) } }
-            // What you just asked goes to the top, and the answer grows under it without moving the list: you read
-            // it from its start and scroll on yourself. Following each new word to the end left the start behind.
+            // The answer is followed to its newest part as it arrives. Scroll up and it stops: what you read stays
+            // put. Scroll back to the end, or send again, and it follows again.
             .onChange(of: assistant.messages.count) { old, new in
-                guard new > old, let asked = Self.asked(assistant.messages.suffix(new - old)) else { return }
-                withAnimation(.smooth(duration: 0.35)) { scroll.scrollTo(asked, anchor: .top) }
+                if new > old, Self.asked(assistant.messages.suffix(new - old)) != nil { follow.on = true }
+            }
+            .onChange(of: growth) { if follow.on { scroll.scrollTo("end", anchor: .bottom) } }
+            .onScrollPhaseChange { _, phase, context in
+                if phase == .interacting { follow.moved = true }
+                guard phase == .idle, follow.moved else { return }
+                follow.moved = false
+                let g = context.geometry
+                follow.on = Self.nearEnd(offset: g.contentOffset.y, visible: g.containerSize.height, content: g.contentSize.height)
             }
             // Starting a new message: the end, where it will go.
             .onChange(of: assistant.draft.isEmpty) { _, empty in
-                if !empty { withAnimation(.smooth(duration: 0.3)) { scroll.scrollTo("end", anchor: .bottom) } }
+                guard !empty else { return }
+                follow.on = true
+                withAnimation(.smooth(duration: 0.3)) { scroll.scrollTo("end", anchor: .bottom) }
             }
             .onChange(of: assistant.held) { scroll.scrollTo("end", anchor: .bottom) }
         }
@@ -567,4 +587,11 @@ struct HighlightLine: View {
         .background(SpotlightGlow.wash, in: RoundedRectangle(cornerRadius: DS.Radius.inset, style: .continuous))
         .accessibilityElement(children: .combine)
     }
+}
+
+/// Whether the chat follows the answer to its end. Not published: a change moves the list, never redraws it.
+@MainActor final class ChatFollow: ObservableObject {
+    var on = true
+    /// You moved the list yourself since it last stopped.
+    var moved = false
 }

@@ -6,9 +6,50 @@ import SwiftUI
 extension AppDelegate {
     // MARK: Demo (screenshots)
 
+    #if DEMO
+    /// Scrolls the answer above the Ask field: the scroll view as wide as that answer, with more in it than shows.
+    func demoScrollAnswer(by points: Double) {
+        func scrolls(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(scrolls) }
+        guard let root = activityWindow?.contentView,
+              let answer = scrolls(root).first(where: { (500...700).contains($0.frame.width)
+                  && ($0.documentView?.frame.height ?? 0) > $0.contentView.bounds.height }) else { return }
+        let flipped = answer.documentView?.isFlipped ?? true
+        let top = flipped ? 0 : (answer.documentView?.frame.height ?? 0) - answer.contentView.bounds.height
+        answer.contentView.scroll(to: NSPoint(x: 0, y: flipped ? top + points : top - points))
+        answer.reflectScrolledClipView(answer.contentView)
+        // In front, as you see it: an inactive window draws its title grey and its list may not draw at all.
+        NSApp.activate()
+        activityWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Scrolls a window's tallest scroll view to `points` from its top, and brings the window forward.
+    func demoScroll(_ window: NSWindow, to points: Double) {
+        func scrolls(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(scrolls) }
+        guard let root = window.contentView,
+              let view = scrolls(root).max(by: { ($0.documentView?.frame.height ?? 0) < ($1.documentView?.frame.height ?? 0) }) else { return }
+        let flipped = view.documentView?.isFlipped ?? true
+        let top = flipped ? 0 : (view.documentView?.frame.height ?? 0) - view.contentView.bounds.height
+        view.contentView.scroll(to: NSPoint(x: 0, y: flipped ? top + points : top - points))
+        view.reflectScrolledClipView(view.contentView)
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+    }
+    #endif
+
     /// Fills the app with Demo's made-up activity and opens the scene asked for.
     func runDemo() {
         #if DEMO
+        // HOSTWATCH_DEMO_BACKDROP=1: black behind the demo's windows. Their glass shows what is behind them, so a light
+        // desktop washed screenshots grey, and each shot came out a different shade.
+        if ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_BACKDROP"] != nil, let screen = NSScreen.main {
+            let backdrop = NSWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
+            backdrop.backgroundColor = .black
+            backdrop.ignoresMouseEvents = true
+            backdrop.isReleasedWhenClosed = false
+            backdrop.orderFront(nil)
+            Demo.backdrop = backdrop
+            activityWindow?.orderFront(nil)
+        }
         // The scene decides the look, not what was clicked in an earlier demo run: newest events on top.
         model.eventOrder = [KeyPathComparator(\.seq, order: .reverse)]
         if Demo.scene != "off" { model.demoConnect() }        // off: the window as when the collector is stopped
@@ -244,8 +285,17 @@ extension AppDelegate {
                 activityWindow?.orderOut(nil)
                 DispatchQueue.main.async { [self] in updates.presentAvailable(Demo.release) }
             case "watch":
-                if let e = cleanerLaunch {
-                    openWatch(for: e)
+                // DiskTonic's launch, made here when the history isn't read yet.
+                let launch = cleanerLaunch ?? ActivityEvent(kind: .exec, time: "", pid: 4012, ppid: 1, name: "DiskTonic", proc: Demo.cleaner,
+                                                            target: Demo.cleaner, extra: "", parent: "/sbin/launchd")
+                do {
+                    openWatch(for: launch)
+                    // HOSTWATCH_DEMO_SCROLL=y: its window scrolled to y points from the top, for screenshots.
+                    if let y = Double(ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_SCROLL"] ?? "") {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [self] in
+                            if let window = watches.first?.value.window { demoScroll(window, to: y) }
+                        }
+                    }
                     if let (id, w) = watches.first {
                         w.session.receive(WatchMessage(id: id, state: "done", detail: "time limit", profile: Demo.watchProfile()))
                         w.session.prepareAnalysis()
@@ -269,8 +319,71 @@ extension AppDelegate {
                     Task { @MainActor in
                         while a.working { try? await Task.sleep(for: .milliseconds(50)) }
                         if place == "ask" { a.panel.peek = true } else { a.panel.show(full: place == "full") }
+                        // HOSTWATCH_DEMO_SCROLL=points: the answer scrolled down that far, for a shot of the whole map.
+                        if let y = Double(ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_SCROLL"] ?? "") {
+                            try? await Task.sleep(for: .seconds(1))
+                            self.demoScrollAnswer(by: y)
+                        }
                     }
                 }
+            case "agents":
+                // HOSTWATCH_DEMO_PAGE=timeline (default), trace, graph or changes: DemoAgent's Claude Code session.
+                let page = ["trace": AgentPage.trace, "graph": .graph, "changes": .changes][ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_PAGE"] ?? ""] ?? .timeline
+                let projects = Demo.root!.appendingPathComponent("claude-projects")
+                AgentSessions.projectsRoot = projects
+                DemoAgent.writeTranscript(projects: projects)
+                let realAlive = sessions.isAlive, realCwd = sessions.workingDirectory
+                sessions.isAlive = { $0 == DemoAgent.pid || realAlive($0) }
+                sessions.workingDirectory = { $0 == DemoAgent.pid ? DemoAgent.cwd : realCwd($0) }
+                for line in DemoAgent.lines() { model.receive(line) }
+                model.flushUI()
+                assistant.settings.bar = false       // the Ask field would cover the lanes
+                model.windowTab = 0
+                running.agentsShowing = true
+                agentDesk.wanted = DemoAgent.pid
+                agentDesk.wantedPage = page
+            case "composer":
+                // HOSTWATCH_DEMO_PAGE=describe (default), review or approve: Pattern Composer on web and container work.
+                for line in DemoAgent.lines() + DemoWork.lines() { model.receive(line) }
+                model.flushUI()
+                model.windowTab = 1
+                let page = ProcessInfo.processInfo.environment["HOSTWATCH_DEMO_PAGE"] ?? "describe"
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [self] in
+                    for kind in WorkKind.all where ["web", "containers"].contains(kind.id) { composer.pick(kind) }
+                    openComposer()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [self] in   // after the main window's own start
+                        NSApp.activate()
+                        composerWindow?.makeKeyAndOrderFront(nil)
+                    }
+                    guard page != "describe" else { return }
+                    composer.find()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [self] in
+                        if page == "approve" { composer.next() }
+                    }
+                }
+            case "voice":
+                // The Ask field while you speak: Blip and the microphone follow a made-up voice, words arriving.
+                let a = assistant
+                a.settings.enabled = true
+                a.settings.bar = true
+                a.settings.engine = .claude
+                a.voice.available = true
+                a.voice.launch = { line, _ in
+                    let words = ["What", "did", "my", "coding", "agents", "do", "today"]
+                    Task { @MainActor in
+                        line(#"{"event":"listening"}"#)
+                        for tick in 1... {
+                            try? await Task.sleep(for: .milliseconds(80))
+                            line(#"{"event":"level","value":\#(0.35 + 0.45 * abs(sin(Double(tick) * 0.7)))}"#)
+                            if tick % 6 == 0, tick / 6 <= words.count {
+                                line(#"{"event":"text","done":"\#(words.prefix(tick / 6).joined(separator: " "))","open":""}"#)
+                            }
+                        }
+                    }
+                    return VoiceHelper(stop: {}, kill: {})
+                }
+                model.windowTab = 0
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { a.speak() }
             case "live":
                 // New events keep arriving, like a real Mac (for the website's video).
                 model.windowTab = 0

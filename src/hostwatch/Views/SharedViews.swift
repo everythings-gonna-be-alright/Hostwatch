@@ -51,16 +51,15 @@ struct ProtocolTag: View {
 struct KnownBadPill: View {
     var body: some View {
         Label {
-            Text("Known bad").foregroundStyle(.primary)
+            Text("Known bad").foregroundStyle(DS.onDanger)
         } icon: {
-            Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+            Image(systemName: "xmark.octagon.fill").foregroundStyle(DS.onDanger)
         }
         .font(.system(size: 11, weight: .semibold))
         .labelStyle(.titleAndIcon)
         .padding(.horizontal, 7)
         .padding(.vertical, 2)
-        .background(Capsule().fill(Color.red.opacity(0.16)))
-        .overlay(Capsule().strokeBorder(Color.red.opacity(0.45), lineWidth: 0.5))
+        .background(Capsule().fill(DS.dangerFill))
         .lineLimit(1)
         .fixedSize()
         .accessibilityLabel("Known bad")
@@ -74,9 +73,8 @@ struct KnownBadTag: View {
         Label("KNOWN BAD", systemImage: "xmark.octagon.fill")
             .labelStyle(.titleAndIcon)
             .font(.system(size: 10, weight: .bold))
-            .foregroundStyle(.white)
             .padding(.horizontal, 6).padding(.vertical, 1)
-            .background(Capsule().fill(Color.red))
+            .dangerSign()
             .help(detail)
             .accessibilityLabel("Known bad: \(detail)")
     }

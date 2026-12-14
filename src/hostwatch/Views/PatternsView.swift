@@ -42,19 +42,19 @@ struct StatusPill: View {
     var body: some View {
         // Color carries meaning in the icon, tint and hairline; the label stays in the primary
         // text color so it reads in light and dark mode (colored text on its own tint did not).
-        let tint = Color(nsColor: status.nsColor)
+        let tint = Color(nsColor: status.nsColor), danger = status == .dangerous
         Label {
-            Text(status == .unclassified ? "New" : status.title).foregroundStyle(.primary)
+            Text(status == .unclassified ? "New" : status.title).foregroundStyle(danger ? DS.onDanger : .primary)
         } icon: {
-            Image(systemName: status.symbol).foregroundStyle(tint)
+            Image(systemName: status.symbol).foregroundStyle(danger ? DS.onDanger : tint)
         }
         .font(.system(size: 11, weight: .semibold))
         .labelStyle(.titleAndIcon)
         .padding(.horizontal, 7)
         .padding(.vertical, 2)
         // Light needs a stronger tint and edge: at dark's 16% the pill vanished on a white row.
-        .background(Capsule().fill(tint.opacity(scheme == .dark ? 0.16 : 0.22)))
-        .overlay(Capsule().strokeBorder(tint.opacity(scheme == .dark ? 0.45 : 0.65), lineWidth: scheme == .dark ? 0.5 : 0.75))
+        .background(Capsule().fill(danger ? DS.dangerFill : tint.opacity(scheme == .dark ? 0.16 : 0.22)))
+        .overlay(Capsule().strokeBorder(danger ? .clear : tint.opacity(scheme == .dark ? 0.45 : 0.65), lineWidth: scheme == .dark ? 0.5 : 0.75))
         .lineLimit(1)
         .fixedSize()
     }

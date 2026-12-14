@@ -42,6 +42,13 @@ the ones a machine can check.
   Never the accent colour for something that must be noticed: it can be graphite. Always with an icon or a word, never colour alone.
   A fill in the attention colour (a count badge) uses `DS.attention`, a deeper orange: the system orange reads as yellow
   in Dark Mode, more so under Liquid Glass.
+- **A danger sign is bright red with white on it:** a dangerous verdict or story card, *Known bad*, *Untrusted*, a red
+  chip, the *Dangerous* pill. It fills with `DS.dangerFill` and writes in `DS.onDanger`, never red words on a pale red
+  tint, which read as old paint. Red text on its own (an error line) stays plain red.
+  Chips on a danger sign are `OnDangerChip`: an important one solid white with red words, a minor one a quiet white
+  veil, so they read on the red and apart from each other. A page or window backdrop never wears the
+  severity: the card carries it. A card in a list (a story in Stories) stays neutral too: its icon and its signs carry
+  the red, through `dangerSign()`.
 - **Code colours** (`DS.Code`) are purple, blue, indigo and grey. Never red or green: in a difference those say removed
   and added.
 - **Area colours say which page you're on, never a status:** Files indigo, Network Firewall teal, Events blue, Patterns pink (`AreaAccent`). They

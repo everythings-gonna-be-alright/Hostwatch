@@ -150,10 +150,9 @@ struct HeavyStrip: View {
 
 private struct UntrustedTag: View {
     var body: some View {
-        Text("Untrusted").font(.system(size: 10, weight: .semibold)).foregroundStyle(.red)
+        Text("Untrusted").font(.system(size: 10, weight: .semibold))
             .padding(.horizontal, 6).padding(.vertical, 1)
-            .background(Capsule().fill(Color.red.opacity(0.12)))
-            .overlay(Capsule().strokeBorder(Color.red.opacity(0.35), lineWidth: 0.5))
+            .dangerSign()
             .help("Unsigned, ad-hoc, quarantined or from a download or temp folder")
     }
 }

@@ -1,6 +1,6 @@
 // Demo mode exists only in the demo build: DEMO=1 ./scripts/build-app.sh (Swift flag -DDEMO).
 #if DEMO
-import Foundation
+import AppKit
 
 /// `Hostwatch --demo <folder> [scene]`: the app filled with made-up activity of a made-up user, for screenshots.
 /// Everything it keeps goes to <folder>; it never connects to the collector. It refuses to run under the real
@@ -13,7 +13,9 @@ enum Demo {
     static let epoch = Date()
     static let flag = "--demo"
     static let home = "/Users/alex"
-    static let scenes = ["hud", "events", "live", "running", "patterns", "stories", "network", "map", "firewall", "protection", "watch", "welcome", "update", "access", "off", "settings", "tabtiming", "resizetiming", "runningtiming", "sectiontiming", "chattiming", "storytime", "assistant"]
+    /// The black window behind the demo for screenshots (HOSTWATCH_DEMO_BACKDROP), kept while the demo runs.
+    @MainActor static var backdrop: NSWindow?
+    static let scenes = ["hud", "events", "live", "running", "patterns", "stories", "network", "map", "firewall", "protection", "watch", "welcome", "update", "access", "off", "settings", "tabtiming", "resizetiming", "runningtiming", "sectiontiming", "chattiming", "storytime", "assistant", "agents", "voice", "composer"]
 
     static func configure(_ args: [String]) {
         guard let i = args.firstIndex(of: flag) else { return }
