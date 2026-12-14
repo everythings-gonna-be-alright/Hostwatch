@@ -156,7 +156,7 @@ extension AppDelegate {
         let story = StoryEngine.networkStory(about: [remote], in: stories.stories)
         if let story { snapshot.story = StoryEngine.evidence(for: story) }
         let details = IncomingDetails(snapshot)
-        let window = SecondaryWindow.make(title: "Ask AI: \(snapshot.title)", size: NSSize(width: 780, height: 820), root: IncomingDetailView(
+        let window = SecondaryWindow.make(title: "Ask AI", size: NSSize(width: 780, height: 820), root: IncomingDetailView(
             details: details, analysis: details.analysis,
             openStory: story.map { s in { [weak self] in self?.openStoryDetails(s) } }))
         let closing = ObjectIdentifier(window)            // which window: the notification itself stays on its side

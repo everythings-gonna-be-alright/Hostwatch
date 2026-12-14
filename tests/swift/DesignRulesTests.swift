@@ -58,6 +58,15 @@ import Testing
 
     /// DESIGN.md §4: every state has its room. A mark on a corner pushed out with `.offset` is cut by a scroll view or a
     /// card's clip (the Agents rail's count was): `cornerMark` puts the overhang inside the frame.
+    /// DESIGN.md §1: a window's title is its kind (Story, Watch Closely), never the thing's name: a story's or a
+    /// prompt's long title filled the title bar, and the page under it says it anyway.
+    @Test func windowTitlesNameTheKindOnly() throws {
+        let named = try Regex(#"SecondaryWindow\.make\(title: "[^"\n]*\\\("#)
+        for f in try Self.uiFiles() {
+            #expect(f.text.firstMatch(of: named) == nil, "\(f.name): a window titled with a name, use its kind only (DESIGN.md §1)")
+        }
+    }
+
     @Test func cornerMarksStayInTheirFrame() throws {
         let corner = try Regex(#"\.overlay\(alignment: \.(top|bottom)(Leading|Trailing)\)"#)
         let pushed = try Regex(#"\.offset\(x: -?[1-9]"#)
