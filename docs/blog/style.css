@@ -136,6 +136,31 @@ svg.scene { width: 100%; max-width: 1100px; overflow: visible; }
 @keyframes hr-tilt { 0% { transform:rotate(0deg) } 44.8% { transform:rotate(0deg) } 47.8% { transform:rotate(-6deg) } 52.8% { transform:rotate(-6deg) } 55.8% { transform:rotate(0deg) } 64.8% { transform:rotate(0deg) } 66.8% { transform:rotate(-10deg) } 70.8% { transform:rotate(0deg) } 100% { transform:rotate(0deg) } }
 @keyframes hr-ant { 0% { transform:rotate(0) } 39.8% { transform:rotate(0) } 41.8% { transform:rotate(14deg) } 43.8% { transform:rotate(-8deg) } 46.3% { transform:rotate(0) } 66.3% { transform:rotate(0) } 68.3% { transform:rotate(12deg) } 70.8% { transform:rotate(-5deg) } 72.8% { transform:rotate(0) } 100% { transform:rotate(0) } }
 @keyframes hr-shadow { 0% { opacity:0 } 39.8% { opacity:0 } 41.8% { opacity:1 } 74.8% { opacity:1 } 76.8% { opacity:0 } 100% { opacity:0 } }
+/* Arrows from the words to the screenshot they describe: drawn by hand, they draw themselves in view, the head lands
+   with a little overshoot, then the arrow nudges toward the picture now and then. */
+.pointer { display: flex; height: 96px; margin: 2px 0 -44px; position: relative; z-index: 1; pointer-events: none; }
+.pointer.l { justify-content: flex-start; padding-left: 10%; }
+.pointer.r { justify-content: flex-end; padding-right: 10%; }
+.pointer svg { width: 176px; height: auto; overflow: visible; filter: drop-shadow(0 0 6px rgba(143,178,255,.35)); }
+.pointer path { fill: none; stroke: #a9b6ff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pointer .head { transform-box: view-box; }
+.pointer.l .head { transform-origin: 122px 70px; }
+.pointer.r .head { transform-origin: 20px 70px; }
+@media (prefers-reduced-motion: no-preference) {
+  .pointer .stroke { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .pointer .head { opacity: 0; transform: scale(0); }
+  .pointer.in .stroke { animation: pointer-draw .9s cubic-bezier(.6,0,.25,1) forwards; }
+  .pointer.in .head { animation: pointer-pop .5s .8s cubic-bezier(.3,1.8,.5,1) forwards; }
+  .pointer.in svg { animation: pointer-nudge 4s 2s ease-in-out infinite; }
+  .pointer.r.in svg { animation-name: pointer-nudge-r; }
+}
+@keyframes pointer-draw { to { stroke-dashoffset: 0; } }
+@keyframes pointer-pop { 0% { opacity: 1; transform: scale(0) rotate(-25deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+/* Anticipation (a small pull back), the push toward the picture, a settle: then still for most of the loop. */
+@keyframes pointer-nudge { 0%, 70%, 100% { transform: translate(0, 0); } 76% { transform: translate(-2px, -2px); } 84% { transform: translate(4px, 5px); } 92% { transform: translate(0, 0); } }
+@keyframes pointer-nudge-r { 0%, 70%, 100% { transform: translate(0, 0); } 76% { transform: translate(2px, -2px); } 84% { transform: translate(-4px, 5px); } 92% { transform: translate(0, 0); } }
+@media (max-width: 640px) { .pointer { height: 54px; margin-bottom: -18px; } .pointer svg { width: 96px; } }
+
 /* Screenshots of a small window: drawn smaller than the full-window ones. */
 figure.narrow { max-width: 620px; margin-left: auto; margin-right: auto; }
 @keyframes logs-r { from { transform: translateX(-50%); } to { transform: translateX(0); } }
