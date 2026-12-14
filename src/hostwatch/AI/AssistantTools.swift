@@ -365,6 +365,11 @@ struct AssistantReply: Equatable {
             rest = end.map { String(after[$0.upperBound...]) } ?? ""
         }
         kept += rest
+        // A model falls back to its own tool format, <invoke name="…"><parameter …>: printed, it showed the tags.
+        if calls.isEmpty, kept.contains(Self.xmlCall) {
+            calls = kept.matches(of: Self.xmlCall).map { Self.xmlRequest(tool: String($0.1), body: String($0.2)) }
+            kept = kept.replacing(Self.xmlCall, with: "").replacing(Self.xmlWrapper, with: "")
+        }
         // A model forgets the fence: a reply that is only a request still counts, and so does a request on a line of its
         // own after a sentence ("I'll trace that one." then {"tool": …}). Printed as text, it showed raw JSON.
         if calls.isEmpty, kept.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") {
@@ -407,6 +412,31 @@ struct AssistantReply: Equatable {
         return whole.isEmpty ? json.split(separator: "\n").flatMap(parse) : whole
     }
 
+    /// `<invoke name="search_events"><parameter name="query">git</parameter></invoke>`, any namespace prefix.
+    nonisolated(unsafe) private static let xmlCall =
+        /<(?:[\w-]+:)?invoke\s+name\s*=\s*"([^"]{1,60})"\s*>(.*?)<\/(?:[\w-]+:)?invoke\s*>/.dotMatchesNewlines()   // immutable
+    nonisolated(unsafe) private static let xmlParameter =
+        /<(?:[\w-]+:)?parameter\s+name\s*=\s*"([^"]{1,60})"\s*>(.*?)<\/(?:[\w-]+:)?parameter\s*>/.dotMatchesNewlines()   // immutable
+    /// The block around the calls, and where one starts while it is still being written.
+    nonisolated(unsafe) private static let xmlWrapper = /<\/?(?:[\w-]+:)?function_calls\s*>/   // immutable
+    nonisolated(unsafe) private static let xmlStart = /<(?:[\w-]+:)?(?:function_calls|invoke)\b/   // immutable
+
+    /// One XML request as the JSON one: a whole number, true or false, a list or an object is read as such, else text.
+    /// A number only when it reads back the same: a story id like 01234567 stays text, its zero kept.
+    private static func xmlRequest(tool: String, body: String) -> AssistantCall {
+        var args: [String: Any] = [:]
+        for m in body.matches(of: xmlParameter) {
+            let raw = m.2.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let n = Int(raw), String(n) == raw { args[String(m.1)] = n }
+            else if raw == "true" || raw == "false" { args[String(m.1)] = raw == "true" }
+            else if raw.hasPrefix("[") || raw.hasPrefix("{"),
+                    let any = try? JSONSerialization.jsonObject(with: Data(raw.utf8)) { args[String(m.1)] = any }
+            else { args[String(m.1)] = raw }
+        }
+        let json = (try? JSONSerialization.data(withJSONObject: args, options: [.sortedKeys])).map { String(decoding: $0, as: UTF8.self) }
+        return AssistantCall(tool: String(tool.prefix(60)), arguments: json ?? "{}")
+    }
+
     nonisolated(unsafe) private static let card = /\[\[\s*(story|domain|process|agent|place)\s*:\s*([^\]\n]{1,260})\]\]/.ignoresCase()   // immutable
 
     /// `<br>`, `</br>`, `<br/>`: a model writing HTML line breaks into plain text.
@@ -434,6 +464,7 @@ struct AssistantReply: Equatable {
         var text = partial.components(separatedBy: "</think>").last ?? partial
         if text.hasPrefix("<think>") || text.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("{") { return "" }
         if let fence = text.range(of: "```") { text = String(text[..<fence.lowerBound]) }
+        if let xml = text.firstMatch(of: xmlStart) { text = String(text[..<xml.range.lowerBound]) }
         if let bare = text.range(of: "\n{\"tool\"") ?? text.range(of: "\n{ \"tool\"") { text = String(text[..<bare.lowerBound]) }
         text = text.replacing(lineBreakTag, with: "\n")
         if let open = text.range(of: "[[", options: .backwards), !text[open.upperBound...].contains("]]") { text = String(text[..<open.lowerBound]) }
