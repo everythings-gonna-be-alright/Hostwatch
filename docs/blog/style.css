@@ -136,6 +136,7 @@ svg.scene { width: 100%; max-width: 1100px; overflow: visible; }
 @keyframes hr-tilt { 0% { transform:rotate(0deg) } 44.8% { transform:rotate(0deg) } 47.8% { transform:rotate(-6deg) } 52.8% { transform:rotate(-6deg) } 55.8% { transform:rotate(0deg) } 64.8% { transform:rotate(0deg) } 66.8% { transform:rotate(-10deg) } 70.8% { transform:rotate(0deg) } 100% { transform:rotate(0deg) } }
 @keyframes hr-ant { 0% { transform:rotate(0) } 39.8% { transform:rotate(0) } 41.8% { transform:rotate(14deg) } 43.8% { transform:rotate(-8deg) } 46.3% { transform:rotate(0) } 66.3% { transform:rotate(0) } 68.3% { transform:rotate(12deg) } 70.8% { transform:rotate(-5deg) } 72.8% { transform:rotate(0) } 100% { transform:rotate(0) } }
 @keyframes hr-shadow { 0% { opacity:0 } 39.8% { opacity:0 } 41.8% { opacity:1 } 74.8% { opacity:1 } 76.8% { opacity:0 } 100% { opacity:0 } }
+
 /* Screenshots of a small window: drawn smaller than the full-window ones. */
 figure.narrow { max-width: 620px; margin-left: auto; margin-right: auto; }
 @keyframes logs-r { from { transform: translateX(-50%); } to { transform: translateX(0); } }
