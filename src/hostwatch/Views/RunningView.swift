@@ -255,6 +255,19 @@ enum ProcessIcons {
     }
 }
 
+/// The launches of the listed processes, by pid, from this session's events.
+struct LaunchIndex {
+    private let byPid: [Int: [ActivityEvent]]
+
+    init(_ events: [ActivityEvent], pids: Set<Int>) {
+        var out: [Int: [ActivityEvent]] = [:]
+        for e in events where e.kind == .exec && pids.contains(e.pid) { out[e.pid, default: []].append(e) }
+        byPid = out
+    }
+
+    func launch(pid: Int, start: Double) -> ActivityEvent? { byPid[pid].flatMap { TimeTravel.launch(in: $0, pid: pid, start: start) } }
+}
+
 // MARK: - View
 
 struct RunningProcessesView: View {
@@ -262,8 +275,9 @@ struct RunningProcessesView: View {
     let signatures: SignatureStore
     @StateObject private var pulse = Pulse()
     let search: String
-    /// This session's events: launches recorded in them are marked and can be asked about.
-    let history: [ActivityEvent]
+    /// This session's launches of the processes listed: marked, and they can be asked about. Never the whole history:
+    /// a row's closures keep what the view holds, and each row kept its own copy of every event (4 GB in 0.30.0).
+    let launches: LaunchIndex
     let showSpawn: (RunningRow) -> Void
     let actions: HUDActions
     var grouping = EventGrouping.none
@@ -278,8 +292,7 @@ struct RunningProcessesView: View {
         let q = search.trimmingCharacters(in: .whitespaces).lowercased()
         let rows = RunningRow.grouped(running.rows.filter { $0.matches(q) }.sorted(using: running.sortOrder),
                                       by: grouping, sessions: sessions)
-        let launches = Dictionary(grouping: history.lazy.filter { $0.kind == .exec }, by: \.pid)
-        let launchEvent = { (pid: Int, start: Double) in launches[pid].flatMap { TimeTravel.launch(in: $0, pid: pid, start: start) } }
+        let launchEvent = { [launches] (pid: Int, start: Double) in launches.launch(pid: pid, start: start) }
         // Cards, as the Events list: the charts, the table and the details each in rounded glass.
         VStack(spacing: 8) {
             if let charts { charts.listCard() }

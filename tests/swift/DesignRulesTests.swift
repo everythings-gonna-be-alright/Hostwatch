@@ -67,6 +67,15 @@ import Testing
         }
     }
 
+    /// No view gets the whole live history: a table's rows keep what their closures captured, and Running Now's each
+    /// kept a copy of every event (4 GB in 0.30.0). Pass what the view shows, built from it (`LaunchIndex`).
+    @Test func noViewHoldsTheWholeHistory() throws {
+        for f in try Self.uiFiles() where f.name.hasSuffix("View.swift") {
+            #expect(!f.text.contains(": model.history,") && !f.text.contains(": model.history)"),
+                    "\(f.name): a view is handed model.history, pass what it shows instead (MemoryLeakTests, RunningNowMemory)")
+        }
+    }
+
     @Test func cornerMarksStayInTheirFrame() throws {
         let corner = try Regex(#"\.overlay\(alignment: \.(top|bottom)(Leading|Trailing)\)"#)
         let pushed = try Regex(#"\.offset\(x: -?[1-9]"#)

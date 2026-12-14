@@ -1,5 +1,7 @@
 import Foundation
 import Testing
+import SwiftUI
+import AppKit
 @testable import Hostwatch
 
 /// The collector runs for days as root: its caches must stay bounded by what they hold, never grow with traffic.
@@ -135,5 +137,56 @@ import Testing
         #expect(count == 2400 * 64)
         // The storage, not the process's footprint (other tests run alongside): the bug kept all 300 MB here.
         #expect(most < 2_000_000, "the reader's buffer held \(most / 1_000_000) MB")
+    }
+}
+
+/// Running Now's table keeps its rows' state as long as it lives, and with it whatever their closures captured. Those
+/// captured the view, which held the whole history: every row made after an event arrived kept its own copy of all of
+/// them (0.30.0 reached 4 GB within the hour). Views are not part of the performance budget, so this test hosts one.
+@MainActor @Suite(.serialized) struct RunningNowMemory {
+    func info(_ pid: Int) -> RunningProcessInfo {
+        RunningProcessInfo(pid: pid, ppid: 1, start: 1_800_000_000, uid: 501, user: "alex", name: "proc\(pid)", path: "/usr/bin/proc\(pid)",
+                           args: "proc\(pid) --serve", cpu: Double(pid % 30), cpuTime: 1, mem: 1_000_000, threads: 4)
+    }
+
+    static let net = ActivityEvent(kind: .net, time: "10:00:00", pid: 9999, ppid: 1, name: "node", proc: "/opt/homebrew/bin/node",
+                                   target: "registry.npmjs.org:443", extra: "TCP", parent: "")
+    /// One block of events with shared strings, so freeing it gives its memory back (a footprint can't tell a leak from
+    /// the allocator keeping the pages of many small freed strings), and a few launches of listed processes.
+    func history(_ n: Int) -> [ActivityEvent] {
+        var h = Array(repeating: Self.net, count: n)
+        for i in 0..<20 { h[i * 50] = ActivityEvent(kind: .exec, time: "10:00:00", pid: i, ppid: 1, name: "proc\(i)", proc: "/usr/bin/proc\(i)",
+                                                    target: "/usr/bin/proc\(i)", extra: "", parent: "") }
+        return h
+    }
+
+    @Test func rowsKeepNoCopyOfTheHistory() throws {
+        let running = RunningProcesses()
+        running.showing = true
+        defer { running.showing = false }
+        running.receive((0..<300).map(info))
+        let signatures = SignatureStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("running-mem-\(UUID().uuidString)"))
+        let actions = HUDActions(openFullScreen: {}, openExclusions: {}, toggleCollector: {}, quit: {}, askAI: { _ in })
+        func view(_ events: [ActivityEvent]) -> some View {
+            RunningProcessesView(running: running, signatures: signatures, search: "", launches: LaunchIndex(events, pids: Set(running.rows.map(\.pid))),
+                                 showSpawn: { _ in }, actions: actions).frame(width: 1200, height: 900)
+        }
+        let host = NSHostingView(rootView: AnyView(view(history(60_000))))
+        host.frame = NSRect(x: 0, y: 0, width: 1200, height: 900)
+        let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = host
+        func settle() { host.layoutSubtreeIfNeeded(); host.display(); RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+        settle()
+        let before = ResourceCost.sample().footprint
+        // Each new history is a new array, as when events arrive; the list refreshes with it.
+        for _ in 1...12 {
+            host.rootView = AnyView(view(history(60_000)))
+            running.receive((0..<300).map(info))
+            settle()
+        }
+        let grew = ResourceCost.sample().footprint - before
+        // With the leak this grew 58 MB, without it 1 MB: kept copies of the history, not noise.
+        #expect(grew < 20_000_000, "Running Now grew \(grew / 1_000_000) MB over 12 histories: its rows keep copies of them")
+        window.contentView = nil
     }
 }

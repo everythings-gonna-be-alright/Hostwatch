@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **Memory stays low** – Running Now kept a copy of every event for each of its rows, gigabytes within the hour.
+
 ## 0.30.0 – Agentic UI
 
 ### New

@@ -274,7 +274,7 @@ struct ActivityWindowView: View {
                                })
                 case .running:
                     RunningProcessesView(running: running, signatures: signatures, search: model.searchText,
-                                         history: model.history, showSpawn: { row in
+                                         launches: LaunchIndex(model.history, pids: Set(running.rows.map(\.pid))), showSpawn: { row in
                                              if let start = row.started { actions.showSpawn(row.pid, start) }
                                          }, actions: actions, grouping: model.eventGrouping,
                                          sessions: shownSessions.map { .init(id: $0.id, topic: $0.topic, facts: $0.facts, agent: $0.agent, pids: $0.pids) },
