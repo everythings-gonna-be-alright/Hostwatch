@@ -15,6 +15,12 @@ struct AssistantBar: View {
 
     var body: some View {
         HStack(spacing: DS.Space.s) {
+            // Blip in colour, as in the chat: it thinks while the assistant works and listens while you speak. A click
+            // opens the chat beside the page.
+            Button { panel.show(full: false) } label: { AssistantBlip(assistant: assistant, voice: voice, size: 26).contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .help("Open the chat")
+                .accessibilityLabel("Open the chat")
             TextField("Ask about this Mac", text: $assistant.draft, prompt: Text(settings.commandsOnly ? "Say what to open, filter or select" : "Ask about this Mac, or say what to open"))
                 .textFieldStyle(.plain)
                 .focused($typing)
