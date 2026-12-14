@@ -4,48 +4,26 @@
 
 ### New
 
-- **An assistant on every page** – ask in the field at the bottom (⌥⌘A) or say it (⌥⌘S, English or Ukrainian, turned into text on this Mac). Answers come above the field or in the chat (⇧⌥⌘A) as lists, charts and maps you can act on. Blip, a little robot, shows how your question is going.
-- **It acts only with you** – it reads and opens pages. Quitting an app, allowing what got noisy or clearing Found asks for Touch ID. *Commands only* keeps UI commands such as *Open the firewall* with no AI, and *Settings ▸ AI* turns it all off.
-- **Any AI, or your own** – Claude Code, Codex or Gemini CLI, an API key for Claude, OpenAI or Gemini, an OpenAI-compatible server, or Apple's on-device model, for the assistant, Ask AI, Classify and Suggest Rules.
-- **What a process does, as a map** – who started it, what it ran, opened and reached, and where its CPU and memory go, in the assistant and Watch Closely. Top processes and usage charts for any recorded time.
-- **Coding agents, step by step** – every Claude Code prompt with its reasoning, replies and tool calls, joined to what the Mac saw: trace, timeline, graph and changes. Sessions in a sidebar, *Needs a Look* to review, Pause and Stop, Project Limits, and the menu bar.
-- **Codex and Gemini guarded too** – the guard's hook and the read-only MCP server work with Codex CLI and Gemini CLI.
-- **Pattern Composer** (⇧⌘P) – say what work you do or pick a kind, and approve its new patterns together with Touch ID. Risky ones are left for you.
-- **Far fewer questions** – allow, ask or block new launches by kind (on a busy day, 483 questions became 34), one command asks once, *Always Allow in Folder*, and answers you gave three times count as decisions.
-- **Stories name their attack steps** – each with its MITRE ATT&CK technique, what could come next, and Ask AI compares the story with published Mac attacks.
-- **Notifications** – new stories, attempts to reach this Mac, new open ports and failed threat-list updates, each with its switch in *Settings ▸ Notifications*.
-- **Why it is blocked** – the network map says who stopped a destination, why and when, and Ask AI says who tried to reach this Mac.
-- **A better MCP server** – eight new tools (protection, decisions, devices, rules, threat matches, top processes, usage, blocked connections), ready questions and MCP Apps. Speaks MCP 2026-07-28 and earlier.
-- **Settings, redesigned** – eleven pages in a glass sidebar with search, each showing its current value, with Restore Defaults and Undo.
-- **Protect only the places you add** – leave the built-in sensitive places out of Protected Files and Folders.
-- **Events per second** – in the Events footer, the HUD and Time Travel.
-- **Turning protection off asks first.**
+- **An assistant on every page** – type (⌥⌘A) or say it (⌥⌘S). Answers come as lists, charts and maps you can act on, from Claude, Codex, Gemini, an API key, your own server or Apple's on-device model. It changes nothing without Touch ID, and *Settings ▸ AI* turns it off.
+- **Coding agents, step by step** – each Claude Code prompt joined to what the Mac saw, as a trace, timeline, graph and changes, with *Needs a Look*, Pause and Stop. Codex and Gemini CLI are guarded too.
+- **What a process does, as a map** – who started it, what it ran, opened and reached, and where its CPU and memory go.
+- **Far fewer questions** – new launches by kind (on a busy day, 483 questions became 34), one command asks once, and Pattern Composer (⇧⌘P) approves a kind of work together.
+- **Stories name their attack steps** – each with its MITRE ATT&CK technique, and what could come next.
+- **Notifications** – new stories, attempts to reach this Mac and new open ports.
+- **A better MCP server** – eight new tools, ready questions and MCP Apps.
+- **Settings, redesigned** – one sidebar with search.
 
 ### Faster and lighter
 
-- **About a fifth of one CPU core at idle**, down from a whole core on our test Mac: animations rest between changes, events arrive in batches four times a second, and hidden pages and clocks stop.
-- **Tabs and sections switch at once** – each page stays ready. Running Now's 800 processes appear in about 10 ms instead of 250.
-- **Smooth window resizing** – a step takes about 9 ms on Events, down from 46 to 59.
-- **The chat opens without a stall**, and automatic suggestions run every ten minutes or so, spending less of your Claude plan.
+- **About a fifth of one CPU core at idle**, down from a whole core, and tabs, resizing and the chat answer at once.
 
 ### Fixes
 
-- **Windows named by their kind** – *Story*, *Watch Closely* or *Ask AI*, not the whole story or prompt in the title bar.
-- **Danger reads at a glance** – a dangerous verdict, story or sign is bright red with white words, and no window washes red.
-- **Far fewer false stories** – `eval`, a `|` in quotes, a file named in a command, a quote inside `-c` and a Swift build no longer raise one. An agent running `curl … | sh` now does, and one package's stopped attempts are one story.
-- **Claude Code is known by Anthropic's signature**, wherever it is installed, and its long commands are recorded whole.
-- **Always Allow sticks for held launches** – a launch from a fresh fork could miss your decisions.
-- **Apple's own code counts as Apple** – Xcode's tools and the iOS Simulator no longer ask as an untrusted developer.
-- **Swift builds start under Protection**, and what your tests start goes on at once, watched.
-- **Fewer repeat questions** – *Allow for This Session* on the second *Allow Once*, and one git fetch pattern per host.
-- **The firewall names more programs**, and devices reaching this Mac show their IPv4 address.
-- **Hold is gone** – Protection already holds what it froze. The page is now *Heavy Processes*.
-- **Blocked, not Dangerous** – the status Always Block sets says what it does. Stories keep Dangerous.
-- **⌘A no longer freezes** Patterns or Events with thousands of rows.
-- **Windows keep their size** – the main window stays at least 1,240 × 720, and long lists scroll inside the other windows.
-- **Collector log** – every line has a timestamp, and past 5 MB the log rotates.
-- **Calmer pages** – a grey Events page, a slate Patterns page, clearer Protection cards and questions, and whole times in a narrow window.
-- **Times read in hours and days**, and the assistant answers in your language.
+- **Far fewer false stories and repeat questions** – Claude Code is known by its signature, and Apple's tools and Swift builds no longer ask.
+- **Always Allow sticks for held launches.**
+- **Danger reads at a glance** – bright red with white words, and calmer pages.
+- **Windows named by their kind**, and they keep their size.
+- **⌘A no longer freezes** long lists.
 
 ## 0.28.1 – Questions in a deck
 
