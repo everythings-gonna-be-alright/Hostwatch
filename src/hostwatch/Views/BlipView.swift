@@ -179,8 +179,8 @@ extension BlipMood {
     var busy: Bool { [.thinking, .crunching, .watching, .listening].contains(self) }
 }
 
-/// Blip for the assistant as it is now: listening while you speak, else the latest message's mood. In the chat and on
-/// the Ask bar. The answer above the bar carries no face.
+/// Blip for the assistant as it is now: listening while you speak, else the latest message's mood. On the Ask bar.
+/// The chat's header and the answer above the bar carry no face.
 struct AssistantBlip: View {
     @ObservedObject var assistant: Assistant
     @ObservedObject var voice: VoiceInput
