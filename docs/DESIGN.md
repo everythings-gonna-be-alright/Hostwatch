@@ -299,6 +299,8 @@ it never sets its own `.controlSize`. A small button next to a regular switch si
   downwards (`titleBarBlur()`), and the window opens over a full-screen Hostwatch. Without the blur, a page scrolled
   up ran into the traffic lights and the title. Its size is its own: content scrolls inside it and never grows it, it opens no
   larger than the screen, and `minSize` is the least the page works at.
+  Its title is its kind only (*Story*, *Watch Closely*, *Ask AI*, *Domain*, *Launch Chain*), never the thing's name:
+  a story's or a prompt's long title filled the title bar, and the page under it names it anyway. `DesignRules` checks it.
 - **Settings** is a `SecondaryWindow` without the title blur (`titleBlur: false`): a glass search field over a glass
   sidebar of pages, both below the traffic lights, never under them, and each page has a fixed header over its scrolling form.
   It opens on the page you left.

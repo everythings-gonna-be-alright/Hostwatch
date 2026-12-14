@@ -450,7 +450,7 @@ extension AppDelegate {
             hosts: Array(Set(connections.map(\.host).filter { !$0.isEmpty }).sorted().prefix(6)), baseline: false)
         let details = DomainDetails(record: record, connections: Array(connections.prefix(200)),
                                     knownBad: intel.reason(forDomain: domain))
-        let window = SecondaryWindow.make(title: "Domain: \(domain)", size: NSSize(width: 780, height: 820), root: DomainDetailView(
+        let window = SecondaryWindow.make(title: "Domain", size: NSSize(width: 780, height: 820), root: DomainDetailView(
             details: details, analysis: details.analysis, domains: domains,
             markKnown: { [weak self] known in self?.domains.setKnown([domain], known) },
             showInTimeline: { [weak self] date in self?.showInTimeline(date) }))
@@ -469,7 +469,7 @@ extension AppDelegate {
     /// The whole chain of a story, event by event (double-click a story).
     func openStoryDetails(_ story: Story) {
         let details = StoryDetails(story: story, historyDirectory: history.directory, live: model.history)
-        let window = SecondaryWindow.make(title: "Story: \(story.title)", size: NSSize(width: 820, height: 760)) { close in
+        let window = SecondaryWindow.make(title: "Story", size: NSSize(width: 820, height: 760)) { close in
             StoryDetailView(details: details, actions: actions,
                             dismiss: { [weak self] in self?.stories.dismiss(story.id); close() },
                             ignore: { [weak self] in self?.stories.notAThreat(story.id); close() })

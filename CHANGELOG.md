@@ -30,6 +30,7 @@
 
 ### Fixes
 
+- **Windows named by their kind** – *Story*, *Watch Closely* or *Ask AI*, not the whole story or prompt in the title bar.
 - **Danger reads at a glance** – a dangerous verdict, story or sign is bright red with white words, and no window washes red.
 - **Far fewer false stories** – `eval`, a `|` in quotes, a file named in a command, a quote inside `-c` and a Swift build no longer raise one. An agent running `curl … | sh` now does, and one package's stopped attempts are one story.
 - **Claude Code is known by Anthropic's signature**, wherever it is installed, and its long commands are recorded whole.
