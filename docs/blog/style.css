@@ -136,21 +136,8 @@ svg.scene { width: 100%; max-width: 1100px; overflow: visible; }
 @keyframes hr-tilt { 0% { transform:rotate(0deg) } 44.8% { transform:rotate(0deg) } 47.8% { transform:rotate(-6deg) } 52.8% { transform:rotate(-6deg) } 55.8% { transform:rotate(0deg) } 64.8% { transform:rotate(0deg) } 66.8% { transform:rotate(-10deg) } 70.8% { transform:rotate(0deg) } 100% { transform:rotate(0deg) } }
 @keyframes hr-ant { 0% { transform:rotate(0) } 39.8% { transform:rotate(0) } 41.8% { transform:rotate(14deg) } 43.8% { transform:rotate(-8deg) } 46.3% { transform:rotate(0) } 66.3% { transform:rotate(0) } 68.3% { transform:rotate(12deg) } 70.8% { transform:rotate(-5deg) } 72.8% { transform:rotate(0) } 100% { transform:rotate(0) } }
 @keyframes hr-shadow { 0% { opacity:0 } 39.8% { opacity:0 } 41.8% { opacity:1 } 74.8% { opacity:1 } 76.8% { opacity:0 } 100% { opacity:0 } }
-/* A thin white line from the words to the screenshot they describe: a dot where it starts, a short head where it
-   lands. It draws itself once when it comes into view. */
-.pointer { display: flex; justify-content: center; height: 72px; margin: 6px 0 -30px; position: relative; z-index: 1; pointer-events: none; }
-.pointer svg { width: 20px; height: 72px; overflow: visible; }
-.pointer path { fill: none; stroke: rgba(255,255,255,.7); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
-.pointer .dot { fill: rgba(255,255,255,.7); }
-@media (prefers-reduced-motion: no-preference) {
-  .pointer .stroke { stroke-dasharray: 1; stroke-dashoffset: 1; }
-  .pointer .dot, .pointer .head { opacity: 0; }
-  .pointer.in .dot { animation: pointer-fade .3s ease-out forwards; }
-  .pointer.in .stroke { animation: pointer-draw .7s .15s cubic-bezier(.4,0,.2,1) forwards; }
-  .pointer.in .head { animation: pointer-fade .25s .8s ease-out forwards; }
-}
-@keyframes pointer-draw { to { stroke-dashoffset: 0; } }
-@keyframes pointer-fade { to { opacity: 1; } }
+/* A short, faint line from the words down to the screenshot they describe. */
+.pointer { width: 1px; height: 36px; margin: 10px auto -18px; background: rgba(255,255,255,.28); }
 
 /* Screenshots of a small window: drawn smaller than the full-window ones. */
 figure.narrow { max-width: 620px; margin-left: auto; margin-right: auto; }
