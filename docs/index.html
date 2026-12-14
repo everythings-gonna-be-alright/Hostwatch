@@ -421,7 +421,26 @@
   .tile .img::after { content: ""; position: absolute; inset: auto 0 0 0; height: 90px; background: linear-gradient(180deg, transparent, var(--bg-raise)); }
   .t-7 { grid-column: span 7; } .t-5 { grid-column: span 5; } .t-4 { grid-column: span 4; } .t-8 { grid-column: span 8; }
   .t-6 { grid-column: span 6; }
-  @media (max-width: 900px) { .t-7, .t-5, .t-4, .t-8, .t-6 { grid-column: span 12; } }
+  .t-12 { grid-column: span 12; }
+  .img.crop-ask img { width: 980px; left: -150px; top: -230px; }
+  .img.crop-agents img { width: 1180px; left: 28px; top: 0; }
+  .img.blip-tile { display: grid; place-items: center; }
+  .img.blip-tile .blip-art { position: static; width: 220px; height: auto; overflow: visible; }
+  @media (prefers-reduced-motion: no-preference) {
+    .blip-art .bob { animation: blip-bob 3.2s ease-in-out infinite; }
+    .blip-art .wave { animation: blip-wave 1.6s ease-in-out infinite; transform-origin: 99px 78px; transform-box: view-box; }
+    .blip-art .signal { animation: blip-signal 2.6s ease-out infinite; transform-origin: 60px 11px; transform-box: view-box; }
+  }
+  .blip-art .signal { opacity: 0; }
+  @keyframes blip-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes blip-wave { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-14deg); } }
+  @keyframes blip-signal { 0% { transform: scale(.6); opacity: .8; } 100% { transform: scale(2.2); opacity: 0; } }
+  /* The AI providers it works with: their own marks, one colour. */
+  .providers { list-style: none; padding: 0; margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .providers li { display: flex; align-items: center; gap: 9px; margin: 0; padding: 9px 14px; border: 1px solid var(--line); border-radius: 999px;
+                  background: var(--bg-raise); font-size: 14px; color: var(--text); }
+  .providers svg { width: 18px; height: 18px; fill: currentColor; }
+  @media (max-width: 900px) { .t-7, .t-5, .t-4, .t-8, .t-6, .t-12 { grid-column: span 12; } }
   /* A pair of tiles side by side: the same width, and both pictures drawn the same way, at the app's real size
      (half the capture's pixels), from the same corner, so their text and controls match in size. A window bigger
      than the tile runs off its right edge, as a window does. */
@@ -566,6 +585,8 @@
     .img.crop-story img { width: 600px; left: -16px; }
     .img.crop-watch img { width: 560px; left: -13px; top: -14px; }
     .img.crop-running img { width: 700px; left: -10px; }
+    .img.crop-ask img { width: 760px; left: -130px; top: -170px; }
+    .img.crop-agents img { width: 760px; left: -10px; }
 
     /* Buttons: one comfortable row in the hero, a centered stack of equal width at the end. */
     .closing .actions { flex-direction: column; gap: 12px; }
@@ -636,7 +657,7 @@
     <div class="actions">
       <a class="btn light lg dl" href="https://github.com/everythings-gonna-be-alright/Hostwatch/releases/latest">Download for macOS</a>
       <a class="btn ghost lg" href="docs/">Docs</a>
-      <a class="link-arrow" href="https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog <span>↗</span></a>
+      <a class="link-arrow" href="blog/agentic-ui.html">What's new <span>→</span></a>
     </div>
     <p class="req">Free at home and at work · macOS 26 or later · Apple silicon and Intel</p>
     <details class="gk" id="open-it">
@@ -790,7 +811,7 @@
       <div class="tile t-7">
         <div class="text"><h3>Stories</h3>
           <p>Related suspicious steps, joined and scored. Every step with its command, file or address, one click from the timeline.</p></div>
-        <div class="img crop-story"><img src="images/site/story.webp" alt="A Dangerous story: xattr, CleanMyDisk, curl" loading="lazy"></div>
+        <div class="img crop-story"><img src="images/site/story.webp" alt="A Dangerous story: xattr, DiskTonic, curl" loading="lazy"></div>
       </div>
       <div class="tile t-5">
         <div class="text"><h3>Live HUD</h3>
@@ -828,7 +849,7 @@
     </div>
     <div class="trio">
       <div><h3>Watch, Ask, Strict</h3><p>Start with Watch: it only shows what it would block.</p></div>
-      <div><h3>Claude Code guard</h3><p>Claude Code's commands are checked before they run. The dangerous are blocked, the risky need your OK.</p></div>
+      <div><h3>Coding agent guard</h3><p>Claude Code, Codex and Gemini CLI commands are checked before they run. The dangerous are blocked, the risky need your OK.</p></div>
       <div><h3>Fails safe</h3><p>The redirect goes away when the collector stops, crashes, or its web check fails.</p></div>
     </div>
   </div>
@@ -846,7 +867,7 @@
       <div class="tile t-7">
         <div class="text"><h3>Watch Closely</h3>
           <p>A minute of everything one process does, in plain words, the risky things first. Then Claude or the on-device model explains it.</p></div>
-        <div class="img crop-watch"><img src="images/site/watch.webp" alt="Watch Closely: what CleanMyDisk did in a minute" loading="lazy"></div>
+        <div class="img crop-watch"><img src="images/site/watch.webp" alt="Watch Closely: what DiskTonic did in a minute" loading="lazy"></div>
       </div>
       <div class="tile t-5">
         <div class="text"><h3>Running Now</h3>
@@ -862,22 +883,84 @@
   </div>
 </section>
 
+<section id="assistant">
+  <div class="wrap">
+    <div class="label"><span class="num">5.0</span> Ask</div>
+    <div class="lead-row">
+      <h2>Ask your Mac what happened. <span class="quiet">Blip answers on every page.</span></h2>
+      <p>Type or say a question at the bottom of any page. The answer comes as a list, a chart or a map you can act
+        on, from the AI you choose. Not for you? One switch turns it off.</p>
+    </div>
+    <div class="bento">
+      <div class="tile t-7">
+        <div class="text"><h3>Ask, anywhere</h3>
+          <p>"What did DiskTonic do?" The answer opens above the Ask field: who started it, what it ran, opened and reached.</p></div>
+        <div class="img crop-ask"><img src="images/blog/agentic-ui/ask.webp" alt="Blip in the Ask field, with the answer and DiskTonic's map above it" loading="lazy"></div>
+      </div>
+      <div class="tile t-5">
+        <div class="text"><h3>Meet Blip</h3>
+          <p>Your assistant, with a terminal for a face. It shows how your question is going, and stays still when nothing happens.</p></div>
+        <div class="img blip-tile"><svg class="blip-art" viewBox="-14 -14 148 132" role="img" aria-label="Blip, the assistant, waving hello">
+      <defs>
+        <linearGradient id="blipBody" x1="20" y1="25" x2="100" y2="105" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9e6bff"/><stop offset="1" stop-color="#eb6be6"/></linearGradient>
+        <radialGradient id="blipShine" cx="42" cy="40" r="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <radialGradient id="blipHalo" cx="60" cy="66" r="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9e6bff" stop-opacity=".34"/><stop offset=".55" stop-color="#8fb2ff" stop-opacity=".12"/><stop offset="1" stop-color="#8fb2ff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle cx="60" cy="66" r="62" fill="url(#blipHalo)"/>
+      <g class="bob">
+        <path d="M60 31 Q60 22 60 15" stroke="#9e6bff" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        <circle class="light" cx="60" cy="11" r="9" fill="#fff" opacity=".25"/>
+        <circle cx="60" cy="11" r="6" fill="#fff"/>
+        <circle class="signal" cx="60" cy="11" r="7" fill="none" stroke="#7dffd4" stroke-width="2.2"/>
+        <path d="M21 78 Q10 80 12 92" stroke="#9e6bff" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <path class="wave" d="M99 78 Q112 74 110 58" stroke="#eb6be6" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <path d="M18 74 C18 46 36 30 60 30 C84 30 102 46 102 74 C102 94 92 104 80 104 C74 104 72 99 66 99 C62 99 58 104 52 104 C46 104 44 99 38 99 C26 99 18 92 18 74 Z" fill="url(#blipBody)"/>
+        <path d="M18 74 C18 46 36 30 60 30 C84 30 102 46 102 74 C102 94 92 104 80 104 C74 104 72 99 66 99 C62 99 58 104 52 104 C46 104 44 99 38 99 C26 99 18 92 18 74 Z" fill="url(#blipShine)"/>
+        <rect x="33" y="47" width="54" height="32" rx="14" fill="#17122b" stroke="#fff" stroke-opacity=".2"/>
+        <path d="M45 66 Q51 57 57 66 M63 66 Q69 57 75 66" stroke="#7dffd4" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+        <circle cx="28" cy="81" r="5" fill="#ff8fc7" opacity=".75"/>
+        <circle cx="92" cy="81" r="5" fill="#ff8fc7" opacity=".75"/>
+      </g>
+    </svg></div>
+      </div>
+      <div class="tile t-12">
+        <div class="text"><h3>See what your AI coding agents do</h3>
+          <p>Every command, file and connection of Claude Code, tied to the prompt that asked for it, on one timeline.</p></div>
+        <div class="img crop-agents"><img src="images/blog/agentic-ui/agent-timeline.webp" alt="A Claude Code session on a timeline: its prompts, tool calls and the commands and files that followed" loading="lazy"></div>
+      </div>
+    </div>
+    <div class="trio">
+      <div><h3>Say it</h3><p>Press ⌥⌘S and talk. Your voice turns into text on this Mac, in a small program with no network access.</p></div>
+      <div><h3>Any AI, or your own</h3><p>Claude, Codex, Gemini or an API key. Or Apple's on-device model, or an AI server you run.</p></div>
+      <div><h3>You decide</h3><p>It can read and open pages. Anything more, like quitting an app, asks for Touch ID.</p></div>
+    </div>
+  </div>
+</section>
+
 <section id="privacy">
   <div class="wrap">
-    <div class="label"><span class="num">5.0</span> Where</div>
-    <h2>Your activity stays on your Mac. <span class="quiet">All of it.</span></h2>
+    <div class="label"><span class="num">6.0</span> Where</div>
+    <h2>Your activity stays on your Mac. <span class="quiet">Only what you ask goes to the AI you chose.</span></h2>
     <dl class="facts">
       <div><dt>Storage</dt><dd>History, patterns and stories live in <b>your Library folder</b>. Nothing is uploaded.</dd></div>
       <div><dt>Secrets</dt><dd>Passwords and tokens are <b>masked before they're recorded</b>, and again before any AI.</dd></div>
       <div><dt>Firewall</dt><dd>Reads only which server an app asks for. <b>It never decrypts traffic.</b></dd></div>
-      <div><dt>AI</dt><dd>Only when you ask. It goes to <b>Claude</b> only if you choose it, or stays on the Mac with <b>Apple's on-device model</b>.</dd></div>
+      <div><dt>AI</dt><dd>Only when you ask, secrets masked. It goes to <b>the model you choose</b>, or stays on the Mac with <b>Apple's on-device model</b> or <b>your own AI server</b>.</dd></div>
     </dl>
+    <ul class="providers" aria-label="Works with">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>Claude</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>OpenAI</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></svg>Gemini</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.361 10.26a.894.894 0 0 0-.558.47l-.072.148.001.207c0 .193.004.217.059.353.076.193.152.312.291.448.24.238.51.3.872.205a.86.86 0 0 0 .517-.436.752.752 0 0 0 .08-.498c-.064-.453-.33-.782-.724-.897a1.06 1.06 0 0 0-.466 0zm-9.203.005c-.305.096-.533.32-.65.639a1.187 1.187 0 0 0-.06.52c.057.309.31.59.598.667.362.095.632.033.872-.205.14-.136.215-.255.291-.448.055-.136.059-.16.059-.353l.001-.207-.072-.148a.894.894 0 0 0-.565-.472 1.02 1.02 0 0 0-.474.007Zm4.184 2c-.131.071-.223.25-.195.383.031.143.157.288.353.407.105.063.112.072.117.136.004.038-.01.146-.029.243-.02.094-.036.194-.036.222.002.074.07.195.143.253.064.052.076.054.255.059.164.005.198.001.264-.03.169-.082.212-.234.15-.525-.052-.243-.042-.28.087-.355.137-.08.281-.219.324-.314a.365.365 0 0 0-.175-.48.394.394 0 0 0-.181-.033c-.126 0-.207.03-.355.124l-.085.053-.053-.032c-.219-.13-.259-.145-.391-.143a.396.396 0 0 0-.193.032zm.39-2.195c-.373.036-.475.05-.654.086-.291.06-.68.195-.951.328-.94.46-1.589 1.226-1.787 2.114-.04.176-.045.234-.045.53 0 .294.005.357.043.524.264 1.16 1.332 2.017 2.714 2.173.3.033 1.596.033 1.896 0 1.11-.125 2.064-.727 2.493-1.571.114-.226.169-.372.22-.602.039-.167.044-.23.044-.523 0-.297-.005-.355-.045-.531-.288-1.29-1.539-2.304-3.072-2.497a6.873 6.873 0 0 0-.855-.031zm.645.937a3.283 3.283 0 0 1 1.44.514c.223.148.537.458.671.662.166.251.26.508.303.82.02.143.01.251-.043.482-.08.345-.332.705-.672.957a3.115 3.115 0 0 1-.689.348c-.382.122-.632.144-1.525.138-.582-.006-.686-.01-.853-.042-.57-.107-1.022-.334-1.35-.68-.264-.28-.385-.535-.45-.946-.03-.192.025-.509.137-.776.136-.326.488-.73.836-.963.403-.269.934-.46 1.422-.512.187-.02.586-.02.773-.002zm-5.503-11a1.653 1.653 0 0 0-.683.298C5.617.74 5.173 1.666 4.985 2.819c-.07.436-.119 1.04-.119 1.503 0 .544.064 1.24.155 1.721.02.107.031.202.023.208a8.12 8.12 0 0 1-.187.152 5.324 5.324 0 0 0-.949 1.02 5.49 5.49 0 0 0-.94 2.339 6.625 6.625 0 0 0-.023 1.357c.091.78.325 1.438.727 2.04l.13.195-.037.064c-.269.452-.498 1.105-.605 1.732-.084.496-.095.629-.095 1.294 0 .67.009.803.088 1.266.095.555.288 1.143.503 1.534.071.128.243.393.264.407.007.003-.014.067-.046.141a7.405 7.405 0 0 0-.548 1.873c-.062.417-.071.552-.071.991 0 .56.031.832.148 1.279L3.42 24h1.478l-.05-.091c-.297-.552-.325-1.575-.068-2.597.117-.472.25-.819.498-1.296l.148-.29v-.177c0-.165-.003-.184-.057-.293a.915.915 0 0 0-.194-.25 1.74 1.74 0 0 1-.385-.543c-.424-.92-.506-2.286-.208-3.451.124-.486.329-.918.544-1.154a.787.787 0 0 0 .223-.531c0-.195-.07-.355-.224-.522a3.136 3.136 0 0 1-.817-1.729c-.14-.96.114-2.005.69-2.834.563-.814 1.353-1.336 2.237-1.475.199-.033.57-.028.776.01.226.04.367.028.512-.041.179-.085.268-.19.374-.431.093-.215.165-.333.36-.576.234-.29.46-.489.822-.729.413-.27.884-.467 1.352-.561.17-.035.25-.04.569-.04.319 0 .398.005.569.04a4.07 4.07 0 0 1 1.914.997c.117.109.398.457.488.602.034.057.095.177.132.267.105.241.195.346.374.43.14.068.286.082.503.045.343-.058.607-.053.943.016 1.144.23 2.14 1.173 2.581 2.437.385 1.108.276 2.267-.296 3.153-.097.15-.193.27-.333.419-.301.322-.301.722-.001 1.053.493.539.801 1.866.708 3.036-.062.772-.26 1.463-.533 1.854a2.096 2.096 0 0 1-.224.258.916.916 0 0 0-.194.25c-.054.109-.057.128-.057.293v.178l.148.29c.248.476.38.823.498 1.295.253 1.008.231 2.01-.059 2.581a.845.845 0 0 0-.044.098c0 .006.329.009.732.009h.73l.02-.074.036-.134c.019-.076.057-.3.088-.516.029-.217.029-1.016 0-1.258-.11-.875-.295-1.57-.597-2.226-.032-.074-.053-.138-.046-.141.008-.005.057-.074.108-.152.376-.569.607-1.284.724-2.228.031-.26.031-1.378 0-1.628-.083-.645-.182-1.082-.348-1.525a6.083 6.083 0 0 0-.329-.7l-.038-.064.131-.194c.402-.604.636-1.262.727-2.04a6.625 6.625 0 0 0-.024-1.358 5.512 5.512 0 0 0-.939-2.339 5.325 5.325 0 0 0-.95-1.02 8.097 8.097 0 0 1-.186-.152.692.692 0 0 1 .023-.208c.208-1.087.201-2.443-.017-3.503-.19-.924-.535-1.658-.98-2.082-.354-.338-.716-.482-1.15-.455-.996.059-1.8 1.205-2.116 3.01a6.805 6.805 0 0 0-.097.726c0 .036-.007.066-.015.066a.96.96 0 0 1-.149-.078A4.857 4.857 0 0 0 12 3.03c-.832 0-1.687.243-2.456.698a.958.958 0 0 1-.148.078c-.008 0-.015-.03-.015-.066a6.71 6.71 0 0 0-.097-.725C8.997 1.392 8.337.319 7.46.048a2.096 2.096 0 0 0-.585-.041Zm.293 1.402c.248.197.523.759.682 1.388.03.113.06.244.069.292.007.047.026.152.041.233.067.365.098.76.102 1.24l.002.475-.12.175-.118.178h-.278c-.324 0-.646.041-.954.124l-.238.06c-.033.007-.038-.003-.057-.144a8.438 8.438 0 0 1 .016-2.323c.124-.788.413-1.501.696-1.711.067-.05.079-.049.157.013zm9.825-.012c.17.126.358.46.498.888.28.854.36 2.028.212 3.145-.019.14-.024.151-.057.144l-.238-.06a3.693 3.693 0 0 0-.954-.124h-.278l-.119-.178-.119-.175.002-.474c.004-.669.066-1.19.214-1.772.157-.623.434-1.185.68-1.382.078-.062.09-.063.159-.012z"/></svg>Ollama</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.025 0c3.492 0 5.237 0 6.571.68a6.24 6.24 0 0 1 2.725 2.724C24 4.738 24 6.484 24 9.975v4.05c0 3.492 0 5.237-.68 6.571a6.24 6.24 0 0 1-2.724 2.725c-1.334.679-3.08.679-6.571.679h-4.05c-3.492 0-5.237 0-6.571-.68A6.24 6.24 0 0 1 .68 20.597C0 19.262 0 17.516 0 14.025v-4.05c0-3.492 0-5.237.68-6.571A6.23 6.23 0 0 1 3.404.68C4.738 0 6.484 0 9.975 0zM7.688 16.313a1.313 1.313 0 0 0 0 2.625h11.625a1.313 1.313 0 0 0 0-2.625zm-3-3.75a1.313 1.313 0 0 0 0 2.624h11.625a1.313 1.313 0 0 0 0-2.624zm3-3.75a1.313 1.313 0 0 0 0 2.624h11.625a1.313 1.313 0 0 0 0-2.624zm-3-3.75a1.313 1.313 0 0 0 0 2.625h11.625a1.313 1.313 0 0 0 0-2.625z"/></svg>LM Studio</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Apple</li>
+    </ul>
   </div>
 </section>
 
 <section id="install">
   <div class="wrap">
-    <div class="label"><span class="num">6.0</span> How long</div>
+    <div class="label"><span class="num">7.0</span> How long</div>
     <h2>Two minutes to set up. <span class="quiet">macOS 26 or later.</span></h2>
     <div class="install">
       <div><small>01</small><h3>Download</h3><p>From <a href="https://github.com/everythings-gonna-be-alright/Hostwatch/releases/latest">Releases</a>, then move it to Applications.</p></div>
@@ -890,7 +973,7 @@
 
 <section id="roadmap">
   <div class="wrap">
-    <div class="label"><span class="num">7.0</span> What next</div>
+    <div class="label"><span class="num">8.0</span> What next</div>
     <h2>Today, one Mac. Next, every Mac in a company. <span class="quiet">The Mac app stays free at home.</span></h2>
     <div class="install road">
       <div class="now"><svg class="road-art" viewBox="0 0 260 140" role="img" aria-label="One Mac with Hostwatch on its screen, available now"><g class="lg" transform="translate(64.5 26) scale(0.9) translate(-190 -70)"><rect x="204" y="70" width="118" height="82" rx="6" class="laptop"/><rect x="208" y="74" width="110" height="74" rx="2.5" class="glass"/><rect x="256" y="74" width="14" height="4.5" rx="2" class="notch"/><path d="M193 155.5 H333 a3 3 0 0 1 3 3 v0.5 a3 3 0 0 1 -3 3 H193 a3 3 0 0 1 -3 -3 v-0.5 a3 3 0 0 1 3 -3 z" class="laptop"/><path d="M253 155.5 q0 2.6 3.5 2.6 h13 q3.5 0 3.5 -2.6" class="laptop thin"/><g class="mark" transform="translate(239 87) scale(2)"><circle cx="4" cy="4.9" r="1.25" opacity=".5"/><rect x="7.5" y="4" width="9.8" height="1.8" rx=".9" opacity=".32"/><circle cx="4" cy="9.4" r="1.25" opacity=".5"/><rect x="7.5" y="8.5" width="13.2" height="1.8" rx=".9" opacity=".32"/><circle cx="4" cy="13.9" r="1.7"/><rect x="7.5" y="13" width="11.8" height="1.8" rx=".9"/><circle cx="4" cy="18.4" r="1.25" opacity=".5"/><rect x="7.5" y="17.5" width="7.6" height="1.8" rx=".9" opacity=".32"/></g></g><circle cx="183" cy="26" r="8" class="ok"/><path d="M179.4 26 l2.5 2.6 l4.7 -5.2" class="tick"/></svg><small>Now</small><h3>Hostwatch for Mac</h3><p>Everything on this page, free for everyone, at home and at work, all on your Mac. Fork it, change it, share it.</p></div>
@@ -902,7 +985,7 @@
 
 <section id="compare">
   <div class="wrap">
-    <div class="label"><span class="num">8.0</span> Which</div>
+    <div class="label"><span class="num">9.0</span> Which</div>
     <h2>How it compares. <span class="quiet">And what it helps you do.</span></h2>
     <div class="install road">
       <div><small>Firewalls</small><h3><a href="docs/hostwatch-vs-lulu-little-snitch-blockblock.html">Hostwatch vs LuLu, Little Snitch and BlockBlock</a></h3><p>A free alternative, side by side.</p></div>
@@ -953,6 +1036,7 @@
       <a href="https://github.com/everythings-gonna-be-alright/Hostwatch">Source code</a>
       <a href="https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/CHANGELOG.md">Changelog</a>
       <a href="docs/">Docs</a>
+      <a href="blog/">Blog</a>
       <a href="docs/hostwatch-vs-lulu-little-snitch-blockblock.html">Compare</a>
       <a href="https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/LICENSE">Licence</a>
     </div>

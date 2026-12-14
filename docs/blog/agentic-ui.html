@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask your Mac what happened: Hostwatch 0.30 Agentic UI</title>
+<meta name="description" content="Hostwatch 0.30 puts an AI assistant on every page: ask what a process did, see what your coding agents run and watch any process closely. Free for macOS.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Hostwatch">
+<link rel="canonical" href="https://hostwatch.tech/blog/agentic-ui.html">
+<link rel="alternate" type="application/rss+xml" title="Hostwatch blog" href="https://hostwatch.tech/blog/feed.xml">
+<meta name="theme-color" content="#08090a">
+<meta name="color-scheme" content="dark">
+<!-- Link previews: LinkedIn, Facebook, Slack, iMessage and others read Open Graph, X reads its own tags. -->
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Hostwatch">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://hostwatch.tech/blog/agentic-ui.html">
+<meta property="og:title" content="Ask your Mac what happened · Hostwatch 0.30">
+<meta property="og:description" content="An AI assistant on every page of Hostwatch. Ask what a process did, see what your coding agents run, and watch any process closely. Free for macOS.">
+<meta property="og:image" content="https://hostwatch.tech/images/blog/agentic-ui/og.png">
+<meta property="og:image:secure_url" content="https://hostwatch.tech/images/blog/agentic-ui/og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ask your Mac what happened: Hostwatch 0.30, with Blip and the assistant's map of what a process did">
+<meta property="article:published_time" content="2026-12-13T09:00:00+00:00">
+<meta property="article:modified_time" content="2026-12-14T09:00:00+00:00">
+<meta property="article:author" content="https://hostwatch.tech/">
+<meta property="article:section" content="Release notes">
+<meta property="article:tag" content="Mac security">
+<meta property="article:tag" content="AI assistant">
+<meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="MCP">
+<meta property="article:tag" content="macOS">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ask your Mac what happened · Hostwatch 0.30">
+<meta name="twitter:description" content="An AI assistant on every page of Hostwatch. Ask what a process did, see what your coding agents run, and watch any process closely. Free for macOS.">
+<meta name="twitter:image" content="https://hostwatch.tech/images/blog/agentic-ui/og.png">
+<meta name="twitter:image:alt" content="Ask your Mac what happened: Hostwatch 0.30, with Blip and the assistant's map of what a process did">
+<meta name="twitter:label1" content="Reading time">
+<meta name="twitter:data1" content="6 minutes">
+<meta name="twitter:label2" content="Price">
+<meta name="twitter:data2" content="Free for macOS">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "headline": "Ask your Mac what happened: Hostwatch 0.30 Agentic UI",
+      "description": "Hostwatch 0.30 puts an AI assistant on every page: ask what a process did, see what your coding agents run and watch any process closely. Free for macOS.",
+      "datePublished": "2026-12-13T09:00:00+00:00",
+      "dateModified": "2026-12-14T09:00:00+00:00",
+      "url": "https://hostwatch.tech/blog/agentic-ui.html",
+      "mainEntityOfPage": "https://hostwatch.tech/blog/agentic-ui.html",
+      "image": { "@type": "ImageObject", "url": "https://hostwatch.tech/images/blog/agentic-ui/og.png", "width": 1200, "height": 630 },
+      "inLanguage": "en",
+      "keywords": "Mac security, AI assistant, intrusion detection for macOS, Claude Code monitoring, MCP server, process monitor, what is my Mac doing",
+      "about": { "@type": "SoftwareApplication", "name": "Hostwatch", "operatingSystem": "macOS 26", "applicationCategory": "SecurityApplication", "url": "https://hostwatch.tech/", "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" } },
+      "author": { "@type": "Person", "name": "everythings-gonna-be-alright", "url": "https://github.com/everythings-gonna-be-alright" },
+      "publisher": { "@type": "Organization", "name": "Hostwatch", "url": "https://hostwatch.tech/", "logo": { "@type": "ImageObject", "url": "https://hostwatch.tech/images/site/icon.png" } }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Hostwatch", "item": "https://hostwatch.tech/" },
+        { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://hostwatch.tech/blog/" },
+        { "@type": "ListItem", "position": 3, "name": "Agentic UI", "item": "https://hostwatch.tech/blog/agentic-ui.html" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {"@type": "Question", "name": "Is Hostwatch free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Hostwatch for Mac is free for everyone. Only the planned server and cloud editions will be paid."}},
+        {"@type": "Question", "name": "Does my data leave my Mac?", "acceptedAnswer": {"@type": "Answer", "text": "Only what you ask, and only to the model you chose. Hostwatch masks secrets first. With Apple's on-device model or Commands only, it stays on your Mac."}},
+        {"@type": "Question", "name": "Which AI models can I use?", "acceptedAnswer": {"@type": "Answer", "text": "Claude Code, Codex or Gemini CLI, an API key for Claude, OpenAI or Gemini, any OpenAI-compatible server such as Ollama or LM Studio, or Apple's on-device model."}},
+        {"@type": "Question", "name": "Can the assistant change things on its own?", "acceptedAnswer": {"@type": "Answer", "text": "No. It can read and open pages. Quitting an app or allowing one always asks for Touch ID."}},
+        {"@type": "Question", "name": "How do I monitor Claude Code on my Mac?", "acceptedAnswer": {"@type": "Answer", "text": "Install Hostwatch and start a Claude Code session. It appears in the agents sidebar with every command, file and connection."}},
+        {"@type": "Question", "name": "What do I need to run it?", "acceptedAnswer": {"@type": "Answer", "text": "A Mac with macOS 26 or later."}}
+      ]
+    }
+  ]
+}
+</script>
+<link rel="icon" href="../images/site/mark.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../images/site/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="../"><img class="mark" src="../images/site/mark.svg" alt=""><span>Host<span class="soft">watch</span></span></a>
+    <div class="links">
+      <a href="./" aria-current="page">Blog</a>
+      <a class="hide-s" href="../docs/">Docs</a>
+      <a class="btn" href="https://github.com/everythings-gonna-be-alright/Hostwatch/releases/latest">Download</a>
+    </div>
+  </div>
+</nav>
+
+<main class="post">
+<article>
+  <header class="post-hero">
+    <div class="text">
+    <div class="kicker"><b>0.30.0</b><span>Agentic UI</span><span aria-hidden="true">·</span><time datetime="2026-12-13">December 13, 2026</time><span aria-hidden="true">·</span><span>6 min read</span></div>
+    <h1>Ask your Mac<br> <span class="ai">what happened.</span></h1>
+    </div>
+    <svg class="hero-blip" viewBox="-14 -14 148 132" role="img" aria-label="Blip, the assistant, waving hello">
+      <defs>
+        <linearGradient id="blipBody" x1="20" y1="25" x2="100" y2="105" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9e6bff"/><stop offset="1" stop-color="#eb6be6"/></linearGradient>
+        <radialGradient id="blipShine" cx="42" cy="40" r="46" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+        <radialGradient id="blipHalo" cx="60" cy="66" r="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9e6bff" stop-opacity=".34"/><stop offset=".55" stop-color="#8fb2ff" stop-opacity=".12"/><stop offset="1" stop-color="#8fb2ff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle cx="60" cy="66" r="62" fill="url(#blipHalo)"/>
+      <g class="bob">
+        <path d="M60 31 Q60 22 60 15" stroke="#9e6bff" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+        <circle class="light" cx="60" cy="11" r="9" fill="#fff" opacity=".25"/>
+        <circle cx="60" cy="11" r="6" fill="#fff"/>
+        <circle class="signal" cx="60" cy="11" r="7" fill="none" stroke="#7dffd4" stroke-width="2.2"/>
+        <path d="M21 78 Q10 80 12 92" stroke="#9e6bff" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <path class="wave" d="M99 78 Q112 74 110 58" stroke="#eb6be6" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <path d="M18 74 C18 46 36 30 60 30 C84 30 102 46 102 74 C102 94 92 104 80 104 C74 104 72 99 66 99 C62 99 58 104 52 104 C46 104 44 99 38 99 C26 99 18 92 18 74 Z" fill="url(#blipBody)"/>
+        <path d="M18 74 C18 46 36 30 60 30 C84 30 102 46 102 74 C102 94 92 104 80 104 C74 104 72 99 66 99 C62 99 58 104 52 104 C46 104 44 99 38 99 C26 99 18 92 18 74 Z" fill="url(#blipShine)"/>
+        <rect x="33" y="47" width="54" height="32" rx="14" fill="#17122b" stroke="#fff" stroke-opacity=".2"/>
+        <path d="M45 66 Q51 57 57 66 M63 66 Q69 57 75 66" stroke="#7dffd4" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+        <circle cx="28" cy="81" r="5" fill="#ff8fc7" opacity=".75"/>
+        <circle cx="92" cy="81" r="5" fill="#ff8fc7" opacity=".75"/>
+      </g>
+    </svg>
+  </header>
+  <p class="lead hi">Hi! Hostwatch <span class="ai-text version">0.30.0</span> is out, and it brings a lot of changes. This post walks through the main ones. The
+    rest is in the <a href="https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/CHANGELOG.md">changelog</a>.</p>
+
+  <aside class="tldr" aria-label="The main changes">
+    <h2>The main changes</h2>
+    <ul>
+      <li><b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3"/><circle cx="12" cy="2.6" r="0.6"/><rect x="4" y="6" width="16" height="13" rx="5"/><rect x="7" y="9.5" width="10" height="6" rx="2"/><path d="M10 12v1.5M14 12v1.5"/></svg>Meet Blip, your assistant on every page.</b> Ask by typing or speaking. Answers come as lists, charts and maps, not walls of text. Not for you? One switch turns it off.</li>
+      <li><b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3"/><path d="M7 10l3 2.5L7 15M12.5 15H17"/></svg>See what your AI coding agents do.</b> Every Claude Code command, file and connection, tied to the prompt that asked for it.</li>
+      <li><b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="5.5" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="18" cy="18.5" r="2"/><path d="M8.5 12H16M8 10.5C11 6 13 5.5 16 5.5M8 13.5C11 18 13 18.5 16 18.5"/></svg>Know why a process is busy.</b> A map shows what it started, opened and connected to.</li>
+      <li><b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2"/></svg>Any AI you like, or your own.</b> Claude, Codex, Gemini or an API key. Or keep it yours: Apple's on-device model, an AI server on this Mac, or your own remote one. Then nothing goes past what you run. Nothing changes without you.</li>
+      <li><b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 16l-3.5-4"/><circle cx="12" cy="16" r="1.2"/></svg>Light.</b> About a fifth of one CPU core at idle, down from a whole core.</li>
+    </ul>
+  </aside>
+
+  <h2 id="meet-blip"><span class="num">01</span>Meet Blip, your assistant on every page</h2>
+  <figure class="art moods">
+    <svg class="draw scene" viewBox="36 -28 408 230" role="img"
+      aria-label="Over a stream of logs, bytes and events, Blip, a small robot with a terminal visor, listens and thinks. Two small helpers pop out to dig with it, they all jump when they find something, the helpers hop away and Blip smiles.">
+      <defs>
+        <linearGradient id="ai" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9b0ff"/><stop offset=".55" stop-color="#8fb2ff"/><stop offset="1" stop-color="#72e0ff"/></linearGradient>
+        <clipPath id="visor"><rect x="-46" y="78" width="92" height="52" rx="14"/></clipPath>
+      <linearGradient id="fadeX" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000"/><stop offset=".18" stop-color="#fff"/><stop offset=".82" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+        <linearGradient id="fadeY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".2" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+        <mask id="fadeYm" maskUnits="userSpaceOnUse" x="-40" y="-24" width="560" height="234"><rect x="-40" y="-24" width="560" height="234" fill="url(#fadeY)"/></mask>
+        <mask id="logfade" maskUnits="userSpaceOnUse" x="-40" y="-24" width="560" height="234"><rect x="-40" y="-24" width="560" height="234" fill="url(#fadeX)" mask="url(#fadeYm)"/></mask>
+      </defs>
+      <g class="logs" mask="url(#logfade)" aria-hidden="true">
+        <g class="logs-dim"><g class="logrow r" style="opacity:1;animation-duration:41s"><text x="-40" y="-14">04:25:41 exec node [1091]   ·   03:23:37 file r ~/.zshrc   ·   d6 23 7b 2e d9 1e 3f   ·   04:25:41 exec node [1091]   ·   03:23:37 file r ~/.zshrc   ·   d6 23 7b 2e d9 1e 3f   ·   </text></g><g class="logrow l" style="opacity:0.7;animation-duration:67s"><text x="-40" y="1">01:35:54 event #47959 ok   ·   17:07:36 exec launchd [5354]   ·   05:06:37 file r ~/Downloads/setup.pkg   ·   01:35:54 event #47959 ok   ·   17:07:36 exec launchd [5354]   ·   05:06:37 file r ~/Downloads/setup.pkg   ·   </text></g><g class="logrow r" style="opacity:1;animation-duration:48s"><text x="-40" y="16">14:23:19 net trustd → github.com:443   ·   07:05:36 net launchd → 17.253.83.201:443   ·   14:23:19 net trustd → github.com:443   ·   07:05:36 net launchd → 17.253.83.201:443   ·   </text></g><g class="logrow l" style="opacity:0.35;animation-duration:55s"><text x="-40" y="31">04:59:31 file r ~/Projects/site/index.html   ·   02:48:35 event #54580 ok   ·   04:59:31 file r ~/Projects/site/index.html   ·   02:48:35 event #54580 ok   ·   </text></g><g class="logrow r" style="opacity:0.5;animation-duration:63s"><text x="-40" y="46">21:04:03 exec Mail [5372]   ·   21:52:28 net cloudd → 17.253.83.201:443   ·   11:01:29 event #32026 ok   ·   21:04:03 exec Mail [5372]   ·   21:52:28 net cloudd → 17.253.83.201:443   ·   11:01:29 event #32026 ok   ·   </text></g><g class="logrow l" style="opacity:0.7;animation-duration:56s"><text x="-40" y="61">15:05:10 exec Safari [7659]   ·   04:52:27 net cloudd → 17.253.83.201:443   ·   21:56:24 event #29781 ok   ·   15:05:10 exec Safari [7659]   ·   04:52:27 net cloudd → 17.253.83.201:443   ·   21:56:24 event #29781 ok   ·   </text></g><g class="logrow r" style="opacity:1;animation-duration:67s"><text x="-40" y="76">bd a3 40 1b e9 c8 cb   ·   03:30:40 exec git [6860]   ·   e1 53 38 ae 1a   ·   4d 33 ba 0d 24 6a c0 4c   ·   bd a3 40 1b e9 c8 cb   ·   03:30:40 exec git [6860]   ·   e1 53 38 ae 1a   ·   4d 33 ba 0d 24 6a c0 4c   ·   </text></g><g class="logrow l" style="opacity:0.5;animation-duration:77s"><text x="-40" y="91">09:05:09 exec cloudd [1974]   ·   08:30:53 exec launchd [2945]   ·   b9 4b 0d 98 2e 85 bb 55   ·   09:05:09 exec cloudd [1974]   ·   08:30:53 exec launchd [2945]   ·   b9 4b 0d 98 2e 85 bb 55   ·   </text></g><g class="logrow r" style="opacity:0.35;animation-duration:68s"><text x="-40" y="106">06:51:15 file r ~/.zshrc   ·   b6 0e 0e 8f f1 84 63   ·   11:28:51 net zsh → registry.npmjs.org:443   ·   06:51:15 file r ~/.zshrc   ·   b6 0e 0e 8f f1 84 63   ·   11:28:51 net zsh → registry.npmjs.org:443   ·   </text></g><g class="logrow l" style="opacity:0.5;animation-duration:77s"><text x="-40" y="121">11:51:41 event #96584 ok   ·   66 f4 5b de aa 2c ca   ·   23:05:46 exec curl [2902]   ·   11:51:41 event #96584 ok   ·   66 f4 5b de aa 2c ca   ·   23:05:46 exec curl [2902]   ·   </text></g><g class="logrow r" style="opacity:0.7;animation-duration:67s"><text x="-40" y="136">15:42:59 file r /usr/lib/dyld   ·   04:01:00 net launchd → update.example.net:443   ·   13:55:12 event #13669 ok   ·   15:42:59 file r /usr/lib/dyld   ·   04:01:00 net launchd → update.example.net:443   ·   13:55:12 event #13669 ok   ·   </text></g><g class="logrow l" style="opacity:0.5;animation-duration:50s"><text x="-40" y="151">16:26:52 net curl → 140.82.121.4:443   ·   09 e1 5d 02 4c 58 48 f2   ·   03:35:03 net Mail → 140.82.121.4:443   ·   16:26:52 net curl → 140.82.121.4:443   ·   09 e1 5d 02 4c 58 48 f2   ·   03:35:03 net Mail → 140.82.121.4:443   ·   </text></g><g class="logrow r" style="opacity:1;animation-duration:52s"><text x="-40" y="166">e7 0e 20 e2   ·   16:38:32 exec cloudd [3567]   ·   f4 7e 84 67 e5 46 d5 3e   ·   10:04:42 exec Safari [4242]   ·   e7 0e 20 e2   ·   16:38:32 exec cloudd [3567]   ·   f4 7e 84 67 e5 46 d5 3e   ·   10:04:42 exec Safari [4242]   ·   </text></g><g class="logrow l" style="opacity:0.35;animation-duration:62s"><text x="-40" y="181">03:25:56 file r /usr/lib/dyld   ·   07:10:45 event #77581 ok   ·   13:12:22 exec node [5518]   ·   03:25:56 file r /usr/lib/dyld   ·   07:10:45 event #77581 ok   ·   13:12:22 exec node [5518]   ·   </text></g><g class="logrow r" style="opacity:0.35;animation-duration:54s"><text x="-40" y="196">19:18:32 exec node [1353]   ·   07:56:06 event #44808 ok   ·   8a 42 d8 84 cf   ·   fd a7 2d 8e 1d 5d d9 25   ·   19:18:32 exec node [1353]   ·   07:56:06 event #44808 ok   ·   8a 42 d8 84 cf   ·   fd a7 2d 8e 1d 5d d9 25   ·   </text></g></g>
+      </g>
+      <text class="hit" x="240" y="-12" text-anchor="middle">net DiskTonic → update.disktonic-cdn.xyz:443</text>
+      <path d="M60 196 h360" class="soft"/>
+      <ellipse class="shadow hl-shadow" cx="95" cy="190" rx="34" ry="3.5"/>
+      <ellipse class="shadow hr-shadow" cx="385" cy="190" rx="34" ry="3.5"/>
+      <ellipse class="shadow main-shadow" cx="240" cy="190" rx="50" ry="4.5"/>
+      <g transform="translate(240 0)">
+        <g class="helper hl">
+          <g class="hl-hop"><g class="hl-tilt"><g class="hl-sq">
+            <g class="ant hl-ant"><path d="M0 58 v-22" class="ln"/><circle cx="0" cy="30" r="6" fill="url(#ai)"/></g><g class="f hl-task"><circle cx="0" cy="30" r="14" class="ring" fill="none" stroke="url(#ai)" stroke-width="1.4"/><circle cx="0" cy="30" r="14" class="ring r2" fill="none" stroke="url(#ai)" stroke-width="1.4"/></g>
+            <path d="M-32 150 v14 a12 12 0 0 0 12 12 h40 a12 12 0 0 0 12 -12 v-14 z" class="solid"/><rect x="-72" y="92" width="144" height="28" rx="5" class="solid"/><rect x="-62" y="58" width="124" height="96" rx="30" class="ln solid"/>
+            <rect x="-46" y="78" width="92" height="52" rx="14" class="glass"/>
+            <rect x="-46" y="78" width="92" height="52" rx="14" class="ln thin"/>
+            <g class="f hl-task"><g clip-path="url(#visor)"><circle cx="0" cy="104" r="20" class="ln thin" opacity=".35"/><circle cx="0" cy="104" r="10" class="ln thin" opacity=".25"/><g class="sweep"><path d="M0 104 h22" class="ln"/><path d="M0 104 L21.5 99" class="ln thin" opacity=".45"/><path d="M0 104 L20 94" class="ln thin" opacity=".2"/></g><circle class="spot" cx="-9" cy="113" r="3" fill="url(#ai)"/></g></g><g class="f hl-found"><rect x="-28" y="92" width="14" height="22" rx="5" class="fill"/><rect x="14" y="92" width="14" height="22" rx="5" class="fill"/></g><g class="f hl-done"><path d="M-28 108 Q-20 96 -12 108 M12 108 Q20 96 28 108" class="ln" stroke-width="3"/></g>
+            <rect x="-72" y="92" width="10" height="28" rx="5" class="ln"/><rect x="62" y="92" width="10" height="28" rx="5" class="ln"/>
+            <path d="M-32 154 v10 a12 12 0 0 0 12 12 h40 a12 12 0 0 0 12 -12 v-10" class="ln"/>
+          </g></g></g>
+        </g>
+        <g class="helper hr">
+          <g class="hr-hop"><g class="hr-tilt"><g class="hr-sq">
+            <g class="ant hr-ant"><path d="M0 58 v-22" class="ln"/><circle cx="0" cy="30" r="6" fill="url(#ai)"/></g><g class="f hr-task"><g class="dots"><circle cx="76" cy="44" r="4" fill="url(#ai)"/><circle cx="90" cy="34" r="4" fill="url(#ai)"/><circle cx="104" cy="24" r="4" fill="url(#ai)"/></g></g>
+            <path d="M-32 150 v14 a12 12 0 0 0 12 12 h40 a12 12 0 0 0 12 -12 v-14 z" class="solid"/><rect x="-72" y="92" width="144" height="28" rx="5" class="solid"/><rect x="-62" y="58" width="124" height="96" rx="30" class="ln solid"/>
+            <rect x="-46" y="78" width="92" height="52" rx="14" class="glass"/>
+            <rect x="-46" y="78" width="92" height="52" rx="14" class="ln thin"/>
+            <g class="f hr-task"><g class="scan"><rect x="-26" y="98" width="12" height="10" rx="3" class="fill"/><rect x="14" y="98" width="12" height="10" rx="3" class="fill"/></g></g><g class="f hr-found"><rect x="-28" y="92" width="14" height="22" rx="5" class="fill"/><rect x="14" y="92" width="14" height="22" rx="5" class="fill"/></g><g class="f hr-done"><path d="M-28 108 Q-20 96 -12 108 M12 108 Q20 96 28 108" class="ln" stroke-width="3"/></g>
+            <rect x="-72" y="92" width="10" height="28" rx="5" class="ln"/><rect x="62" y="92" width="10" height="28" rx="5" class="ln"/>
+            <path d="M-32 154 v10 a12 12 0 0 0 12 12 h40 a12 12 0 0 0 12 -12 v-10" class="ln"/>
+          </g></g></g>
+        </g>
+        <g class="main">
+          <g class="main-hop"><g class="main-tilt"><g class="main-sq">
+            <g class="ant main-ant"><path d="M0 58 v-22" class="ln"/><circle cx="0" cy="30" r="6" fill="url(#ai)"/></g><g class="f main-listen"><path class="wave w0" d="M82 96 A14 14 0 0 1 82 116" fill="none" stroke="url(#ai)" stroke-width="1.6" stroke-linecap="round"/><path class="wave w1" d="M82 96 A14 14 0 0 1 82 116" fill="none" stroke="url(#ai)" stroke-width="1.6" stroke-linecap="round"/><path class="wave w2" d="M82 96 A14 14 0 0 1 82 116" fill="none" stroke="url(#ai)" stroke-width="1.6" stroke-linecap="round"/><circle cx="0" cy="30" r="14" class="ring" fill="none" stroke="url(#ai)" stroke-width="1.4"/><circle cx="0" cy="30" r="14" class="ring r2" fill="none" stroke="url(#ai)" stroke-width="1.4"/></g><g class="f main-think"><circle cx="0" cy="30" r="14" class="ring" fill="none" stroke="url(#ai)" stroke-width="1.4"/><circle cx="0" cy="30" r="14" class="ring r2" fill="none" stroke="url(#ai)" stroke-width="1.4"/><g class="dots"><circle cx="76" cy="44" r="4" fill="url(#ai)"/><circle cx="90" cy="34" r="4" fill="url(#ai)"/><circle cx="104" cy="24" r="4" fill="url(#ai)"/></g></g><g class="f main-dig"><circle cx="0" cy="30" r="14" class="ring" fill="none" stroke="url(#ai)" stroke-width="1.4"/><circle cx="0" cy="30" r="14" class="ring r2" fill="none" stroke="url(#ai)" stroke-width="1.4"/></g><g class="f main-found"><path class="spark" d="M70 25.5 L73 33 L80.5 36 L73 39 L70 46.5 L67 39 L59.5 36 L67 33 Z" fill="url(#ai)"/></g><g class="f main-done"><path class="spark" d="M-78 37.7 L-76.2 42.2 L-71.7 44 L-76.2 45.8 L-78 50.3 L-79.8 45.8 L-84.3 44 L-79.8 42.2 Z" fill="url(#ai)"/><path class="spark s2" d="M80 45.1 L81.4 48.6 L84.9 50 L81.4 51.4 L80 54.9 L78.6 51.4 L75.1 50 L78.6 48.6 Z" fill="url(#ai)"/></g>
+            <path d="M-32 150 v14 a12 12 0 0 0 12 12 h40 a12 12 0 0 0 12 -12 v-14 z" class="solid"/><rect x="-72" y="92" width="144" height="28" rx="5" class="solid"/><rect x="-62" y="58" width="124" height="96" rx="30" class="ln solid"/>
+            <rect x="-46" y="78" width="92" height="52" rx="14" class="glass"/>
+            <rect x="-46" y="78" width="92" height="52" rx="14" class="ln thin"/>
+            <g class="f main-listen"><g clip-path="url(#visor)"><rect class="fill bar b0" x="-24" y="92" width="6" height="24" rx="3"/><rect class="fill bar b1" x="-14" y="92" width="6" height="24" rx="3"/><rect class="fill bar b2" x="-4" y="92" width="6" height="24" rx="3"/><rect class="fill bar b3" x="6" y="92" width="6" height="24" rx="3"/><rect class="fill bar b4" x="16" y="92" width="6" height="24" rx="3"/></g></g><g class="f main-think"><g class="scan"><rect x="-26" y="98" width="12" height="10" rx="3" class="fill"/><rect x="14" y="98" width="12" height="10" rx="3" class="fill"/></g><rect class="pulse fill" x="-12" y="116" width="24" height="3" rx="1.5"/></g><g class="f main-dig"><g clip-path="url(#visor)"><g class="stream s0"><rect x="-54" y="88" width="5" height="4" rx="2" class="fill" opacity="0.35"/><rect x="-38" y="88" width="9" height="4" rx="2" class="fill" opacity="0.68"/><rect x="-22" y="88" width="13" height="4" rx="2" class="fill" opacity="1.00"/><rect x="-6" y="88" width="7" height="4" rx="2" class="fill" opacity="0.35"/><rect x="10" y="88" width="11" height="4" rx="2" class="fill" opacity="0.68"/><rect x="26" y="88" width="5" height="4" rx="2" class="fill" opacity="1.00"/><rect x="42" y="88" width="9" height="4" rx="2" class="fill" opacity="0.35"/><rect x="58" y="88" width="13" height="4" rx="2" class="fill" opacity="0.68"/><rect x="74" y="88" width="7" height="4" rx="2" class="fill" opacity="1.00"/><rect x="90" y="88" width="11" height="4" rx="2" class="fill" opacity="0.35"/><rect x="106" y="88" width="5" height="4" rx="2" class="fill" opacity="0.68"/><rect x="122" y="88" width="9" height="4" rx="2" class="fill" opacity="1.00"/><rect x="138" y="88" width="13" height="4" rx="2" class="fill" opacity="0.35"/><rect x="154" y="88" width="7" height="4" rx="2" class="fill" opacity="0.68"/></g><g class="stream s1"><rect x="-54" y="100" width="11" height="4" rx="2" class="fill" opacity="0.68"/><rect x="-38" y="100" width="5" height="4" rx="2" class="fill" opacity="1.00"/><rect x="-22" y="100" width="9" height="4" rx="2" class="fill" opacity="0.35"/><rect x="-6" y="100" width="13" height="4" rx="2" class="fill" opacity="0.68"/><rect x="10" y="100" width="7" height="4" rx="2" class="fill" opacity="1.00"/><rect x="26" y="100" width="11" height="4" rx="2" class="fill" opacity="0.35"/><rect x="42" y="100" width="5" height="4" rx="2" class="fill" opacity="0.68"/><rect x="58" y="100" width="9" height="4" rx="2" class="fill" opacity="1.00"/><rect x="74" y="100" width="13" height="4" rx="2" class="fill" opacity="0.35"/><rect x="90" y="100" width="7" height="4" rx="2" class="fill" opacity="0.68"/><rect x="106" y="100" width="11" height="4" rx="2" class="fill" opacity="1.00"/><rect x="122" y="100" width="5" height="4" rx="2" class="fill" opacity="0.35"/><rect x="138" y="100" width="9" height="4" rx="2" class="fill" opacity="0.68"/><rect x="154" y="100" width="13" height="4" rx="2" class="fill" opacity="1.00"/></g><g class="stream s2"><rect x="-54" y="112" width="7" height="4" rx="2" class="fill" opacity="1.00"/><rect x="-38" y="112" width="11" height="4" rx="2" class="fill" opacity="0.35"/><rect x="-22" y="112" width="5" height="4" rx="2" class="fill" opacity="0.68"/><rect x="-6" y="112" width="9" height="4" rx="2" class="fill" opacity="1.00"/><rect x="10" y="112" width="13" height="4" rx="2" class="fill" opacity="0.35"/><rect x="26" y="112" width="7" height="4" rx="2" class="fill" opacity="0.68"/><rect x="42" y="112" width="11" height="4" rx="2" class="fill" opacity="1.00"/><rect x="58" y="112" width="5" height="4" rx="2" class="fill" opacity="0.35"/><rect x="74" y="112" width="9" height="4" rx="2" class="fill" opacity="0.68"/><rect x="90" y="112" width="13" height="4" rx="2" class="fill" opacity="1.00"/><rect x="106" y="112" width="7" height="4" rx="2" class="fill" opacity="0.35"/><rect x="122" y="112" width="11" height="4" rx="2" class="fill" opacity="0.68"/><rect x="138" y="112" width="5" height="4" rx="2" class="fill" opacity="1.00"/><rect x="154" y="112" width="9" height="4" rx="2" class="fill" opacity="0.35"/></g></g></g><g class="f main-found"><rect x="-28" y="92" width="14" height="22" rx="5" class="fill"/><rect x="14" y="92" width="14" height="22" rx="5" class="fill"/></g><g class="f main-done"><path d="M-28 108 Q-20 96 -12 108 M12 108 Q20 96 28 108" class="ln" stroke-width="3"/></g>
+            <rect x="-72" y="92" width="10" height="28" rx="5" class="ln"/><rect x="62" y="92" width="10" height="28" rx="5" class="ln"/>
+            <path d="M-32 154 v10 a12 12 0 0 0 12 12 h40 a12 12 0 0 0 12 -12 v-10" class="ln"/>
+          </g></g></g>
+        </g>
+      </g>
+    </svg>
+    <div class="mood-label" aria-hidden="true">
+      <p class="f main-listen"><b>Listening</b><span>you ask, by voice or by typing</span></p>
+      <p class="f main-think"><b>Thinking</b><span>it works out what to look for</span></p>
+      <p class="f main-dig"><b>Investigating</b><span>it digs through what your Mac recorded, in several places at once</span></p>
+      <p class="f main-found"><b>Found something</b><span>it spots what matters</span></p>
+      <p class="f main-done"><b>Done</b><span>the answer is ready</span></p>
+    </div>
+    <figcaption>Blip's moods, in one short scene. In the app it moves only while there is something to show.</figcaption>
+  </figure>
+
+  <p>The Ask field floats at the bottom of every page, with Blip at its left. Blip is the face of your assistant, a small
+    robot with a terminal for a visor. Press <kbd>⌥⌘A</kbd> and type, or just say it. The answer appears right above the
+    field, so a quick question never needs a chat window.</p>
+
+  <p>Blip shows how your question is going. It thinks, digs through what your Mac recorded, watches something live,
+    listens while you speak, and tells you when it found something. When nothing happens, it stays still.</p>
+
+  <figure>
+    <div class="frame"><img src="../images/blog/agentic-ui/ask.webp" width="1800" height="1153" fetchpriority="high"
+      alt="Blip in the Ask field at the bottom of the window, with the answer and DiskTonic's map above it"></div>
+    <figcaption>Asked what DiskTonic did, Blip answers above the Ask field with a map: who started it, what it ran, opened and reached. Made-up demo data.</figcaption>
+  </figure>
+
+  <p>Blip knows the page you're on. An empty chat suggests questions that fit it, one click each. Click Blip or press
+    <b>Open in Chat</b> for the whole conversation. Press <kbd>⇧⌥⌘A</kbd> and the chat fills the window, with everything
+    Blip can do on the right, each with an example to try.</p>
+  <aside class="note" aria-label="Your choice">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="7" width="19" height="10" rx="5"/><circle cx="8" cy="12" r="3"/></svg>
+    <div>
+      <p class="title">Not for you? Turn it off.</p>
+      <p><i>Settings ▸ AI</i> removes the assistant from every page, Blip included. Want only quick commands like
+        <i>Open the firewall</i>? Choose <b>Commands only</b>: no AI, nothing leaves your Mac. It's your Mac, so it's your call.</p>
+    </div>
+  </aside>
+
+  <h2 id="answers"><span class="num">02</span>Answers you can act on</h2>
+  <p>You get the evidence itself, drawn by Hostwatch from its own records:</p>
+  <ul>
+    <li><b>Lists</b> you can filter. Every row is one click from where it lives.</li>
+    <li><b>Charts</b> of CPU, memory or disk, for the last hour up to a week. Try <i>Compare Chrome and Slack by memory</i>.</li>
+    <li><b>Process maps</b> that show who started a program, what it ran, opened and connected to.</li>
+  </ul>
+  <p>The model only picks what matters. Every number and name comes straight from your Mac's records, so it can't make
+    them up.</p>
+
+  <h2 id="voice"><span class="num">03</span>Voice commands that stay on your Mac</h2>
+  <p>Press <kbd>⌥⌘S</kbd> and talk, in English or Ukrainian. Your voice turns into text on this Mac, in a small program
+    with no network access.</p>
+
+  <figure class="detail">
+    <img src="../images/blog/agentic-ui/voice.webp" width="1420" height="150" loading="lazy"
+      alt="The Ask field while you speak: Blip listening, the words arriving and the microphone glowing with your voice">
+    <figcaption>Speaking to Blip. The words arrive as you say them, and go when you stop.</figcaption>
+  </figure>
+  <p>Simple commands need no AI at all. Say <i>Open the firewall</i>, <i>Filter by curl</i> or <i>Select Slack</i> and
+    Hostwatch does it at once. Turn on <b>Commands only</b> and nothing you say ever leaves your Mac.</p>
+
+  <aside class="note" aria-label="Your choice">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M4 4l16 16"/></svg>
+    <div>
+      <p class="title">Rather not talk to your Mac? Turn voice off.</p>
+      <p><i>Settings ▸ AI ▸ Voice</i> turns it off, and the microphone button goes away. Keep it on and choose the languages,
+        and whether a pause sends what you said. Your Mac, your call.</p>
+    </div>
+  </aside>
+
+  <figure class="art">
+    <div class="frame">
+      <svg class="draw" viewBox="0 0 560 170" role="img" aria-label="Your voice becomes text on this Mac, then Hostwatch does the command">
+        <!-- the microphone -->
+        <rect x="52" y="40" width="34" height="58" rx="17" class="ln"/>
+        <path d="M40 78 a29 29 0 0 0 58 0 M69 107 v18 M55 125 h28" class="ln"/>
+        <text x="69" y="152" class="cap">you say it</text>
+        <path d="M120 75 h70" class="soft"/>
+        <!-- the words, on this Mac -->
+        <rect x="200" y="46" width="160" height="58" rx="10" class="ln"/>
+        <text x="280" y="80" class="mono" text-anchor="middle">"open the firewall"</text>
+        <text x="280" y="152" class="cap">text, on this Mac</text>
+        <path d="M370 75 h60" class="soft"/>
+        <!-- done -->
+        <rect x="440" y="40" width="84" height="70" rx="10" class="ln"/>
+        <path d="M440 58 h84" class="ln thin"/>
+        <circle cx="452" cy="49" r="2.4" class="fill"/><circle cx="461" cy="49" r="2.4" class="fill"/><circle cx="470" cy="49" r="2.4" class="fill"/>
+        <path d="M467 84 l9 9 l17 -19" class="ln"/>
+        <text x="482" y="152" class="cap">done, no AI</text>
+      </svg>
+    </div>
+    <figcaption>A command goes from your voice to the page without leaving the Mac.</figcaption>
+  </figure>
+
+  <h2 id="coding-agents"><span class="num">04</span>See what your AI coding agents do</h2>
+  <p>Claude Code and other coding agents run real commands on your Mac. Hostwatch shows what each one does, changes and
+    needs, as it happens:</p>
+  <ul>
+    <li><b>Every session in one sidebar</b>, sorted into <i>Needs You</i>, <i>Working</i> and <i>Waiting</i>.</li>
+    <li><b>A clear tree.</b> Each agent leads to your prompts, and each prompt to the commands it ran. Anything no prompt
+      asked for stands apart, where you'll notice it.</li>
+    <li><b>The menu bar, if you like.</b> See who's working and who's waiting for you, with Pause and Stop right there.</li>
+  </ul>
+
+  <figure>
+    <div class="frame"><img src="../images/blog/agentic-ui/agent-trace.webp" width="1800" height="1153" loading="lazy"
+      alt="The Agents page: a Claude Code session called Login page, its two prompts with the files and commands each one led to"></div>
+    <figcaption>One Claude Code session, prompt by prompt: what it changed, ran and connected to. Made-up demo data.</figcaption>
+  </figure>
+
+  <figure class="art">
+    <div class="frame">
+      <svg class="draw" viewBox="0 0 560 230" role="img" aria-label="An agent leads to your prompts, each prompt to its commands, and what no prompt asked for stands apart">
+        <rect x="20" y="92" width="96" height="44" rx="10" class="ln"/>
+        <text x="68" y="119" class="word" text-anchor="middle">Agent</text>
+        <path d="M116 114 C150 114 150 50 186 50 M116 114 C150 114 150 140 186 140" class="ln thin"/>
+        <rect x="186" y="30" width="120" height="40" rx="10" class="ln"/>
+        <text x="246" y="55" class="word" text-anchor="middle">Prompt 1</text>
+        <rect x="186" y="120" width="120" height="40" rx="10" class="ln"/>
+        <text x="246" y="145" class="word" text-anchor="middle">Prompt 2</text>
+        <path d="M306 50 C336 50 336 22 366 22 M306 50 C336 50 336 70 366 70 M306 140 C336 140 336 130 366 130" class="ln thin"/>
+        <rect x="366" y="8" width="160" height="28" rx="8" class="ln thin"/><text x="446" y="27" class="mono" text-anchor="middle">npm install</text>
+        <rect x="366" y="56" width="160" height="28" rx="8" class="ln thin"/><text x="446" y="75" class="mono" text-anchor="middle">git commit</text>
+        <rect x="366" y="116" width="160" height="28" rx="8" class="ln thin"/><text x="446" y="135" class="mono" text-anchor="middle">swift test</text>
+        <!-- not asked for -->
+        <rect x="366" y="176" width="160" height="40" rx="10" class="ln" stroke-dasharray="4 4"/>
+        <text x="446" y="194" class="mono" text-anchor="middle">curl …</text>
+        <text x="446" y="209" class="cap">no prompt asked for it</text>
+        <path d="M116 120 C170 200 300 196 366 196" class="soft"/>
+      </svg>
+    </div>
+    <figcaption>What your agent did, by the prompt that asked for it.</figcaption>
+  </figure>
+
+  <h2 id="trace"><span class="num">05</span>Every agent step, traced to what really happened</h2>
+  <p>The agent trace shows each Claude Code prompt on one screen: its reasoning, its replies and every tool call. Each
+    call is joined to what your Mac saw it do. A command can't hide behind the words that asked for it.</p>
+  <ul>
+    <li><b>Live status.</b> A running session shows whether it's thinking, running a command or waiting for you. Every
+      reply shows its cost in tokens.</li>
+    <li><b>Summary or Detail.</b> Summary gives one card per prompt. Detail shows every call, newest first.</li>
+    <li><b>Every change.</b> Files created, edited and deleted, with lines added and removed as the agent works.</li>
+  </ul>
+
+  <figure class="art">
+    <div class="frame">
+      <svg class="draw" viewBox="0 0 600 250" role="img" aria-label="Three tool calls from one prompt, each joined to the process, file or connection the Mac saw">
+        <text x="20" y="14" class="cap start">CLAUDE CODE</text>
+        <text x="340" y="14" class="cap start">WHAT THE MAC SAW</text>
+        <rect x="20" y="26" width="240" height="40" rx="10" class="ln"/>
+        <text x="40" y="51" class="word">“Add a login page”</text>
+        <path d="M40 66 V214 M40 100 H52 M40 157 H52 M40 214 H52" class="ln thin"/>
+        <rect x="52" y="84" width="208" height="32" rx="8" class="ln thin"/>
+        <text x="66" y="104" class="mono start"><tspan class="dimtext">Bash</tspan>  npm install</text>
+        <rect x="52" y="141" width="208" height="32" rx="8" class="ln thin"/>
+        <text x="66" y="161" class="mono start"><tspan class="dimtext">Edit</tspan>  src/login.tsx</text>
+        <rect x="52" y="198" width="208" height="32" rx="8" class="ln thin"/>
+        <text x="66" y="218" class="mono start"><tspan class="dimtext">WebFetch</tspan> docs.stripe.com</text>
+        <path d="M260 100 H340 M260 157 H340 M260 214 H340" class="soft"/>
+        <rect x="340" y="80" width="240" height="40" rx="10" class="ln"/>
+        <text x="356" y="98" class="mono start">npm → node</text>
+        <text x="356" y="112" class="cap start">ran 3 processes, wrote 214 files</text>
+        <rect x="340" y="137" width="240" height="40" rx="10" class="ln"/>
+        <text x="356" y="155" class="mono start">src/login.tsx</text>
+        <text x="356" y="169" class="cap start">edited, +84 −3 lines</text>
+        <rect x="340" y="194" width="240" height="40" rx="10" class="ln"/>
+        <text x="356" y="212" class="mono start">docs.stripe.com:443</text>
+        <text x="356" y="226" class="cap start">connected, first seen today</text>
+      </svg>
+    </div>
+    <figcaption>Each tool call, joined to what the Mac saw it do.</figcaption>
+  </figure>
+
+  <p>The timeline lays out a session in lanes. Click a prompt to see only its part. Click a command to open the exact
+    call that ran it.</p>
+
+  <figure>
+    <div class="frame"><img src="../images/blog/agentic-ui/agent-timeline.webp" width="1800" height="1121" loading="lazy"
+      alt="The session's timeline: its prompts and tool calls on top, then a lane for each command, npm install, npm test and git"></div>
+    <figcaption>The session's last 15 minutes: prompts on top, then each command in its own lane.</figcaption>
+  </figure>
+
+  <h2 id="context"><span class="num">06</span>Risky steps, caught in context</h2>
+  <p>One command alone can look harmless. Hostwatch reads it together with what the agent did just before. Each session
+    then lists what needs a look, one finding at a time: <i>Fine</i>, <i>Block</i> or <i>Show in Trace</i>.</p>
+
+  <figure class="art">
+    <div class="frame">
+      <svg class="draw" viewBox="0 0 600 170" role="img" aria-label="Downloading a script and then running it, or reading SSH keys and then connecting out, each needs a look">
+        <rect x="20" y="20" width="180" height="40" rx="10" class="ln"/>
+        <text x="110" y="45" class="mono" text-anchor="middle">curl -o install.sh</text>
+        <path d="M200 40 H236 M230 35 L236 40 L230 45" class="ln thin"/>
+        <rect x="236" y="20" width="150" height="40" rx="10" class="ln"/>
+        <text x="311" y="45" class="mono" text-anchor="middle">sh install.sh</text>
+        <rect x="20" y="104" width="180" height="40" rx="10" class="ln"/>
+        <text x="110" y="129" class="mono" text-anchor="middle">read ~/.ssh/id_ed25519</text>
+        <path d="M200 124 H236 M230 119 L236 124 L230 129" class="ln thin"/>
+        <rect x="236" y="104" width="150" height="40" rx="10" class="ln"/>
+        <text x="311" y="129" class="mono" text-anchor="middle">connect x.com</text>
+        <path d="M386 40 C420 40 420 82 446 82 M386 124 C420 124 420 82 446 82" class="soft"/>
+        <rect x="446" y="62" width="134" height="40" rx="20" class="ln" stroke-dasharray="4 4"/>
+        <text x="513" y="87" class="word" text-anchor="middle">Needs a look</text>
+      </svg>
+    </div>
+    <figcaption>Downloaded, then ran it. Read your keys, then connected out.</figcaption>
+  </figure>
+
+  <p><b>Project Limits</b> set the folders a project's agents may not open and the sites they may not reach. You can also
+    allow only certain sites. Pause an agent and everything it started stops. Resume picks up where it left off.</p>
+
+  <h2 id="process-map"><span class="num">07</span>Why is this process using my CPU?</h2>
+  <p>Ask, and the assistant draws a map: who started the program, what it ran, opened and connected to. Then it explains
+    in plain words why it uses CPU and memory.</p>
+
+  <figure class="art">
+    <div class="frame">
+      <svg class="draw" viewBox="0 0 600 230" role="img" aria-label="A process map: Terminal started node, which ran esbuild, opened files and connected to the npm registry">
+        <rect x="20" y="95" width="130" height="40" rx="10" class="ln thin"/>
+        <text x="85" y="120" class="mono" text-anchor="middle">Terminal → zsh</text>
+        <path d="M150 115 H220 M214 110 L220 115 L214 120" class="ln thin"/>
+        <rect x="220" y="88" width="130" height="54" rx="12" class="ln"/>
+        <text x="285" y="112" class="word" text-anchor="middle">node</text>
+        <text x="285" y="130" class="cap">CPU 85% · 1.2 GB</text>
+        <path d="M350 115 C380 115 380 40 410 40 M350 115 H410 M350 115 C380 115 380 190 410 190" class="ln thin"/>
+        <rect x="410" y="20" width="174" height="40" rx="10" class="ln thin"/>
+        <text x="426" y="38" class="mono start">esbuild</text>
+        <text x="426" y="52" class="cap start">ran, the busy one</text>
+        <rect x="410" y="95" width="174" height="40" rx="10" class="ln thin"/>
+        <text x="426" y="113" class="mono start">412 files</text>
+        <text x="426" y="127" class="cap start">opened in the project</text>
+        <rect x="410" y="170" width="174" height="40" rx="10" class="ln thin"/>
+        <text x="426" y="188" class="mono start">registry.npmjs.org</text>
+        <text x="426" y="202" class="cap start">connected</text>
+        <text x="285" y="182" class="cap">“It is building your project.”</text>
+      </svg>
+    </div>
+    <figcaption>Who started it, what it ran, opened and connected to, and why it is busy.</figcaption>
+  </figure>
+
+  <p>Need a closer look? Say <i>Trace node for 30 seconds</i>. The assistant watches it closely, then tells you what it
+    saw.</p>
+
+  <figure class="narrow">
+    <div class="frame"><img src="../images/blog/agentic-ui/watch-verdict.webp" width="1240" height="1293" loading="lazy"
+      alt="Watch Closely on DiskTonic: a bright red Dangerous verdict with its reasons and what to do, then what stands out"></div>
+    <figcaption>After 60 seconds, the verdict: Dangerous, why, and what to do. Made-up demo data.</figcaption>
+  </figure>
+
+  <figure class="narrow">
+    <div class="frame"><img src="../images/blog/agentic-ui/watch-closely.webp" width="1240" height="1293" loading="lazy"
+      alt="Watch Closely on DiskTonic: its map of what it started, the files and network it used, the programs it reached and how it changed the Mac, with the risky branches in orange"></div>
+    <figcaption>And what it did, as a map. The risky branches are orange.</figcaption>
+  </figure>
+
+  <h2 id="fewer-questions"><span class="num">08</span>Fewer questions, and clearer ones</h2>
+  <p>One command now asks you once, and every question says what it's about. If something gets noisy, tell the chat. A
+    card offers each program, folder and exact command to allow, approved with Touch ID.</p>
+  <p><b>Pattern Composer</b> (<kbd>⇧⌘P</kbd>) works the other way around. Describe the work you do, or pick a kind, and
+    approve its new patterns together. It also learns from any answer you give the same way three times.</p>
+
+  <figure class="narrow">
+    <div class="frame"><img src="../images/blog/agentic-ui/composer-describe.webp" width="1240" height="1015" loading="lazy"
+      alt="Pattern Composer asking what work you do, with Web Development and Containers picked from a grid of kinds of work"></div>
+    <figcaption>Say what you do, or pick it. Each kind shows how many new patterns it has. Made-up demo data.</figcaption>
+  </figure>
+
+  <p>Risky, wide and sensitive patterns never join the list. Interpreters like node run any code, so they're left for
+    you to decide one by one. You approve the rest with Touch ID, and a strict second check by the AI can only take
+    patterns off.</p>
+
+  <figure class="narrow">
+    <div class="frame"><img src="../images/blog/agentic-ui/composer-approve.webp" width="1240" height="1015" loading="lazy"
+      alt="Pattern Composer's Approve step: two Docker connections to allow, and what is checked: rules, you, a second check and signatures"></div>
+    <figcaption>Before anything is marked: what you allow, and every check it passes.</figcaption>
+  </figure>
+
+  <h2 id="performance"><span class="num">09</span>Five times lighter at idle</h2>
+  <p>An assistant on every page must cost next to nothing while you're not using it. So this release hands animations to
+    macOS, delivers events in batches and stops anything you can't see.</p>
+  <dl class="facts">
+    <div><dt><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>~1/5</dt><dd>of one CPU core at idle on our test Mac, down from a whole core</dd></div>
+    <div><dt><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1.5"/><rect x="3" y="10" width="18" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>4×</dt><dd>a second at most, events reach the pages. Questions still arrive at once.</dd></div>
+    <div><dt><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12s3.3-6 9-6c1.6 0 3 .5 4.2 1.2M21 12s-3.3 6-9 6c-1.6 0-3-.5-4.2-1.2"/><path d="M9.9 14.1a3 3 0 0 1 4.2-4.2"/><path d="M4 20L20 4"/></svg>0</dt><dd>redraws for animations on a page you can't see</dd></div>
+  </dl>
+
+  <h2 id="privacy"><span class="num">10</span>Bring your own AI. Keep your privacy.</h2>
+  <p>The assistant works with the AI you already use. Pick it in <i>Settings ▸ Models</i>:</p>
+  <ul class="providers" aria-label="Works with">
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>Claude</li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>OpenAI</li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81"/></svg>Gemini</li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.361 10.26a.894.894 0 0 0-.558.47l-.072.148.001.207c0 .193.004.217.059.353.076.193.152.312.291.448.24.238.51.3.872.205a.86.86 0 0 0 .517-.436.752.752 0 0 0 .08-.498c-.064-.453-.33-.782-.724-.897a1.06 1.06 0 0 0-.466 0zm-9.203.005c-.305.096-.533.32-.65.639a1.187 1.187 0 0 0-.06.52c.057.309.31.59.598.667.362.095.632.033.872-.205.14-.136.215-.255.291-.448.055-.136.059-.16.059-.353l.001-.207-.072-.148a.894.894 0 0 0-.565-.472 1.02 1.02 0 0 0-.474.007Zm4.184 2c-.131.071-.223.25-.195.383.031.143.157.288.353.407.105.063.112.072.117.136.004.038-.01.146-.029.243-.02.094-.036.194-.036.222.002.074.07.195.143.253.064.052.076.054.255.059.164.005.198.001.264-.03.169-.082.212-.234.15-.525-.052-.243-.042-.28.087-.355.137-.08.281-.219.324-.314a.365.365 0 0 0-.175-.48.394.394 0 0 0-.181-.033c-.126 0-.207.03-.355.124l-.085.053-.053-.032c-.219-.13-.259-.145-.391-.143a.396.396 0 0 0-.193.032zm.39-2.195c-.373.036-.475.05-.654.086-.291.06-.68.195-.951.328-.94.46-1.589 1.226-1.787 2.114-.04.176-.045.234-.045.53 0 .294.005.357.043.524.264 1.16 1.332 2.017 2.714 2.173.3.033 1.596.033 1.896 0 1.11-.125 2.064-.727 2.493-1.571.114-.226.169-.372.22-.602.039-.167.044-.23.044-.523 0-.297-.005-.355-.045-.531-.288-1.29-1.539-2.304-3.072-2.497a6.873 6.873 0 0 0-.855-.031zm.645.937a3.283 3.283 0 0 1 1.44.514c.223.148.537.458.671.662.166.251.26.508.303.82.02.143.01.251-.043.482-.08.345-.332.705-.672.957a3.115 3.115 0 0 1-.689.348c-.382.122-.632.144-1.525.138-.582-.006-.686-.01-.853-.042-.57-.107-1.022-.334-1.35-.68-.264-.28-.385-.535-.45-.946-.03-.192.025-.509.137-.776.136-.326.488-.73.836-.963.403-.269.934-.46 1.422-.512.187-.02.586-.02.773-.002zm-5.503-11a1.653 1.653 0 0 0-.683.298C5.617.74 5.173 1.666 4.985 2.819c-.07.436-.119 1.04-.119 1.503 0 .544.064 1.24.155 1.721.02.107.031.202.023.208a8.12 8.12 0 0 1-.187.152 5.324 5.324 0 0 0-.949 1.02 5.49 5.49 0 0 0-.94 2.339 6.625 6.625 0 0 0-.023 1.357c.091.78.325 1.438.727 2.04l.13.195-.037.064c-.269.452-.498 1.105-.605 1.732-.084.496-.095.629-.095 1.294 0 .67.009.803.088 1.266.095.555.288 1.143.503 1.534.071.128.243.393.264.407.007.003-.014.067-.046.141a7.405 7.405 0 0 0-.548 1.873c-.062.417-.071.552-.071.991 0 .56.031.832.148 1.279L3.42 24h1.478l-.05-.091c-.297-.552-.325-1.575-.068-2.597.117-.472.25-.819.498-1.296l.148-.29v-.177c0-.165-.003-.184-.057-.293a.915.915 0 0 0-.194-.25 1.74 1.74 0 0 1-.385-.543c-.424-.92-.506-2.286-.208-3.451.124-.486.329-.918.544-1.154a.787.787 0 0 0 .223-.531c0-.195-.07-.355-.224-.522a3.136 3.136 0 0 1-.817-1.729c-.14-.96.114-2.005.69-2.834.563-.814 1.353-1.336 2.237-1.475.199-.033.57-.028.776.01.226.04.367.028.512-.041.179-.085.268-.19.374-.431.093-.215.165-.333.36-.576.234-.29.46-.489.822-.729.413-.27.884-.467 1.352-.561.17-.035.25-.04.569-.04.319 0 .398.005.569.04a4.07 4.07 0 0 1 1.914.997c.117.109.398.457.488.602.034.057.095.177.132.267.105.241.195.346.374.43.14.068.286.082.503.045.343-.058.607-.053.943.016 1.144.23 2.14 1.173 2.581 2.437.385 1.108.276 2.267-.296 3.153-.097.15-.193.27-.333.419-.301.322-.301.722-.001 1.053.493.539.801 1.866.708 3.036-.062.772-.26 1.463-.533 1.854a2.096 2.096 0 0 1-.224.258.916.916 0 0 0-.194.25c-.054.109-.057.128-.057.293v.178l.148.29c.248.476.38.823.498 1.295.253 1.008.231 2.01-.059 2.581a.845.845 0 0 0-.044.098c0 .006.329.009.732.009h.73l.02-.074.036-.134c.019-.076.057-.3.088-.516.029-.217.029-1.016 0-1.258-.11-.875-.295-1.57-.597-2.226-.032-.074-.053-.138-.046-.141.008-.005.057-.074.108-.152.376-.569.607-1.284.724-2.228.031-.26.031-1.378 0-1.628-.083-.645-.182-1.082-.348-1.525a6.083 6.083 0 0 0-.329-.7l-.038-.064.131-.194c.402-.604.636-1.262.727-2.04a6.625 6.625 0 0 0-.024-1.358 5.512 5.512 0 0 0-.939-2.339 5.325 5.325 0 0 0-.95-1.02 8.097 8.097 0 0 1-.186-.152.692.692 0 0 1 .023-.208c.208-1.087.201-2.443-.017-3.503-.19-.924-.535-1.658-.98-2.082-.354-.338-.716-.482-1.15-.455-.996.059-1.8 1.205-2.116 3.01a6.805 6.805 0 0 0-.097.726c0 .036-.007.066-.015.066a.96.96 0 0 1-.149-.078A4.857 4.857 0 0 0 12 3.03c-.832 0-1.687.243-2.456.698a.958.958 0 0 1-.148.078c-.008 0-.015-.03-.015-.066a6.71 6.71 0 0 0-.097-.725C8.997 1.392 8.337.319 7.46.048a2.096 2.096 0 0 0-.585-.041Zm.293 1.402c.248.197.523.759.682 1.388.03.113.06.244.069.292.007.047.026.152.041.233.067.365.098.76.102 1.24l.002.475-.12.175-.118.178h-.278c-.324 0-.646.041-.954.124l-.238.06c-.033.007-.038-.003-.057-.144a8.438 8.438 0 0 1 .016-2.323c.124-.788.413-1.501.696-1.711.067-.05.079-.049.157.013zm9.825-.012c.17.126.358.46.498.888.28.854.36 2.028.212 3.145-.019.14-.024.151-.057.144l-.238-.06a3.693 3.693 0 0 0-.954-.124h-.278l-.119-.178-.119-.175.002-.474c.004-.669.066-1.19.214-1.772.157-.623.434-1.185.68-1.382.078-.062.09-.063.159-.012z"/></svg>Ollama</li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.025 0c3.492 0 5.237 0 6.571.68a6.24 6.24 0 0 1 2.725 2.724C24 4.738 24 6.484 24 9.975v4.05c0 3.492 0 5.237-.68 6.571a6.24 6.24 0 0 1-2.724 2.725c-1.334.679-3.08.679-6.571.679h-4.05c-3.492 0-5.237 0-6.571-.68A6.24 6.24 0 0 1 .68 20.597C0 19.262 0 17.516 0 14.025v-4.05c0-3.492 0-5.237.68-6.571A6.23 6.23 0 0 1 3.404.68C4.738 0 6.484 0 9.975 0zM7.688 16.313a1.313 1.313 0 0 0 0 2.625h11.625a1.313 1.313 0 0 0 0-2.625zm-3-3.75a1.313 1.313 0 0 0 0 2.624h11.625a1.313 1.313 0 0 0 0-2.624zm3-3.75a1.313 1.313 0 0 0 0 2.624h11.625a1.313 1.313 0 0 0 0-2.624zm-3-3.75a1.313 1.313 0 0 0 0 2.625h11.625a1.313 1.313 0 0 0 0-2.625z"/></svg>LM Studio</li>
+    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>Apple</li>
+  </ul>
+  <ul>
+    <li><b>A coding agent you have:</b> Claude Code, Codex or Gemini CLI.</li>
+    <li><b>An API key</b> for Claude, OpenAI or Gemini.</li>
+    <li><b>Your own AI server</b>, anything OpenAI-compatible: Ollama or LM Studio on this Mac, or one you run elsewhere.</li>
+    <li><b>Apple's on-device model</b>, and nothing leaves your Mac.</li>
+  </ul>
+  <p>What you ask goes only where you chose, and Hostwatch masks secrets first. Agents run with the least they allow:
+    Gemini CLI with every tool denied, Codex in its read-only sandbox. Read more in
+    <a href="../docs/privacy-security-and-limits.html">Privacy, security and limits</a>.</p>
+  <p>The assistant can read and open pages. Anything more, like quitting an app or allowing one, asks for Touch ID.</p>
+
+  <h2 id="mcp"><span class="num">11</span>A better MCP server for your own AI</h2>
+  <p>Claude Code, Codex, Gemini CLI or any other MCP host can ask Hostwatch the same questions the assistant does, read
+    only. This release adds eight tools:</p>
+  <ul>
+    <li><code>top_processes</code>: the busiest programs, now or at any recorded time.</li>
+    <li><code>process_usage</code>: an app's CPU, memory and disk over time, with its helpers, as a chart.</li>
+    <li><code>blocked_connections</code>: why a connection is blocked, who stopped it and when.</li>
+    <li><code>protection_findings</code>: what protection stopped or would stop, and why.</li>
+    <li><code>decision_log</code>: what you, the AI or a timeout allowed or blocked, and when.</li>
+    <li><code>network_devices</code>: devices on your networks, and who tried to connect to this Mac.</li>
+    <li><code>list_rules</code> and <code>threat_hits</code>: your rules, and matches against threat lists.</li>
+  </ul>
+  <p>It also brings three ready questions your host can offer: <i>Daily review</i>, <i>Investigate a story</i> and
+    <i>Review coding agents</i>. Hosts with MCP Apps draw the results as an interactive list. It speaks MCP 2026-07-28 and earlier. Read more in
+    <a href="../docs/features.html#mcp-server">the MCP server</a>.</p>
+
+  <section class="faq" aria-labelledby="faq">
+    <h2 id="faq"><span class="num">FAQ</span>Questions people ask</h2>
+    <details>
+      <summary>Is Hostwatch free?</summary>
+      <p>Yes. Hostwatch for Mac is free for everyone. Only the planned server and cloud editions will be paid.</p>
+    </details>
+    <details>
+      <summary>Does my data leave my Mac?</summary>
+      <p>Only what you ask, and only to the model you chose. Hostwatch masks secrets first. With Apple's on-device model or Commands only, it stays on your Mac.</p>
+    </details>
+    <details>
+      <summary>Which AI models can I use?</summary>
+      <p>Claude Code, Codex or Gemini CLI, an API key for Claude, OpenAI or Gemini, any OpenAI-compatible server such as Ollama or LM Studio, or Apple's on-device model.</p>
+    </details>
+    <details>
+      <summary>Can the assistant change things on its own?</summary>
+      <p>No. It can read and open pages. Quitting an app or allowing one always asks for Touch ID.</p>
+    </details>
+    <details>
+      <summary>How do I monitor Claude Code on my Mac?</summary>
+      <p>Install Hostwatch and start a Claude Code session. It appears in the agents sidebar with every command, file and connection. <a href="../docs/how-to-monitor-claude-code-on-a-mac.html">Read the step-by-step guide</a>.</p>
+    </details>
+    <details>
+      <summary>What do I need to run it?</summary>
+      <p>A Mac with macOS 26 or later.</p>
+    </details>
+  </section>
+
+  <div class="end">
+    <p class="big">See what your Mac is really doing.</p>
+    <p>Hostwatch 0.30 is free, for macOS 26 or later. Setup takes a few minutes, see <a href="../docs/getting-started.html">Getting started</a>.</p>
+    <a class="btn" href="https://github.com/everythings-gonna-be-alright/Hostwatch/releases/latest">Download for macOS</a>
+    <a class="btn ghost" href="https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/CHANGELOG.md">Everything in 0.30</a>
+  </div>
+
+  <aside class="support" aria-labelledby="support">
+    <svg class="flag" viewBox="0 0 18 12" role="img" aria-label="Ukrainian flag"><rect width="18" height="6" fill="#0057B7"/><rect y="6" width="18" height="6" fill="#FFD700"/></svg>
+    <h2 id="support">Made in Ukraine, between missile attacks</h2>
+    <p>Hostwatch is built in Ukraine while Russia's full-scale war goes on. Air raid alerts, blackouts and attacks on our
+      cities are part of every release.</p>
+    <p>If Hostwatch is useful to you, please support Ukraine's defence. <b>United24</b> is the official fundraising
+      platform of Ukraine, and every donation is reported in public. You can also support the project on Ko-fi.</p>
+    <div class="row">
+      <a class="btn" href="https://u24.gov.ua/" target="_blank" rel="noopener">Donate to Ukraine on United24 ↗</a>
+      <a class="btn ghost" href="https://ko-fi.com/hostwatch" target="_blank" rel="noopener">Support Hostwatch on Ko-fi ↗</a>
+    </div>
+  </aside>
+</article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="fname">Hostwatch</span>
+    <p class="contact"><span>Found a bug? <a href="https://github.com/everythings-gonna-be-alright/Hostwatch/issues/new?labels=bug" target="_blank" rel="noopener">Report it on GitHub ↗</a></span><span class="sep" aria-hidden="true">·</span><span>Questions: <a href="mailto:contact@hostwatch.tech">contact@hostwatch.tech</a></span><span class="sep" aria-hidden="true">·</span><span>Security reports: <a href="mailto:security@hostwatch.tech">security@hostwatch.tech</a></span></p>
+    <div class="cols">
+      <a href="../">Home</a>
+      <a href="https://github.com/everythings-gonna-be-alright/Hostwatch">Source code</a>
+      <a href="https://github.com/everythings-gonna-be-alright/Hostwatch/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="../docs/">Docs</a>
+      <a href="./">Blog</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>
