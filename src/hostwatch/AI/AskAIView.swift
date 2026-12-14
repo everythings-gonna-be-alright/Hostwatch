@@ -25,7 +25,8 @@ struct AskAIView: View {
     }
 
     private var backdrop: [Color] {
-        [(story?.severity.color ?? event.kind.color).opacity(0.14), (analysis.verdict?.color ?? Color.indigo).opacity(0.12), Color.teal.opacity(0.08)]
+        // Never the severity or the verdict: the verdict card carries those. A red wash stained the whole window.
+        [(story == nil ? event.kind.color : Color.indigo).opacity(0.14), Color.indigo.opacity(0.12), Color.teal.opacity(0.08)]
     }
 
     private var content: some View {
@@ -370,19 +371,21 @@ struct AIVerdictCard: View {
             .cardSurface(16)
         } else {
             let verdict = analysis.verdict ?? .unknown
+            // Dangerous wears the danger sign (DS.dangerFill): red words on it wouldn't read.
+            let alarm = analysis.verdict == .dangerous
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    Image(systemName: verdictSymbol(verdict)).font(.title2).foregroundStyle(verdict.color)
+                    Image(systemName: verdictSymbol(verdict)).font(.title2).foregroundStyle(alarm ? DS.onDanger : verdict.color)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(analysis.state == .asking && analysis.verdict == nil ? "Analysing…" : verdict.rawValue.capitalized)
                             .font(.title3.weight(.semibold))
-                            .foregroundStyle(analysis.verdict == nil ? Color.primary : verdict.color)
+                            .foregroundStyle(analysis.verdict == nil ? Color.primary : alarm ? DS.onDanger : verdict.color)
                         HStack(spacing: 8) {
                             if let confidence {
                                 Text("Confidence: \(confidence)").font(.caption).foregroundStyle(.secondary)
                             }
                             if let risk = analysis.aiRisk {
-                                Text("AI risk \(risk)/100").font(.caption.weight(.semibold)).foregroundStyle(RiskScale.color(risk))
+                                Text("AI risk \(risk)/100").font(.caption.weight(.semibold)).foregroundStyle(alarm ? DS.onDanger : RiskScale.color(risk))
                             }
                         }
                     }
@@ -403,7 +406,7 @@ struct AIVerdictCard: View {
             .padding(16)
             // Tinted with the verdict: glass carries state here. (A stripe down the leading edge stuck out past the
             // card's rounded corners: a 4-point strip can't follow a 16-point curve.)
-            .cardSurface(16, tint: analysis.verdict == nil ? nil : verdict.color.opacity(0.18))
+            .cardSurface(16, tint: analysis.verdict == nil ? nil : alarm ? DS.dangerFill : verdict.color.opacity(0.18))
         }
     }
 
@@ -674,8 +677,16 @@ struct Chip: View {
             .lineLimit(1)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .foregroundStyle(color)
-            .background(Capsule().fill(color.opacity(0.14)))
+            .modifier(ChipInk(color: color))
+    }
+}
+
+/// A red chip is a danger sign, any other its colour on a light tint of it.
+private struct ChipInk: ViewModifier {
+    let color: Color
+
+    func body(content: Content) -> some View {
+        if color == DS.danger { content.dangerSign() } else { content.foregroundStyle(color).background(Capsule().fill(color.opacity(0.14))) }
     }
 }
 

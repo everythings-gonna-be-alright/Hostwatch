@@ -18,9 +18,8 @@ struct IncomingDetailView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { AIAskBar(analysis: analysis) }
         .background {
-            SoftBackdrop(colors: [EventKind.net.color.opacity(0.14), (analysis.verdict?.color ?? tint).opacity(0.12),
-                                  Color.indigo.opacity(0.08)])
-                .animation(.easeInOut(duration: 0.6), value: analysis.verdict)
+            // The connection's colour only: the risk shows on its cards, never as a wash over the window.
+            SoftBackdrop(colors: [EventKind.net.color.opacity(0.14), Color.teal.opacity(0.10), Color.indigo.opacity(0.08)])
         }
         .frame(minWidth: 640, minHeight: 600)
     }

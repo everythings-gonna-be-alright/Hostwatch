@@ -113,6 +113,7 @@
 
 ### Fixes
 
+- **Danger reads at a glance** – a dangerous verdict, story or sign is bright red with white words, its main chips inverted. Story, Ask AI and detail windows no longer wash red, and Stories cards stay neutral.
 - **Larger session state chips** – Working, Idle and Paused read at a glance beside an agent session’s title.
 - **Chat is the one glowing button** – Classify with AI and the other AI buttons glow only under the pointer.
 - **No questions while your tests run** – what `swift test` or `xctest` starts goes on at once, watched and listed in Found. A Block still stops it.
