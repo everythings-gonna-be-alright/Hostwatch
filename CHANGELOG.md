@@ -4,193 +4,47 @@
 
 ### New
 
-- **Blip** – the assistant's companion, a little robot with a terminal face. Thinking, its eyes read across its screen and its antenna sends out rings. Going through records, data streams past and it types. It hops and waves when done, and starts with its antenna lit when it found something worth a look.
-- **Blip moves more** – it hops with squash and stretch, follows the pointer with its eyes and dozes when left alone. New faces for listening (your voice as bars), watching a process (a radar) and an answer it couldn't get (a head shake and a question mark). Click the large one and it bounces. It sits at the left of the Ask bar too, in colour, and a click opens the chat. The answer above the bar, now titled *Assistant*, and the chat's title show no face: in the chat it appears only in the conversation.
-- **New ideas on the Ask bar** – the question it offers changes every few seconds, from the ones that fit the page. It holds still under the pointer.
-- **Events in a time range, in full** – ask for *between 2 and 3 pm* or *yesterday 9:30* in this Mac's time. The ⓘ on an event in the chat shows all its details.
-- **Events with their CPU** – the assistant finds events at any moment with each one's CPU then and a chart of their processes, in the app and in MCP hosts. An event opens Time Travel at its moment.
-- **What the assistant can do** – the full-window chat lists it at the right: UI commands, every lookup and action, each with an example to press. The sidebar button hides it, with a short slide.
-- **Double-click Chat** – opens the chat in the whole window.
-- **Quiet the questions from the chat** – say what got noisy, and a card offers each program and folder, and each exact command, to allow, found from your latest answers. Touch ID approves it.
-- **Always Allow in Folder** – a protected-file question allows the program in the file's folder, or one above it, not only this file.
-- **Pick what a call lists in the trace** – *Show* ▸ *What the Mac Saw*: processes, files or connections. A reply with hundreds of calls builds only what is on screen.
-
-- **Why it is blocked** – a red destination on the network map says who stopped it and why, and when, with *Show Pattern*. With the firewall off Ask and Strict it reads *Blocked Earlier*, and *Clear Blocked Mark* takes the red off. The Decision Log keeps what the firewall blocked without asking, and the assistant and MCP answer "why is gmail.com blocked?" (`blocked_connections`).
-- **Rules and Pattern Composer learn from your Decision Log** – answers you gave the same way three times count as decisions. What you took back or changed your mind about is never approved in a list or covered by a Safe rule. Pattern Composer shows *You marked 9 like it Safe* on rows your decisions back.
-
-- **Assistant** – ask about this Mac in the field that floats over every page (⌥⌘A), with Claude, Apple's on-device model or your own server. It looks things up and opens pages, and changes nothing without you. *Settings ▸ AI* turns it off completely.
-- **Speak to the assistant** (⌥⌘S) – in English or Ukrainian. Your voice becomes text on this Mac, in a program without network access. *Settings ▸ AI ▸ Voice* picks the languages, whether a pause sends, or turns it off.
-- **UI commands** – *Open the firewall*, *Filter by curl*, *Select Slack*: typed or said, done at once by Hostwatch, with no AI and no chat. The chat lists them as UI commands.
-- **Things to have done** – an empty chat offers UI commands and actions for the page beside its questions. The eraser clears the chat.
-- **Commands only** – keep the Ask field and the voice for UI commands, with no AI and nothing leaving the Mac. The welcome guide asks which you want: the AI assistant is recommended, not needed.
-- **Protect only the places you add** – in Protected Files and Folders, leave the built-in sensitive places out and protect only your own folders and files.
-- **Answers above the Ask field** – read the answer where you asked, without opening the chat. *Open in Chat* has the whole conversation.
-- **Close the Ask field** – it flies into *Chat* in the toolbar, which opens the chat. In the chat, *Fold* puts it back in the field at the bottom, and × leaves only *Chat*.
-- **The assistant in the whole window** (⇧⌥⌘A) – for long answers. It goes back to the side when you open a page.
-- **Pattern Composer** (⇧⌘P, in Patterns) – say what work you do or pick a kind, and approve its new patterns together with Touch ID. Four screens in one window, from your work to what was marked. Works without AI, with a strict second check for tricks if you want one. The assistant can prepare the list.
-- **"Highlight it"** – the assistant lights up processes, patterns, domains, stories, sessions, buttons and settings on their own pages.
-- **Top processes** – *show me the top 5 by CPU*, or by memory or disk, now or at any recorded time, in the assistant and MCP.
-- **Use as a chart** – *show Chrome's CPU usage*, *compare Chrome and Slack by memory*: an interactive chart in the answer, for an hour up to a week.
-- **Charts that say more** – the scale with 100% marked, the peak, and the program under the pointer with its own peak. In Running Now too.
-- **Quit from the chat** – *close Chrome* shows a card, and Touch ID closes it. Never Hostwatch or parts of macOS.
-- **Answers you can work with** – the assistant shows what it found as a list to filter, open and ask about, with figures and a chart.
-- **A better MCP server** – protection, decisions, network devices, rules and threat matches, ready questions, and results drawn in apps with MCP Apps. Speaks MCP 2026-07-28 and earlier.
-- **Quick AI answers** – a double-click asks at once in a small window by the pointer: the verdict in a few lines, *Open Full Answer…* for the rest.
-- **Dive into one prompt** – click a prompt's button on the agent timeline and the lanes show only its stretch, the arrows step to the next.
-- **The agent graph is a tree** – the agent leads to your prompts, each prompt to its commands, and what no prompt asked for sits in its own box.
-- **A panel's hide button is on the panel** – the agent graph's details and the Patterns inspector fold to a slim rail from their own corner.
-- **Agent sessions in a sidebar** – on the left as on Protection, folding to a rail of agent marks (⌃⌘S), in sections: *Needs You*, *Working*, *Waiting*.
-- **Review an agent one finding at a time** – *Needs a Look* is a card with *Fine* (F), *Block* (B) and *Show in Trace* (↩) always shown, then *All reviewed*.
-- **Agent trace in Summary or Detail** – Summary shows a card per prompt with its last words and chips: what needs a look, files changed, commands, connections.
-- **Live +/− in Changes** – lines added and removed on each file and in all, as the agent writes. *All Files* shows every difference in one scroll, as `git diff` does.
-- **Plain words for agent commands in Settings** – the switch moved from the agent graph to *Settings ▸ AI ▸ Agents*.
-- **Clickable on the agent timeline** – a tool call's bar and a command's name light up under the pointer, with the trace's sign.
-- **The agent trace shows the newest step first** – *now* on top under your prompt, a time column beside it, each call in words before its command.
-- **New stories notify you** – a macOS notification with the chain and its signs. Click it to open the story.
-- **Attempts to reach this Mac notify you** – a port scan, a new device, or any try on a network you don't trust.
-- **New open ports notify you** – once per program and port, only when other devices can reach it.
-- **Settings ▸ Notifications** – a switch for each kind, one for all, and one for Hostwatch's sounds.
-- **Turning protection off asks first** – a pause, or Launches, Files, Network or Packages set to Off, needs a confirm.
-- **Fewer patterns from builds and agents** – a build's output is one pattern per folder the project's `.gitignore` names, an agent's calm Python one-liners one per import list, the iOS Simulator's services one.
-- **One command asks once** – macOS passing a command on (`/bin/sh` to bash, `python3` to Xcode's copy) asks nothing more, and your mark from one terminal, editor or Claude Code answers the others for that exact pattern.
-- **AI check notices read like macOS notifications** – *Checking node* as the title, the AI and the time in grey, the outcome as the icon's badge.
-- **Ask AI who tried to reach this Mac** – from the network map: who it likely is, why it tried, what to do.
-- **Agents in Events** – each coding agent's commands, files and connections as a story, a live timeline or a graph (⌥⌘G).
-- **Tool calls under their reply** – each tool call under the reply that made it, a subagent's calls under its call, each call one line that opens.
-- **A calm agent trace** – your prompt leads each card, figures sit in one quiet line, a folded card says how it ended.
-- **A clean agent timeline** – no stripes, flat bars, the spans in plain words.
-- **Commands in plain words** – the agent graph and timeline say what each command does, in the agent's words or the local AI's.
-- **Agent trace** – each Claude Code prompt with its reasoning, replies and tool calls, every call joined to what the Mac saw it do. Every step on one screen, older prompts fold to their gist.
-- **Live agent trace with tokens** – a running session shows where it is now (thinking, running a command, waiting for you), and every reply, prompt and session its tokens.
-- **Working or idle** – each running agent says whether it works or waits for you, and the empty Agents view lists what ended lately.
-- **From the timeline to the trace** – click a command and the trace opens on the call that ran it, outlined.
-- **Your prompts in the agent graph** – each with its reasoning, joined to the commands it led to.
-- **The agent timeline's names column resizes** – drag its edge, double-click for the standard width.
-- **What works now is lit** – a slow light circles the live step, a running call, a working session, a busy lane and its graph box.
-- **An agent writing outside its project is worth a look** – counted on the Agents switch, and Ask AI reviews a whole session.
-- **Needs a Look** – each agent session lists what to check: stories, sensitive reads, risky commands, writes outside the project. *Show in Trace*, *Block* or *Fine*.
-- **An agent's command is judged by what came before it** – *downloaded install.sh with curl, then ran it*, *read SSH keys, then connected to x.com*.
-- **Agents answer in one sentence** – *Working for 12 min. 2 things need a look.* The facts wait behind ⓘ, and the header folds to one line as you read.
-- **Agents from the keyboard** – ⌥1 to ⌥4 switch views, ⌥⌘N goes to Needs a Look: ↑↓, ↩ open, Space preview, F fine, B block.
-- **Agents in the menu bar** – who works, who waits for you and what needs a look, with Pause and Stop right there. Off by default: Settings ▸ General ▸ *Show agents in the menu bar menu*.
-- **What you pick stays picked** – across an agent's trace, timeline, graph and changes. A session opens out of its row in All Sessions.
-- **Clearer differences** – the exact words that changed stand out, and code has its colours.
-- **Undo for Fine and Block** – beside the list, or ⌘Z.
-- **Pause or stop an agent** – with everything it started. Resume goes on from the same point.
-- **What an agent changed** – files created, edited and deleted, outside the project first, with the difference.
-- **All agent sessions on one page** – working or idle, time, tokens and what needs a look.
-- **Project Limits** – places the agents of a project may not open, and sites they may not reach, or the only ones they may.
-- **A list that fails to update is a story and a notification** – threat lists and malicious-package lists, once per failure.
-- **Stories name their attack steps** – each step carries its MITRE ATT&CK technique, in order.
-- **What could come next** – an open story shows the steps that most often followed in published Mac attacks, and what would hold them.
-- **Ask AI knows published Mac attacks** – it gets the ones most like your story, from a built-in list.
-- **Events per second** – in the Events footer, the HUD and Time Travel, recorded every 5 seconds.
-- **Tried to Connect says who** – name, address, ports and when. Click one to see it on the map.
-- **What a process does, as a map** – ask the assistant why a program uses CPU or what it does, and it draws who started it, what it ran, opened and connected to, with why it uses CPU and memory in plain words. Watch Closely shows the same map, with CPU and memory while it records. *Trace node for 30 seconds* runs Watch Closely in the chat and explains it.
-- **Where its CPU and memory go** – Watch Closely samples the busiest processes and shows what the CPU did (JavaScript, drawing, encryption…) and what holds the memory, as bars with words.
-- **Any cloud model, not only Claude Code** – *Settings ▸ Models ▸ Cloud provider and model*: Codex CLI, Gemini CLI, the Claude, OpenAI or Gemini API, or your own OpenAI-compatible server answers Classify with AI, Ask AI, Suggest Rules and the assistant. Gemini CLI runs with every tool denied, Codex in its read-only sandbox.
-- **New launches by kind** – in Ask, allow, ask or block whole kinds: scripts in your folders, Apple's tools, what your builds make. *Ask Less* allows the usual ones. A script counts as yours only in a repository you committed in or one a week old, so a fresh clone still asks. On a busy day, 483 questions became 34.
-- **The AI judges the whole chain** – a paused launch goes to the AI with every step above it and its command line, what the chain ran just before, and the start of the script python or a shell runs.
-- **Codex and Gemini guarded too** – *Settings ▸ Coding Agents*: the guard's hook and the read-only MCP server work with Codex CLI and Gemini CLI, not only Claude Code. Codex and Gemini can't ask, so Hostwatch's panel asks for them.
-- **Clear Found from the chat** – say *clear everything in Found*, and a card shows how many entries would leave, by program. You forget them with Touch ID. Decisions and patterns stay.
-- **Settings, redesigned** – a glass sidebar of eleven pages with search (⌘F, finds settings by the words you use). The HUD page previews the HUD as you set it, AI pages draw where your evidence goes, a dot marks every setting changed from its default, and each page has Restore Defaults. A change offers Undo for ten seconds.
-- **Settings at a glance** – the sidebar shows each page's current value, such as HUD *On* or Models *Claude*, and an orange dot where something needs you. General opens with the collector, Full Disk Access, encryption and version, each problem with its fix.
-- **One header for Launches, Files and Network** – the mode and *?* in the same place on each, no *…* menu, and every Overview card ends with its own page.
-- **One bottom bar** – Events, Patterns, Stories, Network and Rules share one bar at the bottom, the same height and margins on every page.
+- **An assistant on every page** – ask in the field at the bottom (⌥⌘A) or say it (⌥⌘S, English or Ukrainian, turned into text on this Mac). Answers come above the field or in the chat (⇧⌥⌘A) as lists, charts and maps you can act on. Blip, a little robot, shows how your question is going.
+- **It acts only with you** – it reads and opens pages. Quitting an app, allowing what got noisy or clearing Found asks for Touch ID. *Commands only* keeps UI commands such as *Open the firewall* with no AI, and *Settings ▸ AI* turns it all off.
+- **Any AI, or your own** – Claude Code, Codex or Gemini CLI, an API key for Claude, OpenAI or Gemini, an OpenAI-compatible server, or Apple's on-device model, for the assistant, Ask AI, Classify and Suggest Rules.
+- **What a process does, as a map** – who started it, what it ran, opened and reached, and where its CPU and memory go, in the assistant and Watch Closely. Top processes and usage charts for any recorded time.
+- **Coding agents, step by step** – every Claude Code prompt with its reasoning, replies and tool calls, joined to what the Mac saw: trace, timeline, graph and changes. Sessions in a sidebar, *Needs a Look* to review, Pause and Stop, Project Limits, and the menu bar.
+- **Codex and Gemini guarded too** – the guard's hook and the read-only MCP server work with Codex CLI and Gemini CLI.
+- **Pattern Composer** (⇧⌘P) – say what work you do or pick a kind, and approve its new patterns together with Touch ID. Risky ones are left for you.
+- **Far fewer questions** – allow, ask or block new launches by kind (on a busy day, 483 questions became 34), one command asks once, *Always Allow in Folder*, and answers you gave three times count as decisions.
+- **Stories name their attack steps** – each with its MITRE ATT&CK technique, what could come next, and Ask AI compares the story with published Mac attacks.
+- **Notifications** – new stories, attempts to reach this Mac, new open ports and failed threat-list updates, each with its switch in *Settings ▸ Notifications*.
+- **Why it is blocked** – the network map says who stopped a destination, why and when, and Ask AI says who tried to reach this Mac.
+- **A better MCP server** – eight new tools (protection, decisions, devices, rules, threat matches, top processes, usage, blocked connections), ready questions and MCP Apps. Speaks MCP 2026-07-28 and earlier.
+- **Settings, redesigned** – eleven pages in a glass sidebar with search, each showing its current value, with Restore Defaults and Undo.
+- **Protect only the places you add** – leave the built-in sensitive places out of Protected Files and Folders.
+- **Events per second** – in the Events footer, the HUD and Time Travel.
+- **Turning protection off asks first.**
 
 ### Faster and lighter
 
-- **Running Now's charts rest between samples** – a new sample slides in for 0.6 s. The charts slid all the time, so the app drew every frame while the page was open.
-- **Decision Log** – shows 100 decisions at a time, filters once per change instead of on every redraw, and redraws only the row you open.
-- **Automatic suggestions every ten minutes or so** – not every 90 seconds, so they spend far less of your Claude plan. A random one to three minutes is added each time.
-- **Smooth window resizing** – a step of a resize took 46 to 59 ms on Events, a visible stutter. Now about 9 ms on Events, Stories and Network, and 18 on Patterns and Protection. Hidden tabs no longer follow the resize, and the filter bar measures itself once instead of nine times.
-- **Tabs answer the click at once** – a click shows the new tab's shape right away, and its page follows once its lists are ready. Before, the old page stayed on screen until then.
-- **Events, Running Now and Agents switch at once too** – each stays ready once opened. Running Now's list of 800 processes appears in about 10 ms instead of 250, and hidden pages no longer redraw in the background.
-- **Protection and Patterns sections switch at once** – a section draws in 25 to 70 ms instead of 90 to 240, each keeps its own scroll position, and hidden sections no longer redraw in the background.
-- **The chat opens and closes without a stall** – the slide's worst frame took 132 ms to open and 81 to close, now about 50 each. Filling the window and going back to the side drop from about 100 and 80 ms to 60.
-- **Events in batches** – the app takes the collector's events four times a second, reads each line's kind once at its start and no longer copies the buffer for every line: half the main thread's time on intake. Questions from the firewall and protection still go through at once.
-- **Clocks only on screen** – *Idle 12 min*, a session's timeline and other words that follow the clock tick together, and not at all on a hidden tab.
+- **About a fifth of one CPU core at idle**, down from a whole core on our test Mac: animations rest between changes, events arrive in batches four times a second, and hidden pages and clocks stop.
+- **Tabs and sections switch at once** – each page stays ready. Running Now's 800 processes appear in about 10 ms instead of 250.
+- **Smooth window resizing** – a step takes about 9 ms on Events, down from 46 to 59.
+- **The chat opens without a stall**, and automatic suggestions run every ten minutes or so, spending less of your Claude plan.
 
 ### Fixes
 
-- **Danger reads at a glance** – a dangerous verdict, story or sign is bright red with white words, its main chips inverted. Story, Ask AI and detail windows no longer wash red, and Stories cards stay neutral.
-- **Larger session state chips** – Working, Idle and Paused read at a glance beside an agent session’s title.
-- **Chat is the one glowing button** – Classify with AI and the other AI buttons glow only under the pointer.
-- **No questions while your tests run** – what `swift test` or `xctest` starts goes on at once, watched and listed in Found. A Block still stops it.
-- **Patterns keep every column in view** – with the inspector open, the last column no longer runs past the list's edge.
-- **Hold is gone** – *Hold suspicious processes* froze the same launches Protection already holds, and the two answered the same event twice. Protection stays, and the page is now *Heavy Processes*.
-- **Always Allow sticks for held launches** – a launch from a fresh fork could be judged as an earlier process with the same pid, so it missed your decisions, and Always Allow was lost. A build asked about codesign 10 times.
-- **Counts on corners stay whole** – the Agents rail no longer cuts a session's count.
-- **Collector log** – every line has a timestamp, eslogger's own messages included. Past 5 MB the log rotates, three old ones kept. A deleted log comes back.
-- **The main window keeps its minimum size** – 1,240 × 720. It went down to a few hundred points and every page broke.
-- **Firewall names more programs** – a connection not named at once is looked up again, a second longer, before the question: Chrome's network helper showed as an unknown program.
-- **Running Now: click again to unselect** – a second click on the selected row unselects it and closes its panel. The menu reads *Watch Closely…*, without the name.
-- **A script in the agent trace shows in full** – the step's title keeps its first line, opening it shows every line. Programs Claude Code runs on its own, such as keychain reads and git polls, no longer land under the command running then.
-- **Devices reaching this Mac show their IPv4 address** – a try from an IPv6 link-local address (`fe80::…`) showed as an unknown device. The device now keeps its IPv6 addresses after the Mac's neighbour table forgets them, so the try lands on the device with its name and IPv4 address.
-- **No light circling the Chat button or what is highlighted** – while the assistant answers, the chat shows it working. What it highlights gets a violet outline, with no dot running round it.
-- **The chat opens at the latest messages** – on the side or in the whole window, not at the start of the conversation.
-- **No tags instead of an answer** – when Claude wrote a lookup in its own `<invoke>` tool format, the tags showed as the answer. Hostwatch now runs it.
-- **Patterns and Events line up** – a pattern on its own and one in a group start their columns at the same place.
-
-- **A held AI button on a light window** – Chat and the other AI buttons show a clear violet tint with a thin edge, not a muddy grey.
-
-- **⌘A no longer freezes the window** – selecting every row on Patterns or Events stays quick with thousands of them.
-- **Calmer Patterns** – a slate blue page instead of pink, and groups as headings under a line, not grey tiles that looked selected.
-- **Several selected rows read as selected** – one outlined block with a mark down its edge, not a stack of grey lenses, and *12 Selected ×* in the toolbar. Classify with AI's progress fits beside Pattern Composer, and its list button looks the same while it runs and after.
-- **Stop in the chat** – the same round button as Send, not a wider glass one.
-- **Pattern Composer** – a kind of work adds its words to yours instead of replacing them, and every kind you name is searched, not only the first.
-- **Pattern Composer** – after you approve, its progress shows at the top of the page, not under the list. Patterns and the composer are purple instead of pink, and its button is smaller.
-- **Chart scales beside the chart** – *100% · all 11 cores* and the other labels are in a column at the right, no longer on the data. The peak is said once.
-- **A stopped Pattern Composer offers a way on** – leave out what the second check stopped on, change your words, or mark a doubted pattern Safe yourself with Touch ID. A *Leave out:* line keeps it off.
-- **Pattern Composer's button fits its bar** – it stood taller than the Patterns toolbar.
-- **Top processes by CPU** – no longer empty for a minute every half hour, when the newest process list was a full one.
-- **Fewer repeat questions** – the second *Allow Once* of a pattern offers *Allow for This Session*. A git fetch is one pattern per host, not per repository. A program your test run started goes on when you don't answer, still watched.
-- **Blocked, not Dangerous** – the status Always Block sets is called Blocked, which is what it does. Stories keep Dangerous.
-- **Claude's own icon on agent sessions** – the installed Claude app's, small and on the line with where and when, so the topic gets the row's width. It replaces a large tile with an A.
-
-- **Changes shows work in a worktree under /tmp** – an agent's edits there were taken for temporary files and left out.
-- **Running Now has no footer** – the charts above the list already show CPU, memory and network.
-- **Swift builds start again under Protection** – SwiftPM's package manifest runs from a temp folder and was blocked unasked as a dropper. Started by Apple's swift tool, it is now an ordinary launch your mode decides.
-- **A question says what it is about at a glance** – network connection, program launch or protected file in a large tile and the kind's colour down the card's edge. Where it connects, what it runs or which file it opens sits on its own labelled line.
-- **No blank events in the chat** – an address search, like your router's, matched the network map's own reports in history. They showed as empty rows of a process "netm", and the MCP tool refused them.
-- **AI check notices name what they are about** – *Network connection*, *Program launch* or *Protected file* on a quiet first line in its colour, as a macOS banner names its app. The icon's badge is left for the outcome.
-
-- **The assistant answers in your language** – the language of your question, not of what it looked up.
-- **A clearer send button** – a true circle, solid with a white arrow when there is something to send and faint when not. The microphone beside it is the same size.
-- **No story from a Swift build** – an agent's long command that edits files and builds a Swift package was a dangerous story: the command was judged by where it was cut, and Swift's own build step taken for a dropped program.
-- **A long agent session shows at once** – its latest steps first, the rest in under a second instead of four or more. Going back to one is instant.
-- **Agents sort by who works** – *Working First* replaces *Running First*, which looked the same as *Newest First*.
-- **Windows fit the screen** – a long list scrolls inside Pattern Composer, Ask AI and the other windows. It could push the bottom buttons off the screen.
-- **A prompt with hundreds of tool calls opens at once** – only the steps on screen are drawn. Opening its session froze the window for 2 to 4 seconds.
-- **An agent you stop with Esc is waiting** – it read as *Working* until your next prompt, and the stop showed as a prompt of yours.
-- **An agent that thinks isn't idle** – the sidebar, All Sessions and the menu bar now go by the transcript too, not only the session on screen.
-- **Fewer false "outside its project"** – caches, package stores, logs and git's own files no longer count, git hooks still do.
-- **Agent sessions hold still** – a chat that Orca or an IDE restarts stays one session, one-off `claude -p` calls and Claude Code's helpers stay out, the chips keep their order.
-- **Agents already running show at once** – at launch the Agents view says it is looking, not that none run, and finds them in a second or two instead of up to a minute.
-- **A huge agent transcript opens fast** – the trace reads its last 16 MB, not all of it (758 MB seen).
-- **The agent graph's lines stay on their boxes** – no line over a box or beside it while the boxes move, the graph scrolls sideways, its panel hides.
-- **Fold All and Open All follow the session on screen** – folding one session no longer flips the button on another.
-- **Agent sessions named clearly** – the latest title, the repository and branch under it, and your last prompt.
-- **Apple's own code counts as Apple** – Xcode's tools and the iOS Simulator's system no longer ask as an untrusted developer.
-- **A shell line in pieces is read whole** – a quote inside a `-c` command no longer lets a calm start hide the rest.
-- **Far fewer false stories** – the word `eval`, a `|` inside quotes or a file named in a command is no longer a sign.
-- **Claude Code is known by Anthropic's signature**, wherever it is installed. Its commands are one pattern, not a warning each.
-- **Old warnings about its shells are cleared** – what you decided stays.
-- **Claude Code's long commands are recorded** – its own wrapper used up the space, so `curl … | sh` could go unseen.
-- **Plain words** – "an app started a shell", not "LOLBin".
-- **An agent running `curl … | sh` is now a story** – the steps of one command belong together.
-- **One package's stopped attempts are one story**, not one each.
-- **Times read in hours and days** – a threat list updated last week no longer says "10080 min ago".
-- **The chat follows the answer** – the newest part stays in view as it arrives. Scroll up to read and it stays put. Scroll back or send again and it follows again.
-- **A calmer Working** – an agent at work shows a breathing dot and *Working*, with light passing over it, as macOS shows work in progress. Running calls and live steps get the same soft pass instead of a light spinning round their edge. It moves in Core Animation and only while you can see it, so the app draws nothing for it.
-- **No seam at the bottom of Events and Patterns** – the list's ground now runs under the ask bar's room and a trackpad swipe's overscroll, instead of stopping at the last row.
-- **A grey main page** – the Events page sits on a quiet grey ground instead of a blue wash, so its rows and status colours stand out.
-- **A round seal on empty panels** – the circle over *Select anything on the map* was drawn out of round. Empty states now share one plain round seal.
-- **Blip thinks where the answer will be** – while the AI works on your question, Blip thinks in its place, instead of a spinner.
-- **A calmer Chat button while the chat is open** – a faint tint and a hairline instead of a bright ring and a strong glow.
-- **Clearer Protection cards** – Launches, Files and Network each wear their Events colour, with a seal and a line saying what they watch: programs that start, open the places you protect, or connect out.
-- **Calmer questions** – a firewall or protection question no longer has a coloured stripe down its left edge.
-- **Whole times in a narrow window** – the Events Time column no longer shrinks to the minutes or slides past the window’s left edge. Only Detail gives way, and Time widens for dates in Time Travel’s search.
+- **Danger reads at a glance** – a dangerous verdict, story or sign is bright red with white words, and no window washes red.
+- **Far fewer false stories** – `eval`, a `|` in quotes, a file named in a command, a quote inside `-c` and a Swift build no longer raise one. An agent running `curl … | sh` now does, and one package's stopped attempts are one story.
+- **Claude Code is known by Anthropic's signature**, wherever it is installed, and its long commands are recorded whole.
+- **Always Allow sticks for held launches** – a launch from a fresh fork could miss your decisions.
+- **Apple's own code counts as Apple** – Xcode's tools and the iOS Simulator no longer ask as an untrusted developer.
+- **Swift builds start under Protection**, and what your tests start goes on at once, watched.
+- **Fewer repeat questions** – *Allow for This Session* on the second *Allow Once*, and one git fetch pattern per host.
+- **The firewall names more programs**, and devices reaching this Mac show their IPv4 address.
+- **Hold is gone** – Protection already holds what it froze. The page is now *Heavy Processes*.
+- **Blocked, not Dangerous** – the status Always Block sets says what it does. Stories keep Dangerous.
+- **⌘A no longer freezes** Patterns or Events with thousands of rows.
+- **Windows keep their size** – the main window stays at least 1,240 × 720, and long lists scroll inside the other windows.
+- **Collector log** – every line has a timestamp, and past 5 MB the log rotates.
+- **Calmer pages** – a grey Events page, a slate Patterns page, clearer Protection cards and questions, and whole times in a narrow window.
+- **Times read in hours and days**, and the assistant answers in your language.
 
 ## 0.28.1 – Questions in a deck
 

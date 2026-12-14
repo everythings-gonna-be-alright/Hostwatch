@@ -733,9 +733,9 @@ what one session did, not just what `zsh` or `git` did in general.
 - **The topic:** Claude Code's latest title for the session (or a title you set yourself, which wins), else the
   first prompt, else where it works. Hostwatch reads the transcript again whenever it changes, so a renamed session
   shows its new name. *Last asked* is your latest prompt.
-- **Where it works:** the folder, with its repository for a git worktree (*ProcessHUD › brant*), and the branch
+- **Where it works:** the folder, with its repository for a git worktree (*shop-app › login-page*), and the branch
   checked out now.
-- **One conversation, one session:** a front end such as Orca or an IDE starts a new `claude --resume` for the same
+- **One conversation, one session:** a front end or an IDE starts a new `claude --resume` for the same
   chat. Hostwatch reads the session id on its command line and keeps one session across those restarts.
 - **One-off runs:** `claude -p` calls a front end makes (naming a chat, writing a commit message) join only once
   they run a command. One that runs nothing leaves no session.
