@@ -152,8 +152,12 @@ struct ActivityEvent: Identifiable, Decodable {
     /// One recorded or streamed line. Same result as `JSONDecoder` but several times faster
     /// (`JSONSerialization` plus plain casts): Time Travel and history search parse tens of thousands of lines.
     static func parse(_ line: Data) -> ActivityEvent? {
-        guard let obj = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] else { return nil }
-        return ActivityEvent(record: obj)
+        // Its own autorelease pool: a search or Time Travel parses tens of thousands, and their strings waited for
+        // the caller's pool.
+        autoreleasepool {
+            guard let obj = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] else { return nil }
+            return ActivityEvent(record: obj)
+        }
     }
 
     init?(record r: [String: Any]) {

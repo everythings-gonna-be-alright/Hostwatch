@@ -25,6 +25,12 @@ extension AgentSessions {
     /// the first prompt, the git branch and the last prompt: from the file's first lines and its end. A title set
     /// later (`/rename`, a fork) is deep in the file: the first lines alone named a long session after its first task.
     nonisolated static func facts(inTranscript path: String) -> TranscriptFacts? {
+        // Its own autorelease pool: JSONSerialization's strings live until a pool drains, and the scan of every
+        // transcript at launch kept all of them, about a gigabyte for 558 sessions.
+        autoreleasepool { factsUnpooled(inTranscript: path) }
+    }
+
+    private nonisolated static func factsUnpooled(inTranscript path: String) -> TranscriptFacts? {
         guard let handle = FileHandle(forReadingAtPath: path), let head = try? handle.read(upToCount: 65_536) else { return nil }
         defer { try? handle.close() }
         var scan = Scan()
@@ -46,9 +52,11 @@ extension AgentSessions {
     }
 
     nonisolated static func facts(inTranscriptHead head: Data) -> TranscriptFacts? {
-        var scan = Scan()
-        scan.read(head, from: .head)
-        return scan.facts
+        autoreleasepool {
+            var scan = Scan()
+            scan.read(head, from: .head)
+            return scan.facts
+        }
     }
 
     /// One pass over transcript lines. Only the lines that can name the session are parsed: the rest (tool results,

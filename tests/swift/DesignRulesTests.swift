@@ -67,6 +67,24 @@ import Testing
         }
     }
 
+    /// No view gets the whole live history: a table's rows keep what their closures captured, and Running Now's each
+    /// kept a copy of every event (4 GB in 0.30.0). Pass what the view shows, built from it (`LaunchIndex`).
+    @Test func noViewHoldsTheWholeHistory() throws {
+        for f in try Self.uiFiles() where f.name.hasSuffix("View.swift") {
+            #expect(!f.text.contains(": model.history,") && !f.text.contains(": model.history)"),
+                    "\(f.name): a view is handed model.history, pass what it shows instead (MemoryLeakTests, RunningNowMemory)")
+        }
+    }
+
+    /// JSONSerialization hands its strings to the autorelease pool: a loop over lines with no pool of its own keeps
+    /// every one until the whole read ends (about a gigabyte for the agent transcripts read at launch in 0.30.0).
+    @Test func lineParsersDrainTheirStrings() throws {
+        for f in try CodebaseStructure.files() where f.text.contains("JSONSerialization.jsonObject(with: line") {
+            #expect(f.text.contains("autoreleasepool"),
+                    "\(f.name): parses lines with JSONSerialization but never drains an autorelease pool (MemoryLeakTests, TranscriptMemory)")
+        }
+    }
+
     @Test func cornerMarksStayInTheirFrame() throws {
         let corner = try Regex(#"\.overlay\(alignment: \.(top|bottom)(Leading|Trailing)\)"#)
         let pushed = try Regex(#"\.offset\(x: -?[1-9]"#)
