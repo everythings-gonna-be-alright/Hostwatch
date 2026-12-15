@@ -55,12 +55,15 @@ svg.scene { width: 100%; max-width: 1100px; overflow: visible; }
 .mood-label b { display: block; font-weight: 600; font-size: 16px; color: var(--text); }
 .mood-label span { display: block; font-size: 14px; color: var(--muted); }
 /* Investigating: events pour in from both sides. The count of events read is written by a small script below the scene. */
-.mood-label .count { display: block; margin-top: 4px; font: 500 12px var(--mono); font-style: normal; color: var(--dim);
-  font-variant-numeric: tabular-nums; }
+/* A fixed width in its own box: a new number repaints only itself. */
+.mood-label .count { display: block; width: 26ch; margin: 4px auto 0; contain: layout paint style; font: 500 12px var(--mono); font-style: normal;
+  color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .scene .flows text { font: 500 7px var(--mono); }
-.scene .flows .d { fill: #72e0ff; opacity: .55; }
-.scene .flows .n { fill: #c9b0ff; opacity: .8; }
-.scene .flows .h { fill: #ff5fd2; font-weight: 600; }
+/* The glow is a faint outline under each letter: a blur filter is redrawn every frame on iPhone and lagged. */
+.scene .flows tspan { stroke-width: 1.6px; stroke-opacity: .22; paint-order: stroke; }
+.scene .flows .d { fill: #72e0ff; stroke: #72e0ff; opacity: .55; }
+.scene .flows .n { fill: #c9b0ff; stroke: #c9b0ff; opacity: .8; }
+.scene .flows .h { fill: #ff5fd2; stroke: #ff5fd2; font-weight: 600; }
 /* Still, for reduced motion: the busiest moment, all three at work. */
 .scene .f, .mood-label .f { opacity: 0; }
 .scene .main-dig, .scene .hl-task, .scene .hr-task, .mood-label .main-dig { opacity: 1; }
