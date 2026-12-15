@@ -53,7 +53,7 @@ start in *Watch*, and the firewall is off until you turn it on. [All features](h
 
 ## What's new
 
-**0.30.0**
+**0.30.0** (0.30.1: memory stays low)
 - 💬 **Agentic UI** – an assistant on every page, typed or spoken, with Claude, Apple's on-device model or your own server. Blip is its face. [The release post](https://hostwatch.tech/blog/agentic-ui.html).
 - 🤖 **Agents** – what your coding agents do, change and need, with a live trace, review and pause.
 - 🧩 **Pattern Composer** – say what work you do and approve its patterns at once. It learns from your past answers.

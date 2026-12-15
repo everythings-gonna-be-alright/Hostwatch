@@ -89,6 +89,19 @@ enum AgentTranscript {
 
     /// Adds the entries of `data` (whole lines) to `entries`: the reader feeds it what was appended since last time.
     static func apply(_ data: Data, to entries: inout [TranscriptEntry]) {
+        // About a megabyte of whole lines at a time, each in its own autorelease pool: JSONSerialization's strings live
+        // until a pool drains, and a 16 MB trace kept all of them.
+        var start = data.startIndex
+        while start < data.endIndex {
+            var end = data.index(start, offsetBy: min(1_048_576, data.distance(from: start, to: data.endIndex)))
+            if end < data.endIndex { end = data[end...].firstIndex(of: 0x0A).map { data.index(after: $0) } ?? data.endIndex }
+            let piece = data[start..<end]
+            autoreleasepool { applyLines(piece, to: &entries) }
+            start = end
+        }
+    }
+
+    private static func applyLines(_ data: Data, to entries: inout [TranscriptEntry]) {
         var toolAt: [String: Int] = [:]
         for (i, e) in entries.enumerated() where e.kind == .tool { toolAt[e.id] = i }
         let user = Data(#""type":"user""#.utf8), assistant = Data(#""type":"assistant""#.utf8)

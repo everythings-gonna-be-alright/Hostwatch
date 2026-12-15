@@ -169,3 +169,16 @@ import Testing
         running.showing = false
     }
 }
+
+/// Pages kept built: the one shown and the one before it. All of them built ahead held 1.9 GB of drawn layers.
+@MainActor @Suite struct PagesKeptBuilt {
+    @Test func onlyTheLastTwoStayBuilt() {
+        let deck = VisitedTabs()
+        for p in [0, 1, 2, 3, 4] { deck.visit(p) }
+        #expect(deck.tabs == [4, 3])
+        deck.visit(3)
+        #expect(deck.tabs == [3, 4])
+        deck.visit(0)
+        #expect(deck.tabs == [0, 3])
+    }
+}

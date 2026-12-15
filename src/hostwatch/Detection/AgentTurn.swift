@@ -7,6 +7,10 @@ extension AgentSessions {
     /// The turn in a piece of a transcript: when you asked last, and whether the agent is done. Read from the end, and
     /// only the lines that can say it: a long turn's results run to megabytes.
     nonisolated static func turn(in data: Data) -> AgentBrief.Turn? {
+        autoreleasepool { turnUnpooled(in: data) }      // JSONSerialization's strings go with each call, not the scan
+    }
+
+    private nonisolated static func turnUnpooled(in data: Data) -> AgentBrief.Turn? {
         var turn: AgentBrief.Turn?
         for line in data.split(separator: 0x0A).reversed() {
             let isUser = line.range(of: userMark) != nil

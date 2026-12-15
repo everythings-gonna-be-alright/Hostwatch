@@ -529,6 +529,10 @@ final class StreamParser: @unchecked Sendable {   // `buffer` under `lock`; `emi
     }
 
     private func handle(_ line: Data) {
+        autoreleasepool { handleUnpooled(line) }                // a long answer streams thousands of lines
+    }
+
+    private func handleUnpooled(_ line: Data) {
         guard let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
               let type = obj["type"] as? String else { return }
         switch type {

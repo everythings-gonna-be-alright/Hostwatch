@@ -12,7 +12,7 @@ extension AppDelegate {
         guard let last = story.steps.last else { return }
         let related = story.steps.dropLast().map(\.event)
         openAskAI(for: last.event, related: related, preface: StoryEngine.evidence(for: story) + KnownAttack.reference(for: story),
-                  title: "Ask AI About a Story", classifyPattern: false, story: story)
+                  title: "Ask AI", classifyPattern: false, story: story)
     }
 
     @objc func openDomains() {
@@ -28,7 +28,7 @@ extension AppDelegate {
     func openAskAI(for event: ActivityEvent, related: [ActivityEvent]? = nil, preface: String = "",
                            title: String? = nil, classifyPattern: Bool = true, story: Story? = nil) {
         let analysis = askAnalysis(for: event, related: related, preface: preface, classifyPattern: classifyPattern)
-        presentAskAI(analysis, title: title ?? "Ask AI: \(event.name)", story: story)
+        presentAskAI(analysis, title: title ?? "Ask AI", story: story)
     }
 
     /// A double-click's question: a short answer in a small window by the pointer, asked at once. The full window is
@@ -38,7 +38,7 @@ extension AppDelegate {
         let analysis = askAnalysis(for: event)
         analysis.brief = true
         analysis.askWhenReady = true
-        let window = SecondaryWindow.make(title: "Ask AI: \(event.name)", size: NSSize(width: 460, height: 400),
+        let window = SecondaryWindow.make(title: "Ask AI", size: NSSize(width: 460, height: 400),
                                           minSize: NSSize(width: 380, height: 260), miniaturizable: false) { [weak self] close in
             QuickAskView(analysis: analysis, openFull: { self?.openFullAnswer() }, close: close)
         }
@@ -65,7 +65,7 @@ extension AppDelegate {
         let analysis = q.analysis
         if analysis.state == .asking { analysis.cancel() }
         analysis.brief = false
-        presentAskAI(analysis, title: "Ask AI: \(analysis.event.name)", story: nil)
+        presentAskAI(analysis, title: "Ask AI", story: nil)
         if analysis.state == .gathering { analysis.askWhenReady = true } else { analysis.ask() }
     }
 
@@ -120,7 +120,7 @@ extension AppDelegate {
     /// Ask AI about a coding-agent session: everything it ran, read, wrote and reached, and what was worth a look.
     func openAskAI(forAgent session: AgentSession, events: [ActivityEvent], said: [TranscriptEntry] = []) {
         let review = AgentReview(session: session, events: events, said: said)
-        let window = SecondaryWindow.make(title: "Ask AI: \(session.agent.short) · \(session.topic)", size: NSSize(width: 780, height: 820),
+        let window = SecondaryWindow.make(title: "Ask AI", size: NSSize(width: 780, height: 820),
                                           root: AgentReviewView(review: review, analysis: review.analysis))
         let closing = ObjectIdentifier(window)            // which window: the notification itself stays on its side
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
@@ -141,7 +141,7 @@ extension AppDelegate {
                                    seconds: seconds)
         session.send = AppPaths.isDemo ? { _ in true } : { [weak self] watch in self?.model.sendWatch(watch) ?? false }
         session.requestProcesses = { [weak self] in self?.model.requestProcesses() ?? false }
-        let window = SecondaryWindow.make(title: "Watch Closely: \(event.name)", size: NSSize(width: 820, height: 860),
+        let window = SecondaryWindow.make(title: "Watch Closely", size: NSSize(width: 820, height: 860),
                                           root: WatchView(session: session))
         let id = session.id
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in

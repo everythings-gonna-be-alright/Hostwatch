@@ -82,7 +82,7 @@ extension AppDelegate {
     /// Events ▸ right-click ▸ Show Launch Chain: its own small window, one per request.
     func showLaunchChain(for event: ActivityEvent) {
         let report = launchChainReport(for: event)
-        let window = SecondaryWindow.make(title: "Launch Chain: \(event.name)", size: NSSize(width: 640, height: 520),
+        let window = SecondaryWindow.make(title: "Launch Chain", size: NSSize(width: 640, height: 520),
                                           minSize: NSSize(width: 480, height: 320), miniaturizable: false) { close in
             LaunchChainView(report: report, close: close)
         }

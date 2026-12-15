@@ -1,5 +1,7 @@
 import Foundation
 import Testing
+import SwiftUI
+import AppKit
 @testable import Hostwatch
 
 /// The collector runs for days as root: its caches must stay bounded by what they hold, never grow with traffic.
@@ -135,5 +137,102 @@ import Testing
         #expect(count == 2400 * 64)
         // The storage, not the process's footprint (other tests run alongside): the bug kept all 300 MB here.
         #expect(most < 2_000_000, "the reader's buffer held \(most / 1_000_000) MB")
+    }
+}
+
+/// Running Now's table keeps its rows' state as long as it lives, and with it whatever their closures captured. Those
+/// captured the view, which held the whole history: every row made after an event arrived kept its own copy of all of
+/// them (0.30.0 reached 4 GB within the hour). Views are not part of the performance budget, so this test hosts one.
+@MainActor @Suite(.serialized) struct RunningNowMemory {
+    func info(_ pid: Int) -> RunningProcessInfo {
+        RunningProcessInfo(pid: pid, ppid: 1, start: 1_800_000_000, uid: 501, user: "alex", name: "proc\(pid)", path: "/usr/bin/proc\(pid)",
+                           args: "proc\(pid) --serve", cpu: Double(pid % 30), cpuTime: 1, mem: 1_000_000, threads: 4)
+    }
+
+    static let net = ActivityEvent(kind: .net, time: "10:00:00", pid: 9999, ppid: 1, name: "node", proc: "/opt/homebrew/bin/node",
+                                   target: "registry.npmjs.org:443", extra: "TCP", parent: "")
+    /// One block of events with shared strings, so freeing it gives its memory back (a footprint can't tell a leak from
+    /// the allocator keeping the pages of many small freed strings), and a few launches of listed processes.
+    func history(_ n: Int) -> [ActivityEvent] {
+        var h = Array(repeating: Self.net, count: n)
+        for i in 0..<20 { h[i * 50] = ActivityEvent(kind: .exec, time: "10:00:00", pid: i, ppid: 1, name: "proc\(i)", proc: "/usr/bin/proc\(i)",
+                                                    target: "/usr/bin/proc\(i)", extra: "", parent: "") }
+        return h
+    }
+
+    @Test func rowsKeepNoCopyOfTheHistory() throws {
+        let running = RunningProcesses()
+        running.showing = true
+        defer { running.showing = false }
+        running.receive((0..<300).map(info))
+        let signatures = SignatureStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("running-mem-\(UUID().uuidString)"))
+        let actions = HUDActions(openFullScreen: {}, openExclusions: {}, toggleCollector: {}, quit: {}, askAI: { _ in })
+        func view(_ events: [ActivityEvent]) -> some View {
+            RunningProcessesView(running: running, signatures: signatures, search: "", launches: LaunchIndex(events, pids: Set(running.rows.map(\.pid))),
+                                 showSpawn: { _ in }, actions: actions).frame(width: 1200, height: 900)
+        }
+        let host = NSHostingView(rootView: AnyView(view(history(60_000))))
+        host.frame = NSRect(x: 0, y: 0, width: 1200, height: 900)
+        let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+        window.contentView = host
+        func settle() { host.layoutSubtreeIfNeeded(); host.display(); RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+        settle()
+        let before = ResourceCost.sample().footprint
+        // Each new history is a new array, as when events arrive; the list refreshes with it.
+        for _ in 1...12 {
+            host.rootView = AnyView(view(history(60_000)))
+            running.receive((0..<300).map(info))
+            settle()
+        }
+        let grew = ResourceCost.sample().footprint - before
+        // With the leak this grew 58 MB, without it 1 MB: kept copies of the history, not noise.
+        #expect(grew < 20_000_000, "Running Now grew \(grew / 1_000_000) MB over 12 histories: its rows keep copies of them")
+        window.contentView = nil
+    }
+}
+
+/// Claude Code transcripts run to hundreds of megabytes. JSONSerialization's strings are autoreleased: parsed with no
+/// pool of their own, every one lived until the whole scan ended (about a gigabyte at launch for 558 sessions).
+@Suite(.serialized) struct TranscriptMemory {
+    /// About `megabytes` of transcript lines as Claude Code writes them: replies with text and token counts.
+    static func transcript(megabytes: Int) -> Data {
+        let text = String(repeating: "word ", count: 120)
+        var out = Data()
+        var i = 0
+        while out.count < megabytes * 1_048_576 {
+            let line = #"{"type":"assistant","uuid":"u\#(i)","timestamp":"2026-12-14T10:00:00.000Z","isSidechain":false,"#
+                + #""message":{"id":"m\#(i)","role":"assistant","content":[{"type":"text","text":"\#(text)"}],"#
+                + #""usage":{"input_tokens":12,"output_tokens":34}}}"# + "\n"
+            out.append(Data(line.utf8))
+            i += 1
+        }
+        return out
+    }
+
+    @Test func aLongTraceDrainsAsItGoes() {
+        let data = Self.transcript(megabytes: 16)
+        let (cost, entries) = ResourceCost.measure { AgentTranscript.parse(data) }
+        #expect(!entries.isEmpty)
+        // Unpooled this peaked at 792 MB, pooled at 51.
+        #expect(cost.peak < 120_000_000, "parsing 16 MB of transcript peaked \(cost.peak / 1_000_000) MB: its strings waited for one pool")
+    }
+
+    @Test func scanningManySessionsDrainsPerFile() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("transcripts-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        // Each one a megabyte: its first 64 KB and last 256 KB are read, as at launch.
+        // Claude Code notes the latest prompt and title as it goes: those are the lines the scan parses.
+        var one = Data()
+        let prompt = String(repeating: "please check the build ", count: 20)
+        while one.count < 1_048_576 {
+            one.append(Data((#"{"type":"last-prompt","lastPrompt":"\#(prompt)","sessionId":"s"}"# + "\n").utf8))
+            one.append(Data((#"{"type":"ai-title","aiTitle":"Fix the build","sessionId":"s"}"# + "\n").utf8))
+        }
+        let paths = (0..<120).map { dir.appendingPathComponent("s\($0).jsonl").path }
+        for p in paths { FileManager.default.createFile(atPath: p, contents: one) }
+        let (cost, found) = ResourceCost.measure { paths.compactMap { AgentSessions.facts(inTranscript: $0) }.count }
+        // Unpooled this peaked at 597 MB, pooled at 8.
+        #expect(cost.peak < 60_000_000, "scanning 120 transcripts peaked \(cost.peak / 1_000_000) MB: their strings waited for one pool")
     }
 }

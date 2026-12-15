@@ -192,14 +192,6 @@ struct RulesView: View {
                 }
             }
         }
-        // The other sections of this tab, built ahead one at a time once the window has settled.
-        .task {
-            try? await Task.sleep(for: .seconds(6))
-            for p in RulesSegment.allCases where p.isProtection == (scope == .protection) && !sections.tabs.contains(p.rawValue) {
-                try? await Task.sleep(for: .seconds(1))
-                sections.tabs.insert(p.rawValue)
-            }
-        }
     }
 
     @ViewBuilder private func section(_ page: RulesSegment) -> some View {

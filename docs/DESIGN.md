@@ -149,8 +149,9 @@ the ones a machine can check.
 - **A pick holds across views of the same thing.** Switching views opens the next one on it.
 - **A page answers the click at once.** Tabs, Events' own pages (the list, Running Now, Agents) and the sections of
   Patterns and Protection switch through `PageDeck`: the click draws the page's shape (`PagePlaceholder`), and the page takes its place a moment later. Never
-  hold the old page on screen while the new one gets ready. A page kept alive off screen follows its stores only
-  while shown (`followsWhileShown`), never by observing them directly.
+  hold the old page on screen while the new one gets ready. Only the page shown and the one before stay built
+  (`VisitedTabs.kept`), and none is built ahead: a page off screen keeps every layer it drew, and all of them held 1.9 GB
+  on a busy Mac. A page kept off screen follows its stores only while shown (`followsWhileShown`), never by observing them directly.
 - **A sliding panel slides empty.** The chat slides in as glass alone, and its conversation and the page's room follow
   once it has arrived (`panel.settled`). Nothing every page reads changes while it moves: what lifts the Ask field
   reports to the `AskBarLifts` board, never through a preference read at the window root.
@@ -299,6 +300,8 @@ it never sets its own `.controlSize`. A small button next to a regular switch si
   downwards (`titleBarBlur()`), and the window opens over a full-screen Hostwatch. Without the blur, a page scrolled
   up ran into the traffic lights and the title. Its size is its own: content scrolls inside it and never grows it, it opens no
   larger than the screen, and `minSize` is the least the page works at.
+  Its title is its kind only (*Story*, *Watch Closely*, *Ask AI*, *Domain*, *Launch Chain*), never the thing's name:
+  a story's or a prompt's long title filled the title bar, and the page under it names it anyway. `DesignRules` checks it.
 - **Settings** is a `SecondaryWindow` without the title blur (`titleBlur: false`): a glass search field over a glass
   sidebar of pages, both below the traffic lights, never under them, and each page has a fixed header over its scrolling form.
   It opens on the page you left.

@@ -298,6 +298,10 @@ struct ProcessHistory: Sendable {
 
     /// One line's changes, applied to the processes alive before it (a keyframe replaces them).
     private static func apply(_ line: Line, to alive: inout [Int: RunningProcessInfo]) {
+        autoreleasepool { applyUnpooled(line, to: &alive) }     // a day of lists is thousands of lines
+    }
+
+    private static func applyUnpooled(_ line: Line, to alive: inout [Int: RunningProcessInfo]) {
         guard let obj = (try? JSONSerialization.jsonObject(with: line.bytes)) as? [String: Any] else { return }
         if line.key { alive = [:] }
         for pid in obj["gone"] as? [Int] ?? [] { alive[pid] = nil }

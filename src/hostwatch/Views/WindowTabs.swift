@@ -5,7 +5,20 @@ enum EventsPage: Int, CaseIterable { case list, running, agents }
 
 /// Tabs shown at least once (kept alive, see the window body).
 final class VisitedTabs: ObservableObject {
-    @Published var tabs: Set<Int> = []
+    /// The pages kept built: the one shown and the one before it, so going back and forth stays instant. A page kept
+    /// off screen keeps every layer it drew: all of them built ahead held 1.9 GB on a busy Mac.
+    @Published private(set) var tabs: Set<Int> = []
+    static let kept = 2
+    private var recent: [Int] = []
+
+    /// `page` is shown: it is built, and the page used longest ago beyond `kept` is let go.
+    func visit(_ page: Int) {
+        recent.removeAll { $0 == page }
+        recent.insert(page, at: 0)
+        recent = Array(recent.prefix(Self.kept))
+        let keep = Set(recent)
+        if tabs != keep { tabs = keep }
+    }
     /// The tab that follows its data: the one on screen, from the frame after the switch.
     @Published var live = -1
     /// The page last chosen, for a switch still waiting for its turn: a quicker second click wins.
@@ -69,12 +82,12 @@ struct PageDeck<Page: View>: View {
             .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
         }
         .clipped()
-        .onAppear { deck.tabs.insert(current); deck.live = current }
+        .onAppear { deck.visit(current); deck.live = current }
         .onChange(of: current) { _, p in
             deck.wanted = p
             DispatchQueue.main.async {                      // after this frame: the placeholder is drawn first
                 guard deck.wanted == p else { return }
-                if !deck.tabs.contains(p) { deck.tabs.insert(p) }
+                deck.visit(p)
                 deck.live = p
             }
         }
