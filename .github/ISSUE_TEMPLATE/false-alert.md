@@ -16,3 +16,5 @@ personal details: $HOME for your home folder, made-up names and hosts. -->
 
 **What really happened** <!-- the program, what it was doing, why it is harmless or harmful -->
 
+<!-- Written with an AI agent? End with "Written with <agent and model>, reviewed by <your GitHub name>". See
+"Issues written by an AI agent" in CONTRIBUTING.md. -->

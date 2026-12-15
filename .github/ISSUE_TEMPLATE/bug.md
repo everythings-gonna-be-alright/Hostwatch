@@ -19,3 +19,5 @@ in anything you paste, dummy values are enough. -->
 
 **What you expected**
 
+<!-- Written with an AI agent? End with "Written with <agent and model>, reviewed by <your GitHub name>". See
+"Issues written by an AI agent" in CONTRIBUTING.md. -->
