@@ -196,7 +196,7 @@ kbd { font: 500 13px var(--mono); color: var(--text); background: rgba(255,255,2
 code { font: 500 14px var(--mono); color: var(--text); }
 
 /* A screenshot: wider than the text, on the page's raised ground. */
-figure { margin: 34px -160px 40px; }
+figure { margin: 34px 0 40px; }   /* screenshots as wide as the text, no wider */
 figure.art { margin: 34px 0 40px; }
 figure .frame { background: var(--bg-raise); border: 1px solid rgba(255,255,255,0.06); border-radius: var(--r-surface); overflow: hidden; }
 figure.art .frame { padding: 36px 24px; display: grid; place-items: center; }
