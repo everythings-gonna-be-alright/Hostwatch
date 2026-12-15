@@ -76,6 +76,15 @@ import Testing
         }
     }
 
+    /// JSONSerialization hands its strings to the autorelease pool: a loop over lines with no pool of its own keeps
+    /// every one until the whole read ends (about a gigabyte for the agent transcripts read at launch in 0.30.0).
+    @Test func lineParsersDrainTheirStrings() throws {
+        for f in try CodebaseStructure.files() where f.text.contains("JSONSerialization.jsonObject(with: line") {
+            #expect(f.text.contains("autoreleasepool"),
+                    "\(f.name): parses lines with JSONSerialization but never drains an autorelease pool (MemoryLeakTests, TranscriptMemory)")
+        }
+    }
+
     @Test func cornerMarksStayInTheirFrame() throws {
         let corner = try Regex(#"\.overlay\(alignment: \.(top|bottom)(Leading|Trailing)\)"#)
         let pushed = try Regex(#"\.offset\(x: -?[1-9]"#)

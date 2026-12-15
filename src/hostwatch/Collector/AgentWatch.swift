@@ -123,7 +123,8 @@ final class AgentWatch: @unchecked Sendable {   // `session` under `lock`
         let reader = LineReader(fd: child.stdout!)
         var markers: [Data] = []
         var treeSize = 0
-        reader.forEach { line in
+        // A pool per line: the reader thread has no run loop, and a minute of eslogger kept every parsed string.
+        reader.forEach { line in autoreleasepool {
             lock.lock()
             if s.stopped { lock.unlock(); return false }
             if s.recorder.tree.count != treeSize { markers = s.recorder.markers; treeSize = s.recorder.tree.count }
@@ -136,7 +137,7 @@ final class AgentWatch: @unchecked Sendable {   // `session` under `lock`
             lock.unlock()
             if tooMany { stop(id: s.id, why: "event limit reached") }
             return true
-        }
+        } }
         child.wait()
         agent.unignore(Int(child.pid))
     }
@@ -221,14 +222,14 @@ final class AgentWatch: @unchecked Sendable {   // `session` under `lock`
         let lock = shared.lock
         Thread.detachNewThread {
             let reader = LineReader(fd: child.stdout!)
-            while let line = reader.next() {
+            while let line = reader.next() { autoreleasepool {
                 lock.lock()
                 let markers = shared.recorder.markers
                 lock.unlock()
                 guard markers.contains(where: { line.range(of: $0) != nil }),
                       let raw = (try? JSONSerialization.jsonObject(with: line)) as? [String: Any] else {
                     lock.lock(); shared.skipped += 1; lock.unlock()
-                    continue
+                    return
                 }
                 lock.lock()
                 let before = shared.recorder.profile.events
@@ -240,7 +241,7 @@ final class AgentWatch: @unchecked Sendable {   // `session` under `lock`
                     shared.ignored["\(type) by \(Agent.base(Agent.exe(caller))) (\(Agent.pid(caller)))", default: 0] += 1
                 }
                 lock.unlock()
-            }
+            } }
         }
         let start = Date()
         while Date().timeIntervalSince(start) < seconds {

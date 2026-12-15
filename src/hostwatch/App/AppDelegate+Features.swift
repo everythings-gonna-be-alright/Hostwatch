@@ -361,6 +361,18 @@ extension AppDelegate {
                         if page == "approve" { composer.next() }
                     }
                 }
+            case "tour":
+                // Every tab and Events page in turn, as a person clicks around: scripts/memory-check.sh weighs the app
+                // after it. Pages kept built off screen held their drawn layers (1.9 GB on a busy Mac in 0.30.0).
+                let stops: [(tab: Int, running: Bool, agents: Bool)] = [(0, false, false), (0, true, false), (0, false, true), (1, false, false),
+                                                                         (4, false, false), (2, false, false), (3, false, false), (0, false, false)]
+                for (i, stop) in stops.enumerated() {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.5 * Double(i + 1)) { [self] in
+                        running.agentsShowing = stop.agents
+                        running.showing = stop.running
+                        model.windowTab = stop.tab
+                    }
+                }
             case "voice":
                 // The Ask field while you speak: Blip and the microphone follow a made-up voice, words arriving.
                 let a = assistant

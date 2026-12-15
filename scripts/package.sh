@@ -41,6 +41,8 @@ notarize() {
 
 if [ -z "$RESUME" ]; then
   ./scripts/test.sh
+  # The whole app weighed as it starts and as you click around: 0.30.0 shipped at 4 GB, and no test weighed the app.
+  ./scripts/memory-check.sh
   UNIVERSAL=1 RELEASE=1 ./scripts/build-app.sh
 fi
 

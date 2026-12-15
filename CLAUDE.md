@@ -15,9 +15,14 @@ swift build                                  # debug binary at .build/debug/Host
 ./scripts/test.sh --changed                  # only the suites that mention types declared in changed files
 ./scripts/test.sh --only 'FewerPatterns|RuleText'
 HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/perf-baseline.json), on purpose only
-./scripts/package.sh                         # release: universal build, notarized, stapled, zipped
+./scripts/memory-check.sh                    # the demo app weighed at launch and after a tour of every page (~2 min)
+./scripts/package.sh                         # release: tests, memory check, universal build, notarized, stapled, zipped
 ```
 
+- **Memory is tested at three levels**, as 0.30.0 shipped at 4 GB with only the first: engines (`MemoryLeakTests`,
+  `PerformanceBudget`), single views and parsers fed real volumes (`RunningNowMemory`, `TranscriptMemory`), and the whole
+  app launched (`memory-check.sh`, run by every release). Tests that weigh the process run alone in `test.sh`. A change
+  made for speed is weighed too: building pages ahead was timed, never weighed. Parse lines with an autorelease pool.
 - Swift Testing (`@Suite`, `#expect`), in `tests/swift`. Tests use scratch folders and in-memory stores, never the
   user's data. `HOSTWATCH_SIGNING_DB` points the signing cache at a scratch file.
 - Command Line Tools toolchain, not Xcode: SwiftUI's `@State` macro is unavailable, use a small `ObservableObject`
