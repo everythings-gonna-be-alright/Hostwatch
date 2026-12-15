@@ -32,7 +32,7 @@ nav .links a:hover, nav .links a[aria-current] { color: var(--text); }
 
 .post { max-width: 880px; margin: 0 auto; padding: 72px 24px 40px; }
 .list { max-width: 1200px; margin: 0 auto; padding: 88px 24px 40px; }
-.kicker { font: 500 13px var(--mono); color: var(--muted); display: flex; gap: 10px; align-items: center; }
+.kicker { font: 500 13px var(--mono); color: var(--muted); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; white-space: nowrap; }
 .kicker b { color: var(--text); font-weight: 500; background: rgba(255,255,255,0.08); padding: 2px 8px; border-radius: 6px; font-size: 12px; }
 h1 { font-weight: 500; font-size: clamp(40px, 6.4vw, 68px); line-height: 1.04; letter-spacing: -0.035em; margin: 20px 0 22px; }
 h1 .ai, .ai-text { background: var(--ai); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
@@ -159,6 +159,8 @@ figure.narrow { max-width: 620px; margin-left: auto; margin-right: auto; }
 @media (max-width: 640px) {
   .post-hero { grid-template-columns: 1fr; gap: 8px; }
   .hero-blip { order: -1; width: 132px; margin: 0 0 0 -16px; }
+  .kicker { gap: 8px; font-size: 12px; }
+  .kicker .wide { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .hero-blip .bob { animation: bob 3.2s ease-in-out infinite; }
@@ -305,7 +307,7 @@ footer a:hover { text-decoration: underline; text-decoration-color: var(--line-s
   footer .contact { line-height: 1.5; }
   footer .contact .sep { display: none; }
   footer .contact > span { display: block; }
-  footer .cols { justify-content: center; margin-top: 10px; }
+  footer .cols { justify-content: center; margin-top: 10px; gap: 8px 18px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
