@@ -54,8 +54,8 @@ status=0
 
 # Tests that measure this process's memory, CPU or disk writes run afterwards, each in a process of its own: in the
 # parallel run other tests' work lands in the same measurement, and even one test's leftovers skew the next one's.
-alone="CollectorLineLoops|PerformanceBudget"
-alone_tests="CollectorLineLoops PerformanceBudget/appEventPipeline PerformanceBudget/historyWriting PerformanceBudget/collectorEsloggerLoop PerformanceBudget/timeTravelReading"
+alone="CollectorLineLoops|PerformanceBudget|TranscriptMemory|RunningNowMemory"
+alone_tests="CollectorLineLoops TranscriptMemory RunningNowMemory PerformanceBudget/appEventPipeline PerformanceBudget/historyWriting PerformanceBudget/collectorEsloggerLoop PerformanceBudget/timeTravelReading"
 
 echo "== Contribution rules"
 python3 scripts/check-contribution.py self-test || status=1

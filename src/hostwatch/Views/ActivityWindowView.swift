@@ -150,10 +150,6 @@ struct ActivityWindowView: View {
     @StateObject private var travelSessions = ReplayedSessions()
     @StateObject private var visited = VisitedTabs()
     @StateObject private var eventsPages = VisitedTabs()
-    private var visitedTabs: Set<Int> {
-        get { visited.tabs }
-        nonmutating set { visited.tabs = newValue }
-    }
     /// Events ▸ Running Now instead of the event list.
     /// In Time Travel it shows what was running at the playhead.
     private var runningNow: Bool { running.showing && model.windowTab == 0 }
@@ -184,21 +180,9 @@ struct ActivityWindowView: View {
             FirewallFallbackBanner(firewall: firewall, openSettings: actions.openFirewallSettings)
             // A search left in the field filters quietly: say so where you look, with the way out.
             if searchFiltering && !showsHistoryScope { SearchActiveBar(text: searchText); Divider() }
-            // Every tab stays alive once built and switches at once (`PageDeck`): all five following a resize made each
-            // step 46 to 59 ms, against 24 with the hidden ones keeping their size (the demo's resizetiming).
+            // The tab shown and the one before stay built and switch at once (`PageDeck`). None is built ahead: every
+            // page kept off screen kept the layers it drew, 1.9 GB on a busy Mac for all of them.
             PageDeck(deck: visited, current: model.windowTab, windowShown: model.windowShown) { tab in tabContent(tab) }
-            // The other tabs, and Events' Running Now and Agents, are built ahead, one at a time once the window has
-            // settled, so a first visit is as quick as any other (building one took 100 to 330 ms).
-            .task {
-                for tab in 0...4 {
-                    try? await Task.sleep(for: .seconds(tab == 0 ? 2 : 0.8))
-                    if !visitedTabs.contains(tab) { visitedTabs.insert(tab) }
-                }
-                for page in EventsPage.allCases where !eventsPages.tabs.contains(page.rawValue) {
-                    try? await Task.sleep(for: .seconds(0.8))
-                    eventsPages.tabs.insert(page.rawValue)
-                }
-            }
         }
         .frame(minWidth: Self.minSize.width, minHeight: Self.minSize.height)     // the toolbar (window controls, five tabs, title, buttons, search) fits whole from here; every page adapts above it
         // The Patterns rows are ready before the tab is opened.
@@ -252,7 +236,7 @@ struct ActivityWindowView: View {
             }
     }
 
-    /// Events' own pages switch as the tabs do (`PageDeck`): each stays alive once built, a placeholder answers the click.
+    /// Events' own pages switch as the tabs do (`PageDeck`): the last two stay built, a placeholder answers the click.
     private var eventsBody: some View {
         PageDeck(deck: eventsPages, current: eventsPage.rawValue, inset: false) { page in eventsPageContent(EventsPage(rawValue: page) ?? .list) }
     }

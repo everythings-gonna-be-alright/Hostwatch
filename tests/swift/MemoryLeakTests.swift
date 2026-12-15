@@ -190,3 +190,49 @@ import AppKit
         window.contentView = nil
     }
 }
+
+/// Claude Code transcripts run to hundreds of megabytes. JSONSerialization's strings are autoreleased: parsed with no
+/// pool of their own, every one lived until the whole scan ended (about a gigabyte at launch for 558 sessions).
+@Suite(.serialized) struct TranscriptMemory {
+    /// About `megabytes` of transcript lines as Claude Code writes them: replies with text and token counts.
+    static func transcript(megabytes: Int) -> Data {
+        let text = String(repeating: "word ", count: 120)
+        var out = Data()
+        var i = 0
+        while out.count < megabytes * 1_048_576 {
+            let line = #"{"type":"assistant","uuid":"u\#(i)","timestamp":"2026-12-14T10:00:00.000Z","isSidechain":false,"#
+                + #""message":{"id":"m\#(i)","role":"assistant","content":[{"type":"text","text":"\#(text)"}],"#
+                + #""usage":{"input_tokens":12,"output_tokens":34}}}"# + "\n"
+            out.append(Data(line.utf8))
+            i += 1
+        }
+        return out
+    }
+
+    @Test func aLongTraceDrainsAsItGoes() {
+        let data = Self.transcript(megabytes: 16)
+        let (cost, entries) = ResourceCost.measure { AgentTranscript.parse(data) }
+        #expect(!entries.isEmpty)
+        // Unpooled this peaked at 792 MB, pooled at 51.
+        #expect(cost.peak < 120_000_000, "parsing 16 MB of transcript peaked \(cost.peak / 1_000_000) MB: its strings waited for one pool")
+    }
+
+    @Test func scanningManySessionsDrainsPerFile() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("transcripts-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        // Each one a megabyte: its first 64 KB and last 256 KB are read, as at launch.
+        // Claude Code notes the latest prompt and title as it goes: those are the lines the scan parses.
+        var one = Data()
+        let prompt = String(repeating: "please check the build ", count: 20)
+        while one.count < 1_048_576 {
+            one.append(Data((#"{"type":"last-prompt","lastPrompt":"\#(prompt)","sessionId":"s"}"# + "\n").utf8))
+            one.append(Data((#"{"type":"ai-title","aiTitle":"Fix the build","sessionId":"s"}"# + "\n").utf8))
+        }
+        let paths = (0..<120).map { dir.appendingPathComponent("s\($0).jsonl").path }
+        for p in paths { FileManager.default.createFile(atPath: p, contents: one) }
+        let (cost, found) = ResourceCost.measure { paths.compactMap { AgentSessions.facts(inTranscript: $0) }.count }
+        // Unpooled this peaked at 597 MB, pooled at 8.
+        #expect(cost.peak < 60_000_000, "scanning 120 transcripts peaked \(cost.peak / 1_000_000) MB: their strings waited for one pool")
+    }
+}

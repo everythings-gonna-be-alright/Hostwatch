@@ -4,7 +4,7 @@
 
 ### Fixes
 
-- **Memory stays low** – Running Now kept a copy of every event for each of its rows, gigabytes within the hour.
+- **Memory stays low** – Hostwatch took about 4 GB on a busy Mac. Only the page on screen and the one before stay built, coding-agent transcripts free their memory as they are read, and Running Now keeps no copies of the history.
 
 ## 0.30.0 – Agentic UI
 
