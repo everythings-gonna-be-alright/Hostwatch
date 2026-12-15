@@ -16,3 +16,6 @@ labels: proposal
 
 <!-- Please don't start building until the maintainer labels this issue "approved". That approves the design, the
 pull request is still reviewed before it is merged. -->
+
+<!-- Written with an AI agent? End with "Written with <agent and model>, reviewed by <your GitHub name>". See
+"Issues written by an AI agent" in CONTRIBUTING.md. -->

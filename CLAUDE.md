@@ -42,6 +42,8 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   hooks and on GitHub: a branch made from `main` and named `<type>/<short-name>` (feat, fix, docs, chore, refactor,
   perf, test, build, ci, style, revert, version branches like `0.28.0` are the maintainer's), every commit signed,
   only `main` merged into a branch.
+- An issue you open on GitHub follows CONTRIBUTING.md ▸ "Issues written by an AI agent": observed facts only,
+  signed off by the person, at most three per session.
 - Commit messages: what changed and why, in plain words. `CHANGELOG.md` is for people: group by New / Faster and
   lighter / Fixes; the top section is "Unreleased" until a release.
 - Before a release, the privacy scan must find no personal names or private hosts in the repo (the Developer ID
