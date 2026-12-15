@@ -19,8 +19,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: light)" srcset="assets/readme-hero-light.jpg">
-    <img src="assets/readme-hero-dark.jpg" width="100%" alt="Hostwatch: intrusion detection that understands your Mac. Learns what's normal, flags what isn't, tells you the story and asks you about the rest. Beside it, the live HUD with a story about CleanMyDisk, and a question: node wants to connect to registry.npmjs.org, with what the AI thinks, Block or Allow.">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/everythings-gonna-be-alright/hostwatch-media/main/readme/hero-light.jpg">
+    <img src="https://raw.githubusercontent.com/everythings-gonna-be-alright/hostwatch-media/main/readme/hero-dark.jpg" width="100%" alt="Hostwatch: intrusion detection that understands your Mac. Learns what's normal, flags what isn't, tells you the story and asks you about the rest. Beside it, the main window with every program that ran, opened a file or connected. Above it, the live HUD with a story about DiskTonic, and a question: node wants to connect to registry.npmjs.org, with what the AI thinks, Block or Allow.">
   </picture>
 </p>
 
