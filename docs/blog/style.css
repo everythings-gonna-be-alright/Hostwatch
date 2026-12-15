@@ -54,15 +54,9 @@ svg.scene { width: 100%; max-width: 1100px; overflow: visible; }
 .mood-label .f { grid-area: 1 / 1; margin: 0; }
 .mood-label b { display: block; font-weight: 600; font-size: 16px; color: var(--text); }
 .mood-label span { display: block; font-size: 14px; color: var(--muted); }
-/* Investigating: events pour in from both sides and a count of what was read races up. */
-@property --g { syntax: '<integer>'; inherits: false; initial-value: 2; }
-@property --m { syntax: '<integer>'; inherits: false; initial-value: 147; }
-@property --k { syntax: '<integer>'; inherits: false; initial-value: 483; }
-@property --u { syntax: '<integer>'; inherits: false; initial-value: 647; }
-@counter-style pad3 { system: extends decimal; pad: 3 "0"; }
+/* Investigating: events pour in from both sides. The count of events read is written by a small script below the scene. */
 .mood-label .count { display: block; margin-top: 4px; font: 500 12px var(--mono); font-style: normal; color: var(--dim);
-  font-variant-numeric: tabular-nums; counter-reset: g var(--g) m var(--m) k var(--k) u var(--u); }
-.mood-label .count::before { content: counter(g) "," counter(m, pad3) "," counter(k, pad3) "," counter(u, pad3) " events read"; }
+  font-variant-numeric: tabular-nums; }
 .scene .flows text { font: 500 7px var(--mono); }
 .scene .flows .d { fill: #72e0ff; opacity: .55; }
 .scene .flows .n { fill: #c9b0ff; opacity: .8; }
@@ -116,7 +110,6 @@ svg.scene { width: 100%; max-width: 1100px; overflow: visible; }
   .scene .flow.l { animation-name: flow-l; }
   .scene .flow.glitch text { animation: glitch 2.3s steps(1) infinite; }
   .scene .flow.l.glitch text { animation-delay: -1.1s; }
-  .mood-label .count { animation: count-g 18s linear infinite, count-m .9s linear infinite, count-k .23s linear infinite, count-u .07s linear infinite; }
   .scene .s1 { animation-duration: 2.2s; } .scene .s2 { animation-duration: 1.7s; }
   .scene .sweep { animation: sweep 1.4s linear infinite; transform-box: view-box; transform-origin: 0 104px; }
   .scene .spot { animation: dot 1.4s linear infinite; }
@@ -159,10 +152,6 @@ figure.narrow { max-width: 620px; margin-left: auto; margin-right: auto; }
 @keyframes flow-r { from { transform: translateX(0); } to { transform: translateX(200px); } }
 @keyframes flow-l { from { transform: translateX(0); } to { transform: translateX(-200px); } }
 @keyframes glitch { 0%, 100% { opacity: 1; transform: none; } 61% { opacity: .2; transform: translate(3px, -1px); } 63% { opacity: 1; transform: translate(-2px, 1px); } 65% { transform: none; } 88% { opacity: .4; } 89% { opacity: 1; } }
-@keyframes count-g { 0%, 37.2% { --g: 1; } 62.8%, 100% { --g: 3; } }
-@keyframes count-m { from { --m: 0; } to { --m: 999; } }
-@keyframes count-k { from { --k: 0; } to { --k: 999; } }
-@keyframes count-u { from { --u: 0; } to { --u: 999; } }
 @keyframes stream { from { transform: translateX(0); } to { transform: translateX(-96px); } }
 @keyframes hum { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
 @keyframes sweep { to { transform: rotate(360deg); } }

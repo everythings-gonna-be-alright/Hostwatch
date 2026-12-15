@@ -204,12 +204,33 @@
     <div class="mood-label" aria-hidden="true">
       <p class="f main-listen"><b>Listening</b><span>you ask, by voice or by typing</span></p>
       <p class="f main-think"><b>Thinking</b><span>it works out what to look for</span></p>
-      <p class="f main-dig"><b>Investigating</b><span>it reads billions of events your Mac recorded, in several places at once</span><i class="count"></i></p>
+      <p class="f main-dig"><b>Investigating</b><span>it reads billions of events your Mac recorded, in several places at once</span><i class="count">2,147,483,647 events read</i></p>
       <p class="f main-found"><b>Found something</b><span>it spots what matters</span></p>
       <p class="f main-done"><b>Done</b><span>the answer is ready</span></p>
     </div>
     <figcaption>Blip's moods, in one short scene. In the app it moves only while there is something to show.</figcaption>
   </figure>
+  <script>
+    // The count under Investigating races past a billion in step with the scene. Text, not CSS counters:
+    // Safari does not animate counters from custom properties. Runs only while the scene is on screen.
+    (() => {
+      const count = document.querySelector('.mood-label .count'), dig = document.querySelector('.mood-label .main-dig');
+      if (!count || !dig || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const format = new Intl.NumberFormat('en-US');
+      let onScreen = false, frame = 0;
+      const tick = () => {
+        if (!onScreen) return;
+        const clock = dig.getAnimations()[0];
+        if (clock && clock.currentTime != null && frame++ % 2 === 0) {
+          const t = (clock.currentTime % 18000) / 18000, u = Math.min(Math.max((t - .372) / .256, 0), 1);
+          const n = Math.floor(1e9 + u * 2147483647 * .93 + Math.random() * 1e6);
+          count.textContent = format.format(n) + ' events read';
+        }
+        requestAnimationFrame(tick);
+      };
+      new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) requestAnimationFrame(tick); }).observe(count);
+    })();
+  </script>
 
   <p>The Ask field floats at the bottom of every page, with Blip at its left. Blip is the face of your assistant, a small
     robot with a terminal for a visor. Press <kbd>⌥⌘A</kbd> and type, or just say it. The answer appears right above the
