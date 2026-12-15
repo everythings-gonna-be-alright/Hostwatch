@@ -354,6 +354,7 @@ extension AppDelegate {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [self] in   // after the main window's own start
                         NSApp.activate()
                         composerWindow?.makeKeyAndOrderFront(nil)
+                        composerWindow?.makeFirstResponder(nil)   // focus selects the whole text: the shot shows it plain
                     }
                     guard page != "describe" else { return }
                     composer.find()
