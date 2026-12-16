@@ -130,7 +130,7 @@ import Testing
         let (g, _) = guarding(limits(["group:ssh"], blocked: ["example.com"]))
         let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("hostwatch-limits-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let firewall = FirewallMonitor(defaults: scratchDefaults("limits-fw"), fileURL: scratch.appendingPathComponent("fw.json"))
+        let firewall = FirewallMonitor(prefs: scratchPrefs(), fileURL: scratch.appendingPathComponent("fw.json"))
         var answers: [(Bool, TimeInterval)] = []
         firewall.agentLimit = { g.refuses($0) }
         firewall.answer = { _, pass, ttl in answers.append((pass, ttl)) }

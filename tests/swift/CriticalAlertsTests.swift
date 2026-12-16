@@ -71,7 +71,7 @@ import Testing
     }
 
     @Test func theFilterCountsOnlyWhenItStopsByItself() {
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-crit"),
+        let fw = FirewallMonitor(prefs: scratchPrefs(),
                                  fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("crit-\(UUID()).json"))
         var stopped: [String] = []
         fw.onFilterStopped = { stopped.append($0) }

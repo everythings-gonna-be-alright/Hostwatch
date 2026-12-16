@@ -47,7 +47,7 @@ import Testing
 @MainActor @Suite struct UnknownProgramAllow {
     @Test func alwaysAllowOnAnUnknownProgramIsOnce() throws {
         _ = TestEnv.ready
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-unk"), fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unk-\(UUID()).json"))
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unk-\(UUID()).json"))
         var marked: [(String, SignatureStatus)] = []
         var answers: [(String, Bool, TimeInterval)] = []
         fw.markPattern = { marked.append(($0, $1)) }
@@ -64,7 +64,7 @@ import Testing
 
     @Test func aNamedProgramIsStillAllowedForGood() throws {
         _ = TestEnv.ready
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-unk2"), fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unk2-\(UUID()).json"))
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("unk2-\(UUID()).json"))
         var marked: [(String, SignatureStatus)] = []
         fw.markPattern = { marked.append(($0, $1)) }
         fw.answer = { _, _, _ in }

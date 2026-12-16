@@ -7,7 +7,7 @@ import Testing
 @MainActor @Suite struct BlockOneDestination {
     func monitor() -> FirewallMonitor {
         _ = TestEnv.ready
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-fwd"),
+        let fw = FirewallMonitor(prefs: scratchPrefs(),
                                  fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("fwd-\(UUID()).json"))
         fw.mode = .ask
         return fw

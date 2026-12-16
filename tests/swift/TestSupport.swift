@@ -136,3 +136,8 @@ enum ScratchDefaults {
         try? FileManager.default.removeItem(at: folder)
     }
 }
+
+/// Sealed preferences of their own for one test, in a scratch file (the in-memory test key seals them).
+func scratchPrefs() -> SealedPreferences {
+    SealedPreferences(url: FileManager.default.temporaryDirectory.appendingPathComponent("hw-prefs-\(UUID().uuidString).json"))
+}

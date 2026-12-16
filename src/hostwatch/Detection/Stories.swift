@@ -154,8 +154,9 @@ final class StoryEngine: ObservableObject {
         self.persistent = persistent
         let dir = AppPaths.support
         fileURL = dir.appendingPathComponent("stories.json")
-        ignored = persistent ? Set(UserDefaults.standard.stringArray(forKey: "ignoredStories") ?? []) : []
-        exceptions = persistent ? Set(UserDefaults.standard.stringArray(forKey: StoryEvidence.exceptionsKey) ?? []) : []
+        let sealed = persistent ? SealedPreferences.shared.values : SealedPreferences.Values()
+        ignored = Set(sealed.ignoredStories ?? [])
+        exceptions = Set(sealed.storyExceptions ?? [])
         guard persistent else { return }
         load()
         loadLoginItems()
@@ -819,7 +820,7 @@ final class StoryEngine: ObservableObject {
     func ignoreAlways(_ id: UUID) {
         guard let s = stories.first(where: { $0.id == id }) else { return }
         ignored.insert(s.signature)
-        UserDefaults.standard.set(Array(ignored), forKey: "ignoredStories")
+        if persistent { let list = ignored.sorted(); SealedPreferences.shared.update { $0.ignoredStories = list } }
         stories.removeAll { $0.id == id }
         working[id] = nil
         linkable.removeAll { $0.story == id }
@@ -900,8 +901,7 @@ final class StoryEngine: ObservableObject {
     func clearIgnored() {
         ignored.removeAll()
         exceptions.removeAll()
-        UserDefaults.standard.removeObject(forKey: "ignoredStories")
-        UserDefaults.standard.removeObject(forKey: StoryEvidence.exceptionsKey)
+        if persistent { SealedPreferences.shared.update { $0.ignoredStories = nil; $0.storyExceptions = nil } }
         revision += 1
     }
 

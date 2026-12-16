@@ -8,7 +8,7 @@ extension QuestionWindowSuites {
     @MainActor @Suite(.serialized) struct FirewallQuestionWindow {
         func firewall() -> FirewallMonitor {
             _ = TestEnv.ready
-            let fw = FirewallMonitor(defaults: scratchDefaults("hw-fq"),
+            let fw = FirewallMonitor(prefs: scratchPrefs(),
                                      fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("fq-\(UUID()).json"))
             fw.answer = { _, _, _ in }
             fw.mode = .ask

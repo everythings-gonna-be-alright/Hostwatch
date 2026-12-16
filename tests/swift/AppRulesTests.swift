@@ -40,7 +40,7 @@ import Testing
     }
 
     @Test func aQuestionsBlockGoesToTheAppsCard() {
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-apprules"),
+        let fw = FirewallMonitor(prefs: scratchPrefs(),
                                  fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("apprules-\(UUID()).json"))
         fw.setBlocked(true, domain: "tracker.example", program: helper)
         #expect(fw.apps.map(\.app) == [cursor])                          // the app, not its helper: every program in it
@@ -63,7 +63,7 @@ import Testing
     }
 
     @Test func aGeneralDestinationsChipsMoveToTheApps() {
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-apprules"),
+        let fw = FirewallMonitor(prefs: scratchPrefs(),
                                  fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("apprules-\(UUID()).json"))
         let general = Destination(target: "github.com", others: .block, exceptions: PlaceExceptions(allowed: [cursor]))
         let left = fw.adoptPrograms(from: [general])
@@ -77,7 +77,7 @@ import Testing
         let file = dir.appendingPathComponent("fw.json")
         let old = #"{"entries":{},"allowed":0,"domainBlocks":["kubescape|tracker.example"],"appBlocks":["/Applications/Slack.app"],"everywhereBlocked":true,"everywhereAllowed":["/Applications/Cursor.app"]}"#
         try Vault.shared.write(Data(old.utf8), to: file)
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-apprules"), fileURL: file)
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: file)
         #expect(fw.everywhereBlocked && fw.apps.count == 3)
         #expect(fw.isBlocked(domain: "tracker.example", program: "/opt/homebrew/bin/kubescape"))
     }

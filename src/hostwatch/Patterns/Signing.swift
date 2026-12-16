@@ -63,6 +63,8 @@ final class SigningCache: @unchecked Sendable {   // maps under `lock`; `live`, 
     private var known: [String: CodeIdentity] = [:]        // persisted: last identity per path
     private var swaps: [String: String] = [:]              // path -> why it looks swapped
     private var trusted: Set<String>                        // trusted Team IDs
+    /// No signing facts saved before this launch: the first run, when installed apps set the baseline of trust.
+    private var firstRun = false
     private let validation = DispatchQueue(label: "signing.validate", qos: .utility)
     private let fileURL: URL
     private var dirty = false
@@ -79,12 +81,13 @@ final class SigningCache: @unchecked Sendable {   // maps under `lock`; `live`, 
         // HOSTWATCH_SIGNING_DB: separate database for tests (--signing-check).
         fileURL = AppPaths.developerOverride("HOSTWATCH_SIGNING_DB").map { URL(fileURLWithPath: $0) }
             ?? AppPaths.support.appendingPathComponent("signing.json")
-        trusted = Set(UserDefaults.standard.stringArray(forKey: "trustedTeams") ?? [])
+        trusted = Set(SealedPreferences.shared.values.trustedTeams ?? [])
         UserDefaults.standard.removeObject(forKey: "trustHomebrewTools")   // removed option
         if let data = Vault.shared.read(fileURL),
            let stored = try? JSONDecoder().decode([String: CodeIdentity].self, from: data) {
             known = stored
         }
+        firstRun = known.isEmpty
     }
 
     // MARK: Lookup
@@ -146,23 +149,29 @@ final class SigningCache: @unchecked Sendable {   // maps under `lock`; `live`, 
     func setTrusted(_ team: String, _ on: Bool) {
         lock.lock()
         if on { trusted.insert(team) } else { trusted.remove(team) }
-        let list = Array(trusted)
+        let list = Array(trusted).sorted()
         lock.unlock()
-        UserDefaults.standard.set(list, forKey: "trustedTeams")
+        SealedPreferences.shared.update { $0.trustedTeams = list }
     }
 
     /// First run: trust the developers of apps already installed in /Applications (signed with a
-    /// Developer ID and not quarantined) — your current baseline. New vendors stay untrusted.
+    /// Developer ID and not quarantined) — your current baseline. New vendors stay untrusted. Only on a real first run:
+    /// a deleted choices file must not trust an app malware just put in /Applications (ADR 0045).
     func seedTrustFromInstalledApps(completion: @escaping @MainActor () -> Void) {
-        guard !UserDefaults.standard.bool(forKey: "trustedTeamsSeeded") else { return }
-        UserDefaults.standard.set(true, forKey: "trustedTeamsSeeded")
+        let prefs = SealedPreferences.shared.values
+        guard prefs.trustedTeamsSeeded != true else { return }
+        guard firstRun, prefs.trustedTeams == nil else {
+            SealedPreferences.shared.update { $0.trustedTeamsSeeded = true }
+            return
+        }
+        SealedPreferences.shared.update { $0.trustedTeamsSeeded = true }
         DispatchQueue.global(qos: .utility).async {
             let teams = Self.installedAppTeams()
             self.lock.lock()
             self.trusted.formUnion(teams)
-            let list = Array(self.trusted)
+            let list = Array(self.trusted).sorted()
             self.lock.unlock()
-            UserDefaults.standard.set(list, forKey: "trustedTeams")
+            SealedPreferences.shared.update { $0.trustedTeams = list }
             DispatchQueue.main.async { MainActor.assumeIsolated { completion() } }
         }
     }

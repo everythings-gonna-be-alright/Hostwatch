@@ -82,7 +82,7 @@ extension MCPServer {
         let list = (saved("network-map.json", Map.self, dates: .secondsSince1970)?.outgoing ?? [])
             .filter { $0.blocked && (query.isEmpty || [$0.program, $0.path, $0.group, $0.ip].contains { $0.lowercased().contains(query) }) }
             .sorted { ($0.block?.at ?? $0.lastSeen) > ($1.block?.at ?? $1.lastSeen) }
-        let mode = FirewallMode(rawValue: UserDefaults.standard.string(forKey: "firewallMode") ?? "")
+        let mode = FirewallMode(rawValue: SealedPreferences.shared.values.firewallMode ?? "")
         let stops = mode == .ask || mode == .strict
         var out = [list.isEmpty ? "No connection was blocked\(query.isEmpty ? "" : " matching \"\(query)\"") in the last 7 days."
                    : "\(list.count) blocked connection(s), newest first" + (stops ? ":" : ". The firewall is not on Ask or Strict now, so these were blocked earlier:")]

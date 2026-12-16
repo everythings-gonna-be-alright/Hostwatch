@@ -33,7 +33,7 @@ import Testing
         let line = #"{"kind":"net","time":"05:55:24","pid":49216,"ppid":49214,"name":"curl","proc":"/usr/bin/curl","target":"?:?","extra":"TCP","inferred":true,"note":"closed"}"#
         let inferred = try JSONDecoder().decode(ActivityEvent.self, from: Data(line.utf8))
         #expect(FirewallMonitor.facts(inferred) == nil)       // the firewall always knows where a connection goes
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-fw"), fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("fwu-\(UUID()).json"))
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("fwu-\(UUID()).json"))
         fw.mode = .watch
         #expect(fw.observe(inferred, status: .suspicious) == nil && fw.entries.isEmpty)
     }
@@ -41,7 +41,7 @@ import Testing
     @Test func watchListsWhatWouldntPassAndJudgesAgain() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hw-fw-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-fw"), fileURL: dir.appendingPathComponent("fw.json"))
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: dir.appendingPathComponent("fw.json"))
         let e = net("/Applications/Tool.app/Contents/MacOS/Tool", pid: 5, to: "93.184.216.34:443", host: "example.com")
         #expect(fw.observe(e, status: .unclassified) == nil)                              // off: nothing
         fw.mode = .watch
@@ -53,7 +53,7 @@ import Testing
         #expect(fw.list(status: { _ in .safe }).isEmpty)                                 // you allowed it since
         #expect(fw.list(status: { _ in .suspicious }).first?.1.verdict == .block)
         fw.save()
-        let again = FirewallMonitor(defaults: scratchDefaults("hw-fw"), fileURL: dir.appendingPathComponent("fw.json"))
+        let again = FirewallMonitor(prefs: scratchPrefs(), fileURL: dir.appendingPathComponent("fw.json"))
         #expect(again.entries.keys == fw.entries.keys && again.entries.values.first?.count == 2 && again.allowedCount == 1)
     }
 }
@@ -80,14 +80,14 @@ import Testing
     @Test func aBlockCoversTheDomainsHostsForThatAppOnly() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hw-fwd-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-fwd"), fileURL: dir.appendingPathComponent("fw.json"))
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: dir.appendingPathComponent("fw.json"))
         fw.setBlocked(true, domain: "example.com", program: "Tool")      // as the Network tab names the app
         #expect(fw.blockedDomain(facts(app, host: "api.example.com")) == "example.com")
         #expect(fw.blockedDomain(facts(app, host: "example.com")) == "example.com")
         #expect(fw.blockedDomain(facts(app, host: "example.org")) == nil)
         #expect(fw.blockedDomain(facts("/usr/bin/curl", host: "api.example.com")) == nil)
         #expect(fw.blockedDomain(facts(app, host: "")) == nil)                            // an address alone
-        let again = FirewallMonitor(defaults: scratchDefaults("hw-fwd"), fileURL: dir.appendingPathComponent("fw.json"))
+        let again = FirewallMonitor(prefs: scratchPrefs(), fileURL: dir.appendingPathComponent("fw.json"))
         #expect(again.isBlocked(domain: "example.com", program: app))                       // kept, path or name alike
         again.setBlocked(false, domain: "example.com", program: "Tool")
         #expect(again.blockedDomain(facts(app, host: "api.example.com")) == nil)
@@ -100,7 +100,7 @@ import Testing
     @Test func aForgottenBlockIsAskedAboutAgainUntilYouDecide() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hw-fwf-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-fwf"), fileURL: dir.appendingPathComponent("fw.json"))
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: dir.appendingPathComponent("fw.json"))
         fw.mode = .ask
         // macOS's own trustd: undecided, it passes without asking (as a trusted app's routine pattern does).
         let app = "/usr/libexec/trustd"
@@ -127,7 +127,7 @@ import Testing
         store.set(.safe, keys: [e.signatureKey])
         #expect(!fw.asksAgain(FirewallMonitor.facts(e)!))
         #expect(fw.observe(e, status: store.status(for: e))?.verdict == .allow)
-        let again = FirewallMonitor(defaults: scratchDefaults("hw-fwf"), fileURL: dir.appendingPathComponent("fw.json"))
+        let again = FirewallMonitor(prefs: scratchPrefs(), fileURL: dir.appendingPathComponent("fw.json"))
         #expect(again.askAgain.isEmpty)
     }
 }
@@ -135,7 +135,7 @@ import Testing
 /// When the relay fails, the firewall falls back to Watch and says so until you pick a mode again.
 @MainActor @Suite struct FirewallFallbackWarning {
     @Test func failingRelayFallsBackAndWarnsUntilYouChoose() {
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-fw-fallback"),
+        let fw = FirewallMonitor(prefs: scratchPrefs(),
                                  fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("fwf-\(UUID()).json"))
         fw.mode = .ask
         fw.relayStatus("on", "")
@@ -172,11 +172,11 @@ import Testing
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hw-threat-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent("fw.json")
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-threat"), fileURL: url)
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: url)
         fw.setThreatException(true, facts(app))
         #expect(fw.threatAllowed(facts(app)) && fw.threatAllowed(facts(app, host: "objects.githubusercontent.com")))
         #expect(!fw.threatAllowed(facts("/usr/bin/curl")))                    // other programs stay blocked
-        #expect(FirewallMonitor(defaults: scratchDefaults("hw-threat2"), fileURL: url).threatAllowed(facts(app)))
+        #expect(FirewallMonitor(prefs: scratchPrefs(), fileURL: url).threatAllowed(facts(app)))
     }
 }
 
@@ -186,7 +186,7 @@ import Testing
         _ = TestEnv.ready
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hw-rules-\(UUID().uuidString)")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-rules"), fileURL: dir.appendingPathComponent("fw.json"))
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: dir.appendingPathComponent("fw.json"))
         let app = "/Applications/Tool.app/Contents/MacOS/Tool"
         fw.setBlocked(true, domain: "example.com", program: app)
         fw.setThreatException(true, FirewallFacts(program: app, proto: "TCP", ip: "1.2.3.4", port: "443", host: "raw.githubusercontent.com",

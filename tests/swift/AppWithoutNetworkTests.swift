@@ -14,7 +14,7 @@ import Testing
     }
 
     func firewall(_ file: URL) -> FirewallMonitor {
-        FirewallMonitor(defaults: scratchDefaults("hw-appblock"), fileURL: file)
+        FirewallMonitor(prefs: scratchPrefs(), fileURL: file)
     }
 
     @Test func itWinsOverGeneralAndTheLocalNetwork() {

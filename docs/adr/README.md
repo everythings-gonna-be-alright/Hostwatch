@@ -45,3 +45,4 @@ Add one when a change settles a question that the next person (or AI) would othe
 | [0042](0042-fewer-repeat-questions.md) | Fewer repeat questions: Allow for This Session, git fetches per host, test runs go on when unanswered |
 | [0043](0043-launch-kinds.md) | New launches by kind: Ask settles whole kinds you choose, risky kinds never allow |
 | [0044](0044-ai-providers.md) | The strong model can be Codex, Gemini or an API: one runner, each with the least it allows |
+| [0045](0045-sealed-quiet-choices.md) | What makes Hostwatch quiet is sealed: trusted developers, muted chains, Not a Threat and the firewall's mode |

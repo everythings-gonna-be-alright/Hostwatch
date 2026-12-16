@@ -9,7 +9,7 @@ import Testing
         _ = TestEnv.ready
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hw-net-\(UUID().uuidString)")
         let store = SignatureStore(directory: dir)
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-net"), fileURL: dir.appendingPathComponent("fw.json"))
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: dir.appendingPathComponent("fw.json"))
         fw.answer = { _, _, _ in }
         fw.mode = .ask
         for (proc, to, host) in [("/Users/someone/Downloads/updater", "203.0.113.9:8443", "cdn.example.net"),
@@ -131,7 +131,7 @@ import Testing
         _ = TestEnv.ready
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hw-allow-\(UUID().uuidString)")
         let store = SignatureStore(directory: dir)
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-allow"), fileURL: dir.appendingPathComponent("fw.json"))
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: dir.appendingPathComponent("fw.json"))
         fw.answer = { _, _, _ in }
         fw.mode = .watch
         let e = net("/opt/tools/bin/syncd", pid: 9, to: "185.199.108.133:443", host: "raw.githubusercontent.com")
@@ -154,7 +154,7 @@ import Testing
         _ = TestEnv.ready
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hw-unrec-\(UUID().uuidString)")
         let store = SignatureStore(directory: dir)
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-unrec"), fileURL: dir.appendingPathComponent("fw.json"))
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: dir.appendingPathComponent("fw.json"))
         fw.answer = { _, _, _ in }
         fw.mode = .watch
         let e = net("/opt/old/Hostwatch.app/Contents/MacOS/Hostwatch", pid: 9, to: "104.18.32.47:443", host: "chatgpt.com")
