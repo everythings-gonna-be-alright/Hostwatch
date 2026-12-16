@@ -12,7 +12,7 @@ extension QuestionWindowSuites {
     @MainActor @Suite(.serialized) struct QuestionWindows {
         func firewallWithAQuestion() throws -> (FirewallMonitor, UUID) {
             _ = TestEnv.ready
-            let fw = FirewallMonitor(defaults: scratchDefaults("hw-qp"), fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("qp-\(UUID()).json"))
+            let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("qp-\(UUID()).json"))
             fw.answer = { _, _, _ in }
             fw.mode = .ask
             fw.handleAsk(key: "k", event: net("/usr/bin/curl", pid: 7, to: "93.184.216.34:443", host: "example.com"))

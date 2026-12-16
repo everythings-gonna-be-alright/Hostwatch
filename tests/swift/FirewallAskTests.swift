@@ -92,7 +92,7 @@ import Testing
 
     @MainActor @Test func theAppAnswersWithTheRules() throws {
         _ = TestEnv.ready
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-fwa"), fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("fwa-\(UUID()).json"))
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("fwa-\(UUID()).json"))
         var answers: [(String, Bool, TimeInterval)] = []
         var marked: [(String, SignatureStatus)] = []
         fw.answer = { answers.append(($0, $1, $2)) }

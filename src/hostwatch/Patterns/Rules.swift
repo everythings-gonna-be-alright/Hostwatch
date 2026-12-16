@@ -377,8 +377,8 @@ final class RuleBook: ObservableObject {
         lastResult = nil
         message = "Asking \(provider.name) for rules from your \(sentDecisions) decisions…"
         // Chains you muted and signs you marked Not a Threat: what you said isn't worth a story.
-        let ignored = (UserDefaults.standard.stringArray(forKey: "ignoredStories") ?? [])
-            + (UserDefaults.standard.stringArray(forKey: StoryEvidence.exceptionsKey) ?? [])
+        let sealed = SealedPreferences.shared.values
+        let ignored = (sealed.ignoredStories ?? []) + (sealed.storyExceptions ?? [])
         let prompt = Self.prompt(decisions: decisions, rules: rules, ignoredChains: ignored, answered: answered, doubted: doubted)
         guard provider == .claudeCode, let claude = ClaudeLocator.path else {
             task = Task { [weak self] in
@@ -478,8 +478,8 @@ func runRuleSuggestionDryRun() -> Never {
     print("\(file.entries.count) patterns, \(decisions.count) of your decisions")
     guard let claude = ClaudeLocator.path else { print("Claude Code CLI not found"); exit(1) }
     let prompt = RuleBook.prompt(decisions: decisions, rules: [],
-                                 ignoredChains: (UserDefaults.standard.stringArray(forKey: "ignoredStories") ?? [])
-                                    + (UserDefaults.standard.stringArray(forKey: StoryEvidence.exceptionsKey) ?? []))
+                                 ignoredChains: (SealedPreferences.shared.values.ignoredStories ?? [])
+                                    + (SealedPreferences.shared.values.storyExceptions ?? []))
     let p = Process()
     p.executableURL = URL(fileURLWithPath: claude)
     p.arguments = ["-p", "--output-format", "json", "--no-session-persistence", "--setting-sources", "",

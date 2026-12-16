@@ -105,7 +105,7 @@ import Testing
 
     @MainActor @Test func theFirewallCountsTooAndABlockStartsOver() throws {
         _ = TestEnv.ready
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-rq"), fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("rq-\(UUID()).json"))
+        let fw = FirewallMonitor(prefs: scratchPrefs(), fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("rq-\(UUID()).json"))
         var answers: [(String, Bool)] = []
         fw.answer = { k, a, _ in answers.append((k, a)) }
         fw.markPattern = { _, _ in }

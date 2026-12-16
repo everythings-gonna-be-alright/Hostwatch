@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- **Another program can't silence Hostwatch** – trusted developers, muted chains, Not a Threat and the firewall's mode are now encrypted, not in the preferences file any program of yours could write.
+
 ## 0.30.1 – Agentic UI
 
 ### Fixes

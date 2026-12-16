@@ -327,7 +327,6 @@ import Testing
 @MainActor @Suite struct IgnoredChains {
     /// Reset ignored chains clears them and tells the window, and the chain alerts again.
     @Test func resetBringsThemBackAndRedraws() throws {
-        defer { UserDefaults.standard.removeObject(forKey: "ignoredStories") }
         let stories = StoryEngine(persistent: false)
         stories.raise(.portScan, origin: "printer (192.168.1.9)", note: "ten ports", target: "192.168.1.9:0")
         let id = try #require(stories.stories.first?.id)

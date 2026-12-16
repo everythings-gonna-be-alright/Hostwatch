@@ -6,7 +6,7 @@ import Testing
 @MainActor @Suite(.serialized) struct AIChecksEverywhere {
     func firewall(_ outcome: LiveAICheck.Outcome?) -> (FirewallMonitor, Recorder) {
         _ = TestEnv.ready
-        let fw = FirewallMonitor(defaults: scratchDefaults("hw-aiall"),
+        let fw = FirewallMonitor(prefs: scratchPrefs(),
                                  fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("aiall-\(UUID()).json"))
         let r = Recorder()
         fw.answer = { key, pass, ttl in r.answers.append((key, pass, ttl)) }

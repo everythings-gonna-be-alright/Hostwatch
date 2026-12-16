@@ -213,7 +213,8 @@ struct FirewallEntry: Codable, Identifiable, Equatable {
 final class FirewallMonitor: ObservableObject {
     @Published var mode: FirewallMode {
         didSet {
-            defaults.set(mode.rawValue, forKey: "firewallMode")
+            let raw = mode.rawValue
+            prefs.update { $0.firewallMode = raw }
             if !fallingBack { fallback = nil }                // you chose a mode: the warning has done its job
             // Leaving Ask: the collector decides the waiting connections by the new mode; the questions go.
             if mode != .ask, !prompts.isEmpty { dropAdvice(prompts.map(\.id)); prompts = []; onPromptsChange?() }
@@ -283,15 +284,16 @@ final class FirewallMonitor: ObservableObject {
     static let keep: TimeInterval = 7 * 86400
     static let maxEntries = 500
 
-    private let defaults: UserDefaults
+    /// Where the mode is kept: sealed, so another program of yours can't switch the firewall off (ADR 0045).
+    private let prefs: SealedPreferences
     private let fileURL: URL
     private var dirty = false
     private var saveTimer: Timer?
 
-    init(defaults: UserDefaults = .standard, fileURL: URL = AppPaths.support.appendingPathComponent("firewall-watch.json")) {
-        self.defaults = defaults
+    init(prefs: SealedPreferences = .shared, fileURL: URL = AppPaths.support.appendingPathComponent("firewall-watch.json")) {
+        self.prefs = prefs
         self.fileURL = fileURL
-        mode = FirewallMode(rawValue: defaults.string(forKey: "firewallMode") ?? "") ?? .off
+        mode = FirewallMode(rawValue: prefs.values.firewallMode ?? "") ?? .off
         if let data = Vault.shared.read(fileURL), let saved = try? Self.decoder.decode(Saved.self, from: data) {
             entries = saved.entries
             allowedCount = saved.allowed

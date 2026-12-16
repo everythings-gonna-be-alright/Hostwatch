@@ -73,8 +73,6 @@ enum StoryEvidence {
 
     // MARK: Not a threat
 
-    static let exceptionsKey = "storyExceptions"
-
     /// One exact sign: its stage, the program, and the destination (net), folder (file), command (inline code) or
     /// parent (other launches). Marking a story Not a Threat records these, so the same thing never counts again,
     /// while the same program doing anything else, or another program doing this, still does.
@@ -234,7 +232,7 @@ extension StoryEngine {
     func notAThreat(_ id: UUID) {
         guard let story = stories.first(where: { $0.id == id }) else { return }
         exceptions.formUnion(story.steps.filter { !$0.stage.isContext }.map(StoryEvidence.exceptionKey))
-        if persistent { UserDefaults.standard.set(Array(exceptions.sorted().suffix(5000)), forKey: StoryEvidence.exceptionsKey) }
+        if persistent { let list = Array(exceptions.sorted().suffix(5000)); SealedPreferences.shared.update { $0.storyExceptions = list } }
         delete(id)
     }
 }
