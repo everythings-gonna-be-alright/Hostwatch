@@ -127,7 +127,7 @@ final class NotWatchedList: ObservableObject {
     private(set) var rules: ExclusionRules
     private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .sealed) {
         self.defaults = defaults
         let saved = defaults.string(forKey: Self.key)
         let text = ExclusionRules.upgradingDefaults(saved ?? defaultExclusions)
@@ -143,9 +143,12 @@ final class NotWatchedList: ObservableObject {
         ExclusionRules(text: text).lines.filter { NotWatchedScope.of($0) == scope }
     }
 
-    func add(_ line: String) {
+    /// Not watched stops recording and judging: a line waits for Touch ID when you turned it on (ADR 0047).
+    func add(_ line: String, confirmed: Bool = false) {
         let l = line.trimmingCharacters(in: .whitespaces)
         guard !l.isEmpty, !ExclusionRules(text: text).lines.contains(l) else { return }
+        if PresenceGate.live.waits("stop watching \(l)", confirmed: confirmed,
+                                   then: { [weak self] in self?.add(l, confirmed: true) }) { return }
         text += (text.isEmpty || text.hasSuffix("\n") ? "" : "\n") + l + "\n"
     }
 
@@ -157,7 +160,7 @@ final class NotWatchedList: ObservableObject {
 
     /// The built-in lines of a scope back, keeping yours.
     func restoreDefaults(_ scope: NotWatchedScope) {
-        for line in Self.defaults(scope) { add(line) }
+        for line in Self.defaults(scope) { add(line, confirmed: true) }   // Hostwatch's own lines
     }
 
     /// The lines Hostwatch comes with, shown folded so yours stand out.

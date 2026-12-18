@@ -11,7 +11,7 @@ struct ProtectionOverview: View {
     let go: (RulesSegment) -> Void
     @StateObject private var help = ExpandState()
     /// The charts' range, one for every card (a per-viewer convenience, kept between launches).
-    @AppStorage("protectionChartRange") private var rangeRaw = ProtectionTimeline.Range.day.rawValue
+    @AppStorage("protectionChartRange", store: .sealed) private var rangeRaw = ProtectionTimeline.Range.day.rawValue
     /// The visible height of the page: a tall window gives the extra height to the charts, not to empty space.
     @Environment(\.viewportHeight) private var viewport
     @StateObject private var layout = OverviewLayout()
@@ -165,7 +165,7 @@ struct ProtectionOverview: View {
                 case .paused: Button("Resume") { protection.resume() }.buttonStyle(.glassProminent)
                 default: Button("Pause for 15 Minutes") {
                     let until = Date().addingTimeInterval(15 * 60).formatted(date: .omitted, time: .shortened)
-                    if ProtectionConfirm.pause(until: until) { protection.pause(minutes: 15) }
+                    if ProtectionConfirm.pause(until: until) { PresenceCheck.then("pause protection") { protection.pause(minutes: 15) } }
                 }.buttonStyle(.glass)
                 }
                 HelpLink { help.open.toggle() }

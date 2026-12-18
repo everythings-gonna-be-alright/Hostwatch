@@ -11,7 +11,7 @@ struct MCPDataSource {
     var historyByteBudget: Int = 2_000_000_000   // max history bytes read per query
 
     static var live: MCPDataSource {
-        let custom = UserDefaults.standard.string(forKey: "historyDirectory").map { URL(fileURLWithPath: $0) }
+        let custom = UserDefaults.sealed.string(forKey: "historyDirectory").map { URL(fileURLWithPath: $0) }
         return MCPDataSource(support: AppPaths.support,
                              history: custom ?? AppPaths.logs.appendingPathComponent("History", isDirectory: true))
     }

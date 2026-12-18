@@ -157,10 +157,11 @@ right-click menus), `LaunchChainView.swift` (the Show Launch Chain window), `Dem
 ## Where things live on disk
 
 `~/Library/Application Support/Hostwatch/`: `signatures-v2.json` + `.journal` (patterns), `rules.json`,
-`domains.json`, `firewall-watch.json`, `quiet.json` (`SealedPreferences`), `claude-guard.json`, `decisions.jsonl` (the decision log, append-only), `intel/`,
+`domains.json`, `firewall-watch.json`, `quiet.json` (`SealedPreferences`), `settings.plist` (`SealedDefaults`), `claude-guard.json`, `decisions.jsonl` (the decision log, append-only), `intel/`,
 `collector.token`.
 `~/Library/Logs/Hostwatch/History/`: `activity-*.jsonl.gz` + `.blocks`/`.idx`, `metrics-*`, `processes-*`.
-Settings in `UserDefaults` (`tech.hostwatch.app`; `local.hostwatch.app` up to 0.13.0, carried over by `Migration`).
+Settings in `settings.plist`, sealed (`SealedDefaults`, a `UserDefaults`: `UserDefaults.sealed`, ADR 0046). The preferences file
+keeps only AppKit's window frames (`local.hostwatch.app` up to 0.13.0, carried over by `Migration`).
 
 ## Tests
 

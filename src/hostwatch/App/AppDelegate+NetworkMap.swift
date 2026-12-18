@@ -68,7 +68,7 @@ extension AppDelegate {
     /// to how they were when the Mac is on another network, or you trust this one. A mode you set yourself in the
     /// meantime (Strict) is left alone.
     func applyNetworkProfile(_ p: NetworkProfile?) {
-        let defaults = UserDefaults.standard
+        let defaults = UserDefaults.sealed
         if let p, !p.trusted, p.firewallAsks {
             if firewall.mode == .off || firewall.mode == .watch {
                 defaults.set(firewall.mode.rawValue, forKey: Self.restoreModeKey)

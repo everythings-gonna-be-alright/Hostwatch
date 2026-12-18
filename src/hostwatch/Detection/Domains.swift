@@ -61,7 +61,7 @@ final class DomainRegistry: ObservableObject {
         persistent = true
         let dir = AppPaths.support
         fileURL = dir.appendingPathComponent("domains.json")
-        let defaults = UserDefaults.standard
+        let defaults = UserDefaults.sealed
         if let saved = defaults.object(forKey: "domainLearningUntil") as? Date {
             learningUntil = saved
         } else {
@@ -78,7 +78,7 @@ final class DomainRegistry: ObservableObject {
 
     func endLearning() {
         learningUntil = Date()
-        UserDefaults.standard.set(learningUntil, forKey: "domainLearningUntil")
+        UserDefaults.sealed.set(learningUntil, forKey: "domainLearningUntil")
         revision += 1
     }
 
@@ -180,8 +180,8 @@ final class DomainRegistry: ObservableObject {
 
     /// First run: every domain already in recorded history is part of the baseline.
     func seedBaseline(fromHistory directory: URL) {
-        guard !UserDefaults.standard.bool(forKey: "domainsSeeded") else { return }
-        UserDefaults.standard.set(true, forKey: "domainsSeeded")
+        guard !UserDefaults.sealed.bool(forKey: "domainsSeeded") else { return }
+        UserDefaults.sealed.set(true, forKey: "domainsSeeded")
         DispatchQueue.global(qos: .utility).async {
             var found: [String: String] = [:]   // domain -> a host
             let decoder = JSONDecoder()

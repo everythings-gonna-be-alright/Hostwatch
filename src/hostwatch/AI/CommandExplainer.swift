@@ -80,10 +80,10 @@ final class CommandExplainer: ObservableObject {
     /// this Mac): elsewhere they would leave it.
     nonisolated static var isOn: Bool {
         get {
-            if let set = UserDefaults.standard.object(forKey: key) as? Bool { return set }
+            if let set = UserDefaults.sealed.object(forKey: key) as? Bool { return set }
             return LocalModelChoice.model().staysOnMac
         }
-        set { UserDefaults.standard.set(newValue, forKey: key) }
+        set { UserDefaults.sealed.set(newValue, forKey: key) }
     }
 
     var enabled: Bool {

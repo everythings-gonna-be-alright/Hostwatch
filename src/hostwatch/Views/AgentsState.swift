@@ -81,8 +81,8 @@ final class AgentsState: ObservableObject {
     @Published var turnsOpen: Set<String> = []
     @Published var turnsClosed: Set<String> = []
     /// The trace's level: a card per prompt with its outcome (the default), or every step. Kept between launches.
-    @Published var summary = UserDefaults.standard.object(forKey: AgentsState.summaryKey) as? Bool ?? true {
-        didSet { UserDefaults.standard.set(summary, forKey: Self.summaryKey) }
+    @Published var summary = UserDefaults.sealed.object(forKey: AgentsState.summaryKey) as? Bool ?? true {
+        didSet { UserDefaults.sealed.set(summary, forKey: Self.summaryKey) }
     }
     nonisolated static let summaryKey = "agentTraceSummary"
 
@@ -119,10 +119,10 @@ final class AgentsState: ObservableObject {
     /// The timeline's names column, as you dragged it: kept for the next launch (a viewer's convenience, so plain
     /// defaults, a missing value is the standard width).
     @Published var timelineLabelWidth: CGFloat = {
-        let w = UserDefaults.standard.double(forKey: AgentsState.labelWidthKey)
+        let w = UserDefaults.sealed.double(forKey: AgentsState.labelWidthKey)
         return w > 0 ? CGFloat(w) : AgentTimelineView.labelWidth
     }() {
-        didSet { UserDefaults.standard.set(Double(timelineLabelWidth), forKey: Self.labelWidthKey) }
+        didSet { UserDefaults.sealed.set(Double(timelineLabelWidth), forKey: Self.labelWidthKey) }
     }
     static let labelWidthKey = "agentTimelineLabelWidth"
     /// The timeline's span, its open lanes, and the call clicked (kept in the strip below the lanes).

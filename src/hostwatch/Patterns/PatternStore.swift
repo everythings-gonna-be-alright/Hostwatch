@@ -6,6 +6,8 @@ import Foundation
 
 @MainActor
 final class SignatureStore: ObservableObject {
+    /// Touch ID before a mark from the window that lowers risk, when you turned it on (`mark`, ADR 0047).
+    var presence = PresenceGate.live
     /// Bumped (throttled) when entries change; views re-read through accessors.
     @Published private(set) var revision = 0
     @Published var selection = Set<String>()
@@ -328,8 +330,8 @@ final class SignatureStore: ObservableObject {
     }
 
     /// Accept AI suggestions by itself (Settings ▸ AI), for patterns that aren't high risk. Off: AI only suggests.
-    var autoAcceptAI: Bool = UserDefaults.standard.bool(forKey: "autoAcceptAISuggestions") {
-        didSet { UserDefaults.standard.set(autoAcceptAI, forKey: "autoAcceptAISuggestions") }
+    var autoAcceptAI: Bool = UserDefaults.sealed.bool(forKey: "autoAcceptAISuggestions") {
+        didSet { UserDefaults.sealed.set(autoAcceptAI, forKey: "autoAcceptAISuggestions") }
     }
 
     /// Where an AI's Safe looks up who vouches for a program's code (ADR 0014). Tests give fixed facts.
@@ -464,8 +466,8 @@ final class SignatureStore: ObservableObject {
     /// Patterns an open story uses (wired by the app): never forgotten while it's open.
     var inUse: () -> Set<String> = { [] }
     /// The Patterns tab shows one-offs only when asked (or when searching or scoped).
-    @Published var showSeenOnce = UserDefaults.standard.bool(forKey: "patternsShowSeenOnce") {
-        didSet { UserDefaults.standard.set(showSeenOnce, forKey: "patternsShowSeenOnce") }
+    @Published var showSeenOnce = UserDefaults.sealed.bool(forKey: "patternsShowSeenOnce") {
+        didSet { UserDefaults.sealed.set(showSeenOnce, forKey: "patternsShowSeenOnce") }
     }
 
     /// Seen once, not high risk, not Suspicious or Dangerous, not decided by you or a rule of yours: a command typed
@@ -789,12 +791,12 @@ final class SignatureStore: ObservableObject {
     }()
 
     /// The Patterns tab groups patterns under their program.
-    @Published var groupByProcess = UserDefaults.standard.object(forKey: "patternsGroupByProcess") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(groupByProcess, forKey: "patternsGroupByProcess") }
+    @Published var groupByProcess = UserDefaults.sealed.object(forKey: "patternsGroupByProcess") as? Bool ?? true {
+        didSet { UserDefaults.sealed.set(groupByProcess, forKey: "patternsGroupByProcess") }
     }
     /// …or under the coding-agent session that produced them (instead of by program).
-    @Published var groupBySession = UserDefaults.standard.bool(forKey: "patternsGroupBySession") {
-        didSet { UserDefaults.standard.set(groupBySession, forKey: "patternsGroupBySession") }
+    @Published var groupBySession = UserDefaults.sealed.bool(forKey: "patternsGroupBySession") {
+        didSet { UserDefaults.sealed.set(groupBySession, forKey: "patternsGroupBySession") }
     }
     /// A session's pattern keys, by its id (wired by the app; the store doesn't know sessions).
     var sessionKeys: (Int) -> Set<String> = { _ in [] }

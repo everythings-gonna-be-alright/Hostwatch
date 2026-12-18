@@ -314,7 +314,7 @@ final class BaselineLearner: ObservableObject {
     var provenance: BaselinePolicy.Provenance = BaselinePolicy.homebrewOnDisk
     var now: () -> Date = { Date() }
 
-    init(store: SignatureStore, classifier: PatternClassifier?, defaults: UserDefaults = .standard, freshInstall: Bool) {
+    init(store: SignatureStore, classifier: PatternClassifier?, defaults: UserDefaults = .sealed, freshInstall: Bool) {
         self.store = store
         self.classifier = classifier
         self.defaults = defaults
@@ -684,6 +684,7 @@ final class BaselineLearner: ObservableObject {
     /// Trust (your decision): marks the app's listed patterns Safe and, for a signed app, makes a rule
     /// you can see ("Trusted by you") that keeps covering the app's ordinary activity.
     func trustApp(_ group: BaselineReport.Group) async {
+        guard await PresenceGate.live.confirm("trust \(group.app)") else { return }   // ADR 0047
         guard !runsAnyCode(group) else {
             message = "\(group.app) runs any script it's given, so it can't be trusted from here: Dismiss keeps it New."
             return
@@ -706,6 +707,7 @@ final class BaselineLearner: ObservableObject {
 
     /// Your decision: applies the AI's suggestions for this app's patterns.
     func acceptSuggestions(_ group: BaselineReport.Group) async {
+        guard await PresenceGate.live.confirm("accept the AI's suggestions for \(group.app)") else { return }   // ADR 0047
         let n = store.acceptSuggestions(keys: group.keys)
         message = n == 0 ? "No AI suggestions to accept for \(group.app)."
             : "Accepted \(n) AI suggestion\(n == 1 ? "" : "s") for \(group.app)."

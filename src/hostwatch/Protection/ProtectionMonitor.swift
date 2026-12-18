@@ -191,7 +191,7 @@ final class ProtectionMonitor: ObservableObject {
         static let kinds = "protectionLaunchKinds", folders = "protectionLaunchFolders"
     }
 
-    init(defaults: UserDefaults = .standard,
+    init(defaults: UserDefaults = .sealed,
          fileURL: URL = AppPaths.support.appendingPathComponent("protection-findings.json")) {
         self.defaults = defaults
         self.fileURL = fileURL
@@ -700,12 +700,17 @@ final class ProtectionMonitor: ObservableObject {
     }
     /// You answered a question: the decision log.
     var onAnswered: ((ProtectionAsk, PromptAnswer) -> Void)?
+    /// Touch ID before an answer that lets something through, when you turned it on (ADR 0047).
+    var presence = PresenceGate.live
     /// A question ran out of time unanswered: the decision log, as decided without you.
     var onExpired: ((ProtectionAsk) -> Void)?
 
     /// Your answer in the panel. Block and Always Allow stick as pattern decisions, as in the firewall.
-    func respond(_ id: Int, _ choice: PromptAnswer) {
+    /// `confirmed`: Touch ID was already asked for this answer (a batch asks once).
+    func respond(_ id: Int, _ choice: PromptAnswer, confirmed: Bool = false) {
         guard let i = prompts.firstIndex(where: { $0.id == id }) else { return }
+        if choice.allows, presence.waits("let \(prompts[i].event.name) go on", confirmed: confirmed,
+                                         then: { [weak self] in self?.respond(id, choice, confirmed: true) }) { return }
         let ask = prompts.remove(at: i)
         onAnswered?(ask, choice)
         onPromptsChange?()
@@ -742,7 +747,7 @@ final class ProtectionMonitor: ObservableObject {
             // The same program's other questions in that folder are answered by it too.
             let covered = prompts.filter { $0.area == .files && !$0.escapes && $0.event.proc == ask.event.proc
                 && AccessRules.covers(folder, $0.event.target) }.map(\.id)
-            for other in covered { respond(other, choice) }
+            for other in covered { respond(other, choice, confirmed: true) }
         }
     }
 

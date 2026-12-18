@@ -21,14 +21,34 @@ enum ProtectionConfirm {
             button: "Turn Off")
     }
 
-    /// A mode switch that asks before Off. `isOff` tells Off apart, since areas use different mode types.
-    static func mode<M: Equatable>(_ area: String, get: @escaping @MainActor @Sendable () -> M,
-                                   isOff: @escaping @Sendable (M) -> Bool,
-                                   set: @escaping @MainActor @Sendable (M) -> Void) -> Binding<M> {
+    /// A mode switch that asks before Off. `isOff` tells Off apart, since areas use different mode types. A step down
+    /// (Strict to Ask, Ask to Watch) waits for Touch ID when you turned it on (ADR 0047).
+    static func mode<M: Equatable & RawRepresentable>(_ area: String, get: @escaping @MainActor @Sendable () -> M,
+                                                      isOff: @escaping @Sendable (M) -> Bool,
+                                                      set: @escaping @MainActor @Sendable (M) -> Void) -> Binding<M>
+    where M.RawValue == String {
         Binding(get: get, set: { @MainActor new in
             if isOff(new), !isOff(get()), !turnOff(area) { return }
-            set(new)
+            guard weakens(from: get().rawValue, to: new.rawValue) else { set(new); return }
+            PresenceCheck.then("set \(area) Protection to \(new.rawValue.capitalized)") { set(new) }
         })
+    }
+
+    /// A switch whose `weakWhen` side lowers protection: that way waits for Touch ID when you turned it on (ADR 0047).
+    static func guarded(_ binding: Binding<Bool>, weakWhen weak: Bool, _ reason: String) -> Binding<Bool> {
+        Binding(get: { binding.wrappedValue }, set: { new in guarded(weak: new == weak, reason) { binding.wrappedValue = new } })
+    }
+
+    /// `change` at once, or after Touch ID when it lowers protection and you turned the check on.
+    static func guarded(weak: Bool, _ reason: String, _ change: @escaping @MainActor () -> Void) {
+        if weak { PresenceCheck.then(reason, change) } else { change() }
+    }
+
+    /// Off, Watch, Ask, Strict, weakest first: what each mode type names its cases.
+    static func weakens(from old: String, to new: String) -> Bool {
+        let order = ["off", "watch", "ask", "strict"]
+        guard let was = order.firstIndex(of: old), let now = order.firstIndex(of: new) else { return false }
+        return now < was
     }
 
     private static func ask(_ title: String, _ text: String, button: String) -> Bool {

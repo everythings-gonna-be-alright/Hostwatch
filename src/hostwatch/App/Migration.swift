@@ -9,7 +9,8 @@ enum Migration {
     /// Set when this launch moved settings over: the keychain item is re-stored under the new identity too.
     nonisolated(unsafe) private(set) static var changedIdentity = false   // set once in main before any thread starts
 
-    /// Runs before anything reads `UserDefaults.standard`.
+    /// Runs before anything reads settings, into the preferences file: `SealedDefaults` moves them in from there.
+    /// The marker stays there, so this runs once.
     static func run(defaults: UserDefaults = .standard, old: String = AppPaths.oldBundleID) {
         guard defaults.string(forKey: markerKey) == nil else { return }
         guard let oldValues = UserDefaults(suiteName: old)?.persistentDomain(forName: old), !oldValues.isEmpty else {

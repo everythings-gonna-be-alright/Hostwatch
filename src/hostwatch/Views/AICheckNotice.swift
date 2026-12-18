@@ -44,7 +44,7 @@ final class AICheckNotices: ObservableObject {
     /// Where your choice of notices is kept (Settings ▸ AI): read at every change, so a new choice applies at once.
     private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+    init(defaults: UserDefaults = .sealed) { self.defaults = defaults }
     static let outcomeSeconds: TimeInterval = 4
 
     /// What the AI concluded, in one line for "needs you".
@@ -167,7 +167,7 @@ final class AICheckNotices: ObservableObject {
 
 struct AICheckNoticeView: View {
     @ObservedObject var notices: AICheckNotices
-    @AppStorage(AINoticePreference.styleKey) private var style = AINoticePreference.Style.cards.rawValue
+    @AppStorage(AINoticePreference.styleKey, store: .sealed) private var style = AINoticePreference.Style.cards.rawValue
 
     var body: some View {
         if style == AINoticePreference.Style.compact.rawValue {

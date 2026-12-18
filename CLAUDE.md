@@ -84,6 +84,12 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   never `Data(contentsOf:)` or `write(to:)` a Hostwatch data file directly. A store's periodic save encodes and writes
   through `DiskWriter`, off the main thread (`sync: true` only at quit). Tests get an in-memory key; the real
   key is in the Secure Enclave or a keychain item only Hostwatch's code may read (ADR 0009).
+- **Every setting is sealed** (ADR 0046): `UserDefaults.sealed` and `@AppStorage(key, store: .sealed)`, quiet choices in
+  `SealedPreferences`. Never `UserDefaults.standard`, a suite or plain `@AppStorage`: any program running as you can
+  rewrite the preferences file. `settingsAreSealed` fails the gate on them.
+- **Confirm with Touch ID** (ADR 0047): a new action that lets something through or lowers protection goes through
+  `PresenceGate` (engines hold `presence`, the window uses `PresenceCheck.then`). Blocking never waits. A batch asks once
+  and passes `confirmed: true`. What runs after the finger checks its question is still waiting.
 - **Not watched is not Allow** (ADR 0028). Allow and Block decide and keep watching. Only *Not watched* stops
   recording and judging: your lines (saved as `exclusions`) and an app card's switch, compiled to `files-of:` and
   `net-of:` lines. Reads in sensitive and protected places (`keep:`) and threat-list hits are never hidden by a card.

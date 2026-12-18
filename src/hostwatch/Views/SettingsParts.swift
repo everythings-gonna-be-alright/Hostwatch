@@ -8,7 +8,21 @@ import SwiftUI
 struct Pane<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
-        SpotlightForm { Form { content }.formStyle(.grouped).scrollContentBackground(.hidden) }
+        SpotlightForm {
+            Form { content }.formStyle(.grouped).labeledContentStyle(SettingsRow()).scrollContentBackground(.hidden)
+        }
+    }
+}
+
+/// A row's label and its control, both on the row's middle. macOS lines them up by text baseline, and a button reaches
+/// lower than its text: every row with a button had its label riding high (Version, Start over).
+struct SettingsRow: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .center, spacing: DS.Space.m) {
+            VStack(alignment: .leading, spacing: 1) { configuration.label }
+            Spacer(minLength: DS.Space.m)
+            configuration.content.layoutPriority(1)            // a slider takes the room, not the gap
+        }
     }
 }
 

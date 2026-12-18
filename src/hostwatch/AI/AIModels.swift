@@ -14,7 +14,7 @@ enum LocalModelChoice: String, CaseIterable, Sendable {
 
     static let key = "localModelChoice"
     static var current: LocalModelChoice {
-        UserDefaults.standard.string(forKey: key).flatMap(LocalModelChoice.init) ?? .apple
+        UserDefaults.sealed.string(forKey: key).flatMap(LocalModelChoice.init) ?? .apple
     }
 
     /// The model to use now: the choice is read at each use, so Settings applies at once.
@@ -35,7 +35,7 @@ enum AppleModelChoice: String, CaseIterable, Sendable {
 
     static let key = "appleModelChoice"
     static var current: AppleModelChoice {
-        UserDefaults.standard.string(forKey: key).flatMap(AppleModelChoice.init) ?? .general
+        UserDefaults.sealed.string(forKey: key).flatMap(AppleModelChoice.init) ?? .general
     }
 
     var model: SystemLanguageModel {
@@ -60,7 +60,7 @@ enum ClaudeModelChoice: String, CaseIterable, Sendable {
     /// Haiku until you choose: it settles the most patterns for the least cost (see the triage benchmark). A choice
     /// you made, Claude Code's Default included, is kept.
     static let defaultChoice: ClaudeModelChoice = .haiku
-    static var current: ClaudeModelChoice { saved(UserDefaults.standard) }
+    static var current: ClaudeModelChoice { saved(UserDefaults.sealed) }
 
     static func saved(_ defaults: UserDefaults) -> ClaudeModelChoice {
         defaults.string(forKey: key).flatMap(ClaudeModelChoice.init) ?? defaultChoice
@@ -105,14 +105,14 @@ struct CustomAIConfig: Equatable, Sendable {
 
     /// The address and model alone, for words on screen: the sealed key isn't read for that.
     static func address(slot: String = "") -> CustomAIConfig {
-        let d = UserDefaults.standard
+        let d = UserDefaults.sealed
         return CustomAIConfig(baseURL: d.string(forKey: urlKey + slot) ?? (slot.isEmpty ? CustomAIConfig().baseURL : ""),
                               model: d.string(forKey: modelKey + slot) ?? "", slot: slot)
     }
 
     func save() {
-        UserDefaults.standard.set(baseURL, forKey: Self.urlKey + slot)
-        UserDefaults.standard.set(model, forKey: Self.modelKey + slot)
+        UserDefaults.sealed.set(baseURL, forKey: Self.urlKey + slot)
+        UserDefaults.sealed.set(model, forKey: Self.modelKey + slot)
         if apiKey.isEmpty { try? FileManager.default.removeItem(at: Self.keyFile(slot: slot)) }
         else { try? Vault.shared.write(Data(apiKey.utf8), to: Self.keyFile(slot: slot)) }
     }

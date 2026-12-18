@@ -2,9 +2,13 @@
 
 ## Unreleased
 
+### New
+
+- **Confirm with Touch ID** – optional: Allow, Mark Safe, Not watched and turning protection down wait for your finger, so software clicking on your screen can't let anything through.
+
 ### Fixes
 
-- **Another program can't silence Hostwatch** – trusted developers, muted chains, Not a Threat and the firewall's mode are now encrypted, not in the preferences file any program of yours could write.
+- **Another program can't silence or reconfigure Hostwatch** – every setting is now encrypted, not in the preferences file any program of yours could write.
 
 ## 0.30.1 – Agentic UI
 

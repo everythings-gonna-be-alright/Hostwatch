@@ -121,4 +121,12 @@ import Testing
             #expect(styled >= roots, "\(f.name): \(roots) hosted roots, \(styled) with .hostwatchStyle() (DESIGN.md §11)")
         }
     }
+
+    /// A form's rows centre their label on the control (DESIGN.md §4): only `Pane` makes a grouped form, and it sets the style.
+    @Test func formRowsAreCentred() throws {
+        for f in try Self.uiFiles() where f.text.contains(".formStyle(.grouped)") {
+            #expect(f.name == "SettingsParts.swift", "\(f.name) makes a grouped form of its own: use Pane, whose rows are centred")
+            #expect(f.text.contains(".labeledContentStyle(SettingsRow())"), "Pane must centre its rows with SettingsRow")
+        }
+    }
 }

@@ -29,7 +29,7 @@ final class NoticeChecker: ObservableObject {
     /// Shown this run and put off ("Remind Me Later"): again at the next check, not at every one in between.
     private var shownAt: [String: Date] = [:]
 
-    init(version: String = Version.current, defaults: UserDefaults = .standard) {
+    init(version: String = Version.current, defaults: UserDefaults = .sealed) {
         self.version = version
         self.defaults = defaults
         enabled = defaults.object(forKey: "urgentNotices") as? Bool ?? true

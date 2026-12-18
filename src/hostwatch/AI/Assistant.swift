@@ -22,7 +22,7 @@ import Foundation
     /// that is yours to say once, knowingly.
     @Published private(set) var chosen: Bool
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .sealed) {
         self.defaults = defaults
         let saved = defaults.object(forKey: Self.enabledKey) as? Bool
         enabled = saved ?? true

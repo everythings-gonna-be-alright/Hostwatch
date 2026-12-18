@@ -29,12 +29,12 @@ final class PatternClassifier: ObservableObject {
     private var providerRun: UUID?
     @Published private(set) var totalCost: Double = 0
     @Published var autoClassify: Bool {
-        didSet { UserDefaults.standard.set(autoClassify, forKey: "autoClassifyPatterns") }
+        didSet { UserDefaults.sealed.set(autoClassify, forKey: "autoClassifyPatterns") }
     }
 
     /// Which AI classifies new patterns (and answers Ask, see AIEngine.askEngine).
     @Published var engine: AIEngine {
-        didSet { UserDefaults.standard.set(engine.rawValue, forKey: AIEngine.key); leftForYou.removeAll() }
+        didSet { UserDefaults.sealed.set(engine.rawValue, forKey: AIEngine.key); leftForYou.removeAll() }
     }
 
     /// Who started a pattern's example (the app's recorded launches): added to every triage prompt.
@@ -57,7 +57,7 @@ final class PatternClassifier: ObservableObject {
     init(store: SignatureStore, localModel: LocalTriageModel? = nil) {
         self.store = store
         self.injectedModel = localModel
-        autoClassify = UserDefaults.standard.bool(forKey: "autoClassifyPatterns")
+        autoClassify = UserDefaults.sealed.bool(forKey: "autoClassifyPatterns")
         engine = AIEngine.load()
         scheduleAutomatic()
     }
@@ -119,7 +119,10 @@ final class PatternClassifier: ObservableObject {
     /// Classifies New patterns, `batchSize` at a time (high-risk first, then most recent): every one, or only
     /// `only` (the patterns a list shows, or the ones you selected). Asking for them again retries what an earlier
     /// pass left for you.
-    func classifyAll(apply: Bool, only: Set<String>? = nil) {
+    /// Applying the verdicts marks patterns Safe: it waits for Touch ID when you turned it on (ADR 0047).
+    func classifyAll(apply: Bool, only: Set<String>? = nil, confirmed: Bool = false) {
+        if apply, PresenceGate.live.waits("apply the AI's verdicts", confirmed: confirmed,
+                                          then: { [weak self] in self?.classifyAll(apply: true, only: only, confirmed: true) }) { return }
         guard bulk == nil, !running else {
             lastMessage = "A classification is already running: wait for it, or cancel it."
             return

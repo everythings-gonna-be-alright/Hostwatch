@@ -18,11 +18,11 @@ struct SettingValue {
                      apply: { if let v = $0.base as? T { set(v) } })
     }
 
-    /// A plain switch kept in UserDefaults (the views read it with @AppStorage, which follows the change).
+    /// A plain switch kept in the sealed settings (the views read it with @AppStorage, which follows the change).
     static func stored(_ id: String, _ page: SettingsPage, _ title: String, key: String, default initial: Bool) -> SettingValue {
         make(id, page, title, default: initial,
-             get: { UserDefaults.standard.object(forKey: key) as? Bool ?? initial },
-             set: { UserDefaults.standard.set($0, forKey: key) })
+             get: { UserDefaults.sealed.object(forKey: key) as? Bool ?? initial },
+             set: { UserDefaults.sealed.set($0, forKey: key) })
     }
 }
 
@@ -39,7 +39,7 @@ struct SettingsToast: Identifiable, Equatable {
 @MainActor
 enum SettingsDefaults {
     static func all(_ c: SettingsContext, ui: SettingsState) -> [SettingValue] {
-        let m = c.model, d = UserDefaults.standard
+        let m = c.model, d = UserDefaults.sealed
         var list: [SettingValue] = [
             .make("general.agentsInMenu", .general, "Show agents in the menu bar menu", default: false,
                   get: { [weak ui] in ui?.agentsInMenuBar ?? false }, set: { [weak ui] in ui?.agentsInMenuBar = $0 }),

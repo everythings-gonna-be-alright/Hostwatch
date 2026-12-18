@@ -24,11 +24,11 @@ final class RulesTabState: ObservableObject {
     }
 
     /// Each tab's sidebar can be hidden, for a wider table; remembered between launches.
-    @Published var patternsSidebar = UserDefaults.standard.object(forKey: "patternsSidebar") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(patternsSidebar, forKey: "patternsSidebar") }
+    @Published var patternsSidebar = UserDefaults.sealed.object(forKey: "patternsSidebar") as? Bool ?? true {
+        didSet { UserDefaults.sealed.set(patternsSidebar, forKey: "patternsSidebar") }
     }
-    @Published var protectionSidebar = UserDefaults.standard.object(forKey: "protectionSidebar") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(protectionSidebar, forKey: "protectionSidebar") }
+    @Published var protectionSidebar = UserDefaults.sealed.object(forKey: "protectionSidebar") as? Bool ?? true {
+        didSet { UserDefaults.sealed.set(protectionSidebar, forKey: "protectionSidebar") }
     }
 
     /// Whether this window tab has a sidebar, and whether it's showing.
@@ -227,7 +227,7 @@ struct RulesView: View {
                                                               note: status == .safe ? "allowed in Protection" : "blocked in Protection")
                                            },
                                            page: page, mark: { keys, status in
-                                signatures.set(status, keys: keys,
+                                signatures.mark(status, keys: keys,
                                                note: status == .safe ? "allowed in Protection" : "blocked in Protection")
                             }, go: { tab.open($0) })
                         }
@@ -928,7 +928,7 @@ private struct DecidedRow: View {
             }
             Spacer()
             if who == .ai || who == .you {
-                Button("Undo") { signatures.set(.unclassified, keys: group.keys) }.buttonStyle(.glass)
+                Button("Undo") { signatures.mark(.unclassified, keys: group.keys) }.buttonStyle(.glass)
                     .help("Put these \(group.keys.count) patterns back to New (they appear in Needs You)")
             }
         }

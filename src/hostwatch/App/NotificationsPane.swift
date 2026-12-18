@@ -3,7 +3,7 @@ import SwiftUI
 /// Every macOS notification, each with its switch, and one switch for all of them.
 struct NotificationsPane: View {
     @ObservedObject var alerts: CriticalAlerts
-    @AppStorage(AlertSound.key) private var sounds = true
+    @AppStorage(AlertSound.key, store: .sealed) private var sounds = true
 
     private func isOn(_ kind: NotificationKind) -> Binding<Bool> {
         Binding(get: { alerts.choices.on.contains(kind) },
@@ -13,7 +13,7 @@ struct NotificationsPane: View {
     var body: some View {
         Pane {
             Section {
-                Toggle("Allow notifications", isOn: $alerts.choices.allowed).spotlight(.notifications)
+                Toggle("Allow notifications", isOn: ProtectionConfirm.guarded($alerts.choices.allowed, weakWhen: false, "turn off Hostwatch's notifications")).spotlight(.notifications)
                 if alerts.refusedByMacOS {
                     LabeledContent {
                         Button("Open System Settings…") { CriticalAlerts.openSystemSettings() }

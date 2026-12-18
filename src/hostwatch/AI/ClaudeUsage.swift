@@ -60,7 +60,7 @@ struct ClaudeRun: Sendable, Equatable {
     @Published private(set) var totals: Totals
     private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .sealed) {
         self.defaults = defaults
         totals = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Totals.self, from: $0) } ?? Totals()
     }

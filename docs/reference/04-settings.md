@@ -17,7 +17,7 @@ listed below with its default.
 
 ### Settings: General
 
-Startup, agents in the menu bar, the collector, permissions, updates and resetting Hostwatch.
+Startup, Touch ID confirmation, agents in the menu bar, the collector, permissions, updates and resetting Hostwatch.
 
 - **On top:** four facts. The collector, Full Disk Access, whether *Data on disk* is encrypted and where the key is kept
   (see [Encryption at rest](06-privacy-security-and-limits.md#encryption-at-rest)), and the version. One that needs you
@@ -27,6 +27,12 @@ Startup, agents in the menu bar, the collector, permissions, updates and resetti
   listed in System Settings ▸ General ▸ Login Items, where you can also remove it. If macOS asks for approval first,
   the setting says so, with **Open Login Items…**. Together with *Start collector when Hostwatch opens*, watching starts
   at login, with no password: the collector is a background service.
+- **Confirmation:** *Confirm with Touch ID before letting anything through* is off by default. When on, what lets
+  something through waits for Touch ID or your Apple Watch. Software that clicks on your screen, such as an AI agent
+  driving the Mac, can press any button. It can't press your finger.
+- **What waits:** Allow on a question, Mark Safe, Not watched, trusting a developer, a Safe rule and the AI's verdicts.
+  Also Allow Anyway, turning protection down, a pause, stopping the collector, resuming an agent and Reset. Blocking
+  never waits. Answers given together ask once, and a Mac with neither asks for your password.
 - **Agents:** *Show agents in the menu bar menu* is off by default. When on, the
   [menu](02-everyday-use.md#menu-bar-icon) lists each running agent, with *Pause* and *Stop…*.
 - **Collector:** the status, and *Start…* or *Remove…*. The collector runs as a **background service**. The page

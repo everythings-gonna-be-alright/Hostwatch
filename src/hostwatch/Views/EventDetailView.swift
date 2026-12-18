@@ -88,7 +88,7 @@ struct EventDetailPanel: View {
         Menu {
             ForEach([SignatureStatus.safe, .suspicious, .dangerous, .unclassified], id: \.self) { s in
                 Button(s == .unclassified ? "New (Undecided)" : s.title) {
-                    signatures.set(s, keys: [event.signatureKey], note: "marked in Events")
+                    signatures.mark(s, keys: [event.signatureKey], note: "marked in Events")
                 }
             }
         } label: { Label("Mark", systemImage: "checkmark.shield") }
@@ -194,7 +194,7 @@ struct EventDetailPanel: View {
             Menu {
                 ForEach([SignatureStatus.safe, .suspicious, .dangerous, .unclassified], id: \.self) { s in
                     Button(s == .unclassified ? "New (Undecided)" : s.title) {
-                        signatures.set(s, keys: [event.signatureKey], note: "marked in Events")
+                        signatures.mark(s, keys: [event.signatureKey], note: "marked in Events")
                     }
                 }
             } label: { Label("Mark", systemImage: "checkmark.shield") }

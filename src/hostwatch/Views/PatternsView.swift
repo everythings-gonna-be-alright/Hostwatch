@@ -96,7 +96,7 @@ struct PatternsView: View {
     @StateObject private var inspector = InspectorState()
     @StateObject private var hint = PatternHint()
     /// Two lines per pattern (four columns that fit the window) or the classic one line with ten columns.
-    @AppStorage(PatternsView.twoLineKey) private var twoLine = true
+    @AppStorage(PatternsView.twoLineKey, store: .sealed) private var twoLine = true
     static let twoLineKey = "patternsTwoLineRows"
 
     var body: some View {
@@ -140,7 +140,7 @@ struct PatternsView: View {
         alert.informativeText = "Everything \(group.entry.process) did so far becomes routine for this Mac. You can mark single patterns back later."
         alert.addButton(withTitle: "Mark Safe")
         alert.addButton(withTitle: "Cancel")
-        if alert.runModal() == .alertFirstButtonReturn { signatures.set(.safe, keys: keys) }
+        if alert.runModal() == .alertFirstButtonReturn { signatures.mark(.safe, keys: keys) }
     }
 
     /// Who signed the program: a green seal when trusted, an orange shield when unsigned or broken.
@@ -371,7 +371,7 @@ struct PatternsView: View {
             Menu {
                 ForEach(SignatureStatus.allCases, id: \.self) { status in
                     Button(status == .unclassified ? "Unclassified" : status.title) {
-                        signatures.set(status, keys: signatures.keys(forSelection: signatures.selection))
+                        signatures.mark(status, keys: signatures.keys(forSelection: signatures.selection))
                     }
                 }
                 Divider()
@@ -410,7 +410,7 @@ struct PatternsView: View {
                 }
             } else {
                 Button("Trust Developer “\(name)” (\(team))") {
-                    cache.setTrusted(team, true); signatures.reassess()
+                    PresenceCheck.then("trust every app from \(name)") { cache.setTrusted(team, true); signatures.reassess() }
                 }
             }
             Divider()
@@ -433,13 +433,13 @@ struct PatternsView: View {
         trustMenu(for: entry)
         ForEach(SignatureStatus.allCases, id: \.self) { status in
             Button("Mark \(keys.count > 1 ? "\(keys.count) Patterns" : "Pattern") \(status.title)") {
-                signatures.set(status, keys: keys)
+                signatures.mark(status, keys: keys)
             }
         }
         Menu("Mark All \(entry.kind.title) From \((entry.process as NSString).lastPathComponent)") {
             ForEach(SignatureStatus.allCases, id: \.self) { status in
                 Button(status == .unclassified ? "Clear Rule" : status.title) {
-                    signatures.setProcessRule(status, kind: entry.kind, process: entry.process)
+                    signatures.markProcess(status, kind: entry.kind, process: entry.process)
                 }
                 .disabled(status == .safe && !SignatureStore.canTrustWholeProcess(entry.process))
             }
@@ -472,7 +472,7 @@ extension PatternsView {
         let keys = signatures.keys(forSelection: signatures.selection.isSuperset(of: ids) ? signatures.selection : all)
         let names = all.filter { $0.hasPrefix(PatternItem.groupPrefix) }.map { String($0.dropFirst(PatternItem.groupPrefix.count)) }.sorted()
         ForEach(SignatureStatus.allCases, id: \.self) { status in
-            Button("Mark All \(keys.count) Patterns \(status.title)") { signatures.set(status, keys: keys) }
+            Button("Mark All \(keys.count) Patterns \(status.title)") { signatures.mark(status, keys: keys) }
         }
         classifyMenu(keys)
         Divider()
@@ -539,8 +539,8 @@ private struct ClickTracker: NSViewRepresentable {
 
 /// Whether the inspector is shown; remembered.
 final class InspectorState: ObservableObject {
-    @Published var shown = UserDefaults.standard.object(forKey: "patternsInspector") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(shown, forKey: "patternsInspector") }
+    @Published var shown = UserDefaults.sealed.object(forKey: "patternsInspector") as? Bool ?? true {
+        didSet { UserDefaults.sealed.set(shown, forKey: "patternsInspector") }
     }
 }
 

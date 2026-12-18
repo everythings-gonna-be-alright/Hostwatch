@@ -128,6 +128,12 @@ final class Vault: @unchecked Sendable {   // key state under `lock`; backend, p
     }
 
     var isSealed: Bool { currentKey() != nil }
+    /// This run made the data key: a fresh install, with no settings of its own to carry over.
+    var madeKeyThisRun: Bool {
+        let key = currentKey()
+        lock.lock(); defer { lock.unlock() }
+        return key != nil && plainTrusted
+    }
     /// No key at all (everything is plain), or the run that made the key.
     var trustsPlain: Bool {
         let key = currentKey()

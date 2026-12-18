@@ -242,6 +242,8 @@ These are the promises Hostwatch makes. A pull request that weakens one needs an
 - **Nothing new leaves the Mac quietly.** A new network call needs a setting or an ADR, and a line in the
   [privacy chapter](docs/reference/06-privacy-security-and-limits.md).
 - **Every data file goes through `Vault`.** Never read or write a Hostwatch data file directly.
+- **Every setting is sealed.** Use `UserDefaults.sealed` or `@AppStorage(key, store: .sealed)`, never the plain
+  preferences file, which any program running as you can rewrite.
 - **History is append-only and crash-safe.**
 - **A pattern's text is its identity.** Changing how a pattern is built needs a way to move old decisions over.
 

@@ -107,15 +107,15 @@ struct AgentsView: View {
     let desk: AgentDesk
     @ObservedObject var pausing: AgentPause
     /// The sessions' sidebar, or its rail: remembered between launches, and the menu's ⌃⌘S changes it too.
-    @AppStorage(AgentsView.sidebarKey) private var sidebarShown = true
+    @AppStorage(AgentsView.sidebarKey, store: .sealed) private var sidebarShown = true
     @Namespace private var hero
     @Environment(\.accessibilityReduceMotion) private var still
     /// A row of All Sessions growing into the session's header. Reduce Motion: it is just there.
     private var grow: Animation? { still ? nil : .snappy(duration: 0.35) }
     nonisolated static let sidebarKey = "agentsSidebar"
     static var sidebarOpen: Bool {
-        get { UserDefaults.standard.object(forKey: sidebarKey) as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: sidebarKey) }
+        get { UserDefaults.sealed.object(forKey: sidebarKey) as? Bool ?? true }
+        set { UserDefaults.sealed.set(newValue, forKey: sidebarKey) }
     }
 
     /// What the transcript on screen says the shown session is doing: truer than its last command (it may think for

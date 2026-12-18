@@ -82,7 +82,7 @@ final class SigningCache: @unchecked Sendable {   // maps under `lock`; `live`, 
         fileURL = AppPaths.developerOverride("HOSTWATCH_SIGNING_DB").map { URL(fileURLWithPath: $0) }
             ?? AppPaths.support.appendingPathComponent("signing.json")
         trusted = Set(SealedPreferences.shared.values.trustedTeams ?? [])
-        UserDefaults.standard.removeObject(forKey: "trustHomebrewTools")   // removed option
+        UserDefaults.sealed.removeObject(forKey: "trustHomebrewTools")   // removed option
         if let data = Vault.shared.read(fileURL),
            let stored = try? JSONDecoder().decode([String: CodeIdentity].self, from: data) {
             known = stored

@@ -41,7 +41,8 @@ struct LearningPane: View {
         let _ = ui.refresh
         Pane {
             Section {
-                Toggle("Trust new apps from developers you trust", isOn: $ui.baselineAutoRules).spotlight(.trustDevelopers)
+                Toggle("Trust new apps from developers you trust", isOn: ProtectionConfirm.guarded($ui.baselineAutoRules, weakWhen: true,
+                       "trust new apps from developers you trust")).spotlight(.trustDevelopers)
             } header: {
                 Text("Baseline")
             } footer: {
@@ -119,7 +120,7 @@ struct ThreatSections: View {
         let _ = intel.revision
         Group {
             Section {
-                Toggle("Check against known threats", isOn: $intel.enabled).spotlight(.knownThreats)
+                Toggle("Check against known threats", isOn: ProtectionConfirm.guarded($intel.enabled, weakWhen: false, "stop checking against known threats")).spotlight(.knownThreats)
                 ForEach([ThreatIntel.Feed.hagezi, .feodo]) { feed in feedRow(feed) }
                 keyedListsRow
                 LabeledContent("Lists") {
@@ -139,7 +140,8 @@ struct ThreatSections: View {
                          + "is a Dangerous story by itself, a HaGeZi or address-only match needs one more sign.")
             }
             Section {
-                Toggle("Watch for exploited macOS vulnerabilities", isOn: $intel.vulnerabilitiesEnabled).spotlight(.vulnerabilities)
+                Toggle("Watch for exploited macOS vulnerabilities", isOn: ProtectionConfirm.guarded($intel.vulnerabilitiesEnabled, weakWhen: false,
+                       "stop watching for exploited macOS vulnerabilities")).spotlight(.vulnerabilities)
                 feedRow(.kev)
                 LabeledContent("This Mac") {
                     Text(intel.pendingUpdate.map { "\(intel.osVersion) · \($0) is waiting" } ?? intel.osVersion)

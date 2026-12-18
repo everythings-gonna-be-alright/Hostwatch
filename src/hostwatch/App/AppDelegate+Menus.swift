@@ -252,7 +252,7 @@ extension AppDelegate {
             mi.title = shown ? "Collapse Sidebar" : "Expand Sidebar"
             return agentsSidebarHere || RulesTabState.hasSidebar(model.windowTab)
         case #selector(toggleTwoLineRows):
-            mi.state = UserDefaults.standard.object(forKey: PatternsView.twoLineKey) as? Bool ?? true ? .on : .off
+            mi.state = UserDefaults.sealed.object(forKey: PatternsView.twoLineKey) as? Bool ?? true ? .on : .off
             return model.windowTab == 1
         case #selector(focusSearch):
             return ToolbarSearchField.current?.window != nil && model.windowTab != 4
@@ -338,7 +338,7 @@ extension AppDelegate {
     @objc func markSelection(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let status = SignatureStatus(rawValue: raw) else { return }
         let keys = model.windowTab == 1 ? signatures.keys(forSelection: signatures.selection) : selectedEvents.map(\.signatureKey)
-        signatures.set(status, keys: Array(Set(keys)))
+        signatures.mark(status, keys: Array(Set(keys)))
     }
 
     /// Asks what of the selected event not to watch (Protection, ADR 0028).
@@ -553,8 +553,8 @@ extension AppDelegate {
     /// Events ▸ Agents has a sidebar of its own: the sessions.
     private var agentsSidebarHere: Bool { model.windowTab == 0 && running.agentsShowing }
     @objc func toggleTwoLineRows() {
-        let on = UserDefaults.standard.object(forKey: PatternsView.twoLineKey) as? Bool ?? true
-        UserDefaults.standard.set(!on, forKey: PatternsView.twoLineKey)
+        let on = UserDefaults.sealed.object(forKey: PatternsView.twoLineKey) as? Bool ?? true
+        UserDefaults.sealed.set(!on, forKey: PatternsView.twoLineKey)
     }
     /// Edit ▸ Find: the window's search field, on the tabs that have one.
     @objc func focusSearch() {
@@ -576,7 +576,11 @@ extension AppDelegate {
     @objc func openFDA() { Collector.openFullDiskAccessSettings() }
 
     @objc func toggleCollector() {
-        if collector.isRunning { collector.stop(via: model) } else { startCollector() }
+        guard collector.isRunning else { startCollector(); return }
+        PresenceCheck.then("stop the collector") { [weak self] in
+            guard let self, collector.isRunning else { return }
+            collector.stop(via: model)
+        }
     }
 
     /// The service is registered and waits in System Settings ▸ Login Items: say so, with the way there.
@@ -646,14 +650,14 @@ extension AppDelegate {
 
     /// The first launch shows the guide once, after the Full Disk Access window closes when that is up.
     func showWelcomeOnce() {
-        guard !UserDefaults.standard.bool(forKey: Self.welcomeShownKey) else { return }
+        guard !UserDefaults.sealed.bool(forKey: Self.welcomeShownKey) else { return }
         if let accessWindow, accessWindow.isVisible {
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: accessWindow, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.showWelcomeOnce() } }
             }
             return
         }
-        UserDefaults.standard.set(true, forKey: Self.welcomeShownKey)
+        UserDefaults.sealed.set(true, forKey: Self.welcomeShownKey)
         showWelcomeGuide()
     }
 

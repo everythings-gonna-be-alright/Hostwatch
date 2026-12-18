@@ -45,11 +45,17 @@ typealias ProtectionQuestionsPanel = QuestionInboxPanel<ProtectionAsk, Protectio
     }
 
     /// Answers each one still waiting: an Always answer may already have settled others of the same pattern.
+    /// Several allowed together ask for Touch ID once, not once each.
     func answer(_ ids: [Int], _ choice: ProtectionMonitor.PromptAnswer) {
-        for id in ids where protection.prompts.contains(where: { $0.id == id }) {
-            protection.respond(id, choice)
+        let run: @MainActor (Bool) -> Void = { [weak self] confirmed in
+            guard let self else { return }
+            for id in ids where protection.prompts.contains(where: { $0.id == id }) {
+                protection.respond(id, choice, confirmed: confirmed)
+            }
+            tidy()
         }
-        tidy()
+        guard choice.allows, ids.count > 1 else { run(false); return }
+        protection.presence.then("let \(ids.count) programs go on") { run(true) }
     }
 
     override func tidy() {

@@ -62,4 +62,17 @@ import Testing
             #expect(lines <= 1000, "\(f.area)/\(f.name) has \(lines) lines: split it along its MARK sections")
         }
     }
+
+    /// Every setting is sealed (ADR 0046): the preferences file is one any program running as you can rewrite.
+    /// Only the sealed stores, which empty it once, and the old bundle identifier's move touch it.
+    @Test func settingsAreSealed() throws {
+        let allowed = ["SealedDefaults.swift", "SealedPreferences.swift", "Migration.swift"]
+        for f in try Self.files() where !allowed.contains(f.name) {
+            for (n, line) in f.text.components(separatedBy: "\n").enumerated() {
+                let plain = line.contains("UserDefaults.standard") || line.contains("UserDefaults = .standard")
+                    || line.contains("UserDefaults(suiteName") || (line.contains("@AppStorage(") && !line.contains("store: .sealed"))
+                #expect(!plain, "\(f.area)/\(f.name):\(n + 1) keeps a setting in the plain preferences file: use UserDefaults.sealed or @AppStorage(key, store: .sealed)")
+            }
+        }
+    }
 }

@@ -86,8 +86,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         changeHistoryLocation: { [weak self] in self?.changeHistoryLocation() },
         clearHistory: { [weak self] in self?.clearHistory() },
         reset: { [weak self] plan in
-            guard let self else { return }
-            Reset.run(plan, collector: self.collector, model: self.model, historyDir: self.history.directory)
+            PresenceCheck.then("reset Hostwatch") { [weak self] in
+                guard let self else { return }
+                Reset.run(plan, collector: self.collector, model: self.model, historyDir: self.history.directory)
+            }
         }))
     var activityWindow: NSWindow?
     var cancellables = Set<AnyCancellable>()

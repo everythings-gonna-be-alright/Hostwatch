@@ -57,7 +57,8 @@ struct ChecksPane: View {
                 Toggle("Suggest for new patterns automatically", isOn: $classifier.autoClassify).spotlight(.aiSuggestions)
                 Toggle("Accept AI suggestions without asking", isOn: Binding(
                     get: { signatures.autoAcceptAI },
-                    set: { signatures.autoAcceptAI = $0; ui.refresh += 1 })).spotlight(.acceptAI)
+                    set: { on in ProtectionConfirm.guarded(weak: on, "accept AI suggestions without asking") {
+                        signatures.autoAcceptAI = on; ui.refresh += 1 } })).spotlight(.acceptAI)
             } header: {
                 Text("Suggestions")
             } footer: {
@@ -154,6 +155,7 @@ struct ClaudeUsageRow: View {
                     Text("None yet").foregroundStyle(.secondary)
                 } else {
                     Text("\(ClaudeUsage.short(all.tokens)) tokens · \(ClaudeUsage.dollars(all.cost))").monospacedDigit()
+                        .foregroundStyle(.secondary)
                     Button("Reset") { usage.reset() }
                         .controlSize(.small)
                         .help("Start counting from zero")
@@ -163,6 +165,7 @@ struct ClaudeUsageRow: View {
             Text("Claude usage")
             if all.runs > 0 {
                 Text("\(all.runs) \(all.runs == 1 ? "run" : "runs") since \(usage.totals.since.formatted(date: .abbreviated, time: .omitted))")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
         .help(detail)
@@ -182,7 +185,12 @@ struct ClaudeUsageRow: View {
 }
 
 extension CodingAgentsPane {
+    /// A token lets an agent read everything Hostwatch keeps: it waits for Touch ID when you turned it on (ADR 0047).
     fileprivate func newToken() {
+        PresenceCheck.then("give a coding agent a key to Hostwatch's records") { issueToken() }
+    }
+
+    private func issueToken() {
         do {
             let token = try MCPAccess.issueToken()
             ui.mcpToken = token
@@ -204,16 +212,17 @@ extension CodingAgentsPane {
 /// Settings ▸ Checks and Suggestions: whether a paused launch or file access is checked by AI before you're asked, and how much the
 /// notices of those checks show at the top right (`AINoticePreference`).
 struct AICheckSettingSection: View {
-    @AppStorage(LiveAICheck.settingKey) private var on = true
-    @AppStorage(AINoticePreference.styleKey) private var style = AINoticePreference.Style.cards.rawValue
-    @AppStorage(AINoticePreference.key(.launch)) private var launches = true
-    @AppStorage(AINoticePreference.key(.file)) private var files = true
-    @AppStorage(AINoticePreference.key(.connection)) private var connections = true
+    @AppStorage(LiveAICheck.settingKey, store: .sealed) private var on = true
+    @AppStorage(AINoticePreference.styleKey, store: .sealed) private var style = AINoticePreference.Style.cards.rawValue
+    @AppStorage(AINoticePreference.key(.launch), store: .sealed) private var launches = true
+    @AppStorage(AINoticePreference.key(.file), store: .sealed) private var files = true
+    @AppStorage(AINoticePreference.key(.connection), store: .sealed) private var connections = true
 
     @ViewBuilder var body: some View {
         Section { AICheckNoticePreview(style: AINoticePreference.Style(rawValue: style) ?? .cards, on: on) }
         Section {
-            Toggle("Check new launches, file access and connections with AI first", isOn: $on).spotlight(.aiCheck)
+            Toggle("Check new launches, file access and connections with AI first", isOn: ProtectionConfirm.guarded($on, weakWhen: true,
+                   "let an AI allow things once before you're asked")).spotlight(.aiCheck)
             Picker("Notices while the AI checks", selection: $style) {
                 ForEach(AINoticePreference.Style.allCases, id: \.self) { Text($0.title).tag($0.rawValue) }
             }

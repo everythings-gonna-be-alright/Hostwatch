@@ -16,8 +16,8 @@ extension AppDelegate {
     }
 
     private func listResult(_ list: String, host: String, error: Error?, updated: Date?) {
-        var reported = Set(UserDefaults.standard.stringArray(forKey: Self.reportedKey) ?? [])
-        defer { UserDefaults.standard.set(reported.sorted(), forKey: Self.reportedKey) }
+        var reported = Set(UserDefaults.sealed.stringArray(forKey: Self.reportedKey) ?? [])
+        defer { UserDefaults.sealed.set(reported.sorted(), forKey: Self.reportedKey) }
         guard let error else { reported.remove(list); return }
         guard ListFailure.isNews(offline: ListFailure.isOffline(error), reported: reported.contains(list),
                                  updated: updated, now: Date()) else { return }

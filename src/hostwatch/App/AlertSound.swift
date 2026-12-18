@@ -9,7 +9,7 @@ enum AlertSound {
     private static var lastPlayed: [String: Date] = [:]
     /// Settings ▸ Notifications ▸ Play Hostwatch's own sounds.
     nonisolated static let key = "alertSounds"
-    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? true }
+    static var isOn: Bool { UserDefaults.sealed.object(forKey: key) as? Bool ?? true }
 
     static func play(_ name: String, now: Date = Date()) {
         guard isOn, shouldPlay(last: lastPlayed[name], now: now) else { return }

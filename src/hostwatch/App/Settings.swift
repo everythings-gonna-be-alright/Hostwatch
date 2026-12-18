@@ -44,27 +44,29 @@ final class SettingsState: ObservableObject {
     @Published var showReset = false
     @Published var showGuardLog = false
     @Published var guardCopied = false
-    @Published var heavyHighlight = UserDefaults.standard.object(forKey: "heavyHighlight") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(heavyHighlight, forKey: "heavyHighlight") }
+    @Published var heavyHighlight = UserDefaults.sealed.object(forKey: "heavyHighlight") as? Bool ?? true {
+        didSet { UserDefaults.sealed.set(heavyHighlight, forKey: "heavyHighlight") }
     }
     @Published var agentsInMenuBar = AgentsInMenuBar.isOn() {
-        didSet { UserDefaults.standard.set(agentsInMenuBar, forKey: AgentsInMenuBar.key) }
+        didSet { UserDefaults.sealed.set(agentsInMenuBar, forKey: AgentsInMenuBar.key) }
     }
-    @Published var heavyCPU: Double = { let v = UserDefaults.standard.double(forKey: "heavyCPUPercent"); return v > 0 ? v : 50 }() {
-        didSet { UserDefaults.standard.set(heavyCPU, forKey: "heavyCPUPercent") }
+    @Published var heavyCPU: Double = { let v = UserDefaults.sealed.double(forKey: "heavyCPUPercent"); return v > 0 ? v : 50 }() {
+        didSet { UserDefaults.sealed.set(heavyCPU, forKey: "heavyCPUPercent") }
     }
-    @Published var heavyMemory: Double = { let v = UserDefaults.standard.double(forKey: "heavyMemoryGB"); return v > 0 ? v : 1 }() {
-        didSet { UserDefaults.standard.set(heavyMemory, forKey: "heavyMemoryGB") }
+    @Published var heavyMemory: Double = { let v = UserDefaults.sealed.double(forKey: "heavyMemoryGB"); return v > 0 ? v : 1 }() {
+        didSet { UserDefaults.sealed.set(heavyMemory, forKey: "heavyMemoryGB") }
     }
     @Published var resetPlan = ResetPlan()
+    /// Shown only: `PresenceCheck.set` changes it, after Touch ID.
+    @Published var confirmWithTouchID = PresenceCheck.isOn
     @Published var abuseKeyDraft = ""
     @Published var showKeySheet = false
-    @Published var baselineAutoRules = UserDefaults.standard.object(forKey: "baselineAutoRules") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(baselineAutoRules, forKey: "baselineAutoRules") }
+    @Published var baselineAutoRules = UserDefaults.sealed.object(forKey: "baselineAutoRules") as? Bool ?? true {
+        didSet { UserDefaults.sealed.set(baselineAutoRules, forKey: "baselineAutoRules") }
     }
 
     // The window: where you are, what you search for, what changed.
-    @Published var page = SettingsPage.saved { didSet { UserDefaults.standard.set(page.rawValue, forKey: SettingsPage.savedKey) } }
+    @Published var page = SettingsPage.saved { didSet { UserDefaults.sealed.set(page.rawValue, forKey: SettingsPage.savedKey) } }
     @Published var search = ""
     /// The search result the arrow keys are on.
     @Published var pick = 0

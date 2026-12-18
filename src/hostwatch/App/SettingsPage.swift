@@ -72,7 +72,7 @@ enum SettingsPage: Int, CaseIterable, Identifiable, Sendable {
 
     static let savedKey = "settingsPage"
     static var saved: SettingsPage {
-        SettingsPage(rawValue: UserDefaults.standard.integer(forKey: savedKey)) ?? .general
+        SettingsPage(rawValue: UserDefaults.sealed.integer(forKey: savedKey)) ?? .general
     }
 
     /// The page a control the assistant points at is on. Nil when it isn't in Settings.

@@ -46,3 +46,5 @@ Add one when a change settles a question that the next person (or AI) would othe
 | [0043](0043-launch-kinds.md) | New launches by kind: Ask settles whole kinds you choose, risky kinds never allow |
 | [0044](0044-ai-providers.md) | The strong model can be Codex, Gemini or an API: one runner, each with the least it allows |
 | [0045](0045-sealed-quiet-choices.md) | What makes Hostwatch quiet is sealed: trusted developers, muted chains, Not a Threat and the firewall's mode |
+| [0046](0046-every-setting-sealed.md) | Every setting is sealed: one `UserDefaults` in a sealed file, moved in once, enforced by the gate |
+| [0047](0047-confirm-with-touch-id.md) | Confirm with Touch ID: optional, whatever lets something through waits for your finger, not a click |

@@ -25,7 +25,7 @@ final class Collector: ObservableObject {
     var isConnected: () -> Bool = { false }
 
     @Published var startAtLaunch: Bool {
-        didSet { UserDefaults.standard.set(startAtLaunch, forKey: "startCollectorAtLaunch") }
+        didSet { UserDefaults.sealed.set(startAtLaunch, forKey: "startCollectorAtLaunch") }
     }
 
     /// You want the collector running: you started it and didn't Stop or Remove it since. What macOS reports can't
@@ -34,13 +34,13 @@ final class Collector: ObservableObject {
     private(set) var wanted: Bool {
         // Not `startAtLaunch`: with the background service that switch is off for many (macOS starts it at boot),
         // and it read as "you don't want it". Until you Stop or Remove it, you do.
-        get { UserDefaults.standard.object(forKey: "collectorWanted") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "collectorWanted") }
+        get { UserDefaults.sealed.object(forKey: "collectorWanted") as? Bool ?? true }
+        set { UserDefaults.sealed.set(newValue, forKey: "collectorWanted") }
     }
     /// It ran and Hostwatch connected to it on this Mac at least once: before that (setting up) nothing is missing.
     var connectedOnce: Bool {
-        get { UserDefaults.standard.bool(forKey: "collectorConnectedOnce") }
-        set { if newValue != connectedOnce { UserDefaults.standard.set(newValue, forKey: "collectorConnectedOnce") } }
+        get { UserDefaults.sealed.bool(forKey: "collectorConnectedOnce") }
+        set { if newValue != connectedOnce { UserDefaults.sealed.set(newValue, forKey: "collectorConnectedOnce") } }
     }
 
     let logURL: URL
@@ -68,7 +68,7 @@ final class Collector: ObservableObject {
         try? fm.createDirectory(at: logs, withIntermediateDirectories: true)
         tokenURL = support.appendingPathComponent("collector.token")
         logURL = logs.appendingPathComponent("agent.log")
-        startAtLaunch = UserDefaults.standard.object(forKey: "startCollectorAtLaunch") as? Bool ?? true
+        startAtLaunch = UserDefaults.sealed.object(forKey: "startCollectorAtLaunch") as? Bool ?? true
     }
 
     var isRunning: Bool {

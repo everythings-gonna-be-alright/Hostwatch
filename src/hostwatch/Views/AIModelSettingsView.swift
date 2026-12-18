@@ -171,12 +171,12 @@ struct CloudProviderPicker: View {
 /// Settings state: every change is saved at once (the key sealed through the Vault).
 @MainActor
 final class AIModelSettingsState: ObservableObject {
-    @Published var local = LocalModelChoice.current { didSet { UserDefaults.standard.set(local.rawValue, forKey: LocalModelChoice.key) } }
-    @Published var apple = AppleModelChoice.current { didSet { UserDefaults.standard.set(apple.rawValue, forKey: AppleModelChoice.key) } }
-    @Published var claude = ClaudeModelChoice.current { didSet { UserDefaults.standard.set(claude.rawValue, forKey: ClaudeModelChoice.key) } }
+    @Published var local = LocalModelChoice.current { didSet { UserDefaults.sealed.set(local.rawValue, forKey: LocalModelChoice.key) } }
+    @Published var apple = AppleModelChoice.current { didSet { UserDefaults.sealed.set(apple.rawValue, forKey: AppleModelChoice.key) } }
+    @Published var claude = ClaudeModelChoice.current { didSet { UserDefaults.sealed.set(claude.rawValue, forKey: ClaudeModelChoice.key) } }
     @Published var provider = AIProvider.current {
         didSet {
-            UserDefaults.standard.set(provider.rawValue, forKey: AIProvider.key)
+            UserDefaults.sealed.set(provider.rawValue, forKey: AIProvider.key)
             strong = provider.apiConfig(); cliModel = provider.cliModel; strongModels = []; strongResult = ""
         }
     }

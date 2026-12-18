@@ -171,7 +171,7 @@ final class ThreatIntel: ObservableObject {
     /// Domains seen before (registrable, with their programs), for the retro-check after an update.
     var seenDomains: () -> [(domain: String, programs: [String])] = { [] }
 
-    init(directory: URL = AppPaths.support.appendingPathComponent("intel", isDirectory: true), defaults: UserDefaults = .standard) {
+    init(directory: URL = AppPaths.support.appendingPathComponent("intel", isDirectory: true), defaults: UserDefaults = .sealed) {
         self.directory = directory
         self.defaults = defaults
         enabled = defaults.object(forKey: "threatIntelEnabled") as? Bool ?? true

@@ -8,11 +8,11 @@ import SwiftUI
 /// The map's filter, range and selection (no @State macro with the command line tools).
 @MainActor
 final class NetworkMapViewState: ObservableObject {
-    @Published var filter = MapFilter(rawValue: UserDefaults.standard.string(forKey: "networkMapFilter") ?? "") ?? .everything {
-        didSet { UserDefaults.standard.set(filter.rawValue, forKey: "networkMapFilter"); allOf = nil; mapOrder = [:] }
+    @Published var filter = MapFilter(rawValue: UserDefaults.sealed.string(forKey: "networkMapFilter") ?? "") ?? .everything {
+        didSet { UserDefaults.sealed.set(filter.rawValue, forKey: "networkMapFilter"); allOf = nil; mapOrder = [:] }
     }
-    @Published var range = MapRange(rawValue: UserDefaults.standard.string(forKey: "networkMapRange") ?? "") ?? .hour {
-        didSet { UserDefaults.standard.set(range.rawValue, forKey: "networkMapRange"); mapOrder = [:]; listOrder = [] }
+    @Published var range = MapRange(rawValue: UserDefaults.sealed.string(forKey: "networkMapRange") ?? "") ?? .hour {
+        didSet { UserDefaults.sealed.set(range.rawValue, forKey: "networkMapRange"); mapOrder = [:]; listOrder = [] }
     }
     @Published var selection: String?
     /// The moment Time Travel shows (the window's own Time Travel, on the Network tab), nil for live.
@@ -33,8 +33,8 @@ final class NetworkMapViewState: ObservableObject {
         return "\(f.string(from: travel.start))–\(f.string(from: travel.end))"
     }
     /// Lines, counts and order by connections or by data sent.
-    @Published var measure = MapMeasure(rawValue: UserDefaults.standard.string(forKey: "networkMapMeasure") ?? "") ?? .connections {
-        didSet { UserDefaults.standard.set(measure.rawValue, forKey: "networkMapMeasure"); mapOrder = [:]; listOrder = [] }
+    @Published var measure = MapMeasure(rawValue: UserDefaults.sealed.string(forKey: "networkMapMeasure") ?? "") ?? .connections {
+        didSet { UserDefaults.sealed.set(measure.rawValue, forKey: "networkMapMeasure"); mapOrder = [:]; listOrder = [] }
     }
     /// How many rows fit in a column of the map's area (the window's height), for showing more when there's room.
     @Published var room: Int?

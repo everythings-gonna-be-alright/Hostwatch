@@ -88,15 +88,15 @@ enum AIProvider: String, CaseIterable, Sendable {
     }
 
     static let key = "aiProvider"
-    static var current: AIProvider { saved(UserDefaults.standard) }
+    static var current: AIProvider { saved(UserDefaults.sealed) }
     static func saved(_ defaults: UserDefaults) -> AIProvider {
         defaults.string(forKey: key).flatMap(AIProvider.init) ?? .claudeCode
     }
 
     /// A command-line tool's model, empty for its own default.
     var cliModel: String {
-        get { UserDefaults.standard.string(forKey: Self.key + "." + rawValue + ".model") ?? "" }
-        nonmutating set { UserDefaults.standard.set(newValue, forKey: Self.key + "." + rawValue + ".model") }
+        get { UserDefaults.sealed.string(forKey: Self.key + "." + rawValue + ".model") ?? "" }
+        nonmutating set { UserDefaults.sealed.set(newValue, forKey: Self.key + "." + rawValue + ".model") }
     }
 
     /// An API provider's address, model and sealed key.

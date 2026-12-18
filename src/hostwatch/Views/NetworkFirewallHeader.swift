@@ -8,7 +8,7 @@ struct NetworkFirewallHeader: View {
     var protection: ProtectionMonitor? = nil
     var networkMap: NetworkMapStore? = nil
     let openFound: () -> Void
-    @AppStorage("protectionChartRange") private var rangeRaw = ProtectionTimeline.Range.day.rawValue
+    @AppStorage("protectionChartRange", store: .sealed) private var rangeRaw = ProtectionTimeline.Range.day.rawValue
 
     private var enforcing: Bool { firewall.mode == .ask || firewall.mode == .strict }
     private var state: AreaState {

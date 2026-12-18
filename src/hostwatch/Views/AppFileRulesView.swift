@@ -119,7 +119,11 @@ private struct AppFileRulesCard: View {
                 Text("Watch its file activity").font(.callout.weight(.medium))
                 Spacer(minLength: 12)
                 Toggle("Watch its file activity", isOn: Binding(get: { rules.notWatched != true },
-                                                               set: { on in protection.editAppFiles(rules.app) { $0.notWatched = on ? nil : true } }))
+                                                               set: { on in
+                    ProtectionConfirm.guarded(weak: !on, "stop watching what \(rules.name) opens") {
+                        protection.editAppFiles(rules.app) { $0.notWatched = on ? nil : true }
+                    }
+                }))
                     .labelsHidden().toggleStyle(.switch).controlSize(.small)
                     .help("Whether what \(rules.name) opens is recorded and learned as patterns")
             }

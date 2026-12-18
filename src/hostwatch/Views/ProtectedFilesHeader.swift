@@ -5,7 +5,7 @@ import SwiftUI
 struct ProtectedFilesHeader: View {
     @ObservedObject var protection: ProtectionMonitor
     let go: (RulesSegment) -> Void
-    @AppStorage("protectionChartRange") private var rangeRaw = ProtectionTimeline.Range.day.rawValue
+    @AppStorage("protectionChartRange", store: .sealed) private var rangeRaw = ProtectionTimeline.Range.day.rawValue
 
     private var mode: ProtectionMode { protection.fileMode }
     private var state: AreaState { AreaState(paused: protection.paused, off: mode == .off, enforces: mode.enforces) }

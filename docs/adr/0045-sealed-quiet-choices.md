@@ -18,7 +18,7 @@ already sealed, so the weaker copy sat beside them.
 
 **Rejected.**
 - *Signing the preferences file:* macOS rewrites it, and the key would have to sit next to it.
-- *Sealing every setting:* the rest change how Hostwatch looks or how much it shows, not what it stays quiet about.
+- *Sealing every setting:* first rejected, then done in ADR 0046.
 
 **Consequences.** Deleting the file makes Hostwatch stricter: nothing trusted, nothing muted. The firewall's mode is
 the exception and goes back to Off, as when malware quits the app. A test run gets a scratch file, since one sealed

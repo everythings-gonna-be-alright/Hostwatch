@@ -5,7 +5,7 @@ import Foundation
 @MainActor
 func runPackageScan(_ folder: String?) -> Never {
     let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("hostwatch-package-scan", isDirectory: true)
-    let defaults = UserDefaults(suiteName: "hostwatch-package-scan") ?? .standard
+    let defaults = SealedDefaults.scratch()
     defaults.removeObject(forKey: "packageGuardFolders")
     let g = PackageGuard(directory: scratch, defaults: defaults)
     var done = false
