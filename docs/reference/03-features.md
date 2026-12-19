@@ -1550,6 +1550,16 @@ Launch and file questions share one window, like the firewall's, with the same s
 as a deck, each with its time left. Step through them, or answer all of a program's at once in the footer. The
 footer stays until the last is answered.
 
+**At a human pace** (ADR 0049):
+
+- **The clock waits while you answer.** For 30 s after each answer, a question that would run out reads *Waits while
+  you answer*. Hostwatch lets it go and pauses the program until you reach it, for 3 minutes at most. Not in Strict,
+  and never a copy that names a protected file elsewhere.
+- **A folder's burst is one answer.** Three or more questions about files in one folder get *Block All Once* and
+  *Allow All in Folder* in the footer.
+- **Your developer tools.** After you let three programs into one folder, a question there offers *Allow Developer
+  Tools Here*. Until you quit, programs that aren't shells, interpreters or downloads open files there without asking.
+
 When it says the AI checked first, the AI's conclusion sits beside the answers (its verdict in colour, its confidence
 and its reason). Under *Why* are the facts behind it: the warning signs Hostwatch found itself and why the pattern is
 risky. Your answer keeps them in the Decision Log.

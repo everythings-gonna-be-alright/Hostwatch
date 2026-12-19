@@ -8,6 +8,7 @@
 
 ### Fixes
 
+- **Questions at a human pace** – while you answer, the others wait instead of running out and blocking, a folder's burst is one answer, and after three programs in one folder you can let your developer tools in until you quit.
 - **Far fewer repeat questions** – the same hold again joins its waiting question, a launch you decided counts whoever started it, and identical copies of a program (esbuild in each project) are asked about once.
 - **Another program can't silence or reconfigure Hostwatch** – every setting is now encrypted, not in the preferences file any program of yours could write.
 - **Settings switches pages at once** – Threat Lists asked the Keychain each time it drew and froze the window for seconds going to it or away from it. Radio buttons on Models are back on one line.

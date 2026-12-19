@@ -9,8 +9,8 @@ import Foundation
 final class AgentHold: @unchecked Sendable {   // every field under `lock`
     enum Method: String { case task, signal, none }
 
-    /// The app's own limit is 30 s; this one only catches an app that never answered.
-    static let limit: TimeInterval = 40
+    /// The app lets go by 180 s at most (`ReactiveEnforcer.longestPause`); this one only catches an app that never answered.
+    static let limit: TimeInterval = 190
 
     private struct Held { let method: Method; let client: ObjectIdentifier; let until: Date }
     private let lock = NSLock()

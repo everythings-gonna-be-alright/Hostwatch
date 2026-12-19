@@ -10,6 +10,9 @@ import Foundation
 final class ReactiveEnforcer {
     static let maxPaused = 5
     static let pauseTimeout: TimeInterval = 30
+    /// The longest a question may keep a program paused while you answer the ones before it (ADR 0049). The
+    /// watchdog and the collector's own hold limit wait this long, so a question you're reaching isn't let go under you.
+    static let longestPause: TimeInterval = 180
 
     // Seams for tests.
     var signal: (Int32, Int32) -> Int32 = { Darwin.kill($0, $1) }
@@ -18,6 +21,9 @@ final class ReactiveEnforcer {
     private var watchdogs: [Int32: Process] = [:]
     /// Paused here with SIGSTOP (its watchdog, when one could be started, is in `watchdogs`).
     private var localPaused: Set<Int32> = []
+    /// More than one question about a paused program (an agent's threads open several files at once): it goes on
+    /// only when the last is answered, and a stop stops it at once.
+    private var holders: [Int32: Int] = [:]
 
     /// The root collector's hold, when it runs as the service: it suspends a program invisibly to your shell where
     /// macOS allows, SIGSTOPs it otherwise, and lets everything go if Hostwatch goes away. Set by the app.
@@ -33,6 +39,9 @@ final class ReactiveEnforcer {
     var onMethodKnown: ((Int32) -> Void)?
 
     var pausedCount: Int { localPaused.count + remoteHeld.count }
+
+    /// Paused already, here or by the collector: another question about it adds no pause.
+    func holds(_ pid: Int) -> Bool { let p = Int32(clamping: pid); return localPaused.contains(p) || remoteHeld[p] != nil }
 
     /// Paused the way your shell sees (SIGSTOP): an interactive shell then reports "Job has stopped", and after Allow
     /// the program goes on in the background until you type fg.
@@ -61,7 +70,12 @@ final class ReactiveEnforcer {
     /// Pauses it while you decide. False when it may not be acted on, or too many are paused already.
     func pause(pid: Int, path: String) -> Bool {
         let p = Int32(clamping: pid)
-        guard pausedCount < Self.maxPaused, !localPaused.contains(p), remoteHeld[p] == nil, mayAct(pid: pid, path: path) else { return false }
+        if holds(pid) {
+            guard mayAct(pid: pid, path: path) else { return false }
+            holders[p, default: 1] += 1
+            return true
+        }
+        guard pausedCount < Self.maxPaused, mayAct(pid: pid, path: path) else { return false }
         if let remote, remote.hold(p) {
             remoteHeld[p] = .some(nil)                      // the collector answers in a moment
             // No answer within a second: paused here instead, so a question never waits on a running program.
@@ -78,7 +92,7 @@ final class ReactiveEnforcer {
     private func pauseLocally(_ p: Int32) -> Bool {
         guard signal(p, SIGSTOP) == 0 else { return false }
         localPaused.insert(p)
-        if let w = startWatchdog(p, Self.pauseTimeout + ProcessSafety.watchdogGrace) { watchdogs[p] = w }
+        if let w = startWatchdog(p, Self.longestPause + ProcessSafety.watchdogGrace) { watchdogs[p] = w }
         return true
     }
 
@@ -98,6 +112,8 @@ final class ReactiveEnforcer {
     /// Ends a pause: stopped for good, or let go. Only the program that was paused (the pid may have been reused).
     func release(pid: Int, path: String, stop: Bool) {
         let p = Int32(clamping: pid)
+        if !stop, let n = holders[p], n > 1 { holders[p] = n - 1; return }      // another question still holds it
+        holders[p] = nil
         if remoteHeld.removeValue(forKey: p) != nil {
             remote?.release(p, stop && inspect(p)?.path == path)   // only the program that was held is stopped
             return
@@ -112,6 +128,7 @@ final class ReactiveEnforcer {
         for p in localPaused { _ = signal(p, SIGCONT) }
         for w in watchdogs.values { w.terminate() }
         localPaused = []
+        holders = [:]
         watchdogs = [:]
         for p in remoteHeld.keys { remote?.release(p, false) }
         remoteHeld = [:]

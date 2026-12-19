@@ -49,3 +49,4 @@ Add one when a change settles a question that the next person (or AI) would othe
 | [0046](0046-every-setting-sealed.md) | Every setting is sealed: one `UserDefaults` in a sealed file, moved in once, enforced by the gate |
 | [0047](0047-confirm-with-touch-id.md) | Confirm with Touch ID: optional, whatever lets something through waits for your finger, not a click |
 | [0048](0048-one-answer-for-repeats.md) | One answer for repeats: a repeat hold joins its question, a launch decision counts whoever started it, identical copies are one program |
+| [0049](0049-questions-at-a-human-pace.md) | Questions at a human pace: the clock waits while you answer, a folder's burst is one answer, your developer tools in a project until you quit |

@@ -66,6 +66,29 @@ import SwiftUI
         waiting.filter { program($0) == program(item) }
     }
 
+    /// Waiting questions one answer settles, in the footer: a program's ("curl asks 3 times"), or for Protection a
+    /// folder's (ADR 0049). `folder` names the folder its Allow lets them into.
+    struct Batch {
+        var ids: [Item.ID]
+        var words: String
+        var block: String
+        var allow: String
+        var blockHelp = "Block every one of these. Next time you're asked again"
+        var allowHelp = "Let every one of these go on. Next time you're asked again"
+        var folder: String? = nil
+    }
+
+    func batch(for item: Item, in waiting: [Item]) -> Batch? {
+        let same = sameProgram(as: item, in: waiting)
+        guard same.count > 1 else { return nil }
+        let n = same.count, who = who(item)
+        return Batch(ids: same.map(\.id), words: n == 2 ? "\(who) asks twice" : "\(who) asks \(n) times",
+                     block: n == 2 ? "Block Both Once" : "Block All \(n) Once",
+                     allow: n == 2 ? "Allow Both Once" : "Allow All \(n) Once")
+    }
+
+    func answerBatch(_ batch: Batch, allow: Bool) { answerOnce(batch.ids, allow: allow) }
+
     /// The window closed: the next burst starts from its oldest question, at its own height.
     func reset() {
         current = nil
@@ -216,7 +239,7 @@ private struct QuestionDeckFooter<Item: Identifiable, Inbox: QuestionInbox<Item>
     var body: some View {
         let index = waiting.firstIndex { $0.id == shown.id } ?? 0
         let next = waiting.count > 1 ? waiting[(index + 1) % waiting.count] : nil
-        let same = questions.sameProgram(as: shown, in: waiting)
+        let batch = questions.batch(for: shown, in: waiting)
         VStack(spacing: 0) {
             Divider()
             HStack(spacing: DS.Space.m) {
@@ -240,20 +263,16 @@ private struct QuestionDeckFooter<Item: Identifiable, Inbox: QuestionInbox<Item>
                         .lineLimit(1).truncationMode(.tail)
                 }
                 Spacer(minLength: DS.Space.s)
-                if same.count > 1 {
-                    let ids = same.map(\.id), who = questions.who(shown)
-                    Text(same.count == 2 ? "\(who) asks twice" : "\(who) asks \(same.count) times")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize()
-                    Button(same.count == 2 ? "Block Both Once" : "Block All \(same.count) Once") {
-                        questions.answerOnce(ids, allow: false)
-                    }
-                    .help("Block every one of these. Next time you're asked again")
-                    .fixedSize()
-                    Button(same.count == 2 ? "Allow Both Once" : "Allow All \(same.count) Once") {
-                        questions.answerOnce(ids, allow: true)
-                    }
-                    .help("Let every one of these go on. Next time you're asked again")
-                    .fixedSize()
+                if let batch {
+                    Text(batch.words)
+                        .font(.callout).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                        .layoutPriority(1)
+                    Button(batch.block) { questions.answerBatch(batch, allow: false) }
+                        .help(batch.blockHelp)
+                        .fixedSize()
+                    Button(batch.allow) { questions.answerBatch(batch, allow: true) }
+                        .help(batch.allowHelp)
+                        .fixedSize()
                 } else {
                     // Its height kept: the footer shrank as the last of a program's was answered, and the answers
                     // above it moved.

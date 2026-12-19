@@ -129,6 +129,24 @@ import Testing
         #expect(rig.g.pendingCount == 0)
     }
 
+    /// You're answering the ones before it: it goes on now and is reported late, to be paused (ADR 0049). Not in Strict.
+    @Test func aDeferredQuestionGoesOnAndIsReportedLate() {
+        let rig = Rig()
+        rig.hold("deferred", exec("/usr/bin/curl", args: "curl e"))
+        let id = rig.lastID()
+        rig.g.wait(["id": id])
+        rig.g.deferHold(["id": id])
+        #expect(rig.results["deferred"] == [true] && rig.kinds().last == "guard_late")
+        rig.g.expire(id)
+        #expect(rig.results["deferred"] == [true])                                      // never answered twice
+
+        let strict = Rig(config: ["launches": "strict", "files": "ask", "groups": []])
+        strict.hold("strict", exec("/usr/bin/curl", args: "curl f"))
+        strict.g.wait(["id": strict.lastID()])
+        strict.g.deferHold(["id": strict.lastID()])
+        #expect(strict.results["strict"] == nil)
+    }
+
     @Test func quittingHostwatchEndsTheHolds() {
         let rig = Rig()
         rig.hold("held", exec("/usr/bin/curl", args: "curl c"))

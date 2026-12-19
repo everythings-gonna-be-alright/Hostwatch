@@ -31,10 +31,44 @@ typealias ProtectionQuestionsPanel = QuestionInboxPanel<ProtectionAsk, Protectio
     }
     override func answerOnce(_ ids: [Int], allow: Bool) { answer(ids, allow ? .allowOnce : .blockOnce) }
 
+    /// Three or more waiting questions about files in one folder: one answer for them all, Allow letting each program
+    /// into that folder (ADR 0049). Else a program's questions together, as for every question.
+    override func batch(for item: ProtectionAsk, in waiting: [ProtectionAsk]) -> Batch? {
+        guard let (folder, asks) = Self.burst(of: item, in: waiting, folders: protection.folderChoices(item)) else {
+            return super.batch(for: item, in: waiting)
+        }
+        let n = asks.count, programs = Set(asks.map(\.event.proc)).count
+        let name = (folder as NSString).lastPathComponent, shown = AccessRules.display(folder, home: NSHomeDirectory())
+        return Batch(ids: asks.map(\.id),
+                     words: programs == 1 ? "\(n) files in \(name)" : "\(programs) programs in \(name)",
+                     block: "Block All \(n) Once", allow: "Allow All in Folder",
+                     allowHelp: "Let each of these programs read and change files in \(shown) from now on",
+                     folder: folder)
+    }
+
+    /// The narrowest of the question's folders that three or more waiting file questions fall in.
+    static func burst(of item: ProtectionAsk, in waiting: [ProtectionAsk], folders: [String]) -> (String, [ProtectionAsk])? {
+        guard item.area == .files, item.op == .open else { return nil }
+        for folder in folders {
+            let inside = waiting.filter { $0.area == .files && $0.op == .open && !$0.escapes && AccessRules.covers(folder, $0.event.target) }
+            if inside.count >= 3 { return (folder, inside) }
+        }
+        return nil
+    }
+
+    override func answerBatch(_ batch: Batch, allow: Bool) {
+        guard let folder = batch.folder else { super.answerBatch(batch, allow: allow); return }
+        answer(batch.ids, allow ? .allowFolder(folder) : .blockOnce)
+    }
+
     override func card(_ item: ProtectionAsk) -> AnyView {
         AnyView(ProtectionPromptView(ask: item, chain: launchChain(item),
                                      place: item.group.flatMap { protection.placeTitle(group: $0) },
-                                     fgHint: shellPaused(item), folders: protection.folderChoices(item)) { [weak self] choice in self?.answer([item.id], choice) })
+                                     fgHint: shellPaused(item), folders: protection.folderChoices(item),
+                                     waits: { [weak protection] now in protection?.waitsForYou(item, now: now) ?? false },
+                                     tools: protection.toolsOffer(item),
+                                     allowTools: { [weak self] folder in self?.protection.allowTools(in: folder); self?.tidy() })
+                                     { [weak self] choice in self?.answer([item.id], choice) })
     }
 
     func launchChain(_ ask: ProtectionAsk) -> LaunchChainReport {
@@ -64,20 +98,19 @@ typealias ProtectionQuestionsPanel = QuestionInboxPanel<ProtectionAsk, Protectio
         chains = chains.filter { live.contains($0.key) }
     }
 
-    /// Each question waits only until its deadline (macOS gives Endpoint Security a few seconds), in front or behind
-    /// it. One timer, for the next one due.
+    /// Each question waits until its deadline (macOS gives Endpoint Security a few seconds), in front or behind it,
+    /// or while you're answering the others (ADR 0049). One timer, for the next one due.
     func scheduleExpiry() {
         expiry?.invalidate()
         expiry = nil
-        guard let next = waiting.map(\.deadline).min() else { return }
+        guard let next = protection.nextDue() else { return }
         expiry = Timer.scheduledTimer(withTimeInterval: max(0.05, next.timeIntervalSinceNow), repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.expireDue() }
         }
     }
 
     func expireDue(now: Date = Date()) {
-        let due = waiting.filter { $0.deadline <= now }.map(\.id)
-        for id in due { protection.expire(id) }                // each one calls back: the window and the timer follow
-        if due.isEmpty { scheduleExpiry() }
+        protection.tick(now: now)                              // a change calls back: the window and the timer follow
+        scheduleExpiry()
     }
 }

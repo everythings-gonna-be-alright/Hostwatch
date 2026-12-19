@@ -514,6 +514,9 @@ final class HUDModel: ObservableObject {
         send(["guard_wait": ["id": id]])
     }
 
+    /// You're answering the questions before it: it goes on now, paused the old way (ADR 0049).
+    func sendGuardDefer(id: Int) { send(["guard_defer": ["id": id]]) }
+
     /// Asks the root collector to hold a program while you're asked (invisible to your shell where macOS allows).
     func sendHold(pid: Int) { send(["hold": ["pid": pid]]) }
     func sendRelease(pid: Int, stop: Bool) { send(["release": ["pid": pid, "stop": stop]]) }

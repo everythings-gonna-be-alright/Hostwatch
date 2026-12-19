@@ -495,7 +495,7 @@ def overview() -> Diagram:
         ("capture", "macOS asks", "hand", ["A launch or file open in a protected place waits. So does a connection in the relay."], "AgentGuard, FirewallRelay"),
         ("capture", "Collector settles", "check", ["Your allows and blocks, a place's own programs, a reused answer."], "HoldConfig"),
         ("intake", "App decides", "question", ["Your rules answer at once. Otherwise you get a question."], "guard_ask, fw_ask"),
-        ("act", "Allow or deny", "split", ["Before macOS's deadline. App away: Strict blocks, Ask lets it go."], "HoldAway"),
+        ("act", "Allow or deny", "split", ["Before macOS's deadline, or paused while you answer. App away: Strict blocks, Ask lets it go."], "HoldAway, guard_defer"),
     ]
     x, w, gap = 48, 270, 48
     hb = []

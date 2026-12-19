@@ -14,6 +14,7 @@ extension AppDelegate {
         }
         protection.answer = { [weak self] id, allow, ttl in self?.model.sendGuardAnswer(id: id, allow: allow, ttl: ttl) }
         protection.waiting = { [weak self] id in self?.model.sendGuardWait(id: id) }
+        protection.deferHold = { [weak self] id in self?.model.sendGuardDefer(id: id) }
         model.onGuardLate = { [weak self] id, pid in self?.protection.collectorLate(id: id, pid: pid) }
         protection.markPattern = { [weak self] event, status in
             guard let self else { return }

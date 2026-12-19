@@ -12,6 +12,11 @@ struct ProtectionPromptView: View {
     var fgHint = false
     /// Folders Always Allow in Folder may name, nearest first (`ProtectionMonitor.folderChoices`).
     var folders: [String] = []
+    /// Its clock waits while you answer the others (ADR 0049).
+    var waits: (Date) -> Bool = { _ in false }
+    /// You let this many programs into this folder this session: offer your developer tools there.
+    var tools: (folder: String, programs: Int)? = nil
+    var allowTools: (String) -> Void = { _ in }
     let respond: (ProtectionMonitor.PromptAnswer) -> Void
 
     /// "curl wants to run", "python3 wants to read SSH keys": also the deck's "Next:" line.
@@ -30,9 +35,14 @@ struct ProtectionPromptView: View {
                       subject: launch ? ("Runs", ask.event.args.isEmpty ? ask.event.proc : ask.event.args) : ("Opens", ask.event.target)) {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, Int(ask.deadline.timeIntervalSince(context.date).rounded(.up)))
-                // Paused by Hostwatch: it goes on without an answer. Else blocked.
-                Label(ask.reactive ? "Continues in \(left) s" : "Blocks in \(left) s", systemImage: "timer")
-                    .font(.callout.monospacedDigit()).foregroundStyle(.orange)
+                if waits(context.date) {
+                    Label("Waits while you answer", systemImage: "timer")
+                        .font(.callout).foregroundStyle(.secondary)
+                } else {
+                    // Paused by Hostwatch: it goes on without an answer. Else blocked.
+                    Label(ask.reactive ? "Continues in \(left) s" : "Blocks in \(left) s", systemImage: "timer")
+                        .font(.callout.monospacedDigit()).foregroundStyle(.orange)
+                }
             }
         } detail: {
             Text(ask.reason).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -42,6 +52,14 @@ struct ProtectionPromptView: View {
             }
             if let what = ask.op.sentence(other: ask.other, into: ask.into) {
                 Text(what).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if let tools {
+                let name = (tools.folder as NSString).lastPathComponent
+                Text("You let \(tools.programs) programs into \(name) this session.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button("Allow Developer Tools Here") { allowTools(tools.folder) }
+                    .buttonStyle(.glass)
+                    .help("Until you quit, programs that aren't shells, interpreters or downloads open files in \(name) without asking")
             }
         } facts: {
             LaunchChainColumn(report: chain)

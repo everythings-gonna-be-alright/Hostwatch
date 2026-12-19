@@ -500,6 +500,7 @@ extension Agent {
                 if let p = cfg["packages"] as? [String: Any] { guardian.packages.configure(p); guardian.applyClients(); return }
                 if let a = cfg["guard_answer"] as? [String: Any] { guardian.answer(a); return }
                 if let w = cfg["guard_wait"] as? [String: Any] { guardian.wait(w); return }
+                if let d = cfg["guard_defer"] as? [String: Any] { guardian.deferHold(d); return }
                 if let r = cfg["release"] as? [String: Any] { hold.release(r, from: client); return }
                 if let w = cfg["watch"] as? [String: Any] { watch.handle(w, from: client) }
                 if cfg["processes"] as? Bool == true { sendProcessList(to: client); return }
