@@ -29,7 +29,7 @@ extension QuestionWindowSuites {
         func ask(_ m: ProtectionMonitor, _ n: Int, seconds: TimeInterval = 30) {
             let path = "/usr/bin/curl"
             let e = ActivityEvent(kind: .exec, time: "12:00:00", pid: 4000 + n, ppid: 9, name: "curl", proc: path, target: path,
-                                  extra: "", parent: "/bin/zsh", args: "curl https://host\(n).example.com")
+                                  extra: "", parent: "/usr/local/bin/runner\(n)", args: "curl https://host\(n).example.com")   // a parent each: not repeats
             m.handleAsk(ProtectionAsk(id: n, event: e, area: .launches, reason: "", group: nil,
                                       deadline: Date().addingTimeInterval(seconds)), status: .unclassified)
         }

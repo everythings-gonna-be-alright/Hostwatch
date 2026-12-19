@@ -23,6 +23,9 @@ final class SignatureStore: ObservableObject {
     private(set) var entries: [String: SignatureEntry] = [:]
     /// Whole-process rules: key = processRuleKey, value = status/source/note.
     private(set) var processRules: [String: SignatureEntry] = [:]
+    /// Your decisions by pattern, for `yoursElsewhere`: rebuilt when `carryGeneration` moves (a decision changed).
+    var carryIndex = DecisionCarry.Index()
+    private(set) var carryGeneration = 0
 
     private let fileURL: URL
     private var dirty = false
@@ -70,7 +73,7 @@ final class SignatureStore: ObservableObject {
     var allEntries: [SignatureEntry] { Array(entries.values) }
     var entriesByKey: [String: SignatureEntry] { entries }
     /// For the store's extensions in other files, which can read `entries` but not write it.
-    func replace(_ e: SignatureEntry) { entries[e.id] = e; changedKeys.insert(e.id); markDirty() }
+    func replace(_ e: SignatureEntry) { entries[e.id] = e; changedKeys.insert(e.id); markDirty(); if e.source == "you" { carryGeneration += 1 } }
 
     /// Counts and groupings views ask for on every redraw, built once per revision (`PatternIndex.swift`).
     let index = PatternIndex()
@@ -257,7 +260,7 @@ final class SignatureStore: ObservableObject {
     func status(forKey key: String) -> SignatureStatus {
         let key = resolve(key)
         if let entry = entries[key], entry.status != .unclassified { return entry.status }
-        if let entry = entries[key] { return processRule(entry.kind, entry.process)?.status ?? .unclassified }
+        if let entry = entries[key] { return processRule(entry.kind, entry.process)?.status ?? yoursElsewhere(entry)?.status ?? .unclassified }
         // Not seen with who did it yet (history from before, Time Travel): the pattern it was before.
         if let general = SignatureBuilder.keyWithoutWho(key), entries[resolve(general)] != nil, status(forKey: general) != .unclassified { return status(forKey: general) }
         return yoursFromOwnTools(key)?.status ?? .unclassified           // or yours from another of your tools
@@ -268,7 +271,9 @@ final class SignatureStore: ObservableObject {
         if entries[resolve(e.signatureKey)] == nil, let general = SignatureBuilder.keyWithoutWho(e.signatureKey),
            entries[resolve(general)] != nil, status(forKey: general) != .unclassified { return status(forKey: general) }
         return (entries[resolve(e.signatureKey)] == nil ? yoursFromOwnTools(e.signatureKey)?.status : nil)
-            ?? processRule(e.kind, e.signatureProcess)?.status ?? .unclassified
+            ?? processRule(e.kind, e.signatureProcess)?.status
+            ?? yoursElsewhere(resolve(e.signatureKey), actor: e.kind == .exec ? e.parent : e.proc, risk: e.signatureRisk)?.status
+            ?? .unclassified
     }
 
     /// A whole-process rule for this program and who did it, else one for the program from anyone (rules from before
@@ -953,6 +958,7 @@ final class SignatureStore: ObservableObject {
     var saveUrgency: SaveUrgency { dirty ? .soon : statsDirty ? .later : .none }
 
     private func changedNow() {
+        carryGeneration += 1
         dirty = true
         revision += 1
     }

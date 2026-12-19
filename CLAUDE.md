@@ -63,7 +63,9 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   may mark Safe only their plain reads of an exact folder in your own projects (`aiSafeRefusal`, ADR 0013). An
   explicit Classify with AI ▸ Apply the Verdicts is the user's decision and applies the rest, recorded as "you".
 - **Precedence:** you > your rules > Claude / on-device > automatic. `source` on a `SignatureEntry` records who
-  decided; code that changes a status must respect it (`ruleOverridable`, `mayRegroup`, tidy).
+  decided; code that changes a status must respect it (`ruleOverridable`, `mayRegroup`, tidy). Your decision also
+  answers the same launch from another starter and an identical copy of a program (`DecisionCarry`, ADR 0048): an
+  Allow never onto a risky starter or a riskier pattern, an AI's verdict never.
 - **Risk only goes up by itself.** `raise` reopens a Safe decision when a binary is swapped or quarantined; nothing
   lowers risk automatically except `reassess` after signing facts change.
 - **History is append-only and crash-safe**: compressed as written, a block list that only grows, nothing written

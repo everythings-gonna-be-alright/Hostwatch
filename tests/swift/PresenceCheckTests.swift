@@ -53,7 +53,7 @@ import Testing
     }
 
     func ask(_ m: ProtectionMonitor, _ n: Int) {
-        let path = "/usr/bin/curl"
+        let path = "/usr/local/bin/tool\(n)"                         // a program each: not repeats of one question
         let e = ActivityEvent(kind: .exec, time: "12:00:00", pid: 5000 + n, ppid: 9, name: "curl", proc: path, target: path,
                               extra: "", parent: "/bin/zsh", args: "curl https://host\(n).example.com")
         m.handleAsk(ProtectionAsk(id: n, event: e, area: .launches, reason: "", group: nil,

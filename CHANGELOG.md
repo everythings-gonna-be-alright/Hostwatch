@@ -8,6 +8,7 @@
 
 ### Fixes
 
+- **Far fewer repeat questions** – the same hold again joins its waiting question, a launch you decided counts whoever started it, and identical copies of a program (esbuild in each project) are asked about once.
 - **Another program can't silence or reconfigure Hostwatch** – every setting is now encrypted, not in the preferences file any program of yours could write.
 - **Settings switches pages at once** – Threat Lists asked the Keychain each time it drew and froze the window for seconds going to it or away from it. Radio buttons on Models are back on one line.
 - **api.github.com, docs.rs and jsDelivr aren't called malware** – a threat list naming GitHub's own hosts, Rust's documentation site or a public package CDN no longer flags gh, Claude or your browser.

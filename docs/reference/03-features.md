@@ -1534,6 +1534,14 @@ place. The program may then open every file there, and its other questions in th
 place on the program's card in *Protected Files and Folders*. Python, shells and other programs that run whatever they
 are told get a card of their own, so the app around them (Xcode for its Python) isn't allowed too.
 
+**One answer for repeats** (ADR 0048):
+
+- **The same hold again** while its question waits joins it ("Asked 3 times"). Your answer settles each one.
+- **A launch you decided** counts whoever started it. Allow from your shell also answers an agent's shell. An Allow
+  never carries onto a program started from a download or temp folder. A Block carries everywhere.
+- **An identical copy** of a program, with the same name and code hash, gets your decision and its card. esbuild in
+  each project's `node_modules` is asked about once.
+
 macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked. A
 program your test run started (`swift test`, `xctest`) isn't asked about: it goes on, still watched and listed in Found
 (ADR 0042). A Block still stops it.

@@ -36,6 +36,10 @@ struct ProtectionPromptView: View {
             }
         } detail: {
             Text(ask.reason).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if ask.repeats > 0 {
+                Text("Asked \(ask.repeats + 1) times while waiting. Your answer covers each one.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             if let what = ask.op.sentence(other: ask.other, into: ask.into) {
                 Text(what).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
