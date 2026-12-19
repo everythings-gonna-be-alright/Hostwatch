@@ -2755,7 +2755,7 @@ domain.
 - Some names are never flagged by their own domain, nor by a parent-domain match: Apple, Google, Microsoft, GitHub,
   AWS, Cloudflare, Akamai, YouTube and a few others. The same goes for the big social networks: Facebook, Instagram,
   WhatsApp, LinkedIn, TikTok, X, Reddit, Pinterest and Snapchat.
-- The social and video networks, and Apple's, Google's and Microsoft's own domains, run every name under them
+- The social and video networks, and Apple's, Google's, Microsoft's and GitHub's own domains, run every name under them
   themselves. So none of those names is flagged either. A list naming `www.youtube.com` names the platform, not a
   malware server (lists include YouTube links used as lures). Stories and threat-log entries made that way before are
   removed when Hostwatch starts.
@@ -2777,7 +2777,7 @@ program connects to, not the file, so matching the whole host would flag everyon
 
 - Hosts where anyone can publish are never flagged by such an address. That covers GitHub's raw, gist and release
   download hosts (every name under `githubusercontent.com`), GitLab, Bitbucket, Telegram, Discord, Steam, X, VK,
-  Reddit and Pastebin. It also covers Dropbox and its download hosts, MediaFire, MEGA, Google Drive and Sites, OneDrive, the Internet Archive, SourceForge and link shorteners.
+  Reddit and Pastebin. It also covers Dropbox and its download hosts, MediaFire, MEGA, Google Drive and Sites, OneDrive, the Internet Archive, SourceForge and link shorteners. Package CDNs (jsDelivr, unpkg) and Rust's `docs.rs` are shared too.
 - A host whose listed addresses belong to three or more malware families in one download is treated the same way:
   it's shared, whoever runs it.
 - An attacker's own server is still flagged, and so is a customer's own subdomain of a platform

@@ -794,6 +794,8 @@ enum FeedCheck {
     static let sharedHosts: Set<String> = [
         "raw.githubusercontent.com", "gist.githubusercontent.com", "objects.githubusercontent.com",
         "codeload.github.com", "gist.github.com", "gitlab.com", "bitbucket.org", "codeberg.org", "huggingface.co",
+        // anyone's package, on its CDN or its documentation site: ThreatFox listed both for one file or crate
+        "cdn.jsdelivr.net", "fastly.jsdelivr.net", "gcore.jsdelivr.net", "unpkg.com", "docs.rs", "static.docs.rs",
         "t.me", "telegram.me", "telegram.org", "api.telegram.org", "telegra.ph",
         "discord.com", "discordapp.com", "cdn.discordapp.com", "media.discordapp.net",
         "steamcommunity.com", "x.com", "twitter.com", "vk.com", "reddit.com", "medium.com", "tumblr.com",
@@ -831,9 +833,9 @@ enum FeedCheck {
         return false
     }
 
-    /// Platforms that run every name under them themselves: the big social and video networks, and Apple, Google and
-    /// Microsoft's own domains. Nobody rents `something.youtube.com`, so a list naming `www.youtube.com` (ThreatFox
-    /// lists YouTube links used as lures) names the platform, not a server of the malware. Hosting platforms, where
+    /// Platforms that run every name under them themselves: the big social and video networks, and Apple, Google,
+    /// Microsoft and GitHub's own domains. Nobody rents `something.youtube.com`, so a list naming `www.youtube.com`
+    /// (ThreatFox lists YouTube links used as lures) names the platform, not a server of the malware. Hosting platforms, where
     /// anyone gets a subdomain (`github.io`, `amazonaws.com`, `cloudfront.net`), are not here: their customers'
     /// names stay matchable.
     static let ownedPlatforms: Set<String> = [
@@ -846,6 +848,9 @@ enum FeedCheck {
         "snapchat.com", "twitch.tv", "ttvnw.net", "spotify.com", "scdn.co", "netflix.com", "nflxvideo.net",
         "apple.com", "icloud.com", "mzstatic.com", "google.com", "gstatic.com", "gmail.com", "microsoft.com",
         "office.com", "live.com",
+        // GitHub runs every name under github.com (customers get github.io): ThreatFox listed api.github.com, which
+        // gh, Claude and every browser call, for one repository used as a command channel.
+        "github.com",
     ]
 
     /// Never flagged: a platform on the list by its exact name, or any name under a platform that owns all of its

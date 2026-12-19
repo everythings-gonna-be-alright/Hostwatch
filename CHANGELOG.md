@@ -9,6 +9,7 @@
 ### Fixes
 
 - **Another program can't silence or reconfigure Hostwatch** – every setting is now encrypted, not in the preferences file any program of yours could write.
+- **api.github.com, docs.rs and jsDelivr aren't called malware** – a threat list naming GitHub's own hosts, Rust's documentation site or a public package CDN no longer flags gh, Claude or your browser.
 
 ## 0.30.1 – Agentic UI
 
