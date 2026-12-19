@@ -91,6 +91,7 @@ the ones a machine can check.
 - **A row's label and its control share the row's middle.** A form goes through `Pane`, whose `SettingsRow` centres
   every `LabeledContent` row. Never line a label up with a control by text baseline: a button reaches lower than its
   text, and the label rides high. `DesignRules` fails the gate on a grouped form outside `Pane`.
+  Radio buttons go through `radioChoices()`, which keeps the system's layout for them.
 - **Sibling pages share one header.** Launches, Files and Network show the same controls in the same order:
   `AreaControls` (the mode, then how it decides behind ?), then `AreaActivity`. No … menu: an action sits where its
   subject is. An
@@ -146,6 +147,9 @@ the ones a machine can check.
 - **Endless motion costs nothing.** What moves until work ends runs in Core Animation (`MovingLight`, `AIWorkingGlow`), never a SwiftUI
   `keyframeAnimator`, `repeatForever` or `TimelineView(.animation)`: those redraw the whole window every frame, its hidden tabs too.
   It stops while its tab isn't on screen (`tabOnScreen`), repeating symbol effects included.
+- **Drawing only reads memory.** A view never asks the Keychain, the disk or LocalAuthentication while it draws: the
+  engine reads once, off the main thread, and publishes the answer (`ThreatIntel.hasKey`). The Threat Lists page asked
+  the Keychain on every draw and froze Settings for seconds on each switch to it or away from it.
 - **Words that follow the clock tick together, on screen only.** "Idle 12 min" or a timeline's moving edge redraws through
   `ShownClock(every:)`, never its own `TimelineView(.periodic(from: .now…))`: each tick updates the whole window, so rows
   that started apart cost an update each, hidden tabs too. A question's countdown in its own window keeps its exact second.

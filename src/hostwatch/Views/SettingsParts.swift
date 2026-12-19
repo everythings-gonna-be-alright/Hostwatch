@@ -26,6 +26,12 @@ struct SettingsRow: LabeledContentStyle {
     }
 }
 
+extension View {
+    /// Radio buttons with the system's own layout: under `SettingsRow` each button became a row of its own, its label
+    /// on the left and the button far right, all on one tall line.
+    func radioChoices() -> some View { pickerStyle(.radioGroup).labeledContentStyle(.automatic) }
+}
+
 /// The line under a section: short, with the whole story behind an ⓘ when there is more.
 struct Footnote: View {
     let text: String

@@ -269,6 +269,17 @@ extension AppDelegate {
                     ("close", { panel.full = false; panel.shown = false }),
                 ], file: Demo.root!.appendingPathComponent("chat-timing.txt"))
                 DispatchQueue.main.asyncAfter(deadline: .now() + 9) { MainActor.assumeIsolated { probe.run(0) } }
+            case "settingstiming":
+                // Opens Settings and switches through its pages twice: the longest stall of the main thread during
+                // each switch and after it, to settings-timing.txt in the demo folder.
+                activityWindow?.orderOut(nil)
+                openSettings(.general)
+                var steps: [(String, @MainActor () -> Void)] = [("nothing", {})]
+                for page in SettingsPage.allCases + SettingsPage.allCases {
+                    steps.append(("\(page)", { [self] in settings.state.open(page) }))
+                }
+                let probe = StallProbe(steps: steps, file: Demo.root!.appendingPathComponent("settings-timing.txt"))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 6) { MainActor.assumeIsolated { probe.run(0) } }
             case "storytime":
                 // The demo's story in Time Travel, only its own events, for screenshots.
                 if let story = stories.stories.first { showInTimeline(story) }

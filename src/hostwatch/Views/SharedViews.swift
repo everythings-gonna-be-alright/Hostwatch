@@ -159,7 +159,7 @@ struct ClassifyAllButton: View {
                 Text("Apply the verdicts").tag(true)
                 Text("Suggest only, I’ll decide in Patterns ▸ Needs You").tag(false)
             }
-            .pickerStyle(.radioGroup)
+            .radioChoices()
             .labelsHidden()
             Text(ui.apply ? "Never Safe for high-risk patterns, python, bash and the like: those stay for you."
                  : "You accept them in Patterns ▸ Needs You.")

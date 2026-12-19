@@ -41,7 +41,7 @@ struct GeneralPane: View {
                     set: { on in Task { if await PresenceCheck.set(on) { ui.confirmWithTouchID = PresenceCheck.isOn } } })) {
                     Label("Confirm with Touch ID before letting anything through", systemImage: "touchid")
                 }
-                if !PresenceCheck.hasTouch {
+                if !ui.hasTouch {
                     Label("This Mac has no Touch ID or Apple Watch to ask: your password is asked instead.",
                           systemImage: "info.circle").foregroundStyle(.secondary).font(.callout)
                 }

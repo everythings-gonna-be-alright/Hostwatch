@@ -59,6 +59,8 @@ final class SettingsState: ObservableObject {
     @Published var resetPlan = ResetPlan()
     /// Shown only: `PresenceCheck.set` changes it, after Touch ID.
     @Published var confirmWithTouchID = PresenceCheck.isOn
+    /// Asked when the window opens, never while a page draws: it asks a system service.
+    @Published var hasTouch = true
     @Published var abuseKeyDraft = ""
     @Published var showKeySheet = false
     @Published var baselineAutoRules = UserDefaults.sealed.object(forKey: "baselineAutoRules") as? Bool ?? true {
@@ -85,7 +87,7 @@ final class SettingsState: ObservableObject {
 /// the page you left.
 @MainActor
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
-    private let state: SettingsState
+    let state: SettingsState
     private var timer: Timer?
 
     init(context c: SettingsContext) {
@@ -112,6 +114,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         state.fullDiskAccess = Collector.appearsToHaveFullDiskAccess
         state.copied = false
         state.mcpEnabled = MCPAccess.isEnabled()
+        state.hasTouch = PresenceCheck.hasTouch
         state.tick()
         if let page { state.open(page) }
         NSApp.activate(ignoringOtherApps: true)

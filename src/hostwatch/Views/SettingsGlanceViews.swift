@@ -93,7 +93,7 @@ struct SettingsHealthStrip: View {
                 .spotlight(.collector)
             StatusFactView(fact: StatusFact(symbol: "externaldrive.badge.checkmark", title: "Full Disk Access",
                                             value: ui.fullDiskAccess ? "Granted" : "Not granted",
-                                            detail: ui.fullDiskAccess ? "Processes and files are watched" : "Processes and files go unwatched"),
+                                            detail: ui.fullDiskAccess ? "Processes and files seen" : "Processes and files unseen"),
                            attention: !ui.fullDiskAccess,
                            action: ui.fullDiskAccess ? nil : ("Open Settings…", { Collector.openFullDiskAccessSettings() }))
                 .help("The collector watches processes and files only when Hostwatch has Full Disk Access. After a rebuild, "
@@ -101,7 +101,7 @@ struct SettingsHealthStrip: View {
                 .spotlight(.fullDiskAccess)
             StatusFactView(fact: StatusFact(symbol: vault.isSealed ? "lock.fill" : "lock.open", title: "Data on disk",
                                             value: vault.isSealed ? "Encrypted" : "Not encrypted",
-                                            detail: vault.isSealed ? "Key in the \(vault.backend.rawValue)" : (vault.problem ?? "No key found")),
+                                            detail: vault.isSealed ? vault.backend.keyPlace : (vault.problem ?? "No key found")),
                            attention: !vault.isSealed)
                 .help(vault.problem ?? "Patterns, stories, history and logs are sealed with a key only Hostwatch's own code can use.")
             StatusFactView(fact: StatusFact(symbol: "arrow.triangle.2.circlepath", title: "Version",

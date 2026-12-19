@@ -27,7 +27,7 @@ struct ModelsPane: View {
                 Picker("Engine", selection: $classifier.engine) {
                     ForEach(AIEngine.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                .pickerStyle(.radioGroup).spotlight(.aiEngine)
+                .radioChoices().spotlight(.aiEngine)
                 LabeledContent("Local model") {
                     Label(status.label, systemImage: status.isReady ? "checkmark.circle.fill" : "exclamationmark.circle")
                         .foregroundStyle(status.isReady ? .green : .orange)

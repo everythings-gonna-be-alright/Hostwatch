@@ -165,7 +165,7 @@ struct ThreatSections: View {
         let count = states.reduce(0) { $0 + $1.count }
         return LabeledContent {
             HStack(spacing: 8) {
-                if intel.apiKey == nil {
+                if !intel.hasKey {
                     Button("Add Key…") { ui.showKeySheet = true }
                 } else {
                     if let error {
@@ -187,7 +187,7 @@ struct ThreatSections: View {
         } label: {
             VStack(alignment: .leading, spacing: 1) {
                 Text("ThreatFox and MalwareBazaar")
-                Text(intel.apiKey == nil ? "Malware families, C2 servers and file hashes · needs a free abuse.ch key"
+                Text(!intel.hasKey ? "Malware families, C2 servers and file hashes · needs a free abuse.ch key"
                      : "Malware families, C2 servers and file hashes · abuse.ch key in the Keychain")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -202,7 +202,7 @@ struct ThreatSections: View {
 
     private func feedRow(_ feed: ThreatIntel.Feed) -> some View {
         let state = intel.states[feed.rawValue]
-        let missingKey = feed.needsKey && intel.apiKey == nil
+        let missingKey = feed.needsKey && !intel.hasKey
         return LabeledContent {
             Group {
                 if missingKey {
@@ -233,7 +233,7 @@ private struct AbuseKeySheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(intel.apiKey == nil ? "Add abuse.ch Key" : "Replace abuse.ch Key").font(.headline)
+            Text(!intel.hasKey ? "Add abuse.ch Key" : "Replace abuse.ch Key").font(.headline)
             Text("A free key adds ThreatFox and MalwareBazaar: malware families, C2 servers and file hashes. It's kept "
                  + "in your Keychain and only sent to abuse.ch to download the lists.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

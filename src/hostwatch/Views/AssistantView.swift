@@ -501,7 +501,7 @@ struct AssistantEnginePicker: View {
                 Text(e == .claude ? "Cloud Model (recommended)" : e.title).tag(e)
             }
         }
-        .pickerStyle(.radioGroup)
+        .radioChoices()
         if settings.engine == .claude {
             LabeledContent("Provider") {
                 HStack(spacing: DS.Space.s) {

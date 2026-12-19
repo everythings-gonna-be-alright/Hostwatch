@@ -185,21 +185,33 @@ final class ThreatIntel: ObservableObject {
             hits = saved.filter { !($0.kind == .domain && (FeedCheck.sharedHost($0.indicator) || FeedCheck.neverFlag($0.indicator))) }
         }
         osUpdated = Self.lastOSUpdate()
+        guard !Vault.isTestProcess else { return }                     // tests never read the user's Keychain
+        Task { [weak self] in
+            let has = await Task.detached { Self.readKey() != nil }.value
+            self?.hasKey = has
+        }
     }
 
     // MARK: Key (Keychain)
 
-    private static let keychainService = "Hostwatch abuse.ch"
+    nonisolated private static let keychainService = "Hostwatch abuse.ch"
+
+    /// Whether a key is in the Keychain, for the Settings page: asking the Keychain takes up to a second, and a page
+    /// that asked while drawing froze the window on every switch to it or away from it.
+    @Published private(set) var hasKey = false
+
+    /// Read off the main thread: the Keychain can take a second to answer.
+    nonisolated static func readKey() -> String? {
+        var item: CFTypeRef?
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: keychainService,
+                                kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+        guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
+        let key = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return key.isEmpty ? nil : key
+    }
 
     var apiKey: String? {
-        get {
-            var item: CFTypeRef?
-            let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: Self.keychainService,
-                                    kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
-            guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
-            let key = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-            return key.isEmpty ? nil : key
-        }
+        get { Self.readKey() }
         set {
             let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: Self.keychainService]
             SecItemDelete(base as CFDictionary)
@@ -208,6 +220,7 @@ final class ThreatIntel: ObservableObject {
                 add[kSecValueData as String] = Data(newValue.trimmingCharacters(in: .whitespacesAndNewlines).utf8)
                 SecItemAdd(add as CFDictionary, nil)
             }
+            hasKey = newValue.map { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? false
             revision &+= 1
         }
     }
@@ -239,7 +252,8 @@ final class ThreatIntel: ObservableObject {
         guard !updating else { return }
         updating = true
         defer { updating = false }
-        let key = apiKey
+        let key = await Task.detached { Self.readKey() }.value
+        hasKey = key != nil
         if enabled {
             await fetch(.hagezi) { [session] in
                 let (d, _) = try await session.data(from: Self.hagezi)

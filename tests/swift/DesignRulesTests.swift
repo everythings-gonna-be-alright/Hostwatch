@@ -129,4 +129,12 @@ import Testing
             #expect(f.text.contains(".labeledContentStyle(SettingsRow())"), "Pane must centre its rows with SettingsRow")
         }
     }
+
+    /// SettingsRow would lay out each radio button as a row of its own: label left, button far right, all in one
+    /// tall line. Radio buttons go through `radioChoices()`, which gives them the system's own layout back.
+    @Test func radioButtonsKeepTheirLayout() throws {
+        for f in try Self.uiFiles() where f.text.contains(".pickerStyle(.radioGroup)") {
+            #expect(f.name == "SettingsParts.swift", "\(f.name) styles radio buttons itself: use .radioChoices()")
+        }
+    }
 }
