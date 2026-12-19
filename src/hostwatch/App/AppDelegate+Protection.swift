@@ -124,8 +124,32 @@ extension AppDelegate {
         let verdict = try? await model.triage(TriagePrompt.pattern(entry, context: context))
         let why = LiveAICheck.AIWhy(signs: signs, trail: context?.trail ?? "", origin: context?.origin ?? "",
                                     risk: entry.risk == .high ? (entry.note ?? "") : "")
-        return LiveAICheck.outcome(verdict: verdict, risk: entry.risk, warned: !signs.isEmpty,
-                                   refusal: SignatureBuilder.aiSafeRefusal(entry, code: CodeOrigin.onDisk), why: why)
+        let outcome = LiveAICheck.outcome(verdict: verdict, risk: entry.risk, warned: !signs.isEmpty,
+                                          refusal: SignatureBuilder.aiSafeRefusal(entry, code: CodeOrigin.onDisk), why: why)
+        countAICheck(event, outcome)
+        return outcome
+    }
+
+    /// The AI's repeated allows stick (ADR 0051), counted here, where launches, files and connections are all checked.
+    /// The third allow in a row is the AI's decision, logged as made without you.
+    private func countAICheck(_ event: ActivityEvent, _ outcome: LiveAICheck.Outcome) {
+        let key = event.signatureKey
+        guard !key.isEmpty else { return }
+        switch outcome {
+        case .allow(let note):
+            // A held launch can be its pattern's first sighting: its event arrives after the answer.
+            if signatures.entry(key) == nil { _ = signatures.observe(event) }
+            guard signatures.aiAllowed(key, note: note), let e = signatures.entry(key) else { return }
+            decisions.withoutYou(LoggedDecision(date: Date(), area: .pattern, action: DecisionDiff.action(.safe),
+                                                subject: "\(e.process) → \(e.pattern)", place: "AI checks", allow: true,
+                                                facts: [LoggedDecision.Fact(label: "AI said", value: note)]
+                                                    + DecisionFacts.pattern(e, key: e.id, before: .unclassified, note: nil),
+                                                patternKey: e.id, by: .ai))
+        case .ask(_, _?, _, _):                    // the AI answered, and not a clear Safe
+            signatures.aiDoubted(key)
+        case .ask:
+            break                                   // no answer in time: the AI said nothing
+        }
     }
 
     /// Every waiting launch and file question in one window, like the firewall's: the card for one, a list beside it

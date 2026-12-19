@@ -156,6 +156,17 @@ struct ProtectionView: View {
                          showsPrograms: false, othersLabel: "Any other program")
                 .disabled(!place.on).opacity(place.on ? 1 : 0.5)
                 .padding(.leading, 32)
+            if place.isFolder {
+                // Lets programs through: turning it on waits for Touch ID when you asked for that (ADR 0047).
+                Toggle("Your projects' own tools", isOn: Binding(get: { place.projects }, set: { on in
+                    if on { PresenceCheck.then("let your projects' own tools into \(place.name)") { binding { $0.projects = true } } }
+                    else { binding { $0.projects = false } }
+                }))
+                .toggleStyle(.switch).controlSize(.small).font(.callout).foregroundStyle(.secondary)
+                .help("In a repository of yours here, your shells, git, coding agent and toolchains read and change files without asking. Its secrets (.env, keys) are still asked about")
+                .disabled(!place.on).opacity(place.on ? 1 : 0.5)
+                .padding(.leading, 32)
+            }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
         .cardSurface(14)

@@ -2377,6 +2377,10 @@ In Ask, the AI you chose (the on-device model or your own server) looks first at
 a new connection the firewall asks about. If it is sure it's safe, it goes on, this time only. Otherwise you're asked,
 with its conclusion beside the answers. The pattern stays New for your own decision.
 
+The third time in a row the AI lets the same pattern through, it becomes the AI's decision: Safe, marked *AI* in
+Patterns and *By AI* in the Decision Log (ADR 0051). A doubt in between starts the count again. You stay above it and
+can change it like any AI verdict.
+
 A glass notice at the top right shows each check while it runs, whether or not a window is open. It reads like a
 macOS notification:
 
@@ -2405,6 +2409,11 @@ The places a stealer comes for are protected as cards, and you can add any folde
 - **Your folders and files:** *Add Folder or File…* protects any folder (and everything inside it) or a single file.
   Only macOS's own programs (Finder, Spotlight, backups) pass without asking. Each has its own switch, Ask or Block,
   and a remove button. Allow a program there on its card under App rules, or by marking its pattern Safe.
+- **Your projects' own tools** (ADR 0050), an optional switch on each folder, off until you turn it on. In a
+  repository of yours there, your shells, git, coding agent and toolchains read and change files without asking.
+  A question it would have spared offers *Turn On for* the folder. So do the project's own
+  programs in `node_modules` or `.venv`. Strangers, network tools and anything downloaded still ask. So does
+  everyone for the project's secrets (`.env`, keys, certificates) and for writes in `.git`.
 - **Only places you add:** the choice above the cards. The built-in places are then not protected, as if each card were
   off, and their settings wait for you to switch back. Reads there are still recorded and judged.
 
@@ -2495,7 +2504,8 @@ or rules and modes.
 - **What's in it:** your answers to the firewall's, Protection's and the Claude Code guard's questions (Once answers
   included), the patterns you marked anywhere, and the rules, modes and pauses you changed. An answer's own effects,
   like the pattern it marks, are part of it and not listed again.
-- **What was decided without you:** what the AI let through this time (*By AI*, with what it said). Also a question
+- **What was decided without you:** what the AI let through this time (*By AI*, with what it said), and a pattern it
+  marked Safe after three allows in a row. Also a question
   that ran out of time (*No answer in time*, blocked or let go on). *Show ▸ Without You* lists only those.
 - **What the firewall blocked without asking:** once a day for each program and destination, with why. A pattern's
   status names who set it (*By AI* for the AI's, yours for yours), a threat list or a high-risk connection is

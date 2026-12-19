@@ -8,7 +8,7 @@ extension ProtectionMonitor {
     func question(repeatedBy ask: ProtectionAsk) -> Int? {
         guard !ask.event.signatureKey.isEmpty else { return nil }         // not judged yet: nothing to compare
         return prompts.first { $0.area == ask.area && $0.event.signatureKey == ask.event.signatureKey
-            && $0.op == ask.op && $0.escapes == ask.escapes }?.id
+            && $0.op == ask.op && $0.escapes == ask.escapes && $0.projectsHere == ask.projectsHere }?.id
     }
 
     /// The repeats of a question, settled as it was: `allow`, and how long the collector may reuse the answer.

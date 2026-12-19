@@ -66,8 +66,13 @@ typealias ProtectionQuestionsPanel = QuestionInboxPanel<ProtectionAsk, Protectio
                                      place: item.group.flatMap { protection.placeTitle(group: $0) },
                                      fgHint: shellPaused(item), folders: protection.folderChoices(item),
                                      waits: { [weak protection] now in protection?.waitsForYou(item, now: now) ?? false },
-                                     tools: protection.toolsOffer(item),
-                                     allowTools: { [weak self] folder in self?.protection.allowTools(in: folder); self?.tidy() })
+                                     tools: item.projectsHere == nil ? protection.toolsOffer(item) : nil,
+                                     allowTools: { [weak self] folder in self?.protection.allowTools(in: folder); self?.tidy() },
+                                     projects: item.projectsHere.flatMap { id in protection.customPlaces.first { $0.id == id }?.name },
+                                     trustProjects: { [weak self] in
+                                         if let id = item.projectsHere { self?.protection.trustProjects(in: id) }
+                                         self?.tidy()
+                                     })
                                      { [weak self] choice in self?.answer([item.id], choice) })
     }
 

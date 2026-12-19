@@ -494,7 +494,7 @@ def overview() -> Diagram:
     hold = [
         ("capture", "macOS asks", "hand", ["A launch or file open in a protected place waits. So does a connection in the relay."], "AgentGuard, FirewallRelay"),
         ("capture", "Collector settles", "check", ["Your allows and blocks, a place's own programs, a reused answer."], "HoldConfig"),
-        ("intake", "App decides", "question", ["Your rules answer at once. Otherwise you get a question."], "guard_ask, fw_ask"),
+        ("intake", "App decides", "question", ["Your rules and your projects' own tools answer at once. Otherwise you get a question."], "guard_ask, fw_ask, ProjectTools"),
         ("act", "Allow or deny", "split", ["Before macOS's deadline, or paused while you answer. App away: Strict blocks, Ask lets it go."], "HoldAway, guard_defer"),
     ]
     x, w, gap = 48, 270, 48
@@ -658,7 +658,7 @@ def patterns() -> Diagram:
     ladder = [
         ("You", "person", "A mark, an answer, AI verdicts or a list you approved.", "you"),
         ("Your rules", "rules", "By program, place or signer.", "rule"),
-        ("AI", "ai", "Claude, Codex, Gemini, an API or on-device. Alone, it may mark Safe only plain reads of a project folder.", "claude, on-device"),
+        ("AI", "ai", "Claude, Codex, Gemini, an API or on-device. Its third allow in a row decides. Shells only for project reads.", "claude, on-device"),
         ("Baseline", "seal", "What a signed app normally does.", "baseline"),
         ("Automatic", "gear", "macOS doing macOS's own work.", "auto"),
     ]

@@ -59,7 +59,8 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   `dropInterpreterTrust()` deletes wide patterns at launch unless you or a rule decided them. A new pattern form
   that is wide by text but specific by meaning needs an explicit exemption there.
 - **Interpreters, shells and LOLBins are never trusted broadly** (`isLolbin`, `runsAnyCode`): their patterns name the
-  script, the exact folder or the destination, and a Safe rule for them is refused. Keep it that way. By itself an AI
+  script, the exact folder or the destination, and a Safe rule for them is refused. Keep it that way. The one bounded
+  exception, off until you turn it on per place: they work on your own repositories, never their secrets (`ProjectTools`, ADR 0050). By itself an AI
   may mark Safe only their plain reads of an exact folder in your own projects (`aiSafeRefusal`, ADR 0013). An
   explicit Classify with AI ▸ Apply the Verdicts is the user's decision and applies the rest, recorded as "you".
 - **Precedence:** you > your rules > Claude / on-device > automatic. `source` on a `SignatureEntry` records who

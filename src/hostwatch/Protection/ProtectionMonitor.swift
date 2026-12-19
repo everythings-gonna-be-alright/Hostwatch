@@ -96,6 +96,8 @@ struct ProtectionAsk: Identifiable, Sendable {
     var asked = Date()
     /// Hostwatch asked the collector to let it go and pause it instead, as you were answering (+Pace).
     var deferring = false
+    /// The place whose "Your projects' own tools" would have let it through, worked out when it was asked (ADR 0050).
+    var projectsHere: String? = nil
 }
 
 @MainActor
@@ -301,6 +303,8 @@ final class ProtectionMonitor: ObservableObject {
     /// into until you quit (+Pace).
     var folderAllows: [String: Set<String>] = [:]
     var toolFolders: Set<String> = []
+    /// What your projects' own tools are read from (ADR 0050): the disk, or a test's seams.
+    var projectFacts: ProjectTools.Facts? = ProjectTools.Facts()
     /// Which programs count as your developer tools, worked out once each (+Pace).
     var developerTools: [String: Bool] = [:]
     /// Asks the collector to let a held question go now and report it late, to be paused the old way (+Pace).
@@ -338,9 +342,10 @@ final class ProtectionMonitor: ObservableObject {
             }
             nextLocalAsk += 1                              // negative ids: never the collector's
             let checking = aiCheck != nil && LiveAICheck.enabled(defaults)
-            let ask = ProtectionAsk(id: -nextLocalAsk, event: e, area: area, reason: decision.reason, group: decision.group,
+            var ask = ProtectionAsk(id: -nextLocalAsk, event: e, area: area, reason: decision.reason, group: decision.group,
                                     deadline: Date().addingTimeInterval(ReactiveEnforcer.pauseTimeout), reactive: true,
                                     checking: checking, again: yours.offered(e.signatureKey))
+            ask.projectsHere = projectsOffer(ask)            // before joining: a secret never rides on a tool's answer
             if let leader = question(repeatedBy: ask) { join(ask, to: leader); onPromptsChange?(); return }
             prompts.append(ask)
             onPromptsChange?()
@@ -369,7 +374,8 @@ final class ProtectionMonitor: ObservableObject {
             let writes = e.signaturePattern.split(separator: " ").first?.contains("w") == true || e.extra.contains("w")
             return ProtectionPolicy.decideFileAccess(path: e.target, actor: cardProgram(e.proc), pattern: e.signaturePattern, status: status,
                                                      risk: e.signatureRisk, writes: writes, settings: activeGroups,
-                                                     places: customPlaces, apps: appFiles, escapes: escapes).map { (.files, $0) }
+                                                     places: customPlaces, apps: appFiles, escapes: escapes,
+                                                     projects: projectFacts).map { (.files, $0) }
         case .net:
             return nil
         }
@@ -632,8 +638,9 @@ final class ProtectionMonitor: ObservableObject {
                 return
             }
             waiting?(ask.id)
-            if let leader = question(repeatedBy: ask) { join(ask, to: leader); onPromptsChange?(); return }
             var held = ask
+            held.projectsHere = projectsOffer(ask)
+            if let leader = question(repeatedBy: held) { join(held, to: leader); onPromptsChange?(); return }
             held.again = yours.offered(ask.event.signatureKey)
             held.reason = decision.reason
             held.group = decision.group

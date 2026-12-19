@@ -126,10 +126,16 @@ struct CustomPlace: Codable, Identifiable, Equatable, Sendable {
     var on = true
     var others: ProtectionVerdict = .ask
     var exceptions = PlaceExceptions()
+    /// Your repositories in it are worked on by their own tools without a question (ADR 0050). Off until you turn it on.
+    var projects = false
+
+    /// "projectTools": a build that had it on for every place wrote "projects", which no longer reads.
+    private enum CodingKeys: String, CodingKey { case id, path, isFolder, on, others, exceptions, projects = "projectTools" }
 
     init(id: String = UUID().uuidString, path: String, isFolder: Bool, on: Bool = true, others: ProtectionVerdict = .ask,
-         exceptions: PlaceExceptions = PlaceExceptions()) {
+         exceptions: PlaceExceptions = PlaceExceptions(), projects: Bool = false) {
         (self.id, self.path, self.isFolder, self.on, self.others, self.exceptions) = (id, path, isFolder, on, others, exceptions)
+        self.projects = projects
     }
 
     /// Places saved before exceptions existed still read.
@@ -141,6 +147,7 @@ struct CustomPlace: Codable, Identifiable, Equatable, Sendable {
         on = try c.decodeIfPresent(Bool.self, forKey: .on) ?? true
         others = try c.decodeIfPresent(ProtectionVerdict.self, forKey: .others) ?? .ask
         exceptions = try c.decodeIfPresent(PlaceExceptions.self, forKey: .exceptions) ?? PlaceExceptions()
+        projects = try c.decodeIfPresent(Bool.self, forKey: .projects) ?? false
     }
 
     var groupID: String { "custom:\(id)" }
@@ -225,7 +232,8 @@ enum ProtectionPolicy {
     /// on the pattern first, then macOS's own programs (Finder, Spotlight, backups) pass, then the place's choice.
     /// `escapes`: a link, copy or move gives the file a name outside the place, which no tool gets by being macOS's.
     static func decideCustom(path: String, actor: String, status: SignatureStatus, places: [CustomPlace],
-                             hostwatch: String = Bundle.main.executablePath ?? "", escapes: Bool = false) -> ProtectionDecision? {
+                             hostwatch: String = Bundle.main.executablePath ?? "", escapes: Bool = false,
+                             writes: Bool = false, projects: ProjectTools.Facts? = nil) -> ProtectionDecision? {
         // The deepest place that covers it: a folder inside a protected folder has its own choice.
         guard let place = places.filter({ $0.on && $0.covers(path) }).max(by: { $0.path.count < $1.path.count }) else { return nil }
         switch status {
@@ -238,6 +246,9 @@ enum ProtectionPolicy {
         if actor == hostwatch || !escapes && SignatureBuilder.isSealedSystem(actor) && !SignatureBuilder.isLolbin(actor) {
             return .init(verdict: .allow, reason: "macOS system program", group: place.groupID)
         }
+        if !escapes, let projects, let why = ProjectTools.expected(program: actor, file: path, writes: writes, place: place, facts: projects) {
+            return .init(verdict: .allow, reason: why, group: place.groupID)
+        }
         return .init(verdict: place.others, reason: "\(place.name): protected by you", group: place.groupID)
     }
 
@@ -247,13 +258,15 @@ enum ProtectionPolicy {
     static func decideFileAccess(path: String, actor: String, pattern: String, status: SignatureStatus, risk: PatternRisk,
                                  writes: Bool, settings: [String: ProtectedGroupSetting], places: [CustomPlace],
                                  apps: [AppFileRules], home: String = NSHomeDirectory(),
-                                 hostwatch: String = Bundle.main.executablePath ?? "", escapes: Bool = false) -> ProtectionDecision? {
+                                 hostwatch: String = Bundle.main.executablePath ?? "", escapes: Bool = false,
+                                 projects: ProjectTools.Facts? = nil) -> ProtectionDecision? {
         // A macOS tool's sensitive read is low risk by being macOS's (SignatureBuilder.fileTarget). A second name
         // outside the place is not a read it needs: judged as a stranger's.
         let macOSTool = SignatureBuilder.isSealedSystem(actor) && !SignatureBuilder.isLolbin(actor)
         let risk: PatternRisk = escapes && macOSTool ? .high : risk
         let general = decideFile(pattern: pattern, status: status, risk: risk, settings: settings)
-            ?? decideCustom(path: path, actor: actor, status: status, places: places, hostwatch: hostwatch, escapes: escapes)
+            ?? decideCustom(path: path, actor: actor, status: status, places: places, hostwatch: hostwatch, escapes: escapes,
+                            writes: writes, projects: projects)
         if !hostwatch.isEmpty, actor == hostwatch { return general.map { .init(verdict: .allow, reason: "Hostwatch itself", group: $0.group) } }
         guard let app = AppFileRulesList.rules(for: actor, in: apps) else { return general }
         let group = label(of: pattern).flatMap(ProtectedGroup.group(forLabel:))?.id

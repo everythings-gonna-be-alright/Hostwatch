@@ -136,3 +136,30 @@ extension ProtectionMonitor {
         for ask in prompts where toolsGoOn(ask) { respond(ask.id, .allowOnce, confirmed: true) }
     }
 }
+
+// MARK: Your projects' own tools, when you turn them on
+
+extension ProtectionMonitor {
+    /// The place you protect whose "Your projects' own tools", turned on, would let this through: the question offers
+    /// it (ADR 0050). Worked out once, when asked: it reads the disk.
+    func projectsOffer(_ ask: ProtectionAsk) -> String? {
+        guard ask.area == .files, !ask.escapes, ask.op == .open, let facts = projectFacts,
+              let place = customPlaces.filter({ $0.on && $0.covers(ask.event.target) }).max(by: { $0.path.count < $1.path.count }),
+              place.isFolder, !place.projects else { return nil }
+        var on = place
+        on.projects = true
+        let writes = ask.event.extra.contains("w") || ask.event.signaturePattern.split(separator: " ").first?.contains("w") == true
+        return ProjectTools.expected(program: cardProgram(ask.event.proc), file: ask.event.target, writes: writes,
+                                     place: on, facts: facts) != nil ? place.id : nil
+    }
+
+    /// Turns on "Your projects' own tools" for the place, and lets go the waiting questions it covers.
+    func trustProjects(in placeID: String, confirmed: Bool = false) {
+        guard let i = customPlaces.firstIndex(where: { $0.id == placeID }) else { return }
+        if presence.waits("let your projects' own tools into \(customPlaces[i].name)", confirmed: confirmed,
+                          then: { [weak self] in self?.trustProjects(in: placeID, confirmed: true) }) { return }
+        lastAnswer = Date()
+        customPlaces[i].projects = true
+        for ask in prompts where ask.projectsHere == placeID { respond(ask.id, .allowOnce, confirmed: true) }
+    }
+}

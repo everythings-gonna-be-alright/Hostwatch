@@ -133,6 +133,8 @@ struct SignatureEntry: Codable, Identifiable {
     /// A decided pattern sent back to you because something about it changed ("part of a story: …"). Until you
     /// decide again, no rule, baseline or AI decides it for you.
     var reopened: String? = nil
+    /// How many times in a row the AI let it through by itself, while nobody decided it (ADR 0051).
+    var aiAllows: Int? = nil
 
     var exampleEvent: ActivityEvent {
         ActivityEvent(kind: kind, time: "", pid: examplePid, ppid: 0, name: exampleName,
