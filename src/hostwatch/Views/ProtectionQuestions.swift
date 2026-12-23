@@ -34,7 +34,8 @@ typealias ProtectionQuestionsPanel = QuestionInboxPanel<ProtectionAsk, Protectio
     /// Three or more waiting questions about files in one folder: one answer for them all, Allow letting each program
     /// into that folder (ADR 0049). Else a program's questions together, as for every question.
     override func batch(for item: ProtectionAsk, in waiting: [ProtectionAsk]) -> Batch? {
-        guard let (folder, asks) = Self.burst(of: item, in: waiting, folders: protection.folderChoices(item)) else {
+        guard let (folder, asks) = Self.burst(of: item, in: waiting, folders: protection.folderChoices(item),
+                                              together: { protection.developerTool($0.event.proc) }) else {
             return super.batch(for: item, in: waiting)
         }
         let n = asks.count, programs = Set(asks.map(\.event.proc)).count
@@ -42,15 +43,21 @@ typealias ProtectionQuestionsPanel = QuestionInboxPanel<ProtectionAsk, Protectio
         return Batch(ids: asks.map(\.id),
                      words: programs == 1 ? "\(n) files in \(name)" : "\(programs) programs in \(name)",
                      block: "Block All \(n) Once", allow: "Allow All in Folder",
-                     allowHelp: "Let each of these programs read and change files in \(shown) from now on",
+                     allowHelp: "Let each of these programs read and change every file in \(shown) from now on",
                      folder: folder)
     }
 
-    /// The narrowest of the question's folders that three or more waiting file questions fall in.
-    static func burst(of item: ProtectionAsk, in waiting: [ProtectionAsk], folders: [String]) -> (String, [ProtectionAsk])? {
-        guard item.area == .files, item.op == .open else { return nil }
+    /// The narrowest of the question's folders that three or more waiting file questions fall in. A secret, and a
+    /// program that shouldn't get a folder along with others (a shell, an interpreter, a download), keep their own
+    /// question.
+    static func burst(of item: ProtectionAsk, in waiting: [ProtectionAsk], folders: [String],
+                      together: (ProtectionAsk) -> Bool = { _ in true }) -> (String, [ProtectionAsk])? {
+        func joins(_ ask: ProtectionAsk) -> Bool {
+            ask.area == .files && ask.op == .open && !ask.escapes && !ProtectionMonitor.isSecret(ask.event) && together(ask)
+        }
+        guard joins(item) else { return nil }
         for folder in folders {
-            let inside = waiting.filter { $0.area == .files && $0.op == .open && !$0.escapes && AccessRules.covers(folder, $0.event.target) }
+            let inside = waiting.filter { joins($0) && AccessRules.covers(folder, $0.event.target) }
             if inside.count >= 3 { return (folder, inside) }
         }
         return nil
@@ -109,9 +116,11 @@ typealias ProtectionQuestionsPanel = QuestionInboxPanel<ProtectionAsk, Protectio
         expiry?.invalidate()
         expiry = nil
         guard let next = protection.nextDue() else { return }
-        expiry = Timer.scheduledTimer(withTimeInterval: max(0.05, next.timeIntervalSinceNow), repeats: false) { [weak self] _ in
+        let timer = Timer(timeInterval: max(0.05, next.timeIntervalSinceNow), repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.expireDue() }
         }
+        RunLoop.main.add(timer, forMode: .common)               // also while an alert or a menu is open
+        expiry = timer
     }
 
     func expireDue(now: Date = Date()) {

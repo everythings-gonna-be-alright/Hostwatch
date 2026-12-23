@@ -4,11 +4,22 @@ import Foundation
 /// every hold. A build or an agent opens the same files many times a second, and each hold used to be a card of its
 /// own, answered one by one or blocked when time ran out.
 extension ProtectionMonitor {
-    /// The waiting question this hold repeats, if any.
+    /// The waiting question this hold repeats, if any. A secret only repeats a question about the same file: an answer
+    /// about one key says nothing about the next.
     func question(repeatedBy ask: ProtectionAsk) -> Int? {
         guard !ask.event.signatureKey.isEmpty else { return nil }         // not judged yet: nothing to compare
         return prompts.first { $0.area == ask.area && $0.event.signatureKey == ask.event.signatureKey
-            && $0.op == ask.op && $0.escapes == ask.escapes && $0.projectsHere == ask.projectsHere }?.id
+            && $0.op == ask.op && $0.escapes == ask.escapes && $0.projectsHere == ask.projectsHere
+            && ($0.event.target == ask.event.target || !Self.isSecret($0.event) && !Self.isSecret(ask.event)) }?.id
+    }
+
+    /// Joins a waiting question: its card counts one more and names the file, and its answer settles this hold too.
+    func join(_ ask: ProtectionAsk, to id: Int) {
+        repeats[id, default: []].append(ask)
+        guard let i = prompts.firstIndex(where: { $0.id == id }) else { return }
+        prompts[i].repeats += 1
+        let file = ask.event.target
+        if ask.area == .files, file != prompts[i].event.target, !prompts[i].alsoFiles.contains(file) { prompts[i].alsoFiles.append(file) }
     }
 
     /// The repeats of a question, settled as it was: `allow`, and how long the collector may reuse the answer.
@@ -33,7 +44,7 @@ extension ProtectionMonitor {
         guard let (leader, i) = repeats.lazy.compactMap({ l, asks in asks.firstIndex { $0.id == id && !$0.reactive }.map { (l, $0) } }).first
         else { return false }
         if engine.pause(pid: pid, path: Self.subject(repeats[leader]![i].event)) { repeats[leader]![i].reactive = true }
-        else { repeats[leader]!.remove(at: i) }
+        else { wentOn(repeats[leader]!.remove(at: i)) }
         return true
     }
 

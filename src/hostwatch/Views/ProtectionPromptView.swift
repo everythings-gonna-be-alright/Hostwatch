@@ -22,6 +22,15 @@ struct ProtectionPromptView: View {
     var trustProjects: () -> Void = {}
     let respond: (ProtectionMonitor.PromptAnswer) -> Void
 
+    /// How often it was asked while waiting, and the other files the answer covers.
+    static func repeated(_ ask: ProtectionAsk) -> String {
+        let times = "Asked \(ask.repeats + 1) times while waiting"
+        guard !ask.alsoFiles.isEmpty else { return times + ". Your answer covers each one." }
+        let names = ask.alsoFiles.prefix(3).map { ($0 as NSString).lastPathComponent }
+        let more = ask.alsoFiles.count - names.count
+        return times + ". Your answer also covers " + names.joined(separator: ", ") + (more > 0 ? " and \(more) more." : ".")
+    }
+
     /// "curl wants to run", "python3 wants to read SSH keys": also the deck's "Next:" line.
     static func title(_ ask: ProtectionAsk, place: String?) -> String {
         let name = ask.event.name
@@ -50,7 +59,7 @@ struct ProtectionPromptView: View {
         } detail: {
             Text(ask.reason).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if ask.repeats > 0 {
-                Text("Asked \(ask.repeats + 1) times while waiting. Your answer covers each one.")
+                Text(Self.repeated(ask))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if let what = ask.op.sentence(other: ask.other, into: ask.into) {

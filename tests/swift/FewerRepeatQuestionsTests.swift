@@ -168,6 +168,26 @@ import Testing
         #expect(m.prompts.count == 2 && m.prompts.allSatisfy { $0.repeats == 0 })
     }
 
+    /// Files of one pattern share a question, and the card names them. A secret's answer is about that file only.
+    @Test func aSecretRepeatsOnlyItself() {
+        let (m, _) = monitor()
+        let root = NSHomeDirectory() + "/git/rh-app/src"            // never on disk: files there share a folder's pattern
+        m.customPlaces = [CustomPlace(path: root, isFolder: true)]
+        m.fileMode = .ask
+        m.projectFacts = nil
+        for (n, name) in ["a.ts", "b.ts", ".env", ".env", "server.pem"].enumerated() {
+            let e = ActivityEvent(kind: .file, time: "12:00:00", pid: 80 + n, ppid: 9, name: "esbuild", proc: "/usr/local/bin/esbuild",
+                                  target: root + "/" + name, extra: "r", parent: "/bin/zsh")
+            m.handleAsk(ProtectionAsk(id: n + 1, event: e, area: .files, reason: "", group: nil,
+                                      deadline: Date().addingTimeInterval(30)), status: .unclassified)
+        }
+        #expect(m.prompts.map(\.id) == [1, 3, 5] && m.prompts.map(\.repeats) == [1, 1, 0])
+        #expect(m.prompts.map(\.alsoFiles) == [[root + "/b.ts"], [], []])
+        #expect(ProtectionPromptView.repeated(m.prompts[0]) == "Asked 2 times while waiting. Your answer also covers b.ts.")
+        #expect(ProtectionPromptView.repeated(m.prompts[1]) == "Asked 2 times while waiting. Your answer covers each one.")
+        for id in [1, 3, 5] { m.respond(id, .blockOnce) }
+    }
+
     /// Out of time: the collector decides each hold it keeps by the mode, the repeats included. None is let go here.
     @Test func noAnswerLetsNoRepeatGo() {
         let (m, box) = monitor()

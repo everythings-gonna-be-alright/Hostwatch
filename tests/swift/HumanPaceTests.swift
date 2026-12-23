@@ -90,6 +90,73 @@ import Testing
         #expect(m.prompts.isEmpty && s.sent.map(\.1) == [SIGSTOP, SIGKILL])
     }
 
+    /// Another program waiting on the same question wasn't stopped: it takes the question over.
+    @Test func aStopLeavesOtherProgramsTheirQuestion() {
+        let (m, _, s) = monitor()
+        func launch(_ pid: Int, _ parent: String) -> ActivityEvent {
+            ActivityEvent(kind: .exec, time: "12:00:00", pid: pid, ppid: 9, name: "curl", proc: "/usr/bin/curl", target: "/usr/bin/curl",
+                          extra: "", parent: parent)
+        }
+        var a = launch(71, "/bin/zsh"), b = launch(71, "/usr/local/bin/other")
+        m.consider(&a, status: .unclassified)
+        m.consider(&b, status: .unclassified)                       // one program, two questions
+        #expect(m.prompts.count == 2)
+        var repeated = ProtectionAsk(id: 900, event: launch(72, "/usr/local/bin/other"), area: .launches, reason: "", group: nil, deadline: Date())
+        repeated.reactive = true
+        #expect(m.engine.pause(pid: 72, path: "/usr/bin/curl"))
+        m.join(repeated, to: m.prompts[1].id)
+        m.respond(m.prompts[0].id, .blockOnce)
+        #expect(m.prompts.map(\.id) == [900] && m.prompts.first?.repeats == 0 && (m.prompts.first?.deadline ?? .distantPast) > Date())
+        #expect(!s.sent.contains { $0.0 == 72 && $0.1 == SIGKILL })
+        m.respond(900, .allowOnce)
+        #expect(s.sent.contains { $0.0 == 72 && $0.1 == SIGCONT })
+    }
+
+    /// Letting it go would run it on: a terminal, another user's program.
+    @Test func whatCantBePausedIsNotLetGo() {
+        let (m, box, _) = monitor()
+        m.engine.inspect = { _ in ProcessFacts(uid: 0, path: "/usr/bin/curl") }
+        hold(m, 1); hold(m, 2)
+        m.respond(1, .blockOnce)
+        #expect(!m.waitsForYou(m.prompts[0]))                       // the card counts down
+        m.tick(now: Date().addingTimeInterval(9.5))
+        #expect(box.deferred.isEmpty && m.prompts.map(\.id) == [2])
+    }
+
+    @Test func whatWentOnUnpausedIsLogged() {
+        let (m, _, _) = monitor()
+        var logged: [ProtectionAsk] = []
+        m.onExpired = { logged.append($0) }
+        hold(m, 1)
+        m.engine.inspect = { _ in nil }                             // gone, or not pausable, when the word comes
+        m.collectorLate(id: 1, pid: 6001)
+        #expect(m.prompts.isEmpty && logged.map(\.id) == [1] && logged.first?.reactive == true)
+        #expect(m.findings.values.contains { $0.reason.contains("couldn't be paused") && !$0.enforced })
+    }
+
+    /// Block pressed after the collector let it go, before its word came: the program is stopped when it does.
+    @Test func aBlockDuringTheHandOverStopsIt() {
+        let (m, box, s) = monitor()
+        hold(m, 1); hold(m, 2)
+        m.respond(1, .allowOnce)
+        m.tick(now: Date().addingTimeInterval(9.5))
+        #expect(box.deferred == [2])
+        m.respond(2, .blockOnce)
+        m.collectorLate(id: 2, pid: 6002)
+        #expect(s.sent.contains { $0.0 == 6002 && $0.1 == SIGKILL })
+        m.collectorLate(id: 1, pid: 6001)                           // the one you allowed goes on
+        #expect(!s.sent.contains { $0.0 == 6001 })
+    }
+
+    @Test func aSecretIsHeldNotLetGo() {
+        let (m, _, _) = monitor()
+        m.fileMode = .ask
+        for path in [NSHomeDirectory() + "/.ssh/id_ed25519", "/Users/me/git/app/.env"] {
+            #expect(!m.mayWait(file(1, "/usr/local/bin/tool", path)), "\(path)")
+        }
+        #expect(m.mayWait(file(1, "/usr/local/bin/tool", "/Users/me/git/app/a.ts")))
+    }
+
     @Test func aProgramGoesOnWhenItsLastQuestionIsAnswered() {
         let (m, _, s) = monitor()
         #expect(m.engine.pause(pid: 77, path: "/usr/bin/curl") && m.engine.pause(pid: 77, path: "/usr/bin/curl"))
@@ -114,6 +181,12 @@ import Testing
         #expect(ProtectionQuestions.burst(of: waiting[0], in: waiting, folders: [p + "/src", p])?.0 == p)
         #expect(ProtectionQuestions.burst(of: waiting[0], in: waiting, folders: [p + "/src", p])?.1.map(\.id) == [1, 2, 3])
         #expect(ProtectionQuestions.burst(of: waiting[0], in: Array(waiting.prefix(2)), folders: [p]) == nil)
+        // A secret and a shell keep their own question.
+        let mixed = waiting + [file(5, "/opt/vite", p + "/.env"), file(6, "/bin/zsh", p + "/e.ts")]
+        let ordinary: (ProtectionAsk) -> Bool = { ProtectionMonitor.isDeveloperTool($0.event.proc, quarantined: { _ in false }) }
+        #expect(ProtectionQuestions.burst(of: mixed[0], in: mixed, folders: [p], together: ordinary)?.1.map(\.id) == [1, 2, 3])
+        #expect(ProtectionQuestions.burst(of: mixed[4], in: mixed, folders: [p], together: ordinary) == nil)
+        #expect(ProtectionQuestions.burst(of: mixed[5], in: mixed, folders: [p], together: ordinary) == nil)
     }
 
     // MARK: Your developer tools in a project
@@ -145,6 +218,8 @@ import Testing
         #expect(box.answers[5] == true && m.prompts.isEmpty)        // until you quit, without a question
         m.handleAsk(file(6, "/usr/bin/python3", root + "/app/x"), status: .unclassified)
         #expect(box.answers[6] == nil)                               // an interpreter is still asked
-        m.respond(6, .blockOnce)
+        m.handleAsk(file(7, "/usr/local/bin/rollup", root + "/app/.env"), status: .unclassified)
+        #expect(box.answers[7] == nil && m.prompts.first { $0.id == 7 }.map { m.toolsOffer($0) == nil } == true)   // so is a secret
+        for id in [6, 7] { m.respond(id, .blockOnce) }
     }
 }

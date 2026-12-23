@@ -81,6 +81,7 @@ final class GlassPanel: NSPanel {
         panel.level = .floating
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
+        panel.worksWhenModal = true                     // a program is held: answerable while an alert is open
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentViewController = host
         return panel

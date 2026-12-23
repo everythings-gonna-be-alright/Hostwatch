@@ -17,6 +17,7 @@ import Testing
         f.quarantined = { _ in false }
         f.isFolder = { ["/Users/me/git", "/Users/me/git/other"].contains($0) }
         f.brewed = { $0.hasPrefix("/opt/homebrew/") }
+        f.settled = { _ in true }
         return f
     }
 
@@ -43,8 +44,24 @@ import Testing
         #expect(!expected("/Users/me/git/other/node_modules/.bin/esbuild", repo + "/a.ts"))   // another project's own
         var f = facts; f.brewed = { _ in false }
         #expect(ProjectTools.expected(program: "/opt/homebrew/bin/node", file: repo + "/a.ts", writes: false, place: place, facts: f) == nil)
+        f = facts; f.settled = { _ in false }                                                  // just put in your home folder
+        for program in ["/Users/me/.local/bin/claude", "/Users/me/.local/share/claude/versions/2.1.0", "/Users/me/.cargo/bin/node"] {
+            #expect(ProjectTools.expected(program: program, file: repo + "/a.ts", writes: false, place: place, facts: f) == nil, "\(program)")
+        }
+        #expect(ProjectTools.expected(program: "/bin/zsh", file: repo + "/a.ts", writes: false, place: place, facts: f) != nil)
         f = facts; f.quarantined = { _ in true }
         #expect(ProjectTools.expected(program: "/bin/zsh", file: repo + "/a.ts", writes: false, place: place, facts: f) == nil)
+    }
+
+    /// A week from its last change, whatever date the file claims.
+    @Test func aBackdatedProgramIsStillNew() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("settled-\(UUID().uuidString)")
+        try Data("x".utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let old = Date().addingTimeInterval(-90 * 86_400)
+        try FileManager.default.setAttributes([.creationDate: old, .modificationDate: old], ofItemAtPath: url.path)
+        #expect(!ProjectTools.unchangedForAWeek(url.path) && !ProjectTools.settled(url.path))
+        #expect(ProjectTools.unchangedForAWeek(url.path, now: Date().addingTimeInterval(8 * 86_400)))
     }
 
     @Test func secretsAndCodeForLaterAreAsked() {

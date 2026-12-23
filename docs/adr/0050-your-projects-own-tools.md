@@ -14,10 +14,12 @@ when you asked for that.
   The place must hold the repository: a folder you protect inside one stays yours to guard.
 - **Its tools:**
   - your shells and git,
-  - your coding agent, from where it installs itself,
+  - your coding agent, from where it installs itself, when it's settled,
   - interpreters and toolchains from macOS, Apple's developer tools or a package manager (Homebrew only with its
-    install record),
+    install record, one in your home folder when it's settled),
   - the project's own programs (`node_modules`, `.venv`, `.build`, `target`), in that project only.
+- **Settled:** signed by a developer, or unchanged for a week. Anything running as you can write in your home folder,
+  so a path there proves nothing. The week counts from the file's change time, which a program can't set back.
 - **Lookups:** these tools may list a folder anywhere in the place, and read the settings files tools look for up
   the tree (`package.json`, `tsconfig.json`, `go.mod`). A project's own program only above its project.
 

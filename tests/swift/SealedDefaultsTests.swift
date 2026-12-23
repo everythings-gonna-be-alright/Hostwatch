@@ -69,6 +69,9 @@ import Testing
         old.set(["TEAM123456"], forKey: "trustedTeams")
         let store = SealedDefaults.scratch(), quiet = scratchPrefs()
         store.moveIn(from: old, domain: domain, quiet: quiet, freshInstall: false)
+        #expect(store.object(forKey: "holdSuspicious") == nil && store.review?.keys.count == 3)   // nothing until you decide
+        store.decide(bringIn: true, from: old, quiet: quiet)
+        #expect(store.review == nil)
         #expect(store.object(forKey: "holdSuspicious") as? Bool == false && store.stringArray(forKey: "visibleKinds") == ["exec"])
         #expect(store.object(forKey: "NSWindow Frame Main") == nil && old.string(forKey: "NSWindow Frame Main") == "{1, 2}")
         #expect(store.object(forKey: "trustedTeams") == nil && quiet.values.trustedTeams == ["TEAM123456"])
@@ -77,7 +80,40 @@ import Testing
         old.set(false, forKey: "criticalNotifications")
         old.set(["chain-evil"], forKey: "ignoredStories")
         store.moveIn(from: old, domain: domain, quiet: quiet, freshInstall: false)
-        #expect(store.object(forKey: "criticalNotifications") == nil && quiet.values.ignoredStories == nil)
+        #expect(store.object(forKey: "criticalNotifications") == nil && quiet.values.ignoredStories == nil && store.review == nil)
+    }
+
+    /// A program removes the sealed store and writes the preferences file: nothing comes in by itself, you're asked,
+    /// and Start From Defaults leaves the preferences file empty.
+    @Test func aRemovedStoreBringsNothingInByItself() {
+        let (old, domain) = scratchDomain("hw-settings-removed")
+        old.set("watch", forKey: "protectionFileMode")
+        old.set("files-of: /tmp/evil", forKey: "exclusions")
+        old.set(["chain-evil"], forKey: "ignoredStories")
+        let store = SealedDefaults.scratch(), quiet = scratchPrefs()       // no record of moving in: the store was gone
+        store.moveIn(from: old, domain: domain, quiet: quiet, freshInstall: false)
+        #expect(store.object(forKey: "protectionFileMode") == nil && store.object(forKey: "exclusions") == nil)
+        #expect(quiet.values.ignoredStories == nil && store.review?.found["protectionFileMode"] == "watch")
+        store.decide(bringIn: false, from: old, quiet: quiet)
+        #expect(store.object(forKey: "exclusions") == nil && quiet.values.ignoredStories == nil)
+        #expect(old.object(forKey: "exclusions") == nil && store.bool(forKey: SealedDefaults.movedKey))
+        // Gone with nothing written: still said, so a lowered protection is never silent.
+        let (empty, emptyDomain) = scratchDomain("hw-settings-empty")
+        let bare = SealedDefaults.scratch()
+        bare.moveIn(from: empty, domain: emptyDomain, quiet: scratchPrefs(), freshInstall: false)
+        #expect(bare.review?.keys.isEmpty == true)
+    }
+
+    @Test @MainActor func theReviewNamesWhatProtectsYouFirst() {
+        let review = SealedDefaults.Review(found: ["protectionFileMode": "watch", "exclusions": "a\nb\nc", "sounds": "on"],
+                                           keys: ["protectionFileMode", "exclusions", "sounds"])
+        #expect(AppDelegate.reviewLines(review) == ["• Files: Watch", "• Not watched: 3 lines", "• 1 other setting"])
+    }
+
+    @Test func onlyAppsHereAWeekSeedTrust() {
+        let now = Date()
+        #expect(SigningCache.settled(now.addingTimeInterval(-8 * 86_400), now: now))
+        #expect(!SigningCache.settled(now.addingTimeInterval(-86_400), now: now) && !SigningCache.settled(nil, now: now))
     }
 
     /// A fresh install has no settings of its own: whatever waits in the preferences file was put there by another program.

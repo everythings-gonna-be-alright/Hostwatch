@@ -14,6 +14,9 @@ enum ProjectTools {
         var isFolder: @Sendable (String) -> Bool = { var d: ObjCBool = false; return FileManager.default.fileExists(atPath: $0, isDirectory: &d) && d.boolValue }
         /// A Homebrew program carries its formula's install record.
         var brewed: @Sendable (String) -> Bool = ProjectTools.brewed
+        /// A program in your home folder, where anything running as you can write: signed by a developer, or
+        /// untouched for a week.
+        var settled: @Sendable (String) -> Bool = ProjectTools.settled
     }
 
     enum Tool: Equatable { case shell, git, agent, toolchain, project }
@@ -41,7 +44,7 @@ enum ProjectTools {
         let home = facts.home
         let tool: Tool?
         if CodingAgent.of(program) != nil {
-            tool = agentHomes.contains { program.hasPrefix(home + $0) } || installed(program, facts: facts) ? .agent : nil
+            tool = agentHomes.contains { program.hasPrefix(home + $0) } && facts.settled(program) || installed(program, facts: facts) ? .agent : nil
         } else if name == "git" {
             tool = installed(program, facts: facts) ? .git : nil
         } else if shells.contains(name) {
@@ -66,11 +69,25 @@ enum ProjectTools {
     static let appleDeveloper = ["/Library/Developer/CommandLineTools/", "/Applications/Xcode.app/Contents/Developer/",
                                  "/Applications/Xcode-beta.app/Contents/Developer/"]
 
-    /// macOS's own, Apple's developer tools, or a package manager's (Homebrew with its install record).
+    /// macOS's own, Apple's developer tools, or a package manager's (Homebrew with its install record, one in your home
+    /// folder when it's settled).
     static func installed(_ program: String, facts: Facts) -> Bool {
         if SignatureBuilder.isSealedSystem(program) || appleDeveloper.contains(where: program.hasPrefix) { return true }
         if LaunchKinds.packageRoots.contains(where: program.hasPrefix) { return facts.brewed(program) }
-        return LaunchKinds.homePackageRoots.contains { program.hasPrefix(facts.home + $0) }
+        return LaunchKinds.homePackageRoots.contains { program.hasPrefix(facts.home + $0) } && facts.settled(program)
+    }
+
+    /// Developer ID signed, or the file unchanged for a week. The change time, unlike the dates a program can set on
+    /// its own file, starts again with every write, rename or date change.
+    @Sendable static func settled(_ program: String) -> Bool {
+        if let id = SigningCache.shared.identity(program), id.signed, !id.adhoc, id.valid != false, id.teamID != nil { return true }
+        return unchangedForAWeek(program)
+    }
+
+    static func unchangedForAWeek(_ file: String, now: Date = Date()) -> Bool {
+        var s = stat()
+        guard stat(file, &s) == 0 else { return false }
+        return SigningCache.settled(Date(timeIntervalSince1970: TimeInterval(s.st_ctimespec.tv_sec)), now: now)
     }
 
     /// A program the project carries: its packages' binaries, its virtual environment, its builds.

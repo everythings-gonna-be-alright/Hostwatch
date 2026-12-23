@@ -92,6 +92,8 @@ struct ProtectionAsk: Identifiable, Sendable {
     var again = false
     /// Held again while this question waited: the same answer settles them (`ProtectionMonitor.join`).
     var repeats = 0
+    /// The other files those holds were about: the card names them.
+    var alsoFiles: [String] = []
     /// When it was first held: a clock that waits for you still ends `ReactiveEnforcer.longestPause` after it (+Pace).
     var asked = Date()
     /// Hostwatch asked the collector to let it go and pause it instead, as you were answering (+Pace).
@@ -652,13 +654,7 @@ final class ProtectionMonitor: ObservableObject {
         }
     }
 
-    /// Joins a waiting question: its card counts one more, and its answer settles this hold too (+Repeats).
-    func join(_ ask: ProtectionAsk, to id: Int) {
-        repeats[id, default: []].append(ask)
-        if let i = prompts.firstIndex(where: { $0.id == id }) { prompts[i].repeats += 1 }
-    }
-
-    private func noteVerdict(_ id: Int, _ v: ProtectionVerdict, _ path: String) {
+    func noteVerdict(_ id: Int, _ v: ProtectionVerdict, _ path: String) {
         collectorVerdicts[id] = (v, path)
         if collectorVerdicts.count > 200, let oldest = collectorVerdicts.keys.min() { collectorVerdicts[oldest] = nil }
     }
@@ -673,7 +669,9 @@ final class ProtectionMonitor: ObservableObject {
                 prompts[i].reactive = true
                 prompts[i].deadline = Date().addingTimeInterval(ReactiveEnforcer.pauseTimeout)
             } else {
-                settleRepeats(of: prompts.remove(at: i).id, allow: true)    // it went on: so do its repeats
+                let ask = prompts.remove(at: i)
+                wentOn(ask)
+                settleRepeats(of: ask.id, allow: true)                      // it went on: so do its repeats
             }
             onPromptsChange?()
         } else if let v = collectorVerdicts[id], v.verdict == .block {
@@ -753,6 +751,10 @@ final class ProtectionMonitor: ObservableObject {
         if choice.allows, presence.waits("let \(prompts[i].event.name) go on", confirmed: confirmed,
                                          then: { [weak self] in self?.respond(id, choice, confirmed: true) }) { return }
         let ask = prompts.remove(at: i)
+        // The collector may have let it go a moment before your Block: its late word then stops it (`collectorLate`).
+        if !choice.allows {
+            for held in [ask] + (repeats[id] ?? []) where !held.reactive { noteVerdict(held.id, .block, Self.subject(held.event)) }
+        }
         settleRepeats(of: id, allow: choice.allows,
                       reuse: choice == .block ? 60 : choice == .alwaysAllow || choice.isFolder ? 300 : 0)
         onAnswered?(ask, choice)

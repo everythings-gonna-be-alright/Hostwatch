@@ -10,9 +10,9 @@
 
 - **The AI's repeated allows stick** – the third time in a row the AI lets the same thing through, it becomes the AI's decision. Docker to GitHub stops waiting for the model every time. You can still overturn it.
 - **Your projects' own tools, if you want** – an optional switch per protected folder: your repositories there are worked on by your shells, git, coding agent and toolchains without a question. A question it would have spared offers to turn it on. Strangers and the project's secrets are still asked about.
-- **Questions at a human pace** – while you answer, the others wait instead of running out and blocking, a folder's burst is one answer, and after three programs in one folder you can let your developer tools in until you quit.
+- **Questions at a human pace** – while you answer, the others wait instead of running out and blocking, a folder's burst is one answer, and after three programs in one folder you can let your developer tools in until you quit. Secrets always keep their own question.
 - **Far fewer repeat questions** – the same hold again joins its waiting question, a launch you decided counts whoever started it, and identical copies of a program (esbuild in each project) are asked about once.
-- **Another program can't silence or reconfigure Hostwatch** – every setting is now encrypted, not in the preferences file any program of yours could write.
+- **Another program can't silence or reconfigure Hostwatch** – every setting is now encrypted, not in the preferences file any program of yours could write. Deleting the settings brings nothing in by itself: you see what was found and choose.
 - **Settings switches pages at once** – Threat Lists asked the Keychain each time it drew and froze the window for seconds going to it or away from it. Radio buttons on Models are back on one line.
 - **api.github.com, docs.rs and jsDelivr aren't called malware** – a threat list naming GitHub's own hosts, Rust's documentation site or a public package CDN no longer flags gh, Claude or your browser.
 

@@ -60,6 +60,15 @@ final class ReactiveEnforcer {
         return true
     }
 
+    /// Whether a program the collector still holds could be paused once it's let go. A held launch still shows the
+    /// program that started it, so its path is checked only for a file.
+    func couldPause(pid: Int, path: String, launching: Bool) -> Bool {
+        guard launching else { return mayAct(pid: pid, path: path) }
+        let p = Int32(clamping: pid)
+        guard p > 1, p != getpid(), !ProcessSafety.isProtected(path) else { return false }
+        return inspect(p).map { $0.uid == getuid() } ?? true
+    }
+
     /// Stops it for good. False when it may not be acted on (or is gone already).
     @discardableResult
     func stop(pid: Int, path: String) -> Bool {

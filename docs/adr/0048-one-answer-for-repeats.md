@@ -14,6 +14,7 @@ answer already given. Three causes:
 
 1. **A repeat joins its question** (`ProtectionMonitor.join`). A hold with the same pattern, area and operation as a
    waiting question adds to its count ("Asked 3 times"). Its answer settles every hold, with the same reuse time.
+   The card names the other files it covers. A secret joins only a question about the same file.
    Out of time, the collector decides each hold by the mode, as before. A paused one goes on, as its question does.
 2. **A launch decision counts whoever started it** (`DecisionCarry.launch`). For a pattern nobody decided, your
    decision on the same command from another starter answers. A Block always carries. An Allow doesn't carry onto a

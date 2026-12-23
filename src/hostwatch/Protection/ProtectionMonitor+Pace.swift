@@ -16,14 +16,21 @@ extension ProtectionMonitor {
     }
 
     /// Whether this question's clock may wait for you. Not in Strict, where a hold you didn't answer is blocked, and
-    /// not a copy or link that gives the file a name elsewhere: letting it go would make the copy.
+    /// not a copy or link that gives the file a name elsewhere: letting it go would make the copy. Nor a secret:
+    /// letting it go opens it.
     func mayWait(_ ask: ProtectionAsk) -> Bool {
-        ask.reactive || (mode(ask.area) != .strict && ask.op == .open && !ask.escapes)
+        ask.reactive || (mode(ask.area) != .strict && ask.op == .open && !ask.escapes && !Self.isSecret(ask.event))
+    }
+
+    /// A file in a sensitive place (SSH keys, credentials, browsers…), or a project's secret (.env, a key).
+    nonisolated static func isSecret(_ e: ActivityEvent) -> Bool {
+        e.kind == .file && (ProtectionPolicy.label(of: e.signaturePattern) != nil || ProjectTools.isSecret(e.target))
     }
 
     /// Its clock waits for you right now: the card says so instead of counting down.
     func waitsForYou(_ ask: ProtectionAsk, now: Date = Date()) -> Bool {
         answering(at: now) && mayWait(ask) && now < ask.asked.addingTimeInterval(ReactiveEnforcer.longestPause)
+            && (ask.reactive || ask.deferring || mayPause(ask))
     }
 
     /// When the window's timer looks again: a deadline, or a moment before a collector hold's.
@@ -49,8 +56,8 @@ extension ProtectionMonitor {
         }
         if answering(at: now) {
             for (leader, asks) in repeats {
-                for (i, ask) in asks.enumerated() where !ask.reactive && !ask.deferring && waitsForYou(ask, now: now)
-                    && ask.deadline.addingTimeInterval(-Self.deferLead) <= now && mayPause(ask.event.pid) {
+                for (i, ask) in asks.enumerated() where !ask.reactive && !ask.deferring && ask.deadline.addingTimeInterval(-Self.deferLead) <= now
+                    && waitsForYou(ask, now: now) {
                     repeats[leader]?[i].deferring = true
                     deferHold?(ask.id)
                 }
@@ -68,25 +75,55 @@ extension ProtectionMonitor {
             prompts[i].deadline = min(last, now.addingTimeInterval(ReactiveEnforcer.pauseTimeout))
             return prompts[i].deadline > now
         }
-        guard !prompts[i].deferring, mayPause(prompts[i].event.pid) else { return false }
+        guard !prompts[i].deferring else { return false }
         prompts[i].deferring = true
         deferHold?(id)
         return true
     }
 
-    /// Let go early only what can be paused at once: past `ReactiveEnforcer.maxPaused` programs it would run on
-    /// unpaused, so it's blocked at its deadline as before. Counts the ones on their way back from the collector.
-    private func mayPause(_ pid: Int) -> Bool {
+    /// Let go early only what can be paused at once. A terminal, another user's program, or one past
+    /// `ReactiveEnforcer.maxPaused` would run on, so it's blocked at its deadline as before. Counts the ones on their
+    /// way back from the collector.
+    private func mayPause(_ ask: ProtectionAsk) -> Bool {
+        let pid = ask.event.pid
+        guard engine.couldPause(pid: pid, path: Self.subject(ask.event), launching: ask.area == .launches) else { return false }
         if engine.holds(pid) { return true }
         let coming = Set((prompts + repeats.values.joined()).filter { $0.deferring && !$0.reactive }.map(\.event.pid))
         return coming.contains(pid) || engine.pausedCount + coming.count < ReactiveEnforcer.maxPaused
     }
 
-    /// You stopped a paused program: its other questions are about a program that's gone.
-    func stopped(pid: Int) {
+    /// The collector let it go and it couldn't be paused: it's running, and the log and its finding say so.
+    func wentOn(_ ask: ProtectionAsk) {
+        var gone = ask
+        gone.reactive = true                                     // logged as let go, not as blocked by macOS
+        onExpired?(gone)
+        record(area: ask.area, event: ask.event,
+               decision: .init(verdict: .ask, reason: "it went on before you answered: it couldn't be paused", group: ask.group),
+               verdict: .ask, enforced: false)
+    }
+
+    /// You stopped a paused program: its other questions are about a program that's gone. Another program waiting on
+    /// one of them wasn't stopped, so it takes the question over.
+    func stopped(pid: Int, now: Date = Date()) {
+        let before = prompts.map(\.id)
+        defer { if prompts.map(\.id) != before { onPromptsChange?() } }
         for other in prompts where other.reactive && other.event.pid == pid {
-            prompts.removeAll { $0.id == other.id }
-            settleRepeats(of: other.id, allow: false)
+            guard let i = prompts.firstIndex(where: { $0.id == other.id }) else { continue }
+            var rest = repeats.removeValue(forKey: other.id) ?? []
+            for ask in rest where ask.event.pid == pid && !ask.reactive { answer?(ask.id, false, 0) }
+            rest.removeAll { $0.event.pid == pid }
+            guard !rest.isEmpty else { prompts.remove(at: i); continue }
+            var next = other                                     // the same card: its reason, place and the AI's view
+            let first = rest.removeFirst()
+            (next.id, next.event, next.reactive, next.deferring) = (first.id, first.event, first.reactive, first.deferring)
+            (next.asked, next.deadline, next.checking) = (first.asked, first.deadline, false)
+            if first.reactive {
+                next.deadline = min(first.asked.addingTimeInterval(ReactiveEnforcer.longestPause),
+                                    now.addingTimeInterval(ReactiveEnforcer.pauseTimeout))
+            }
+            (next.repeats, next.alsoFiles) = (0, [])
+            prompts[i] = next
+            for ask in rest { join(ask, to: next.id) }
         }
     }
 
@@ -107,9 +144,10 @@ extension ProtectionMonitor {
         return tool
     }
 
-    /// Goes on without a question: a file in a folder you let your developer tools into, opened by one of them.
+    /// Goes on without a question: a file in a folder you let your developer tools into, opened by one of them. Never a
+    /// secret.
     func toolsGoOn(_ area: ProtectionArea, _ e: ActivityEvent, escapes: Bool = false, op: HoldOp = .open) -> Bool {
-        guard area == .files, !escapes, op == .open, toolFolders.contains(where: { AccessRules.covers($0, e.target) })
+        guard area == .files, !escapes, op == .open, !Self.isSecret(e), toolFolders.contains(where: { AccessRules.covers($0, e.target) })
         else { return false }
         return developerTool(e.proc)
     }
@@ -119,7 +157,7 @@ extension ProtectionMonitor {
     /// The folder this question offers your developer tools: you let three programs into it this session. The
     /// narrowest, when several cover the file.
     func toolsOffer(_ ask: ProtectionAsk) -> (folder: String, programs: Int)? {
-        guard ask.area == .files, !ask.escapes, ask.op == .open else { return nil }
+        guard ask.area == .files, !ask.escapes, ask.op == .open, !Self.isSecret(ask.event) else { return nil }
         let folders = folderAllows.filter { $0.value.count >= Self.toolsOffer && !toolFolders.contains($0.key)
             && AccessRules.covers($0.key, ask.event.target) }
         guard let best = folders.max(by: { $0.key.count < $1.key.count }), developerTool(ask.event.proc) else { return nil }

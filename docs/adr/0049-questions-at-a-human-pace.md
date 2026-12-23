@@ -15,10 +15,11 @@ person reached it.
    - A question waits for `ReactiveEnforcer.longestPause` (180 s) at most. The watchdog and the collector's hold
      limit wait as long.
    - One paused program can carry several questions. It goes on when the last is answered, and a Block stops it
-     at once.
+     at once. Another program waiting on one of them takes the question over.
+   - A Block pressed while a hold is handed over stops the program when the collector's word comes.
 2. **A folder's burst is one answer.** When three or more waiting file questions fall in one of the front question's
    folders, the footer answers them together: *Block All Once*, or *Allow All in Folder* (Always Allow in Folder for
-   each program, Touch ID once).
+   each program, Touch ID once). Shells, interpreters, downloads and secrets keep their own question.
 3. **Your developer tools in a project.** After you let three programs into one folder this session, a question
    there offers *Allow Developer Tools Here*. Until you quit, file opens there by programs that aren't shells,
    interpreters or LOLBins, from temp or Downloads, or downloaded go on without a question. It is kept in memory
@@ -28,6 +29,10 @@ person reached it.
 
 - Strict keeps the hold, and it's blocked at macOS's deadline, as you chose there.
 - A copy, link or move that names a protected file elsewhere is never let go early: that would make the copy.
+- A secret is never let go early: a file in a sensitive place (SSH keys, credentials, browsers), or a project's env
+  file or key. Developer tools let into a folder are still asked about it.
+- Only what can be paused is let go early. A terminal or another user's program is held to the deadline. One that
+  goes on unpaused anyway is logged as *No Answer: Went On*.
 - A file let go early has been opened before the pause. Block stops the program, as for any paused question.
 
 **Rejected.**

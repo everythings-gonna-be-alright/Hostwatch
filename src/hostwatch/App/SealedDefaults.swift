@@ -185,24 +185,60 @@ final class SealedDefaults: UserDefaults {   // `values`, `registered`, `dirty`,
     /// Set once the preferences file was emptied into this store: it is never read again.
     static let movedKey = "settingsMovedIn"
 
-    /// Once, after an update from a version that kept settings in the preferences file: they move here and leave
-    /// it, with the quiet choices going to `SealedPreferences`. Never again after, and never on a fresh install
-    /// (the run that made the data key): a value a program wrote to the preferences file is never taken in.
+    /// Settings found when the sealed store had no record of moving in, on a Mac whose data key already existed:
+    /// the first launch after updating from 0.30, or a program that removed the store and wrote the preferences file.
+    /// Hostwatch can't tell these apart, so nothing is taken in until you decide (`decide`, ADR 0046).
+    struct Review: Sendable {
+        /// What the preferences file holds, AppKit's keys left out. Empty: the store was just gone.
+        var found: [String: String]
+        var keys: [String]
+    }
+
+    private var pendingReview: Review?
+    var review: Review? { lock.lock(); defer { lock.unlock() }; return pendingReview }
+
+    /// Once per store: a fresh install (the run that made the data key) takes nothing in. Otherwise what's in the
+    /// preferences file waits for your answer. Deleting the store never brings anything in by itself.
     func moveIn(from defaults: UserDefaults, domain: String, quiet: SealedPreferences, freshInstall: Bool) {
         guard object(forKey: Self.movedKey) == nil else { return }
-        let old = defaults.persistentDomain(forName: domain) ?? [:]
-        let found = old.filter { !Self.isSystemKey($0.key) }
-        if !freshInstall {
-            quiet.migrate(from: defaults)
-            for (key, value) in found where !SealedPreferences.movedKeys.contains(key) && object(forKey: key) == nil {
-                set(value, forKey: key)
+        let found = (defaults.persistentDomain(forName: domain) ?? [:]).filter { !Self.isSystemKey($0.key) }
+        if freshInstall { settle(found.keys, in: defaults); return }
+        let review = Review(found: found.mapValues { Self.describe($0) }, keys: Array(found.keys))
+        lock.lock(); pendingReview = review; lock.unlock()
+    }
+
+    /// Your answer: bring in what the preferences file holds (it's yours, from before), or start from the defaults.
+    /// Either way the preferences file is emptied and you're never asked again.
+    func decide(bringIn: Bool, from defaults: UserDefaults = .standard, quiet: SealedPreferences? = nil) {
+        lock.lock(); let review = pendingReview; pendingReview = nil; lock.unlock()
+        guard let review else { return }
+        if bringIn {
+            (quiet ?? SealedPreferences.shared).migrate(from: defaults)
+            for key in review.keys where !SealedPreferences.movedKeys.contains(key) && object(forKey: key) == nil {
+                if let value = defaults.object(forKey: key) { set(value, forKey: key) }
             }
         }
+        settle(review.keys, in: defaults)
+    }
+
+    /// Marks the move done, then empties the preferences file: removed only once sealed, so a failed write leaves
+    /// them where they were.
+    private func settle(_ keys: some Sequence<String>, in defaults: UserDefaults) {
         set(true, forKey: Self.movedKey)
         flush(sync: true)
-        // Removed only once sealed: a failed write leaves them where they were, for the next launch.
         guard FileManager.default.fileExists(atPath: url.path) else { return }
-        for key in found.keys { defaults.removeObject(forKey: key) }
+        for key in keys { defaults.removeObject(forKey: key) }
+    }
+
+    /// A value as a short line, for the review.
+    static func describe(_ value: Any) -> String {
+        switch value {
+        case let a as [Any]: return a.count == 1 ? "1 entry" : "\(a.count) entries"
+        case let d as [String: Any]: return d.count == 1 ? "1 entry" : "\(d.count) entries"
+        case is Data: return "saved data"
+        case let n as NSNumber where CFGetTypeID(n) == CFBooleanGetTypeID(): return n.boolValue ? "on" : "off"
+        default: return "\(value)"
+        }
     }
 
     /// Settings reset: AppKit's window frames go too.
