@@ -319,7 +319,7 @@ Running Now shows every process running on your Mac at this moment, like Activit
 the quickest way to see what is busy right now and where it came from.
 
 To open it, use the Events tab's switch (**Events · Running Now**), or *View ▸ Running Now* (⌥⌘R). It replaces the
-event list. While the window is on screen, the list refreshes every 3 s.
+event list. While the window is on screen, the list refreshes every 3 s, or every 9 s while you work in another app.
 
 ![Running Now: every running process.](../images/site/running.webp)
 
@@ -999,7 +999,7 @@ Nothing New, reopened or decided by you, a rule, the baseline or an AI is touche
 later isn't routine, the fold goes back to New. The Patterns footer shows the last result.
 
 **Where patterns are saved:** `~/Library/Application Support/Hostwatch/signatures-v2.json`, plus a journal of recent
-changes (`signatures-v2.journal`).
+changes, your decisions among them (`signatures-v2.journal`). Copy both to keep a backup.
 
 ##### No pattern covers a whole area
 
@@ -3888,6 +3888,7 @@ You don't need any of these. The app runs without flags. Run one as
 | `--export-history [file or folder]` | Prints the recorded events as plain JSON lines, for your own scripts or another tool. History is encrypted on disk, so this is the way to read it. Without a path it exports the whole history folder. It asks for Touch ID or your password first. |
 | `--metrics-probe` | Prints three readings of CPU, memory, network and disk, 2 s apart, to compare with Activity Monitor or `top`. |
 | `--mcp` | The read-only MCP server for Claude Code. You don't run it yourself. *Settings ▸ Coding Agents* gives the command that registers it with Claude Code, with its access token (see [MCP server](03-features.md#mcp-server)). |
+| `--help` | Prints these flags. A flag Hostwatch doesn't know prints them too, instead of opening the app. |
 | `--claude-hook` | Claude Code's check before each command. Hostwatch installs it when you turn on the [Claude Code guard](03-features.md#claude-code-guard). |
 
 Every mode that prints or sends what the data key opens asks you first, with Touch ID or your password:

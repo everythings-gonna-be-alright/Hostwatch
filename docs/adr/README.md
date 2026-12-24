@@ -52,3 +52,4 @@ Add one when a change settles a question that the next person (or AI) would othe
 | [0049](0049-questions-at-a-human-pace.md) | Questions at a human pace: the clock waits while you answer, a folder's burst is one answer, your developer tools in a project until you quit |
 | [0050](0050-your-projects-own-tools.md) | Your projects' own tools: in a folder you protect, your repositories are worked on by their shells, git, agent and toolchains without a question, secrets still asked |
 | [0051](0051-ai-allows-stick.md) | The AI's repeated allows stick: the third clear allow in a row becomes the AI's decision, below yours |
+| [0052](0052-decisions-go-to-the-journal.md) | Decisions go to the journal: a save appends what changed instead of rewriting every pattern, numbered so an old line can't undo a newer decision |

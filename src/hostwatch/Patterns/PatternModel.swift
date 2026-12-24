@@ -107,7 +107,7 @@ extension SignatureEntry {
     var isRegular: Bool { count >= Self.regularCount && lastSeen.timeIntervalSince(firstSeen) >= Self.regularSpan }
 }
 
-struct SignatureEntry: Codable, Identifiable {
+struct SignatureEntry: Codable, Identifiable, Equatable {
     var id: String              // signature key
     var kind: EventKind
     var process: String         // normalized actor (exec: parent)

@@ -147,6 +147,12 @@ final class RecentSet<Key: Hashable>: @unchecked Sendable {   // `map` under `lo
         map[key] = now
         return false
     }
+
+    /// The same question, remembering nothing.
+    func has(_ key: Key, now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return map[key].map { now - $0 < ttl } ?? false
+    }
 }
 
 /// This process's memory as Activity Monitor counts it (physical footprint), for leak checks.
@@ -741,6 +747,12 @@ final class Agent: @unchecked Sendable {   // each field under its named lock or
         let token = proc?["audit_token"] as? [String: Any]
         let p = intValue(token?["pid"])
         return p != 0 ? p : intValue(proc?["pid"])
+    }
+
+    /// An open `normalize` would drop as a repeat, by the same process, already in the lineage: known before the
+    /// message is unpacked, which cost more than everything done with it.
+    func isRepeatedOpen(_ id: ExecID, path: String) -> Bool {
+        lineage.isCurrent(id) && recentOpens.has(PidKey(pid: id.pid, text: path))
     }
 
     /// One eslogger message -> an event to publish, or nil.

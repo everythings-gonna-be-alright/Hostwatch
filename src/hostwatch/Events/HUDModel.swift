@@ -607,20 +607,41 @@ final class HUDModel: ObservableObject {
     /// Whether a line the new bytes add to waits for an answer. A line cut in two is looked at from its start, which
     /// came with the bytes before.
     nonisolated static func hasUrgentLine(_ buffer: Data, after from: Data.Index) -> Bool {
-        var start = buffer[..<from].lastIndex(of: 0x0A).map { buffer.index(after: $0) } ?? buffer.startIndex
+        var start = lastNewline(in: buffer, before: from).map { buffer.index(after: $0) } ?? buffer.startIndex
         while start < buffer.endIndex {
             if let k = kind(of: buffer[start...].prefix(48)), k.hasPrefix("guard_") || urgentKinds.contains(String(k)) { return true }
-            guard let nl = buffer[start...].firstIndex(of: 0x0A) else { return false }
+            guard let nl = newline(in: buffer, from: start) else { return false }
             start = buffer.index(after: nl)
         }
         return false
+    }
+
+    /// The next newline at or after `start`. memchr: `firstIndex` steps through a slice byte by byte, and over the
+    /// collector's stream that was half the cost of receiving it.
+    nonisolated static func newline(in data: Data, from start: Data.Index) -> Data.Index? {
+        guard start < data.endIndex else { return nil }
+        return data.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return nil }
+            let offset = start - data.startIndex
+            return memchr(base + offset, 0x0A, raw.count - offset).map { data.startIndex + (UnsafeRawPointer($0) - base) }
+        }
+    }
+
+    /// The last newline before `end`.
+    nonisolated static func lastNewline(in data: Data, before end: Data.Index) -> Data.Index? {
+        guard end > data.startIndex else { return nil }
+        return data.withUnsafeBytes { raw in
+            var i = min(end - data.startIndex, raw.count) - 1
+            while i >= 0 { if raw[i] == 0x0A { return data.startIndex + i }; i -= 1 }
+            return nil
+        }
     }
 
     private func consumeLines() {
         var fresh: [ActivityEvent] = []
         var start = pending.startIndex
         // The buffer is read by moving forward and trimmed once: cutting each line off its front copied the rest.
-        while let newline = pending[start...].firstIndex(of: 0x0A) {
+        while let newline = Self.newline(in: pending, from: start) {
             let line = pending[start..<newline]
             start = pending.index(after: newline)
             switch Self.kind(of: line).map(String.init) {

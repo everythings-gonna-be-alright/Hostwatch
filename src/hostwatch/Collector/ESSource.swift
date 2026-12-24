@@ -29,12 +29,18 @@ final class ESSource: @unchecked Sendable {   // `client` only touched by start 
     private var client: OpaquePointer?
 
     /// Subscribes to `events` (eslogger's names: exec, exit, open) and calls `handler` with each message in
-    /// eslogger's shape, on Endpoint Security's queue, one message at a time.
-    static func start(events: [String], handler: @escaping @Sendable ([String: Any]) -> Void) -> Result<ESSource, ESStartFailure> {
+    /// eslogger's shape, on Endpoint Security's queue, one message at a time. `isRepeat` is asked about an open first,
+    /// by who opened what: a repeat is dropped before the message is unpacked.
+    static func start(events: [String], isRepeat: @escaping @Sendable (ExecID, String) -> Bool = { _, _ in false }, handler: @escaping @Sendable ([String: Any]) -> Void) -> Result<ESSource, ESStartFailure> {
         let source = ESSource()
         var client: OpaquePointer?
         let result = es_new_client(&client) { _, message in
             autoreleasepool {
+                if message.pointee.event_type == ES_EVENT_TYPE_NOTIFY_OPEN {
+                    let token = message.pointee.process.pointee.audit_token
+                    let id = ExecID(pid: Int(token.val.5), generation: Int(token.val.7))
+                    if isRepeat(id, ESSource.string(message.pointee.event.open.file.pointee.path)) { return }
+                }
                 if let raw = ESSource.raw(message.pointee) { handler(raw) }
             }
         }

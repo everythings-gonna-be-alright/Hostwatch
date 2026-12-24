@@ -6,6 +6,12 @@
 
 - **Confirm with Touch ID** – optional: Allow, Mark Safe, Not watched and turning protection down wait for your finger, so software clicking on your screen can't let anything through.
 
+### Faster and lighter
+
+- **Running Now costs less** – a refresh writes new numbers into the rows instead of building them again, and it slows down while you work in another app.
+- **Decisions save in an instant** – each one adds about 1 KB to a journal instead of rewriting the whole pattern file, 47 MB on a busy Mac.
+- **Less work in the background** – the collector drops repeated file opens before unpacking them, and Homebrew receipts are read again only when they change.
+
 ### Fixes
 
 - **The AI's repeated allows stick** – the third time in a row the AI lets the same thing through, it becomes the AI's decision. Docker to GitHub stops waiting for the model every time. You can still overturn it.
@@ -14,6 +20,7 @@
 - **Far fewer repeat questions** – the same hold again joins its waiting question, a launch you decided counts whoever started it, and identical copies of a program (esbuild in each project) are asked about once.
 - **Another program can't silence or reconfigure Hostwatch** – every setting is now encrypted, not in the preferences file any program of yours could write. Deleting the settings brings nothing in by itself: you see what was found and choose.
 - **Settings switches pages at once** – Threat Lists asked the Keychain each time it drew and froze the window for seconds going to it or away from it. Radio buttons on Models are back on one line.
+- **A mistyped command-line flag prints the help** – it used to open a second Hostwatch.
 - **api.github.com, docs.rs and jsDelivr aren't called malware** – a threat list naming GitHub's own hosts, Rust's documentation site or a public package CDN no longer flags gh, Claude or your browser.
 
 ## 0.30.1 – Agentic UI

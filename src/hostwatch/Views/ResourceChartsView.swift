@@ -539,6 +539,8 @@ private struct ResourceCard: View {
                 withTransaction(still) { slide.end = new; slide.progress = 1 }
                 return
             }
+            // Behind another app the picture just steps: each glide redraws the chart on every frame.
+            let calm = calm || !UIPresence.shared.active
             withTransaction(still) { slide.end = new; slide.progress = calm ? 1 : 0 }
             // A short glide, then still: sliding over the whole interval kept all three charts redrawing every frame,
             // for good, as the next sample started the next slide.

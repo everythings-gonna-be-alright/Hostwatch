@@ -16,6 +16,17 @@ extension BaselinePolicy {
         return (id, SigningCache.shared.trusts(used, id))
     }
 
+    /// `identify` with each program's answer kept, for one pass only: hundreds of patterns name the same few programs.
+    static func once(_ identify: @escaping Identify) -> Identify {
+        let known = MemoCache<String, (identity: CodeIdentity?, trusted: Bool)>(limit: 10_000)
+        return { path in
+            if let hit = known.get(path) { return hit }
+            let answer = identify(path)
+            known.set(path, answer)
+            return answer
+        }
+    }
+
     /// The Needs You row and reason a listed pattern goes under: a Homebrew tool by its own name (one row for them all
     /// hid which tool did what, and gave every one the same reason), the programs built in one place as one row, a
     /// developer you haven't trusted named. Nil for a decision that isn't listed this way.
@@ -57,7 +68,7 @@ extension BaselinePolicy {
     /// Provenance on disk: the installed version of a remembered path (`brew upgrade` moved it), then its receipt.
     static let homebrewOnDisk: Provenance = { path, identity in
         let real = FileManager.default.fileExists(atPath: path) ? path : VersionedPath.cached(path) ?? path
-        return HomebrewProvenance.verify(real, identity: identity)
+        return HomebrewProvenance.remembered(real, identity: identity)
     }
 
     /// The row a program built on this Mac is listed under: an AI agent's temporary folder, Go's build cache, or a

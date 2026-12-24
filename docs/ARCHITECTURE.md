@@ -46,7 +46,7 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
   programs' ordinary reads, plain tools), code-signing adjustments (`withSigning`).
 - `AgentCommand.swift` — an AI agent's shell launches as one pattern, its wrapper shortened, and the old warnings cleared.
 - `GitFetch.swift` — a git fetch over ssh as one pattern per host (ADR 0042).
-- `PatternStore.swift` — `SignatureStore`: observe, decide, rules applied, persistence (snapshot + journal), tidy
+- `PatternStore.swift` — `SignatureStore`: observe, decide, rules applied, persistence (`PatternFile.swift`: snapshot + journal), tidy
   (prune, fold), regroup (migration into today's pattern forms), merges and aliases, `dropInterpreterTrust`.
 - `Handoff.swift` — a macOS shim's handoff (`/bin/sh` to bash, `python3` to Xcode's) is routine (ADR 0041).
 - `PatternStore+OwnTools.swift` — your decision counts for all your own tools: terminals, editors, Claude Code.

@@ -98,6 +98,12 @@ final class Lineage: @unchecked Sendable {   // every map under `lock`
         if var f = facts[id] { f.agentLike = true; facts[id] = f }
     }
 
+    /// `learn` has nothing to add about it: its facts are here and it is its pid's current execution.
+    func isCurrent(_ id: ExecID) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return current[id.pid] == id && facts[id] != nil
+    }
+
     func execution(ofPid pid: Int) -> ExecID? {
         lock.lock(); defer { lock.unlock() }
         return current[pid]

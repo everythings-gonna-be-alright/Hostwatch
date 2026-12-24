@@ -192,7 +192,7 @@ Nothing New, reopened or decided by you, a rule, the baseline or an AI is touche
 later isn't routine, the fold goes back to New. The Patterns footer shows the last result.
 
 **Where patterns are saved:** `~/Library/Application Support/Hostwatch/signatures-v2.json`, plus a journal of recent
-changes (`signatures-v2.journal`).
+changes, your decisions among them (`signatures-v2.journal`). Copy both to keep a backup.
 
 ##### No pattern covers a whole area
 

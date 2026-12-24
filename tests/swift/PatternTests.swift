@@ -384,7 +384,7 @@ import Testing
     }
 }
 
-/// The pattern store saves changed patterns to a journal, and a full snapshot only when needed; crash-safe.
+/// The pattern store saves every change to a journal, decisions too, and a full snapshot only when needed; crash-safe.
 @MainActor @Suite(.serialized) struct PatternJournal {
     func dir() throws -> URL {
         _ = TestEnv.ready
@@ -426,24 +426,118 @@ import Testing
         #expect(saved.entries.count == 201 && saved.entries.first { $0.id == file(7).signatureKey }?.count == 4)
     }
 
-    @Test func decisionsAndRemovalsWriteASnapshot() throws {
+    @Test func decisionsRemovalsAndRulesGoToTheJournal() throws {
         let d = try dir()
         defer { try? FileManager.default.removeItem(at: d) }
-        let journal = d.appendingPathComponent("signatures-v2.journal")
+        let snapshot = d.appendingPathComponent("signatures-v2.json"), journal = d.appendingPathComponent("signatures-v2.journal")
+        let store = SignatureStore(directory: d)
+        for n in 0..<60 { store.observe(file(n)) }
+        store.save(sync: true)
+        let written = try Data(contentsOf: snapshot)
+        let keys = (0..<60).map { file($0).signatureKey }
+        store.set(.safe, keys: [keys[3]])
+        store.save(sync: true)
+        #expect(size(journal) > 0 && size(journal) < written.count / 10)
+        store.set(.dangerous, keys: [keys[3]])
+        store.setProcessRule(.suspicious, kind: .file, process: "/Users/alex/bin/tool")
+        store.save(sync: true)
+        let one = try #require(store.entry(keys[0]))
+        let combined = try #require(store.combine(keys: Array(keys[0...25]), process: one.process,
+                                                  pattern: one.pattern.replacingOccurrences(of: "projecta/", with: "project?/")))
+        store.save(sync: true)
+        #expect(try Data(contentsOf: snapshot) == written)               // never rewritten
+        let reloaded = SignatureStore(directory: d)
+        #expect(reloaded.entry(keys[3])?.status == .dangerous && reloaded.entry(keys[3])?.source == "you")
+        #expect(reloaded.processRule(.file, "/Users/alex/bin/tool")?.status == .suspicious)
+        #expect(Set(reloaded.entriesByKey.keys) == Set(store.entriesByKey.keys))
+        #expect(reloaded.merges.map(\.key) == store.merges.map(\.key))
+        #expect(reloaded.resolve(keys[0]) == store.resolve(keys[0]))
+        #expect(reloaded.isCombined(combined) && reloaded.entriesByKey[keys[0]] == nil)
+        #expect(SignatureStore.readSaved(from: d)?.entries.count == store.allEntries.count)
+        // Whatever was read back, saving again changes nothing.
+        let before = try Data(contentsOf: journal)
+        reloaded.applyRules([])
+        reloaded.save(sync: true)
+        #expect(try Data(contentsOf: journal) == before)
+    }
+
+    /// Patterns you delete leave the disk with the next save, not only the list.
+    @Test func whatYouDeleteLeavesTheDisk() throws {
+        let d = try dir()
+        defer { try? FileManager.default.removeItem(at: d) }
+        let snapshot = d.appendingPathComponent("signatures-v2.json"), journal = d.appendingPathComponent("signatures-v2.journal")
         let store = SignatureStore(directory: d)
         for n in 0..<20 { store.observe(file(n)) }
         store.save(sync: true)
-        store.observe(file(3))
+        store.set(.safe, keys: [file(4).signatureKey])
         store.save(sync: true)
-        #expect(size(journal) > 0)
-        store.set(.safe, keys: [file(3).signatureKey])                   // a decision
+        store.delete(keys: [file(4).signatureKey])
         store.save(sync: true)
-        #expect(!FileManager.default.fileExists(atPath: journal.path))   // folded into the new snapshot
-        store.delete(keys: [file(4).signatureKey])                       // a removal
+        #expect(!FileManager.default.fileExists(atPath: journal.path))
+        let plain = String(decoding: try #require(Vault.shared.read(snapshot)), as: UTF8.self)
+        #expect(!plain.contains(file(4).target.replacingOccurrences(of: "/", with: "\\/")) && !plain.contains(file(4).target))
+        #expect(SignatureStore(directory: d).allEntries.count == 19)
+    }
+
+    /// Another program can't undo a Block by copying an older line behind it, and a line cut short loses only itself.
+    @Test func anOldLineCopiedBackChangesNothing() throws {
+        let d = try dir()
+        defer { try? FileManager.default.removeItem(at: d) }
+        let journal = d.appendingPathComponent("signatures-v2.journal"), key = file(1).signatureKey
+        let store = SignatureStore(directory: d)
+        for n in 0..<20 { store.observe(file(n)) }
         store.save(sync: true)
-        let reloaded = SignatureStore(directory: d)
-        #expect(reloaded.status(for: file(3)) == .safe)
-        #expect(reloaded.entry(file(4).signatureKey) == nil && reloaded.allEntries.count == 19)
+        store.set(.safe, keys: [key])
+        store.save(sync: true)
+        let safe = try Data(contentsOf: journal)
+        store.set(.dangerous, keys: [key])
+        store.save(sync: true)
+        try (Data(contentsOf: journal) + safe).write(to: journal)
+        #expect(SignatureStore(directory: d).entry(key)?.status == .dangerous)
+        try (Data(contentsOf: journal) + safe.dropLast(20)).write(to: journal)             // a crash in the middle of a line
+        let after = SignatureStore(directory: d)
+        #expect(after.entry(key)?.status == .dangerous)
+        after.set(.suspicious, keys: [key])
+        after.save(sync: true)
+        #expect(SignatureStore(directory: d).entry(key)?.status == .suspicious)
+    }
+
+    /// Lines written up to 0.30.1 hold one pattern each, without a number.
+    @Test func theJournalOfAnOlderVersionIsRead() throws {
+        let d = try dir()
+        defer { try? FileManager.default.removeItem(at: d) }
+        let store = SignatureStore(directory: d)
+        store.observe(file(1))
+        store.save(sync: true)
+        var e = try #require(store.entry(file(1).signatureKey))
+        e.count = 9
+        struct Old: Codable { var g: Int; var e: SignatureEntry }
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        Vault.shared.appendLine(try encoder.encode(Old(g: 1, e: e)), to: d.appendingPathComponent("signatures-v2.journal"))
+        let updated = SignatureStore(directory: d)
+        #expect(updated.entry(e.id)?.count == 9)
+        updated.set(.safe, keys: [e.id])
+        updated.save(sync: true)
+        let again = SignatureStore(directory: d).entry(e.id)
+        #expect(again?.count == 9 && again?.status == .safe)
+    }
+
+    /// A save that couldn't be written (a full disk) is made up for by the next one.
+    @Test func aFailedSaveIsWrittenAgainWhole() async throws {
+        let d = try dir()
+        defer { try? FileManager.default.removeItem(at: d) }
+        let journal = d.appendingPathComponent("signatures-v2.journal"), key = file(1).signatureKey
+        let store = SignatureStore(directory: d)
+        for n in 0..<20 { store.observe(file(n)) }
+        store.save(sync: true)
+        try FileManager.default.createDirectory(at: journal, withIntermediateDirectories: false)       // can't be appended to
+        store.set(.dangerous, keys: [key])
+        store.save(sync: true)
+        for _ in 0..<50 where store.saveUrgency == .none { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(store.saveUrgency == .later)
+        store.save(sync: true)
+        #expect(SignatureStore(directory: d).entry(key)?.status == .dangerous)
     }
 
     /// A crash after the new snapshot is written but before the old journal is removed: its lines are older than
@@ -458,7 +552,9 @@ import Testing
         for _ in 0..<5 { store.observe(file(1)) }                        // count 6, in the journal
         store.save(sync: true)
         let stale = try Data(contentsOf: journal)
-        store.set(.dangerous, keys: [file(1).signatureKey])              // new snapshot (count 6, Dangerous)
+        store.observe(file(2))
+        store.delete(keys: [file(2).signatureKey])                       // makes the next save a new snapshot
+        store.set(.dangerous, keys: [file(1).signatureKey])
         store.save(sync: true)
         try stale.write(to: journal)                                     // as if removing it never happened
         let reloaded = SignatureStore(directory: d)

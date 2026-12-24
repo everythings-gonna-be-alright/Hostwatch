@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 /// One row of Events ▸ Running Now.
@@ -21,7 +22,9 @@ struct RunningRow: Identifiable, Equatable {
     let sortName: String
     let sortUser: String
     let sortParent: String
-    var cpu: Double { info.cpu ?? -1 }
+    /// As shown, to a tenth: sorted by the raw number, hundreds of processes near zero swapped places at every refresh
+    /// though the list looked the same, and a row that moves is built again.
+    var cpu: Double { info.cpu.map { ($0 * 10).rounded() / 10 } ?? -1 }
     var cpuTime: Double { info.cpuTime }
     var mem: Int64 { info.mem }
     var threads: Int { info.threads }
@@ -127,8 +130,22 @@ final class RunningProcesses: ObservableObject {
     var request: () -> Bool = { false }
     var historyDirectory: URL?
     static let interval: TimeInterval = 3
+    /// While you work in another app: often enough for a glance, a third of the drawing.
+    static let backgroundInterval: TimeInterval = 9
+    /// Hostwatch is the app in front.
+    var inFront: () -> Bool = { UIPresence.shared.active }
 
     private var timer: Timer?
+    private var asked = Date.distantPast
+    /// A menu is open: the list holds still, so a row's menu never turns into another process's under the pointer.
+    private(set) var menuOpen = false
+    private var menus: Set<AnyCancellable> = []
+
+    init() {
+        let center = NotificationCenter.default
+        center.publisher(for: NSMenu.didBeginTrackingNotification).sink { [weak self] _ in self?.menuOpen = true }.store(in: &menus)
+        center.publisher(for: NSMenu.didEndTrackingNotification).sink { [weak self] _ in self?.menuOpen = false }.store(in: &menus)
+    }
 
     var selected: RunningRow? { selection.flatMap { id in rows.first { $0.id == id } } }
 
@@ -142,7 +159,7 @@ final class RunningProcesses: ObservableObject {
             self.ask()
         }
         timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.ask() }
+            MainActor.assumeIsolated { self?.tick() }
         }
         if let dir = historyDirectory {
             Task { [weak self] in
@@ -157,16 +174,24 @@ final class RunningProcesses: ObservableObject {
         timer = nil
     }
 
-    private func ask() {
+    /// Every 3 s in front, every 9 s behind another app.
+    func tick(now: Date = Date()) {
+        guard inFront() || now.timeIntervalSince(asked) >= Self.backgroundInterval - 0.5 else { return }
+        ask(now: now)
+    }
+
+    private func ask(now: Date = Date()) {
         guard moment == nil else { return }
-        unavailable = !request()
+        asked = now
+        let off = !request()
+        if unavailable != off { unavailable = off }             // each announcement draws the page again
     }
 
     /// Each process's bytes written in the previous list, for the write rate.
     private var lastWritten: [String: (bytes: Int64, at: Date)] = [:]
 
     func receive(_ list: [RunningProcessInfo], at now: Date = Date()) {
-        guard showing, moment == nil else { return }
+        guard showing, moment == nil, !menuOpen else { return }
         var list = list
         var seen: [String: (bytes: Int64, at: Date)] = [:]
         for i in list.indices {
@@ -181,7 +206,7 @@ final class RunningProcesses: ObservableObject {
         if replacing { replacing = false; generation &+= 1 }
         rows = RunningRow.rows(list)
         updated = now
-        unavailable = false
+        if unavailable { unavailable = false }
     }
 
     /// Time Travel: the list recorded at or just before `at` (nil: nothing recorded near it).
@@ -440,14 +465,21 @@ struct RunningProcessesView: View {
             .width(min: 80, ideal: 140)
         } rows: {
             // Groups open when shown, like the other lists; one you fold stays folded while the window lives.
-            ForEach(rows) { row in
-                if let kids = row.children {
-                    DisclosureTableRow(row, isExpanded: groups.isOpen(row.id)) {
-                        ForEach(kids) { TableRow($0) }
+            if grouping != .none {
+                ForEach(rows) { row in
+                    if let kids = row.children {
+                        DisclosureTableRow(row, isExpanded: groups.isOpen(row.id)) {
+                            ForEach(kids) { TableRow($0) }
+                        }
+                    } else {
+                        TableRow(row)
                     }
-                } else {
-                    TableRow(row)
                 }
+            } else {
+                // By place: when processes trade places the rows stay and show other values. By process, each move took
+                // a row's ten cells out of the window and built them again, most of what this page cost. The
+                // selection and menus go by the row's value, so they follow the process.
+                ForEach(Array(rows.enumerated()), id: \.offset) { TableRow($0.element) }
             }
         }
         .font(.system(size: 11, weight: .bold))                       // the column legend, as AppKit draws it on Events

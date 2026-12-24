@@ -407,7 +407,7 @@ final class BaselineLearner: ObservableObject {
     }
 
     private func decide(_ entries: [SignatureEntry], allowSensitive: Bool = false) async -> [(SignatureEntry, BaselineDecision)] {
-        let identify = self.identify, provenance = self.provenance
+        let identify = BaselinePolicy.once(self.identify), provenance = self.provenance
         return await Task.detached(priority: .utility) {
             entries.map { ($0, BaselinePolicy.decide($0, identify: identify, allowSensitive: allowSensitive, provenance: provenance)) }
         }.value
@@ -487,7 +487,7 @@ final class BaselineLearner: ObservableObject {
     /// doing that on the main thread for every listed pattern made the tab stutter on each refresh.
     private func describe(_ entries: [SignatureEntry])
         async -> [(SignatureEntry, BaselineDecision, row: (app: String, reason: String)?)] {
-        let identify = self.identify, provenance = self.provenance
+        let identify = BaselinePolicy.once(self.identify), provenance = self.provenance
         return await Task.detached(priority: .utility) {
             entries.map { e in
                 let decision = BaselinePolicy.decide(e, identify: identify, provenance: provenance)
