@@ -86,26 +86,26 @@ struct SettingsHealthStrip: View {
         HStack(alignment: .top, spacing: DS.Space.s) {
             StatusFactView(fact: StatusFact(symbol: "dot.radiowaves.left.and.right", title: "Collector",
                                             value: waiting ? "Waiting for you" : collector.isRunning ? "Running" : "Stopped",
-                                            detail: collector.statusText),
-                           attention: waiting || !collector.isRunning,
+                                            detail: waiting ? "Allow it in Login Items" : collector.statusText),
+                           attention: waiting || !collector.isRunning, detailLines: 2,
                            action: waiting ? ("Open Login Items…", { collector.daemon.openLoginItems() })
                                : collector.isRunning ? nil : ("Start…", toggleCollector))
                 .spotlight(.collector)
             StatusFactView(fact: StatusFact(symbol: "externaldrive.badge.checkmark", title: "Full Disk Access",
                                             value: ui.fullDiskAccess ? "Granted" : "Not granted",
                                             detail: ui.fullDiskAccess ? "Processes and files seen" : "Processes and files unseen"),
-                           attention: !ui.fullDiskAccess,
-                           action: ui.fullDiskAccess ? nil : ("Open Settings…", { Collector.openFullDiskAccessSettings() }))
-                .help("The collector watches processes and files only when Hostwatch has Full Disk Access. After a rebuild, "
+                           attention: !ui.fullDiskAccess, detailLines: 2,
+                           action: ui.fullDiskAccess ? nil : ("Set Up…", { NSApp.sendAction(#selector(AppDelegate.openFDA), to: nil, from: nil) }))
+                .help("The collector watches processes and files only when Hostwatch has Full Disk Access. After a rebuild of your own, "
                       + "remove Hostwatch from the list and add it again.")
                 .spotlight(.fullDiskAccess)
             StatusFactView(fact: StatusFact(symbol: vault.isSealed ? "lock.fill" : "lock.open", title: "Data on disk",
                                             value: vault.isSealed ? "Encrypted" : "Not encrypted",
                                             detail: vault.isSealed ? vault.backend.keyPlace : (vault.problem ?? "No key found")),
-                           attention: !vault.isSealed)
+                           attention: !vault.isSealed, detailLines: 2)
                 .help(vault.problem ?? "Patterns, stories, history and logs are sealed with a key only Hostwatch's own code can use.")
             StatusFactView(fact: StatusFact(symbol: "arrow.triangle.2.circlepath", title: "Version",
-                                            value: updates.currentVersion, detail: updates.statusText))
+                                            value: updates.currentVersion, detail: updates.statusText), detailLines: 2)
         }
         .fixedSize(horizontal: false, vertical: true)
     }

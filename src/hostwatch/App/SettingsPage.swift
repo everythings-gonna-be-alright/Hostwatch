@@ -176,6 +176,7 @@ enum SettingsIndex {
         .init(title: "Claude model", page: .models, words: ["opus", "sonnet", "haiku"]),
         .init(title: "Plain words for agent commands", page: .models, words: ["explain", "agent commands"]),
         .init(title: "Claude usage", page: .models, words: ["tokens", "cost", "dollars", "price", "spend"]),
+        .init(title: "Who answers in the assistant", page: .assistant, words: ["your server", "assistant server", "ollama", "lm studio", "on-device"]),
         .init(title: "Voice", page: .assistant, words: ["microphone", "mic", "speak", "speech", "dictation"]),
         .init(title: "Notices while the AI checks", page: .checks, words: ["cards", "one line", "top right"]),
         .init(title: "Data on disk", page: .general, words: ["encryption", "encrypted", "secure enclave", "keychain"]),

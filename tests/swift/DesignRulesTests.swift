@@ -137,4 +137,14 @@ import Testing
             #expect(f.name == "SettingsParts.swift", "\(f.name) styles radio buttons itself: use .radioChoices()")
         }
     }
+
+    /// A bare field in a Settings form loses its name to `SettingsRow`: Settings pages use `SettingsField`.
+    @Test func settingsFieldsKeepTheirName() throws {
+        for f in try Self.uiFiles() where f.name.contains("Settings") && f.name != "SettingsParts.swift" {
+            for field in f.text.components(separatedBy: "\n").filter({ $0.contains(" TextField(\"") || $0.contains(" SecureField(\"") }) {
+                // The window's search and the key's sheet are no form rows.
+                #expect(field.contains("\"Search\"") || field.contains("\"Key\""), "\(f.name): use SettingsField for \(field.trimmingCharacters(in: .whitespaces))")
+            }
+        }
+    }
 }

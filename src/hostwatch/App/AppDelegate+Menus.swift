@@ -573,7 +573,10 @@ extension AppDelegate {
     @objc func quit() { NSApp.terminate(nil) }
     @objc func openFullScreen() { openActivityWindow(fullScreen: true) }
     @objc func openWindowed() { openActivityWindow(fullScreen: false) }
-    @objc func openFDA() { Collector.openFullDiskAccessSettings() }
+    /// Not granted yet: the window with the steps. System Settings alone doesn't say them.
+    @objc func openFDA() {
+        if Collector.appearsToHaveFullDiskAccess { Collector.openFullDiskAccessSettings() } else { showFullDiskAccessAlert(afterFailure: false) }
+    }
 
     @objc func toggleCollector() {
         guard collector.isRunning else { startCollector(); return }
@@ -611,22 +614,18 @@ extension AppDelegate {
         NSApp.activate(ignoringOtherApps: true)
         if let accessWindow { accessWindow.makeKeyAndOrderFront(nil); return }
         let setup = FullDiskAccessSetup(afterFailure: afterFailure)
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 578),
-                              styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isMovableByWindowBackground = true
-        window.isReleasedWhenClosed = false
-        window.title = "Full Disk Access"
-        window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        window.hidesOnDeactivate = false
-        let close: () -> Void = { [weak window] in window?.close() }
-        window.contentView = NSHostingView(rootView: FullDiskAccessView(
+        weak var shown: NSWindow?
+        let close: () -> Void = { shown?.close() }
+        let window = FullDiskAccessView.window(size: FullDiskAccessView.size(setup.page, mustAdd: setup.mustAdd), content: FullDiskAccessView.host(FullDiskAccessView(
             setup: setup,
             start: { [weak self] in close(); self?.collector.start(); self?.model.askSensorRetry() },
             close: close,
-            startAnyway: afterFailure ? nil : { [weak self] in close(); self?.collector.start() }).hostwatchStyle())
+            startAnyway: afterFailure ? nil : { [weak self] in close(); self?.collector.start() })))
+        shown = window
         window.center()
+        setup.turned = { [weak window, mustAdd = setup.mustAdd] page in
+            if let window { Self.place(window, for: page, size: FullDiskAccessView.size(page, mustAdd: mustAdd)) }
+        }
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { setup.stop(); self?.accessWindow = nil }
         }
@@ -636,6 +635,24 @@ extension AppDelegate {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
+    }
+
+    /// The guide floats at the screen's edge, so its steps stay in view over System Settings. The other pages stand in
+    /// the middle, as ordinary windows. Access given brings the last one to the front without taking the keyboard.
+    private static func place(_ window: NSWindow, for page: FullDiskAccessSetup.Page, size: CGSize) {
+        guard let screen = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
+        window.level = page == .guide ? .floating : .normal
+        let frame = page == .guide ? FullDiskAccessGuide.frame(size, on: screen)
+            : CGRect(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2, width: size.width, height: size.height)
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            window.setFrame(frame, display: true)
+        } else {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.25
+                window.animator().setFrame(frame, display: true)
+            }
+        }
+        if page == .ready { window.orderFrontRegardless() }
     }
 }
 

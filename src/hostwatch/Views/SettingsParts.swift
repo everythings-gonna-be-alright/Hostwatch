@@ -32,6 +32,28 @@ extension View {
     func radioChoices() -> some View { pickerStyle(.radioGroup).labeledContentStyle(.automatic) }
 }
 
+/// A field to type in on a Settings page: its name on the left, what you type on the right. It keeps the system's own
+/// layout: under `SettingsRow` the field took the whole width, and its name was squeezed into a tall, empty row.
+struct SettingsField: View {
+    let title: String
+    @Binding var text: String
+    var prompt = ""
+    /// A key or password: shown as dots.
+    var secret = false
+    /// An address or a name read letter by letter: monospaced, its title not.
+    var data = false
+
+    var body: some View {
+        Group {
+            if secret { SecureField(text: $text, prompt: Text(prompt)) { name } } else { TextField(text: $text, prompt: Text(prompt)) { name } }
+        }
+        .font(data ? .system(.body, design: .monospaced) : .body)
+        .labeledContentStyle(.automatic)
+    }
+
+    private var name: some View { Text(title).font(.body) }
+}
+
 /// The line under a section: short, with the whole story behind an ⓘ when there is more.
 struct Footnote: View {
     let text: String

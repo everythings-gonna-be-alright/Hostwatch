@@ -91,7 +91,8 @@ the ones a machine can check.
 - **A row's label and its control share the row's middle.** A form goes through `Pane`, whose `SettingsRow` centres
   every `LabeledContent` row. Never line a label up with a control by text baseline: a button reaches lower than its
   text, and the label rides high. `DesignRules` fails the gate on a grouped form outside `Pane`.
-  Radio buttons go through `radioChoices()`, which keeps the system's layout for them.
+  Radio buttons go through `radioChoices()` and text fields through `SettingsField`, which keep the system's layout:
+  under `SettingsRow` a field takes the whole row and its name disappears.
 - **Sibling pages share one header.** Launches, Files and Network show the same controls in the same order:
   `AreaControls` (the mode, then how it decides behind ?), then `AreaActivity`. No … menu: an action sits where its
   subject is. An
@@ -272,7 +273,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AssistantResultView` | What a lookup found: figures, a chart, filter chips, five rows and *Show All*, each row opens its page or asks about itself |
 | `AssistantQuitCard` | Something the assistant asks you to end: macOS's facts, what stays and why, one button that asks for Touch ID, and *Force Quit* only for what stayed |
 | `ChartReadout` | Over every resource chart: the scale in a column at its right with what 100% is (never over the data), dashed lines across, the peak as a ring on the line with its words above the chart where the card doesn't say them, and under the pointer the moment, the program there, its value and its peak |
-| `Pane`, `SettingsRow`, `Footnote`, `InfoButton` | A Settings page's grouped form, scrolling under its header, each row's label and control on its middle, and the line under a section: short, with the rest behind ⓘ |
+| `Pane`, `SettingsRow`, `SettingsField`, `Footnote`, `InfoButton` | A Settings page's grouped form, scrolling under its header, each row's label and control on its middle, a field with its name on the left, and the line under a section: short, with the rest behind ⓘ |
 | `SettingsTile` | A page's icon on a coloured tile, as System Settings draws its own: the colour names the page, never a state |
 | `SettingValue` | Reads, sets and restores a setting, for Restore Defaults and Undo |
 | `DangerZone` | What erases, last on its page, in red, each action confirming what goes |

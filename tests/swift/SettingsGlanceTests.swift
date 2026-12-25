@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Hostwatch
 
@@ -32,5 +33,26 @@ import Testing
         let stale = SettingsGlance.Facts(threatsUpdated: now.addingTimeInterval(-4 * 86_400))
         #expect(SettingsGlance.needsYou(.threats, stale, now: now) == "Threat lists haven't updated for 4 days")
         #expect(SettingsGlance.needsYou(.threats, .init(threatsOn: false, threatsUpdated: stale.threatsUpdated), now: now) == nil)
+    }
+}
+
+/// The facts on top of General stand in one row: one with a button must not be the only tall one.
+@MainActor @Suite struct StatusFactCardTests {
+    private func card(_ detail: String, lines: Int) -> StatusFactView {
+        StatusFactView(fact: StatusFact(symbol: "lock", title: "Collector", value: "Running", detail: detail), detailLines: lines)
+    }
+
+    @Test func aCardFillsItsRow() {
+        #expect(NSHostingController(rootView: card("On", lines: 1)).sizeThatFits(in: CGSize(width: 150, height: 140)).height == 140)
+    }
+
+    /// In a row as tall as its tallest card, as on General.
+    @Test func aLongDetailTakesASecondLine() {
+        func height(_ lines: Int) -> CGFloat {
+            let row = HStack(alignment: .top) { card("Up to date · checked 23 hours ago", lines: lines); card("On", lines: lines) }
+                .fixedSize(horizontal: false, vertical: true)
+            return NSHostingController(rootView: row).sizeThatFits(in: CGSize(width: 308, height: 400)).height
+        }
+        #expect(height(2) > height(1) + 8 && height(2) < 110)
     }
 }

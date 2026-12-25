@@ -329,17 +329,7 @@ final class Collector: ObservableObject {
         // A test that makes Settings would read Safari's folder, and Hostwatch flags the test helper for it.
         if Vault.isTestProcess { return true }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
-        let probes = ["\(home)/Library/Safari", "\(home)/Library/Mail",
-                      "/Library/Application Support/com.apple.TCC/TCC.db"]
-        for path in probes where FileManager.default.fileExists(atPath: path) {
-            let fd = open(path, O_RDONLY)
-            if fd < 0 { if errno == EPERM || errno == EACCES { return false } else { continue } }
-            close(fd)
-            if path.hasSuffix(".db") { return true }
-            if (try? FileManager.default.contentsOfDirectory(atPath: path)) == nil { return false }
-            return true
-        }
-        return true
+        return FullDiskAccessGuide.canRead(["/Library/Application Support/com.apple.TCC/TCC.db", "\(home)/Library/Safari", "\(home)/Library/Mail"])
     }
 
     func openLog() {
@@ -353,9 +343,7 @@ final class Collector: ObservableObject {
     }
 
     static func openFullDiskAccessSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
-            NSWorkspace.shared.open(url)
-        }
+        NSWorkspace.shared.open(FullDiskAccessGuide.settings)
     }
 
     // MARK: Helpers

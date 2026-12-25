@@ -5,14 +5,19 @@ import SwiftUI
 struct AIModelSettings: View {
     @StateObject private var state = AIModelSettingsState()
     var revision = 0
-    /// The assistant can use the server while patterns stay with Apple's model, so its fields show for either.
-    @ObservedObject private var assistant = AssistantSettings.shared
-    private var serverUsed: Bool { state.local == .custom || assistantOnServer }
-    private var assistantOnServer: Bool { assistant.enabled && assistant.engine == .server }
+    /// Another provider: the page's flow and the model's status above follow at once.
+    var changed: () -> Void = {}
+    @ObservedObject var assistant = AssistantSettings.shared
+    private var assistantOnServer: Bool { assistant.enabled && !assistant.commandsOnly && assistant.engine == .server }
+
+    /// Under Apple's choice: what the model is good at, or why this Mac can't use it.
+    static func appleNote(_ choice: AppleModelChoice, _ status: LocalModelStatus) -> String {
+        guard case .unavailable(let why) = status else { return choice.help }
+        return "Apple's model can't be used now: \(why). Choose Custom Server to use a model of your own."
+    }
 
     private var sentThere: String {
-        guard state.local == .custom else { return "What you ask the assistant and what it looks up" }
-        return "Pattern facts and Ask AI evidence" + (assistantOnServer ? ", and what the assistant looks up," : "")
+        "Pattern facts and Ask AI evidence" + (assistantOnServer ? ", and what the assistant looks up," : "")
     }
 
     var body: some View {
@@ -21,43 +26,18 @@ struct AIModelSettings: View {
                 ForEach(LocalModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .onChange(of: revision) { state.reload() }
+            .onChange(of: state.local) { changed() }
             if state.local == .apple {
                 Picker("Model", selection: $state.apple) {
                     ForEach(AppleModelChoice.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
+                .onChange(of: state.apple) { changed() }
             }
-            if serverUsed {
-                TextField("Server", text: $state.config.baseURL, prompt: Text("http://127.0.0.1:11434/v1"))
-                    .font(.system(.body, design: .monospaced))
-                HStack {
-                    if state.models.isEmpty {
-                        TextField("Model", text: $state.config.model, prompt: Text("e.g. foundation-sec-8b"))
-                    } else {
-                        Picker("Model", selection: $state.config.model) {
-                            if !state.models.contains(state.config.model) {
-                                Text(state.config.model.isEmpty ? "Choose…" : state.config.model).tag(state.config.model)
-                            }
-                            ForEach(state.models, id: \.self) { Text($0).tag($0) }
-                        }
-                    }
-                    Button("Load Models") { state.loadModels() }
-                }
-                SecureField("API key", text: $state.config.apiKey, prompt: Text("only if the server needs one"))
-                HStack {
-                    Button(state.testing ? "Testing…" : "Test") { state.test() }.disabled(state.testing)
-                    if !state.result.isEmpty {
-                        Text(state.result).font(.callout).foregroundStyle(state.ok ? .green : .orange)
-                            .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
+            if state.local == .custom { CustomServerRows(state: state) }     // the assistant's own are with its choice
         } header: {
             Text("Local provider and model")
         } footer: {
-            Footnote(!serverUsed ? state.apple.help
-                     : state.config.isLocal
-                        ? "A server on this Mac (Ollama, LM Studio, llama.cpp): nothing leaves it. Secrets are masked anyway."
-                        : "This server isn't on this Mac. \(sentThere) (secrets masked) are sent to \(state.config.host).")
+            Footnote(state.local == .custom ? serverNote : Self.appleNote(state.apple, AppleOnDeviceModel().status()))
         }
         Section {
             Toggle("Plain words for agent commands", isOn: $state.plainWords)
@@ -70,6 +50,11 @@ struct AIModelSettings: View {
         }
     }
 
+    private var serverNote: String {
+        state.config.isLocal ? "A server on this Mac (Ollama, LM Studio, llama.cpp): nothing leaves it. Secrets are masked anyway."
+            : "This server isn't on this Mac. \(sentThere) (secrets masked) are sent to \(state.config.host)."
+    }
+
     /// What it's used for, where the evidence goes, and what the model can do besides writing text.
     static func strongNote(_ p: AIProvider) -> String {
         let use = "Ask AI, the assistant, classifying new patterns and Suggest Rules use it when the engine includes it. "
@@ -79,6 +64,37 @@ struct AIModelSettings: View {
         case .codex: return use + " Codex runs in its read-only sandbox. It has no switch to turn its tools off, so it could still read files on this Mac while it answers."
         case .geminiCLI: return use + " Gemini CLI runs with every tool and MCP server denied."
         case .anthropic, .openAI, .gemini, .custom: return use + " An API only writes text back. Ask AI can't read files with it."
+        }
+    }
+}
+
+/// Your own server: address, model, key and a test. In Settings ▸ Models when it is the local model, and in Settings ▸
+/// Assistant and Voice when it answers there. The same server for both.
+struct CustomServerRows: View {
+    @ObservedObject var state: AIModelSettingsState
+
+    @ViewBuilder var body: some View {
+        SettingsField(title: "Server", text: $state.config.baseURL, prompt: "http://127.0.0.1:11434/v1", data: true)
+        HStack {
+            if state.models.isEmpty {
+                SettingsField(title: "Model", text: $state.config.model, prompt: "e.g. foundation-sec-8b")
+            } else {
+                Picker("Model", selection: $state.config.model) {
+                    if !state.models.contains(state.config.model) {
+                        Text(state.config.model.isEmpty ? "Choose…" : state.config.model).tag(state.config.model)
+                    }
+                    ForEach(state.models, id: \.self) { Text($0).tag($0) }
+                }
+            }
+            Button("Load Models") { state.loadModels() }
+        }
+        SettingsField(title: "API key", text: $state.config.apiKey, prompt: "only if the server needs one", secret: true)
+        HStack {
+            Button(state.testing ? "Testing…" : "Test") { state.test() }.disabled(state.testing)
+            if !state.result.isEmpty {
+                Text(state.result).font(.callout).foregroundStyle(state.ok ? .green : .orange)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }
@@ -107,15 +123,14 @@ struct StrongModelSettings: View {
                     Text(state.provider.path ?? "Not installed").foregroundStyle(state.provider.path == nil ? .orange : .secondary)
                         .font(.system(.callout, design: .monospaced)).lineLimit(1).truncationMode(.middle)
                 }
-                TextField("Model", text: $state.cliModel, prompt: Text("its own default"))
+                SettingsField(title: "Model", text: $state.cliModel, prompt: "its own default")
             case .anthropic, .openAI, .gemini, .custom:
                 if state.provider == .custom {
-                    TextField("Server", text: $state.strong.baseURL, prompt: Text("https://example.com/v1"))
-                        .font(.system(.body, design: .monospaced))
+                    SettingsField(title: "Server", text: $state.strong.baseURL, prompt: "https://example.com/v1", data: true)
                 }
                 HStack {
                     if state.strongModels.isEmpty {
-                        TextField("Model", text: $state.strong.model, prompt: Text(Self.modelHint(state.provider)))
+                        SettingsField(title: "Model", text: $state.strong.model, prompt: Self.modelHint(state.provider))
                     } else {
                         Picker("Model", selection: $state.strong.model) {
                             if !state.strongModels.contains(state.strong.model) {
@@ -126,7 +141,7 @@ struct StrongModelSettings: View {
                     }
                     Button("Load Models") { state.loadStrongModels() }
                 }
-                SecureField("API key", text: $state.strong.apiKey)
+                SettingsField(title: "API key", text: $state.strong.apiKey, prompt: "Paste your key", secret: true)
             }
             if state.provider != .claudeCode {
                 HStack {

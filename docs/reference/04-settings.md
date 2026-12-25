@@ -135,7 +135,7 @@ On top, where evidence goes: this Mac, the local model, the cloud model. What le
 - **Claude usage:** with Claude Code, the tokens and cost Hostwatch has used, all-time. The tooltip breaks them down per feature. A Reset
   button clears the count.
 - **Local provider and model:** Apple On-Device (*General* or *Content Tagging*) or a custom OpenAI-compatible server, with its
-  address, model, API key and a *Test* button.
+  address, model, API key and a *Test* button. When this Mac can't use Apple's model, it says why.
 - **Agents:** *Plain words for agent commands*, a short sentence under each command in the agent graph and timeline.
   On by default with Apple's model or a server on this Mac. With a server elsewhere it starts off, as the commands
   would be sent there.
@@ -143,7 +143,8 @@ On top, where evidence goes: this Mac, the local model, the cloud model. What le
 ### Settings: Assistant and Voice
 
 - **Ask Hostwatch in words:** on by default. Off removes the assistant from the app: the field, the button, the menu items and the shortcut.
-  Choose who answers: the cloud model (recommended) and its provider, the on-device model or your server. See
+  Choose who answers: the cloud model (recommended) and its provider, the on-device model or your server, with
+  its address, model, API key and *Test* right there. See
   [Assistant](03-features.md#assistant).
 - **Voice:** speak to the assistant, the languages it listens for, and whether a pause sends. Your voice never leaves
   this Mac: a speech model in Hostwatch Voice turns it into text here. Only the text goes to whoever answers.

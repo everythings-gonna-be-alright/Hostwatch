@@ -209,7 +209,7 @@ struct HUDView: View {
         if let why = model.socketWarning { return why }
         if case .failed(let message) = collector.state { return message }
         if collector.state == .needsFullDiskAccess {
-            return "Settings → Privacy & Security → Full Disk Access → enable Hostwatch, then relaunch"
+            return "Help ▸ Full Disk Access Settings… shows how to turn it on"
         }
         return model.connected ? "" : "Menu bar 〰 → Start Collector"
     }
