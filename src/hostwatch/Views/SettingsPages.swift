@@ -36,6 +36,25 @@ struct GeneralPane: View {
                          + "where you can also remove it.")
             }
             Section {
+                Toggle(isOn: Binding(
+                    get: { ui.confirmWithTouchID },
+                    set: { on in Task { if await PresenceCheck.set(on) { ui.confirmWithTouchID = PresenceCheck.isOn } } })) {
+                    Label("Confirm with Touch ID before letting anything through", systemImage: "touchid")
+                }
+                if !ui.hasTouch {
+                    Label("This Mac has no Touch ID or Apple Watch to ask: your password is asked instead.",
+                          systemImage: "info.circle").foregroundStyle(.secondary).font(.callout)
+                }
+            } header: {
+                Text("Confirmation")
+            } footer: {
+                Footnote("Off by default. Software that clicks on your screen can't press your finger.",
+                         more: "When on, Allow, Mark Safe, Not watched, trusting a developer, stopping the collector and "
+                         + "turning protection down wait for Touch ID. An AI agent driving the Mac can press any button "
+                         + "Hostwatch shows, and Return on a question. It can't press Touch ID. Several answers given "
+                         + "together ask once.")
+            }
+            Section {
                 Toggle("Show agents in the menu bar menu", isOn: $ui.agentsInMenuBar).spotlight(.agentsInMenu)
             } header: {
                 Text("Agents")
@@ -55,7 +74,7 @@ struct GeneralPane: View {
                     }
                 }
                 Toggle(collector.usesDaemon ? "Register the collector when Hostwatch opens" : "Start collector when Hostwatch opens",
-                       isOn: $collector.startAtLaunch)
+                       isOn: ProtectionConfirm.guarded($collector.startAtLaunch, weakWhen: false, "stop starting the collector"))
                 LabeledContent("Log") { Button("Show Collector Log") { collector.openLog() } }
             } header: {
                 Text("Collector")

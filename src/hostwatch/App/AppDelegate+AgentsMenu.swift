@@ -3,7 +3,7 @@ import AppKit
 /// Settings ▸ General ▸ Show agents in the menu bar menu. Off until you turn it on: they are in Events ▸ Agents anyway.
 enum AgentsInMenuBar {
     static let key = "agentsInMenuBar"
-    static func isOn(_ defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: key) }
+    static func isOn(_ defaults: UserDefaults = .sealed) -> Bool { defaults.bool(forKey: key) }
 }
 
 /// The agents in the menus: the running ones in the menu bar, and View ▸ Agent View, where the keys of Events ▸ Agents

@@ -192,7 +192,7 @@ Nothing New, reopened or decided by you, a rule, the baseline or an AI is touche
 later isn't routine, the fold goes back to New. The Patterns footer shows the last result.
 
 **Where patterns are saved:** `~/Library/Application Support/Hostwatch/signatures-v2.json`, plus a journal of recent
-changes (`signatures-v2.journal`).
+changes, your decisions among them (`signatures-v2.journal`). Copy both to keep a backup.
 
 ##### No pattern covers a whole area
 
@@ -1534,6 +1534,15 @@ place. The program may then open every file there, and its other questions in th
 place on the program's card in *Protected Files and Folders*. Python, shells and other programs that run whatever they
 are told get a card of their own, so the app around them (Xcode for its Python) isn't allowed too.
 
+**One answer for repeats** (ADR 0048):
+
+- **The same hold again** while its question waits joins it ("Asked 3 times"). Your answer settles each one, and the
+  card names the other files it covers. A secret joins only a question about the same file.
+- **A launch you decided** counts whoever started it. Allow from your shell also answers an agent's shell. An Allow
+  never carries onto a program started from a download or temp folder. A Block carries everywhere.
+- **An identical copy** of a program, with the same name and code hash, gets your decision and its card. esbuild in
+  each project's `node_modules` is asked about once.
+
 macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked. A
 program your test run started (`swift test`, `xctest`) isn't asked about: it goes on, still watched and listed in Found
 (ADR 0042). A Block still stops it.
@@ -1541,6 +1550,17 @@ program your test run started (`swift test`, `xctest`) isn't asked about: it goe
 Launch and file questions share one window, like the firewall's, with the same split card. When more wait they stack
 as a deck, each with its time left. Step through them, or answer all of a program's at once in the footer. The
 footer stays until the last is answered.
+
+**At a human pace** (ADR 0049):
+
+- **The clock waits while you answer.** For 30 s after each answer, a question that would run out reads *Waits while
+  you answer*. Hostwatch lets it go and pauses the program until you reach it, for 3 minutes at most. Not in Strict,
+  and never a copy that names a protected file elsewhere, a secret, or a program that can't be paused.
+- **A folder's burst is one answer.** Three or more questions about files in one folder get *Block All Once* and
+  *Allow All in Folder* in the footer. Shells, interpreters, downloads and secrets are asked about on their own.
+- **Your developer tools.** After you let three programs into one folder, a question there offers *Allow Developer
+  Tools Here*. Until you quit, programs that aren't shells, interpreters or downloads open files there without asking. Secrets
+  still ask.
 
 When it says the AI checked first, the AI's conclusion sits beside the answers (its verdict in colour, its confidence
 and its reason). Under *Why* are the facts behind it: the warning signs Hostwatch found itself and why the pattern is
@@ -1551,6 +1571,10 @@ risky. Your answer keeps them in the Decision Log.
 In Ask, the AI you chose (the on-device model or your own server) looks first at a paused launch or file access, and at
 a new connection the firewall asks about. If it is sure it's safe, it goes on, this time only. Otherwise you're asked,
 with its conclusion beside the answers. The pattern stays New for your own decision.
+
+The third time in a row the AI lets the same pattern through, it becomes the AI's decision: Safe, marked *AI* in
+Patterns and *By AI* in the Decision Log (ADR 0051). A doubt in between starts the count again. You stay above it and
+can change it like any AI verdict.
 
 A glass notice at the top right shows each check while it runs, whether or not a window is open. It reads like a
 macOS notification:
@@ -1580,6 +1604,13 @@ The places a stealer comes for are protected as cards, and you can add any folde
 - **Your folders and files:** *Add Folder or File…* protects any folder (and everything inside it) or a single file.
   Only macOS's own programs (Finder, Spotlight, backups) pass without asking. Each has its own switch, Ask or Block,
   and a remove button. Allow a program there on its card under App rules, or by marking its pattern Safe.
+- **Your projects' own tools** (ADR 0050), an optional switch on each folder, off until you turn it on. In a
+  repository of yours there, your shells, git, coding agent and toolchains read and change files without asking. So do
+  the project's own programs in `node_modules` or `.venv`.
+  - **On from a question:** one it would have spared offers *Turn On for* the folder.
+  - **In your home folder,** a tool counts once it's signed by a developer or unchanged for a week.
+  - **Still asks:** strangers, network tools, anything downloaded, the project's secrets (`.env`, keys, certificates)
+    and writes in `.git`.
 - **Only places you add:** the choice above the cards. The built-in places are then not protected, as if each card were
   off, and their settings wait for you to switch back. Reads there are still recorded and judged.
 
@@ -1670,7 +1701,8 @@ or rules and modes.
 - **What's in it:** your answers to the firewall's, Protection's and the Claude Code guard's questions (Once answers
   included), the patterns you marked anywhere, and the rules, modes and pauses you changed. An answer's own effects,
   like the pattern it marks, are part of it and not listed again.
-- **What was decided without you:** what the AI let through this time (*By AI*, with what it said). Also a question
+- **What was decided without you:** what the AI let through this time (*By AI*, with what it said), and a pattern it
+  marked Safe after three allows in a row. Also a question
   that ran out of time (*No answer in time*, blocked or let go on). *Show ▸ Without You* lists only those.
 - **What the firewall blocked without asking:** once a day for each program and destination, with why. A pattern's
   status names who set it (*By AI* for the AI's, yours for yours), a threat list or a high-risk connection is
@@ -1948,7 +1980,7 @@ domain.
 - Some names are never flagged by their own domain, nor by a parent-domain match: Apple, Google, Microsoft, GitHub,
   AWS, Cloudflare, Akamai, YouTube and a few others. The same goes for the big social networks: Facebook, Instagram,
   WhatsApp, LinkedIn, TikTok, X, Reddit, Pinterest and Snapchat.
-- The social and video networks, and Apple's, Google's and Microsoft's own domains, run every name under them
+- The social and video networks, and Apple's, Google's, Microsoft's and GitHub's own domains, run every name under them
   themselves. So none of those names is flagged either. A list naming `www.youtube.com` names the platform, not a
   malware server (lists include YouTube links used as lures). Stories and threat-log entries made that way before are
   removed when Hostwatch starts.
@@ -1970,7 +2002,7 @@ program connects to, not the file, so matching the whole host would flag everyon
 
 - Hosts where anyone can publish are never flagged by such an address. That covers GitHub's raw, gist and release
   download hosts (every name under `githubusercontent.com`), GitLab, Bitbucket, Telegram, Discord, Steam, X, VK,
-  Reddit and Pastebin. It also covers Dropbox and its download hosts, MediaFire, MEGA, Google Drive and Sites, OneDrive, the Internet Archive, SourceForge and link shorteners.
+  Reddit and Pastebin. It also covers Dropbox and its download hosts, MediaFire, MEGA, Google Drive and Sites, OneDrive, the Internet Archive, SourceForge and link shorteners. Package CDNs (jsDelivr, unpkg) and Rust's `docs.rs` are shared too.
 - A host whose listed addresses belong to three or more malware families in one download is treated the same way:
   it's shared, whoever runs it.
 - An attacker's own server is still flagged, and so is a customer's own subdomain of a platform

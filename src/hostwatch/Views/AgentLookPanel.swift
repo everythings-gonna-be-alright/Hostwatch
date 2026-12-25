@@ -14,7 +14,7 @@ struct AgentLookPanel: View {
     @ObservedObject var undo: AgentUndo
     @ObservedObject var state: AgentsState
     @ObservedObject var hover: GraphHover
-    @AppStorage("agentLookOpen") private var open = true
+    @AppStorage("agentLookOpen", store: .sealed) private var open = true
     @FocusState private var focused: Bool
     @Environment(\.accessibilityReduceMotion) private var still
 

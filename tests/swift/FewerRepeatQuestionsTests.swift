@@ -122,3 +122,77 @@ import Testing
         #expect(fw.prompts.isEmpty && answers.last.map { $0.0 == "k3" && $0.1 } == true)
     }
 }
+
+/// A hold that repeats a waiting question joins it: one card, and its answer settles every hold.
+@MainActor @Suite(.serialized) struct RepeatHolds {
+    final class Box { var answers: [(Int, Bool, TimeInterval)] = [] }
+
+    func monitor() -> (ProtectionMonitor, Box) {
+        _ = TestEnv.ready
+        let suite = "rh-\(UUID().uuidString)"
+        let m = ProtectionMonitor(defaults: UserDefaults(suiteName: suite)!,
+                                  fileURL: FileManager.default.temporaryDirectory.appendingPathComponent(suite))
+        let box = Box()
+        m.answer = { id, allow, ttl in box.answers.append((id, allow, ttl)) }
+        m.launchMode = .ask
+        return (m, box)
+    }
+
+    /// As the collector reports it, so it carries its pattern.
+    func hold(_ m: ProtectionMonitor, _ id: Int, url: String = "https://example.com") {
+        let e = ActivityEvent(record: ["kind": "exec", "pid": 6000 + id, "ppid": 9, "name": "curl", "proc": "/usr/bin/curl",
+                                       "target": "/usr/bin/curl", "parent": "/bin/zsh", "args": "curl \(url)"])!
+        m.handleAsk(ProtectionAsk(id: id, event: e, area: .launches, reason: "", group: nil,
+                                  deadline: Date().addingTimeInterval(30)), status: .unclassified)
+    }
+
+    @Test func theSameHoldAgainIsOneQuestion() {
+        let (m, box) = monitor()
+        hold(m, 1); hold(m, 2); hold(m, 3)
+        #expect(m.prompts.map(\.id) == [1] && m.prompts.first?.repeats == 2)
+        m.respond(1, .allowOnce)
+        #expect(m.prompts.isEmpty)
+        #expect(Set(box.answers.map(\.0)) == [1, 2, 3] && box.answers.allSatisfy(\.1))
+    }
+
+    @Test func blockSettlesTheRepeatsToo() {
+        let (m, box) = monitor()
+        hold(m, 1); hold(m, 2)
+        m.respond(1, .block)
+        #expect(box.answers.count == 2 && box.answers.allSatisfy { !$0.1 && $0.2 == 60 })
+    }
+
+    @Test func anotherPatternIsItsOwnQuestion() {
+        let (m, _) = monitor()
+        hold(m, 1); hold(m, 2, url: "https://other.example.org")
+        #expect(m.prompts.count == 2 && m.prompts.allSatisfy { $0.repeats == 0 })
+    }
+
+    /// Files of one pattern share a question, and the card names them. A secret's answer is about that file only.
+    @Test func aSecretRepeatsOnlyItself() {
+        let (m, _) = monitor()
+        let root = NSHomeDirectory() + "/git/rh-app/src"            // never on disk: files there share a folder's pattern
+        m.customPlaces = [CustomPlace(path: root, isFolder: true)]
+        m.fileMode = .ask
+        m.projectFacts = nil
+        for (n, name) in ["a.ts", "b.ts", ".env", ".env", "server.pem"].enumerated() {
+            let e = ActivityEvent(kind: .file, time: "12:00:00", pid: 80 + n, ppid: 9, name: "esbuild", proc: "/usr/local/bin/esbuild",
+                                  target: root + "/" + name, extra: "r", parent: "/bin/zsh")
+            m.handleAsk(ProtectionAsk(id: n + 1, event: e, area: .files, reason: "", group: nil,
+                                      deadline: Date().addingTimeInterval(30)), status: .unclassified)
+        }
+        #expect(m.prompts.map(\.id) == [1, 3, 5] && m.prompts.map(\.repeats) == [1, 1, 0])
+        #expect(m.prompts.map(\.alsoFiles) == [[root + "/b.ts"], [], []])
+        #expect(ProtectionPromptView.repeated(m.prompts[0]) == "Asked 2 times while waiting. Your answer also covers b.ts.")
+        #expect(ProtectionPromptView.repeated(m.prompts[1]) == "Asked 2 times while waiting. Your answer covers each one.")
+        for id in [1, 3, 5] { m.respond(id, .blockOnce) }
+    }
+
+    /// Out of time: the collector decides each hold it keeps by the mode, the repeats included. None is let go here.
+    @Test func noAnswerLetsNoRepeatGo() {
+        let (m, box) = monitor()
+        hold(m, 1); hold(m, 2)
+        m.expire(1)
+        #expect(m.prompts.isEmpty && box.answers.isEmpty && m.repeats.isEmpty)
+    }
+}

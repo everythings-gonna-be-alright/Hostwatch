@@ -111,7 +111,10 @@ enum Binaries {
 /// A throwaway UserDefaults suite. Its name is a file path in a temporary folder, so the settings never land in
 /// ~/Library/Preferences (removing a suite there doesn't stick: the preferences daemon writes an empty plist back).
 /// The folder is emptied when the test run ends and again at the next run.
-func scratchDefaults(_ prefix: String = "hostwatch-tests") -> UserDefaults {
+func scratchDefaults(_ prefix: String = "hostwatch-tests") -> UserDefaults { scratchDomain(prefix).defaults }
+
+/// A throwaway suite and its domain name, for code that reads a whole domain.
+func scratchDomain(_ prefix: String) -> (defaults: UserDefaults, name: String) {
     ScratchDefaults.lock.lock()
     if !ScratchDefaults.started {
         ScratchDefaults.started = true
@@ -122,7 +125,7 @@ func scratchDefaults(_ prefix: String = "hostwatch-tests") -> UserDefaults {
     let name = ScratchDefaults.folder.appendingPathComponent("\(prefix)-\(UUID().uuidString)").path
     ScratchDefaults.names.append(name)
     ScratchDefaults.lock.unlock()
-    return UserDefaults(suiteName: name)!
+    return (UserDefaults(suiteName: name)!, name)
 }
 
 enum ScratchDefaults {

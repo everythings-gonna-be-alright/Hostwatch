@@ -165,7 +165,7 @@ enum AIEngine: String, CaseIterable, Sendable {
     static let key = "aiEngine"
 
     /// Saved choice; earlier versions had two toggles ("triageOnDevice", "triageAskClaude").
-    static func load(_ defaults: UserDefaults = .standard) -> AIEngine {
+    static func load(_ defaults: UserDefaults = .sealed) -> AIEngine {
         if let raw = defaults.string(forKey: key), let engine = AIEngine(rawValue: raw) { return engine }
         let onDevice = defaults.object(forKey: "triageOnDevice") as? Bool ?? true
         let claude = defaults.object(forKey: "triageAskClaude") as? Bool ?? true

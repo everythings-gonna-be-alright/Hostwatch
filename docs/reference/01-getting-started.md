@@ -14,8 +14,8 @@ Install Hostwatch, give it access once, and it starts learning what is normal on
    [Releases](https://github.com/everythings-gonna-be-alright/Hostwatch/releases/latest).
 2. **Move it to Applications.** Unzip the file and move `Hostwatch.app` to `/Applications`.
 3. **Open it.** It is signed with a Developer ID and notarized by Apple, so macOS opens it without a warning.
-4. **Turn on Full Disk Access.** In the setup window click *Open Settings…*, turn access on, then click
-   *Quit & Reopen*.
+4. **Turn on Full Disk Access.** In the setup window click *Open System Settings* and follow its steps. On macOS 27.3
+   and later [you add Hostwatch yourself](#full-disk-access-on-macos-27-3).
 5. **Enter your administrator password.** Once. Hostwatch starts watching and the learning day begins.
 
 > [!WARNING]
@@ -24,6 +24,21 @@ Install Hostwatch, give it access once, and it starts learning what is normal on
 
 **Other choices in the setup window:** *Start Without Access* watches the network only. *Later* and *Not Now* close
 the guide. *Start Watching* continues once access is on.
+
+### Full Disk Access on macOS 27.3
+
+Since macOS 27.3 apps no longer appear in the list by themselves, and dragging one in doesn't work. Access you gave before stays.
+The setup window shows these steps at the screen's edge while you are in System Settings, with the buttons named in your Mac's language.
+
+| Press | Where | Why |
+|---|---|---|
+| **Full Disk Access** | *System Settings ▸ Privacy & Security*, near the end of the list | macOS shows launches and file opens only to apps allowed here |
+| **+** | Under the list. Then choose Hostwatch in Applications | macOS no longer lists apps by itself |
+| **Bypass System Protections** | In the window that opens, not *Choose Folders* | With only some folders, macOS keeps launches and file opens hidden |
+| **OK** | On every warning | They list all this access allows |
+| **Turn On Full Disk Access** | Below the warnings. Then enter your password | Only an administrator can allow it |
+
+If macOS asks to quit Hostwatch, choose *Quit Later*, then click *Quit & Reopen* in the setup window.
 
 ### Check the download
 
@@ -64,7 +79,7 @@ More in [Baseline: the learning day](03-features.md#baseline-the-learning-day).
 - **Nothing appears, or you see "Collector off".** Start the collector from the menu bar icon, then look at
   *Help ▸ Collector Log*.
 - **"Hostwatch can't see launches or file opens".** Full Disk Access is missing, so only connections are recorded.
-  The menu bar icon shows a red dot and the setup window opens. Turn Hostwatch on in Full Disk Access, then click
+  The menu bar icon shows a red dot and the setup window opens. Follow its steps, then click
   *Start Watching*. The collector also tries again by itself every minute.
 - **Hostwatch asks for your password again after an update.** macOS refused to start the background service. The
   service now waits until the new version is fully copied and signed before it restarts, so this should be rare. If

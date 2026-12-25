@@ -66,6 +66,8 @@ import Testing
         #expect(FeedCheck.sharedHost("www.mediafire.com") && FeedCheck.sharedHost("API.Telegram.org"))
         #expect(!FeedCheck.sharedHost("evil.t.me.example") && !FeedCheck.sharedHost("files.catbox.moe"))
         #expect(!FeedCheck.sharedHost("githubusercontent.com.evil.example") && !FeedCheck.sharedHost("evilgithubusercontent.com"))
+        #expect(FeedCheck.sharedHost("docs.rs") && FeedCheck.sharedHost("cdn.jsdelivr.net"))
+        #expect(!FeedCheck.sharedHost("evil.docs.rs.example") && !FeedCheck.sharedHost("cdn.jsdelivr.net.evil.example"))
     }
 
     /// A platform's address is shared: an IP list naming it doesn't flag a connection that names the platform
@@ -83,11 +85,12 @@ import Testing
     /// name under the platform is its own. A hosting platform's customer names stay matchable.
     @Test func aSocialNetworksOwnNamesAreNeverFlagged() async throws {
         for host in ["www.youtube.com", "m.youtube.com", "music.youtube.com", "www.facebook.com", "www.instagram.com",
-                     "mobile.twitter.com", "www.linkedin.com", "accounts.google.com", "www.apple.com"] {
+                     "mobile.twitter.com", "www.linkedin.com", "accounts.google.com", "www.apple.com",
+                     "api.github.com", "uploads.github.com"] {
             #expect(FeedCheck.neverFlag(host), "\(host)")
         }
         for host in ["evil.github.io", "bucket.s3.amazonaws.com", "d111.cloudfront.net", "youtube.com.evil.example",
-                     "notyoutube.com"] {
+                     "notyoutube.com", "github.com.evil.example", "notgithub.com"] {
             #expect(!FeedCheck.neverFlag(host), "\(host)")
         }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("hw-intel-\(UUID().uuidString)")

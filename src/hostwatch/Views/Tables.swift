@@ -397,7 +397,7 @@ enum EventGrouping: String, CaseIterable {
 enum SortMemory {
     static func load<Row>(key: String, columns: [String: @Sendable (SortOrder) -> KeyPathComparator<Row>],
                           fallback: KeyPathComparator<Row>) -> [KeyPathComparator<Row>] {
-        guard let saved = UserDefaults.standard.string(forKey: key) else { return [fallback] }
+        guard let saved = UserDefaults.sealed.string(forKey: key) else { return [fallback] }
         let parts = saved.split(separator: ":").map(String.init)
         guard parts.count == 2, let make = columns[parts[0]] else { return [fallback] }
         return [make(parts[1] == "desc" ? .reverse : .forward)]
@@ -407,6 +407,6 @@ enum SortMemory {
                           columns: [String: @Sendable (SortOrder) -> KeyPathComparator<Row>]) {
         guard let first = order.first,
               let name = columns.first(where: { $0.value(.forward).keyPath == first.keyPath })?.key else { return }
-        UserDefaults.standard.set("\(name):\(first.order == .reverse ? "desc" : "asc")", forKey: key)
+        UserDefaults.sealed.set("\(name):\(first.order == .reverse ? "desc" : "asc")", forKey: key)
     }
 }

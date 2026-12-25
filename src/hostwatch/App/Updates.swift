@@ -52,7 +52,7 @@ final class UpdateChecker: ObservableObject {
     private static let interval: TimeInterval = 24 * 3600
 
     @Published var automatic: Bool {
-        didSet { UserDefaults.standard.set(automatic, forKey: "checkForUpdates"); schedule() }
+        didSet { UserDefaults.sealed.set(automatic, forKey: "checkForUpdates"); schedule() }
     }
     /// A release newer than this app, once found.
     @Published private(set) var available: Release?
@@ -67,7 +67,7 @@ final class UpdateChecker: ObservableObject {
     let currentVersion: String
     private var timer: Timer?
 
-    init(currentVersion: String = Version.current, defaults: UserDefaults = .standard) {
+    init(currentVersion: String = Version.current, defaults: UserDefaults = .sealed) {
         self.currentVersion = currentVersion
         automatic = defaults.object(forKey: "checkForUpdates") as? Bool ?? true
         lastChecked = defaults.object(forKey: "lastUpdateCheck") as? Date
@@ -111,7 +111,7 @@ final class UpdateChecker: ObservableObject {
             guard let release = Release.parse(data) else { throw CheckError.unreadable }
             lastError = nil
             lastChecked = Date()
-            UserDefaults.standard.set(lastChecked, forKey: "lastUpdateCheck")
+            UserDefaults.sealed.set(lastChecked, forKey: "lastUpdateCheck")
             let newer = Version.isNewer(release.version, than: currentVersion) ? release : nil
             let isNew = newer != nil && newer != available
             available = newer

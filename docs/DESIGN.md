@@ -88,6 +88,11 @@ the ones a machine can check.
   when a state changes and no parent clips it. A mark that hangs past an edge goes through `cornerMark`, which makes
   the overhang part of the frame. `.offset` never pushes a mark out of its frame: a scroll view or a card's clip cuts
   it (the Agents rail's count did). `DesignRules` fails the gate on an offset mark.
+- **A row's label and its control share the row's middle.** A form goes through `Pane`, whose `SettingsRow` centres
+  every `LabeledContent` row. Never line a label up with a control by text baseline: a button reaches lower than its
+  text, and the label rides high. `DesignRules` fails the gate on a grouped form outside `Pane`.
+  Radio buttons go through `radioChoices()` and text fields through `SettingsField`, which keep the system's layout:
+  under `SettingsRow` a field takes the whole row and its name disappears.
 - **Sibling pages share one header.** Launches, Files and Network show the same controls in the same order:
   `AreaControls` (the mode, then how it decides behind ?), then `AreaActivity`. No … menu: an action sits where its
   subject is. An
@@ -143,6 +148,9 @@ the ones a machine can check.
 - **Endless motion costs nothing.** What moves until work ends runs in Core Animation (`MovingLight`, `AIWorkingGlow`), never a SwiftUI
   `keyframeAnimator`, `repeatForever` or `TimelineView(.animation)`: those redraw the whole window every frame, its hidden tabs too.
   It stops while its tab isn't on screen (`tabOnScreen`), repeating symbol effects included.
+- **Drawing only reads memory.** A view never asks the Keychain, the disk or LocalAuthentication while it draws: the
+  engine reads once, off the main thread, and publishes the answer (`ThreatIntel.hasKey`). The Threat Lists page asked
+  the Keychain on every draw and froze Settings for seconds on each switch to it or away from it.
 - **Words that follow the clock tick together, on screen only.** "Idle 12 min" or a timeline's moving edge redraws through
   `ShownClock(every:)`, never its own `TimelineView(.periodic(from: .now…))`: each tick updates the whole window, so rows
   that started apart cost an update each, hidden tabs too. A question's countdown in its own window keeps its exact second.
@@ -265,7 +273,7 @@ Reuse these before writing a new one. If a new view needs something close, chang
 | `AssistantResultView` | What a lookup found: figures, a chart, filter chips, five rows and *Show All*, each row opens its page or asks about itself |
 | `AssistantQuitCard` | Something the assistant asks you to end: macOS's facts, what stays and why, one button that asks for Touch ID, and *Force Quit* only for what stayed |
 | `ChartReadout` | Over every resource chart: the scale in a column at its right with what 100% is (never over the data), dashed lines across, the peak as a ring on the line with its words above the chart where the card doesn't say them, and under the pointer the moment, the program there, its value and its peak |
-| `Pane`, `Footnote`, `InfoButton` | A Settings page's grouped form, scrolling under its header, and the line under a section: short, with the rest behind ⓘ |
+| `Pane`, `SettingsRow`, `SettingsField`, `Footnote`, `InfoButton` | A Settings page's grouped form, scrolling under its header, each row's label and control on its middle, a field with its name on the left, and the line under a section: short, with the rest behind ⓘ |
 | `SettingsTile` | A page's icon on a coloured tile, as System Settings draws its own: the colour names the page, never a state |
 | `SettingValue` | Reads, sets and restores a setting, for Restore Defaults and Undo |
 | `DangerZone` | What erases, last on its page, in red, each action confirming what goes |

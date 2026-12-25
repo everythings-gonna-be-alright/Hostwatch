@@ -21,7 +21,7 @@ extension ActivityWindowView {
         menu.addLabel("\(events.count) events · \(keys.count) pattern\(keys.count == 1 ? "" : "s")")
         for status in SignatureStatus.allCases {
             menu.addItem(ClosureMenuItem("Mark \(noun) \(status.title)", symbol: status.symbol, enabled: !keys.isEmpty) {
-                signatures.set(status, keys: keys)
+                signatures.mark(status, keys: keys)
             })
         }
         addClassifyMenu(menu, keys: keys)
@@ -43,14 +43,14 @@ extension ActivityWindowView {
         menu.addItem(.separator())
         menu.addLabel("This Pattern")
         for status in SignatureStatus.allCases {
-            menu.addItem(ClosureMenuItem("Mark Pattern \(status.title)", symbol: status.symbol) { signatures.set(status, keys: [event.signatureKey]) })
+            menu.addItem(ClosureMenuItem("Mark Pattern \(status.title)", symbol: status.symbol) { signatures.mark(status, keys: [event.signatureKey]) })
         }
         addClassifyMenu(menu, keys: [event.signatureKey])
         menu.addSubmenu("Mark All \(event.kind.title) From This Process", symbol: "square.stack.3d.up") { sub in
             for status in SignatureStatus.allCases {
                 let allowed = !(status == .safe && !SignatureStore.canTrustWholeProcess(event.signatureProcess))
                 sub.addItem(ClosureMenuItem(status == .unclassified ? "Clear Rule" : status.title, symbol: status.symbol, enabled: allowed) {
-                    signatures.setProcessRule(status, kind: event.kind, process: event.signatureProcess)
+                    signatures.markProcess(status, kind: event.kind, process: event.signatureProcess)
                 })
             }
         }

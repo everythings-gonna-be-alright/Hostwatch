@@ -276,6 +276,7 @@ extension AppDelegate {
         networkMap.save(sync: true)
         firewall.save()
         protection.save(sync: true)
+        SealedDefaults.shared.flush(sync: true)
         // A background service keeps running after the app quits: nothing to stop, but it is told this is a quit,
         // so it ends the holds instead of keeping them as for a Hostwatch that was ended (ADR 0029).
         let stopsCollector = collector.isRunning && !collector.usesDaemon

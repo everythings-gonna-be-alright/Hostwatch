@@ -21,7 +21,7 @@ struct PatternInspector: View {
                     Text("\(keys.count) patterns selected").font(.headline)
                     Text("Mark them all at once, or combine them into one shared pattern from the Mark Selected menu.")
                         .font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    MarkButtons { signatures.set($0, keys: keys) }
+                    MarkButtons { signatures.mark($0, keys: keys) }
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
                         Image(systemName: "sidebar.trailing").font(.system(size: 28)).foregroundStyle(.tertiary)
@@ -89,7 +89,7 @@ private struct PatternDetails: View {
                 row("AI suggests", "\(s.status.title) (\(s.source))" + (s.note.map { ": \($0)" } ?? ""))
             }
             row("Risk", entry.risk == .high ? "high" : entry.risk == .routine ? "routine" : "normal")
-            MarkButtons(current: status) { signatures.set($0, keys: [entry.id]) }
+            MarkButtons(current: status) { signatures.mark($0, keys: [entry.id]) }
         }
 
         // When and how often.

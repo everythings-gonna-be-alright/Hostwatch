@@ -77,6 +77,8 @@ enum Entry {
         if let i = args.firstIndex(of: collectorLauncherFlag) {
             runCollectorLauncher(Array(args[(i + 1)...]))
         }
+        // A flag nothing above took: a mistyped one opened a second Hostwatch over the same data.
+        if let (text, code) = CommandLineHelp.answer(args) { print(text); exit(code) }
         // Plain AppKit lifecycle: a SwiftUI App needs a scene, and its only one (an empty Settings
         // window) was shown on every launch/reopen.
         MainActor.assumeIsolated {

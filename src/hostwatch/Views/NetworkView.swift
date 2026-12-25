@@ -140,14 +140,14 @@ final class NetworkViewState: ObservableObject {
         }
     }
 
-    @Published var filter = Filter(rawValue: UserDefaults.standard.string(forKey: "networkFilter") ?? "") ?? .all {
-        didSet { UserDefaults.standard.set(filter.rawValue, forKey: "networkFilter") }
+    @Published var filter = Filter(rawValue: UserDefaults.sealed.string(forKey: "networkFilter") ?? "") ?? .all {
+        didSet { UserDefaults.sealed.set(filter.rawValue, forKey: "networkFilter") }
     }
     @Published var selection = Set<String>()
     enum Mode: String { case list, map }
     /// The map until you choose: it answers "who talks to this Mac" at a glance. Your last choice is kept.
-    @Published var mode = Mode(rawValue: UserDefaults.standard.string(forKey: "networkMode") ?? "") ?? .map {
-        didSet { UserDefaults.standard.set(mode.rawValue, forKey: "networkMode") }
+    @Published var mode = Mode(rawValue: UserDefaults.sealed.string(forKey: "networkMode") ?? "") ?? .map {
+        didSet { UserDefaults.sealed.set(mode.rawValue, forKey: "networkMode") }
     }
     /// The map's store, state and outgoing connections, set by AppDelegate.
     var map: NetworkMapStore?

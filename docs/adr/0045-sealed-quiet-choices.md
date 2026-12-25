@@ -13,12 +13,12 @@ already sealed, so the weaker copy sat beside them.
 2. **Moved once.** At the first launch after the update, values in the preferences file move in and leave it. A value
    already sealed wins, so one written there later is never taken in.
 3. **Read from disk each time,** so the MCP server sees what the app last saved.
-4. **Seeding trust only on a real first run:** nothing sealed yet and no signing facts saved. A deleted file must not
-   trust an app malware just put in `/Applications`.
+4. **Seeding trust only on a real first run:** the run that made the data key, and only apps in `/Applications` for a
+   week or more. Deleting files must not trust an app malware just put there.
 
 **Rejected.**
 - *Signing the preferences file:* macOS rewrites it, and the key would have to sit next to it.
-- *Sealing every setting:* the rest change how Hostwatch looks or how much it shows, not what it stays quiet about.
+- *Sealing every setting:* first rejected, then done in ADR 0046.
 
 **Consequences.** Deleting the file makes Hostwatch stricter: nothing trusted, nothing muted. The firewall's mode is
 the exception and goes back to Off, as when malware quits the app. A test run gets a scratch file, since one sealed

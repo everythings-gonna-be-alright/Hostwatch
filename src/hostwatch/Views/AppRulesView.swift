@@ -163,7 +163,11 @@ private struct AppRulesCard: View {
                 Text("Watch its connections").font(.callout.weight(.medium))
                 Spacer(minLength: 12)
                 Toggle("Watch its connections", isOn: Binding(get: { rules.notWatched != true },
-                                                             set: { on in firewall.editApp(rules.app) { $0.notWatched = on ? nil : true } }))
+                                                             set: { on in
+                    ProtectionConfirm.guarded(weak: !on, "stop watching \(rules.name)'s connections") {
+                        firewall.editApp(rules.app) { $0.notWatched = on ? nil : true }
+                    }
+                }))
                     .labelsHidden().toggleStyle(.switch).controlSize(.small)
                     .help("Whether \(rules.name)'s connections are recorded and learned as patterns")
             }
@@ -211,7 +215,7 @@ private struct AppRulesCard: View {
 
     /// The card goes with everything on it: its patterns back to New, its ask-again entries removed.
     private func remove() {
-        if !patterns.isEmpty { signatures.set(.unclassified, keys: patterns.map(\.id)) }
+        if !patterns.isEmpty { signatures.mark(.unclassified, keys: patterns.map(\.id)) }
         for r in again { firewall.remove(r) }
         firewall.removeApp(rules.app)
     }
@@ -228,7 +232,7 @@ private struct AppRulesCard: View {
                     .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 12)
-            Button("Unblock") { signatures.set(.unclassified, keys: [e.id]) }
+            Button("Unblock") { signatures.mark(.unclassified, keys: [e.id]) }
                 .controlSize(.small).help("Back to New: the firewall asks about it again")
         }
     }

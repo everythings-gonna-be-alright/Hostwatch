@@ -36,8 +36,8 @@ Install Hostwatch, give it access once, and it starts learning what is normal on
    [Releases](https://github.com/everythings-gonna-be-alright/Hostwatch/releases/latest).
 2. **Move it to Applications.** Unzip the file and move `Hostwatch.app` to `/Applications`.
 3. **Open it.** It is signed with a Developer ID and notarized by Apple, so macOS opens it without a warning.
-4. **Turn on Full Disk Access.** In the setup window click *Open Settings…*, turn access on, then click
-   *Quit & Reopen*.
+4. **Turn on Full Disk Access.** In the setup window click *Open System Settings* and follow its steps. On macOS 27.3
+   and later [you add Hostwatch yourself](#full-disk-access-on-macos-27-3).
 5. **Enter your administrator password.** Once. Hostwatch starts watching and the learning day begins.
 
 > [!WARNING]
@@ -46,6 +46,21 @@ Install Hostwatch, give it access once, and it starts learning what is normal on
 
 **Other choices in the setup window:** *Start Without Access* watches the network only. *Later* and *Not Now* close
 the guide. *Start Watching* continues once access is on.
+
+### Full Disk Access on macOS 27.3
+
+Since macOS 27.3 apps no longer appear in the list by themselves, and dragging one in doesn't work. Access you gave before stays.
+The setup window shows these steps at the screen's edge while you are in System Settings, with the buttons named in your Mac's language.
+
+| Press | Where | Why |
+|---|---|---|
+| **Full Disk Access** | *System Settings ▸ Privacy & Security*, near the end of the list | macOS shows launches and file opens only to apps allowed here |
+| **+** | Under the list. Then choose Hostwatch in Applications | macOS no longer lists apps by itself |
+| **Bypass System Protections** | In the window that opens, not *Choose Folders* | With only some folders, macOS keeps launches and file opens hidden |
+| **OK** | On every warning | They list all this access allows |
+| **Turn On Full Disk Access** | Below the warnings. Then enter your password | Only an administrator can allow it |
+
+If macOS asks to quit Hostwatch, choose *Quit Later*, then click *Quit & Reopen* in the setup window.
 
 ### Check the download
 
@@ -86,7 +101,7 @@ More in [Baseline: the learning day](03-features.md#baseline-the-learning-day).
 - **Nothing appears, or you see "Collector off".** Start the collector from the menu bar icon, then look at
   *Help ▸ Collector Log*.
 - **"Hostwatch can't see launches or file opens".** Full Disk Access is missing, so only connections are recorded.
-  The menu bar icon shows a red dot and the setup window opens. Turn Hostwatch on in Full Disk Access, then click
+  The menu bar icon shows a red dot and the setup window opens. Follow its steps, then click
   *Start Watching*. The collector also tries again by itself every minute.
 - **Hostwatch asks for your password again after an update.** macOS refused to start the background service. The
   service now waits until the new version is fully copied and signed before it restarts, so this should be rare. If
@@ -319,7 +334,7 @@ Running Now shows every process running on your Mac at this moment, like Activit
 the quickest way to see what is busy right now and where it came from.
 
 To open it, use the Events tab's switch (**Events · Running Now**), or *View ▸ Running Now* (⌥⌘R). It replaces the
-event list. While the window is on screen, the list refreshes every 3 s.
+event list. While the window is on screen, the list refreshes every 3 s, or every 9 s while you work in another app.
 
 ![Running Now: every running process.](../images/site/running.webp)
 
@@ -999,7 +1014,7 @@ Nothing New, reopened or decided by you, a rule, the baseline or an AI is touche
 later isn't routine, the fold goes back to New. The Patterns footer shows the last result.
 
 **Where patterns are saved:** `~/Library/Application Support/Hostwatch/signatures-v2.json`, plus a journal of recent
-changes (`signatures-v2.journal`).
+changes, your decisions among them (`signatures-v2.journal`). Copy both to keep a backup.
 
 ##### No pattern covers a whole area
 
@@ -2341,6 +2356,15 @@ place. The program may then open every file there, and its other questions in th
 place on the program's card in *Protected Files and Folders*. Python, shells and other programs that run whatever they
 are told get a card of their own, so the app around them (Xcode for its Python) isn't allowed too.
 
+**One answer for repeats** (ADR 0048):
+
+- **The same hold again** while its question waits joins it ("Asked 3 times"). Your answer settles each one, and the
+  card names the other files it covers. A secret joins only a question about the same file.
+- **A launch you decided** counts whoever started it. Allow from your shell also answers an agent's shell. An Allow
+  never carries onto a program started from a download or temp folder. A Block carries everywhere.
+- **An identical copy** of a program, with the same name and code hash, gets your decision and its card. esbuild in
+  each project's `node_modules` is asked about once.
+
 macOS gives Hostwatch a time limit, and the question counts it down. Without an answer in time, it is blocked. A
 program your test run started (`swift test`, `xctest`) isn't asked about: it goes on, still watched and listed in Found
 (ADR 0042). A Block still stops it.
@@ -2348,6 +2372,17 @@ program your test run started (`swift test`, `xctest`) isn't asked about: it goe
 Launch and file questions share one window, like the firewall's, with the same split card. When more wait they stack
 as a deck, each with its time left. Step through them, or answer all of a program's at once in the footer. The
 footer stays until the last is answered.
+
+**At a human pace** (ADR 0049):
+
+- **The clock waits while you answer.** For 30 s after each answer, a question that would run out reads *Waits while
+  you answer*. Hostwatch lets it go and pauses the program until you reach it, for 3 minutes at most. Not in Strict,
+  and never a copy that names a protected file elsewhere, a secret, or a program that can't be paused.
+- **A folder's burst is one answer.** Three or more questions about files in one folder get *Block All Once* and
+  *Allow All in Folder* in the footer. Shells, interpreters, downloads and secrets are asked about on their own.
+- **Your developer tools.** After you let three programs into one folder, a question there offers *Allow Developer
+  Tools Here*. Until you quit, programs that aren't shells, interpreters or downloads open files there without asking. Secrets
+  still ask.
 
 When it says the AI checked first, the AI's conclusion sits beside the answers (its verdict in colour, its confidence
 and its reason). Under *Why* are the facts behind it: the warning signs Hostwatch found itself and why the pattern is
@@ -2358,6 +2393,10 @@ risky. Your answer keeps them in the Decision Log.
 In Ask, the AI you chose (the on-device model or your own server) looks first at a paused launch or file access, and at
 a new connection the firewall asks about. If it is sure it's safe, it goes on, this time only. Otherwise you're asked,
 with its conclusion beside the answers. The pattern stays New for your own decision.
+
+The third time in a row the AI lets the same pattern through, it becomes the AI's decision: Safe, marked *AI* in
+Patterns and *By AI* in the Decision Log (ADR 0051). A doubt in between starts the count again. You stay above it and
+can change it like any AI verdict.
 
 A glass notice at the top right shows each check while it runs, whether or not a window is open. It reads like a
 macOS notification:
@@ -2387,6 +2426,13 @@ The places a stealer comes for are protected as cards, and you can add any folde
 - **Your folders and files:** *Add Folder or File…* protects any folder (and everything inside it) or a single file.
   Only macOS's own programs (Finder, Spotlight, backups) pass without asking. Each has its own switch, Ask or Block,
   and a remove button. Allow a program there on its card under App rules, or by marking its pattern Safe.
+- **Your projects' own tools** (ADR 0050), an optional switch on each folder, off until you turn it on. In a
+  repository of yours there, your shells, git, coding agent and toolchains read and change files without asking. So do
+  the project's own programs in `node_modules` or `.venv`.
+  - **On from a question:** one it would have spared offers *Turn On for* the folder.
+  - **In your home folder,** a tool counts once it's signed by a developer or unchanged for a week.
+  - **Still asks:** strangers, network tools, anything downloaded, the project's secrets (`.env`, keys, certificates)
+    and writes in `.git`.
 - **Only places you add:** the choice above the cards. The built-in places are then not protected, as if each card were
   off, and their settings wait for you to switch back. Reads there are still recorded and judged.
 
@@ -2477,7 +2523,8 @@ or rules and modes.
 - **What's in it:** your answers to the firewall's, Protection's and the Claude Code guard's questions (Once answers
   included), the patterns you marked anywhere, and the rules, modes and pauses you changed. An answer's own effects,
   like the pattern it marks, are part of it and not listed again.
-- **What was decided without you:** what the AI let through this time (*By AI*, with what it said). Also a question
+- **What was decided without you:** what the AI let through this time (*By AI*, with what it said), and a pattern it
+  marked Safe after three allows in a row. Also a question
   that ran out of time (*No answer in time*, blocked or let go on). *Show ▸ Without You* lists only those.
 - **What the firewall blocked without asking:** once a day for each program and destination, with why. A pattern's
   status names who set it (*By AI* for the AI's, yours for yours), a threat list or a high-risk connection is
@@ -2755,7 +2802,7 @@ domain.
 - Some names are never flagged by their own domain, nor by a parent-domain match: Apple, Google, Microsoft, GitHub,
   AWS, Cloudflare, Akamai, YouTube and a few others. The same goes for the big social networks: Facebook, Instagram,
   WhatsApp, LinkedIn, TikTok, X, Reddit, Pinterest and Snapchat.
-- The social and video networks, and Apple's, Google's and Microsoft's own domains, run every name under them
+- The social and video networks, and Apple's, Google's, Microsoft's and GitHub's own domains, run every name under them
   themselves. So none of those names is flagged either. A list naming `www.youtube.com` names the platform, not a
   malware server (lists include YouTube links used as lures). Stories and threat-log entries made that way before are
   removed when Hostwatch starts.
@@ -2777,7 +2824,7 @@ program connects to, not the file, so matching the whole host would flag everyon
 
 - Hosts where anyone can publish are never flagged by such an address. That covers GitHub's raw, gist and release
   download hosts (every name under `githubusercontent.com`), GitLab, Bitbucket, Telegram, Discord, Steam, X, VK,
-  Reddit and Pastebin. It also covers Dropbox and its download hosts, MediaFire, MEGA, Google Drive and Sites, OneDrive, the Internet Archive, SourceForge and link shorteners.
+  Reddit and Pastebin. It also covers Dropbox and its download hosts, MediaFire, MEGA, Google Drive and Sites, OneDrive, the Internet Archive, SourceForge and link shorteners. Package CDNs (jsDelivr, unpkg) and Rust's `docs.rs` are shared too.
 - A host whose listed addresses belong to three or more malware families in one download is treated the same way:
   it's shared, whoever runs it.
 - An attacker's own server is still flagged, and so is a customer's own subdomain of a platform
@@ -3615,7 +3662,7 @@ listed below with its default.
 
 ### Settings: General
 
-Startup, agents in the menu bar, the collector, permissions, updates and resetting Hostwatch.
+Startup, Touch ID confirmation, agents in the menu bar, the collector, permissions, updates and resetting Hostwatch.
 
 - **On top:** four facts. The collector, Full Disk Access, whether *Data on disk* is encrypted and where the key is kept
   (see [Encryption at rest](06-privacy-security-and-limits.md#encryption-at-rest)), and the version. One that needs you
@@ -3625,6 +3672,12 @@ Startup, agents in the menu bar, the collector, permissions, updates and resetti
   listed in System Settings ▸ General ▸ Login Items, where you can also remove it. If macOS asks for approval first,
   the setting says so, with **Open Login Items…**. Together with *Start collector when Hostwatch opens*, watching starts
   at login, with no password: the collector is a background service.
+- **Confirmation:** *Confirm with Touch ID before letting anything through* is off by default. When on, what lets
+  something through waits for Touch ID or your Apple Watch. Software that clicks on your screen, such as an AI agent
+  driving the Mac, can press any button. It can't press your finger.
+- **What waits:** Allow on a question, Mark Safe, Not watched, trusting a developer, a Safe rule and the AI's verdicts.
+  Also Allow Anyway, turning protection down, a pause, stopping the collector, resuming an agent and Reset. Blocking
+  never waits. Answers given together ask once, and a Mac with neither asks for your password.
 - **Agents:** *Show agents in the menu bar menu* is off by default. When on, the
   [menu](02-everyday-use.md#menu-bar-icon) lists each running agent, with *Pause* and *Stop…*.
 - **Collector:** the status, and *Start…* or *Remove…*. The collector runs as a **background service**. The page
@@ -3727,7 +3780,7 @@ On top, where evidence goes: this Mac, the local model, the cloud model. What le
 - **Claude usage:** with Claude Code, the tokens and cost Hostwatch has used, all-time. The tooltip breaks them down per feature. A Reset
   button clears the count.
 - **Local provider and model:** Apple On-Device (*General* or *Content Tagging*) or a custom OpenAI-compatible server, with its
-  address, model, API key and a *Test* button.
+  address, model, API key and a *Test* button. When this Mac can't use Apple's model, it says why.
 - **Agents:** *Plain words for agent commands*, a short sentence under each command in the agent graph and timeline.
   On by default with Apple's model or a server on this Mac. With a server elsewhere it starts off, as the commands
   would be sent there.
@@ -3735,7 +3788,8 @@ On top, where evidence goes: this Mac, the local model, the cloud model. What le
 ### Settings: Assistant and Voice
 
 - **Ask Hostwatch in words:** on by default. Off removes the assistant from the app: the field, the button, the menu items and the shortcut.
-  Choose who answers: the cloud model (recommended) and its provider, the on-device model or your server. See
+  Choose who answers: the cloud model (recommended) and its provider, the on-device model or your server, with
+  its address, model, API key and *Test* right there. See
   [Assistant](03-features.md#assistant).
 - **Voice:** speak to the assistant, the languages it listens for, and whether a pause sends. Your voice never leaves
   this Mac: a speech model in Hostwatch Voice turns it into text here. Only the text goes to whoever answers.
@@ -3850,6 +3904,7 @@ You don't need any of these. The app runs without flags. Run one as
 | `--export-history [file or folder]` | Prints the recorded events as plain JSON lines, for your own scripts or another tool. History is encrypted on disk, so this is the way to read it. Without a path it exports the whole history folder. It asks for Touch ID or your password first. |
 | `--metrics-probe` | Prints three readings of CPU, memory, network and disk, 2 s apart, to compare with Activity Monitor or `top`. |
 | `--mcp` | The read-only MCP server for Claude Code. You don't run it yourself. *Settings ▸ Coding Agents* gives the command that registers it with Claude Code, with its access token (see [MCP server](03-features.md#mcp-server)). |
+| `--help` | Prints these flags. A flag Hostwatch doesn't know prints them too, instead of opening the app. |
 | `--claude-hook` | Claude Code's check before each command. Hostwatch installs it when you turn on the [Claude Code guard](03-features.md#claude-code-guard). |
 
 Every mode that prints or sends what the data key opens asks you first, with Touch ID or your password:
@@ -3994,7 +4049,7 @@ Here is where everything lives:
 
 | Where | What |
 |-------|------|
-| `~/Library/Application Support/Hostwatch/` | patterns (`signatures-v2.json`), stories, domains, rules, signing facts, `collector.token` (0600), `claude-guard.json`, `firewall-watch.json`, `decisions.jsonl` (your decision log), `agent-limits.json`, `agent-fine.json`, `quiet.json` (trusted developers, muted chains, Not a Threat, the firewall's mode) |
+| `~/Library/Application Support/Hostwatch/` | patterns (`signatures-v2.json`), stories, domains, rules, signing facts, `collector.token` (0600), `claude-guard.json`, `firewall-watch.json`, `decisions.jsonl` (your decision log), `agent-limits.json`, `agent-fine.json`, `quiet.json` (trusted developers, muted chains, Not a Threat, the firewall's mode), `settings.plist` (every other setting) |
 | `…/Hostwatch/intel/` | threat lists, `state.json`, `hits.json` |
 | `…/Hostwatch/packages/` | malicious-package lists (one per language), the lockfiles checked, what was found and stopped (sealed). `quarantine/`: package folders Strict moved out of your projects, as they were |
 | `…/Hostwatch/ask-claude/` | the empty working folder Claude runs in |
@@ -4441,7 +4496,8 @@ Each line where data crosses from a less trusted side to a more trusted one, and
 | Root collector | Code injection into it | Hardened runtime: macOS ignores `DYLD_INSERT_LIBRARIES` and loads only Apple-signed libraries. Verified with a test library. | None known |
 | Root collector | Commands from the client | Client config is only used as filters. The collector runs no command a client sends. | None known |
 | The app | Replaced by malware | Signed and notarized. macOS checks the signature at launch. Keep it in `/Applications`. | An app in a folder you can write can be replaced |
-| Data on disk | Read or forged by another program running as you | Encrypted. The key needs Hostwatch's code signature, or your keychain password in a dialog. A plain file put among Hostwatch's files is ignored, and the command-line modes that print sealed data ask you first. What makes Hostwatch quiet is sealed too: trusted developers, muted chains, Not a Threat and the firewall's mode. | Other settings (the preferences file) are plain. They change how Hostwatch looks, not what it stays quiet about |
+| Data on disk | Read or forged by another program running as you | Encrypted. The key needs Hostwatch's code signature, or your keychain password in a dialog. A plain file put among Hostwatch's files is ignored, and the command-line modes that print sealed data ask you first. Every setting is sealed too, so `defaults write` changes nothing. | Deleting the settings file brings back the defaults |
+| The app's buttons | Software that clicks on your screen (an AI agent driving the Mac) presses Allow, Mark Safe or Turn Off | Optional: *Confirm with Touch ID* makes everything that lets something through wait for your finger (ADR 0047). Off by default | Off, a click is an answer. On a Mac without Touch ID or an Apple Watch, the password is asked, which software that knows it could type. A token shown on screen can be read. |
 | Secrets in command lines | Stored in history or sent to an AI | Masked by one rule set: headers, tokens, passwords, URL credentials, known token formats, private keys | A secret in a shape no rule knows can slip through |
 | Threat lists | A poisoned list flags a popular domain, or a list carries code | Shape, size and growth checks. Big platforms can't be flagged by their own domain. A malicious file on a platform anyone can publish to (GitHub, Telegram, Dropbox…) doesn't flag the platform. Lists only raise alerts. | A list provider can still miss things or be late. Malware calling home through such a platform isn't a list match, only its behaviour is judged. |
 | Your exceptions and rules | An Allow opens a place or a server to more than you meant | An app's card names one app (and the programs inside it), never "any program". Its places and destinations: the most specific decides, and a broad Allow doesn't undo a specific Block. | An app you allow in a place can read it, by your choice. |

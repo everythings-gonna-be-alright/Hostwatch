@@ -1,10 +1,28 @@
 # Changelog
 
-## Unreleased
+## 0.31.0 – Fewer, safer questions
+
+### New
+
+- **Confirm with Touch ID** – optional: letting something through or lowering protection asks for it, so nothing can click for you.
+- **Questions wait for you** – the clock stops while you answer, and a folder's burst takes one answer.
+- **Your projects' own tools** – optional, per protected folder: shells, git and toolchains work on your repositories without asking. Secrets still ask.
+
+### Faster and lighter
+
+- **Running Now** – a refresh costs about 60% less, and it slows down behind other apps.
+- **Saving a decision** – writes about 1 KB, not the whole 47 MB pattern file.
+- **Settings** – pages switch at once.
 
 ### Fixes
 
-- **Another program can't silence Hostwatch** – trusted developers, muted chains, Not a Threat and the firewall's mode are now encrypted, not in the preferences file any program of yours could write.
+- **Setup on macOS 27.3** – macOS no longer lists Hostwatch in Full Disk Access by itself. The setup window now stays beside System Settings and shows what to press, where and why, with the buttons named in your Mac's language.
+- **Settings ▸ Models** – the server, model and key fields have their names back, on rows of normal height. Apple On-Device says why this Mac can't use it, and the assistant's server is set in *Assistant and Voice*.
+- **Fewer repeat questions** – one answer covers the same launch from another app and identical copies of a program.
+- **The AI's allows stick** – after three in a row it stops checking the same thing.
+- **Settings are encrypted** – other programs can't change them.
+- **No false malware alerts** for api.github.com, docs.rs and jsDelivr.
+- **A mistyped command-line flag** prints the help instead of opening a second Hostwatch.
 
 ## 0.30.1 – Agentic UI
 

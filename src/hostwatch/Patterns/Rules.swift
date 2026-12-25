@@ -232,7 +232,10 @@ final class RuleBook: ObservableObject {
 
     // MARK: Approving
 
-    func approve(_ proposal: RuleProposal) {
+    /// A Safe rule waits for Touch ID when you turned it on (ADR 0047).
+    func approve(_ proposal: RuleProposal, confirmed: Bool = false) {
+        if proposal.rule.action == .safe, PresenceGate.live.waits("approve the rule “\(proposal.rule.name)”", confirmed: confirmed,
+                                                                then: { [weak self] in self?.approve(proposal, confirmed: true) }) { return }
         var rule = proposal.rule
         let all = store.allEntries
         let fresh = RuleEvaluation.evaluate(rule, entries: all, history: history())

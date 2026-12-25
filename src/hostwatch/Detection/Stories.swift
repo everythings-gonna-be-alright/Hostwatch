@@ -98,6 +98,8 @@ struct Story: Codable, Identifiable {
 
 @MainActor
 final class StoryEngine: ObservableObject {
+    /// Touch ID before Not a Threat, when you turned it on (ADR 0047).
+    var presence = PresenceGate.live
     /// Fired stories, newest first.
     @Published private(set) var stories: [Story] = []
     @Published private(set) var revision = 0
@@ -472,11 +474,11 @@ final class StoryEngine: ObservableObject {
 
     private func saveLoginItems() {
         guard persistent, let data = try? JSONEncoder().encode(loginItems) else { return }
-        UserDefaults.standard.set(data, forKey: "storyLoginItems")
+        UserDefaults.sealed.set(data, forKey: "storyLoginItems")
     }
 
     private func loadLoginItems() {
-        guard let data = UserDefaults.standard.data(forKey: "storyLoginItems"),
+        guard let data = UserDefaults.sealed.data(forKey: "storyLoginItems"),
               let items = try? JSONDecoder().decode([LoginItemLink].self, from: data) else { return }
         loginItems = items.filter { Date().timeIntervalSince($0.step.date) < Self.loginItemMemory }
     }

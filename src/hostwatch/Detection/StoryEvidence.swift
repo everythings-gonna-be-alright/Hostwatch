@@ -229,8 +229,11 @@ extension StoryEngine {
     }
 
     /// Not a threat: this story's exact signs never count again (`StoryEvidence.exceptionKey`), and it goes.
-    func notAThreat(_ id: UUID) {
+    /// Waits for Touch ID when you turned it on (ADR 0047): these signs never count again.
+    func notAThreat(_ id: UUID, confirmed: Bool = false) {
         guard let story = stories.first(where: { $0.id == id }) else { return }
+        if presence.waits("mark these signs Not a Threat", confirmed: confirmed,
+                          then: { [weak self] in self?.notAThreat(id, confirmed: true) }) { return }
         exceptions.formUnion(story.steps.filter { !$0.stage.isContext }.map(StoryEvidence.exceptionKey))
         if persistent { let list = Array(exceptions.sorted().suffix(5000)); SealedPreferences.shared.update { $0.storyExceptions = list } }
         delete(id)

@@ -11,8 +11,8 @@ struct ResourceCharts: View {
     let travel: TimeTravel
     @StateObject private var pulse = Pulse()
     let traveling: Bool
-    @AppStorage("resourceChartsMinutes") private var minutes = 10
-    @AppStorage("resourceLegendOrder") private var order = ResourceLegendOrder.name.rawValue
+    @AppStorage("resourceChartsMinutes", store: .sealed) private var minutes = 10
+    @AppStorage("resourceLegendOrder", store: .sealed) private var order = ResourceLegendOrder.name.rawValue
     @StateObject private var focus = ResourceFocus()
     @StateObject private var fold = ResourceFold()
     @StateObject private var cache = ResourceChartsCache()
@@ -199,12 +199,12 @@ struct ResourceCharts: View {
 /// animation they were made in, so the fold snapped instead of sliding.
 final class ResourceFold: ObservableObject {
     private static let key = "resourceChartsShown"
-    @Published var shown = UserDefaults.standard.object(forKey: key) as? Bool ?? true {
-        didSet { UserDefaults.standard.set(shown, forKey: Self.key) }
+    @Published var shown = UserDefaults.sealed.object(forKey: key) as? Bool ?? true {
+        didSet { UserDefaults.sealed.set(shown, forKey: Self.key) }
     }
     @Published var height: CGFloat = 0
     /// The cards stay built while the fold closes, then go.
-    @Published var rendered = UserDefaults.standard.object(forKey: key) as? Bool ?? true
+    @Published var rendered = UserDefaults.sealed.object(forKey: key) as? Bool ?? true
 }
 
 /// How a legend lists the programs: by name (the default, it holds still while values change), or biggest first.
@@ -433,7 +433,7 @@ private struct ResourceCard: View {
     let model: ResourceCardModel
     let window: TimeInterval
     @ObservedObject var focus: ResourceFocus
-    @AppStorage("resourceLegendOrder") private var order = ResourceLegendOrder.name.rawValue
+    @AppStorage("resourceLegendOrder", store: .sealed) private var order = ResourceLegendOrder.name.rawValue
     @StateObject private var hover = ChartHover()
     @StateObject private var slide = ChartSlide()
     @Environment(\.accessibilityReduceMotion) private var calm
@@ -539,6 +539,8 @@ private struct ResourceCard: View {
                 withTransaction(still) { slide.end = new; slide.progress = 1 }
                 return
             }
+            // Behind another app the picture just steps: each glide redraws the chart on every frame.
+            let calm = calm || !UIPresence.shared.active
             withTransaction(still) { slide.end = new; slide.progress = calm ? 1 : 0 }
             // A short glide, then still: sliding over the whole interval kept all three charts redrawing every frame,
             // for good, as the next sample started the next slide.

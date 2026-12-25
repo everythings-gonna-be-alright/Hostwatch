@@ -31,7 +31,7 @@ enum LiveAICheck {
         var isEmpty: Bool { signs.isEmpty && trail.isEmpty && origin.isEmpty && risk.isEmpty }
     }
 
-    static func enabled(_ defaults: UserDefaults = .standard) -> Bool {
+    static func enabled(_ defaults: UserDefaults = .sealed) -> Bool {
         defaults.object(forKey: settingKey) as? Bool ?? true
     }
 

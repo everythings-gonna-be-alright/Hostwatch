@@ -211,6 +211,8 @@ struct FirewallEntry: Codable, Identifiable, Equatable {
 
 @MainActor
 final class FirewallMonitor: ObservableObject {
+    /// Touch ID before an answer that lets something through, when you turned it on (ADR 0047).
+    var presence = PresenceGate.live
     @Published var mode: FirewallMode {
         didSet {
             let raw = mode.rawValue
@@ -457,7 +459,9 @@ final class FirewallMonitor: ObservableObject {
 
     /// An app's Everywhere: Firewall decides, Allow or Block. Hostwatch itself is never blocked (it would stop the
     /// firewall's own questions and the update check).
-    func setEverywhere(_ choice: DestinationChoice, app: String) {
+    func setEverywhere(_ choice: DestinationChoice, app: String, confirmed: Bool = false) {
+        if choice == .allow, presence.waits("allow \((app as NSString).lastPathComponent) to connect anywhere", confirmed: confirmed,
+                                            then: { [weak self] in self?.setEverywhere(choice, app: app, confirmed: true) }) { return }
         if choice == .block, let own = Bundle.main.executablePath, AccessRules.runs(app, own) { return }
         editApp(app) { $0.everywhere = choice }
     }
@@ -466,8 +470,10 @@ final class FirewallMonitor: ObservableObject {
     /// (and Hostwatch itself).
     @Published private(set) var everywhereBlocked = false
 
-    func setEverywhereBlocked(_ on: Bool) {
+    func setEverywhereBlocked(_ on: Bool, confirmed: Bool = false) {
         guard on != everywhereBlocked else { return }
+        if !on, presence.waits("stop blocking every other program's connections", confirmed: confirmed,
+                               then: { [weak self] in self?.setEverywhereBlocked(false, confirmed: true) }) { return }
         everywhereBlocked = on
         rulesChanged()                           // the collector forgets its answers: in effect at once
         dirty = true
@@ -523,7 +529,9 @@ final class FirewallMonitor: ObservableObject {
     }
 
     /// Your explicit "Allow Anyway" (or its undo): the destination's Allow on the program's card, in effect at once.
-    func setThreatException(_ allowed: Bool, _ f: FirewallFacts) {
+    func setThreatException(_ allowed: Bool, _ f: FirewallFacts, confirmed: Bool = false) {
+        if allowed, presence.waits("allow a connection on a threat list", confirmed: confirmed,
+                                   then: { [weak self] in self?.setThreatException(true, f, confirmed: true) }) { return }
         let target = Self.domain(of: f) ?? f.ip
         editApp(cardKey(for: f.program), dropIfEmpty: !allowed) { r in
             r.destinations.removeAll { $0.target == target }
@@ -546,7 +554,7 @@ final class FirewallMonitor: ObservableObject {
         for key in keys where store.entry(key) == nil {
             if let e = entries.values.first(where: { $0.facts.patternKey == key }) { _ = store.observe(e.event) }
         }
-        store.set(status, keys: keys, note: note)
+        store.mark(status, keys: keys, note: note)   // from the window: Safe waits for Touch ID when it is on
     }
 
     // MARK: Your rules, listed
@@ -768,8 +776,11 @@ final class FirewallMonitor: ObservableObject {
     /// pattern too.
     /// Your answer. Always decides the pattern and holds it for 5 minutes. Once answers only this connection, and the
     /// others the same run of the program opens right after: no pattern is marked, so the next time asks.
-    func resolve(_ id: UUID, allow: Bool, once: Bool = false) {
+    /// `confirmed`: Touch ID was already asked for this answer (a batch asks once, ADR 0047).
+    func resolve(_ id: UUID, allow: Bool, once: Bool = false, confirmed: Bool = false) {
         guard let prompt = prompts.first(where: { $0.id == id }) else { return }
+        if allow, presence.waits("let \(prompt.who) connect", confirmed: confirmed,
+                                 then: { [weak self] in self?.resolve(id, allow: allow, once: once, confirmed: true) }) { return }
         let once = once || allow && prompt.isUnknownProgram     // its pattern is every unnamed connection's
         if !allow { yours.blocked(prompt.patternKey) } else if once, !prompt.isUnknownProgram { yours.allowed(prompt.patternKey) }
         onAnswered?(prompt, allow, once)

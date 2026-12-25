@@ -28,7 +28,7 @@ enum VoiceLanguage: String, CaseIterable, Identifiable, Sendable {
     @Published var sendAfterPause: Bool { didSet { defaults.set(sendAfterPause, forKey: Self.autoSendKey) } }
     @Published var pause: Double { didSet { defaults.set(pause, forKey: Self.pauseKey) } }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .sealed) {
         self.defaults = defaults
         enabled = defaults.object(forKey: Self.enabledKey) as? Bool ?? true
         languages = Self.read(defaults.stringArray(forKey: Self.languagesKey))

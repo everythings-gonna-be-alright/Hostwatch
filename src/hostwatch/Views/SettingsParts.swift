@@ -8,8 +8,50 @@ import SwiftUI
 struct Pane<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
-        SpotlightForm { Form { content }.formStyle(.grouped).scrollContentBackground(.hidden) }
+        SpotlightForm {
+            Form { content }.formStyle(.grouped).labeledContentStyle(SettingsRow()).scrollContentBackground(.hidden)
+        }
     }
+}
+
+/// A row's label and its control, both on the row's middle. macOS lines them up by text baseline, and a button reaches
+/// lower than its text: every row with a button had its label riding high (Version, Start over).
+struct SettingsRow: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .center, spacing: DS.Space.m) {
+            VStack(alignment: .leading, spacing: 1) { configuration.label }
+            Spacer(minLength: DS.Space.m)
+            configuration.content.layoutPriority(1)            // a slider takes the room, not the gap
+        }
+    }
+}
+
+extension View {
+    /// Radio buttons with the system's own layout: under `SettingsRow` each button became a row of its own, its label
+    /// on the left and the button far right, all on one tall line.
+    func radioChoices() -> some View { pickerStyle(.radioGroup).labeledContentStyle(.automatic) }
+}
+
+/// A field to type in on a Settings page: its name on the left, what you type on the right. It keeps the system's own
+/// layout: under `SettingsRow` the field took the whole width, and its name was squeezed into a tall, empty row.
+struct SettingsField: View {
+    let title: String
+    @Binding var text: String
+    var prompt = ""
+    /// A key or password: shown as dots.
+    var secret = false
+    /// An address or a name read letter by letter: monospaced, its title not.
+    var data = false
+
+    var body: some View {
+        Group {
+            if secret { SecureField(text: $text, prompt: Text(prompt)) { name } } else { TextField(text: $text, prompt: Text(prompt)) { name } }
+        }
+        .font(data ? .system(.body, design: .monospaced) : .body)
+        .labeledContentStyle(.automatic)
+    }
+
+    private var name: some View { Text(title).font(.body) }
 }
 
 /// The line under a section: short, with the whole story behind an ⓘ when there is more.

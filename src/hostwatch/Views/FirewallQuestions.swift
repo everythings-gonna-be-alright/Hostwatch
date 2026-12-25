@@ -49,11 +49,17 @@ typealias FirewallQuestionsPanel = QuestionInboxPanel<FirewallPrompt, FirewallQu
 
     /// Answers each one the firewall still asks: an earlier answer in the same batch may have answered it already
     /// (Once and Always decide a pattern, Always Block a destination).
+    /// Several allowed together ask for Touch ID once, not once each.
     func answer(_ ids: [UUID], allow: Bool, once: Bool) {
-        for id in ids where firewall.prompts.contains(where: { $0.id == id }) {
-            firewall.resolve(id, allow: allow, once: once)
+        let run: @MainActor (Bool) -> Void = { [weak self] confirmed in
+            guard let self else { return }
+            for id in ids where firewall.prompts.contains(where: { $0.id == id }) {
+                firewall.resolve(id, allow: allow, once: once, confirmed: confirmed)
+            }
+            tidy()
         }
-        tidy()
+        guard allow, ids.count > 1 else { run(false); return }
+        firewall.presence.then("let \(ids.count) connections through") { run(true) }
     }
 
     /// Forgets what was answered: the remembered launch chains, and the front card moves on.

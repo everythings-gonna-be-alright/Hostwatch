@@ -171,7 +171,7 @@ final class ThreatIntel: ObservableObject {
     /// Domains seen before (registrable, with their programs), for the retro-check after an update.
     var seenDomains: () -> [(domain: String, programs: [String])] = { [] }
 
-    init(directory: URL = AppPaths.support.appendingPathComponent("intel", isDirectory: true), defaults: UserDefaults = .standard) {
+    init(directory: URL = AppPaths.support.appendingPathComponent("intel", isDirectory: true), defaults: UserDefaults = .sealed) {
         self.directory = directory
         self.defaults = defaults
         enabled = defaults.object(forKey: "threatIntelEnabled") as? Bool ?? true
@@ -185,21 +185,33 @@ final class ThreatIntel: ObservableObject {
             hits = saved.filter { !($0.kind == .domain && (FeedCheck.sharedHost($0.indicator) || FeedCheck.neverFlag($0.indicator))) }
         }
         osUpdated = Self.lastOSUpdate()
+        guard !Vault.isTestProcess else { return }                     // tests never read the user's Keychain
+        Task { [weak self] in
+            let has = await Task.detached { Self.readKey() != nil }.value
+            self?.hasKey = has
+        }
     }
 
     // MARK: Key (Keychain)
 
-    private static let keychainService = "Hostwatch abuse.ch"
+    nonisolated private static let keychainService = "Hostwatch abuse.ch"
+
+    /// Whether a key is in the Keychain, for the Settings page: asking the Keychain takes up to a second, and a page
+    /// that asked while drawing froze the window on every switch to it or away from it.
+    @Published private(set) var hasKey = false
+
+    /// Read off the main thread: the Keychain can take a second to answer.
+    nonisolated static func readKey() -> String? {
+        var item: CFTypeRef?
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: keychainService,
+                                kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
+        guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
+        let key = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return key.isEmpty ? nil : key
+    }
 
     var apiKey: String? {
-        get {
-            var item: CFTypeRef?
-            let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: Self.keychainService,
-                                    kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]
-            guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess, let data = item as? Data else { return nil }
-            let key = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-            return key.isEmpty ? nil : key
-        }
+        get { Self.readKey() }
         set {
             let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: Self.keychainService]
             SecItemDelete(base as CFDictionary)
@@ -208,6 +220,7 @@ final class ThreatIntel: ObservableObject {
                 add[kSecValueData as String] = Data(newValue.trimmingCharacters(in: .whitespacesAndNewlines).utf8)
                 SecItemAdd(add as CFDictionary, nil)
             }
+            hasKey = newValue.map { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? false
             revision &+= 1
         }
     }
@@ -239,7 +252,8 @@ final class ThreatIntel: ObservableObject {
         guard !updating else { return }
         updating = true
         defer { updating = false }
-        let key = apiKey
+        let key = await Task.detached { Self.readKey() }.value
+        hasKey = key != nil
         if enabled {
             await fetch(.hagezi) { [session] in
                 let (d, _) = try await session.data(from: Self.hagezi)
@@ -794,6 +808,8 @@ enum FeedCheck {
     static let sharedHosts: Set<String> = [
         "raw.githubusercontent.com", "gist.githubusercontent.com", "objects.githubusercontent.com",
         "codeload.github.com", "gist.github.com", "gitlab.com", "bitbucket.org", "codeberg.org", "huggingface.co",
+        // anyone's package, on its CDN or its documentation site: ThreatFox listed both for one file or crate
+        "cdn.jsdelivr.net", "fastly.jsdelivr.net", "gcore.jsdelivr.net", "unpkg.com", "docs.rs", "static.docs.rs",
         "t.me", "telegram.me", "telegram.org", "api.telegram.org", "telegra.ph",
         "discord.com", "discordapp.com", "cdn.discordapp.com", "media.discordapp.net",
         "steamcommunity.com", "x.com", "twitter.com", "vk.com", "reddit.com", "medium.com", "tumblr.com",
@@ -831,9 +847,9 @@ enum FeedCheck {
         return false
     }
 
-    /// Platforms that run every name under them themselves: the big social and video networks, and Apple, Google and
-    /// Microsoft's own domains. Nobody rents `something.youtube.com`, so a list naming `www.youtube.com` (ThreatFox
-    /// lists YouTube links used as lures) names the platform, not a server of the malware. Hosting platforms, where
+    /// Platforms that run every name under them themselves: the big social and video networks, and Apple, Google,
+    /// Microsoft and GitHub's own domains. Nobody rents `something.youtube.com`, so a list naming `www.youtube.com`
+    /// (ThreatFox lists YouTube links used as lures) names the platform, not a server of the malware. Hosting platforms, where
     /// anyone gets a subdomain (`github.io`, `amazonaws.com`, `cloudfront.net`), are not here: their customers'
     /// names stay matchable.
     static let ownedPlatforms: Set<String> = [
@@ -846,6 +862,9 @@ enum FeedCheck {
         "snapchat.com", "twitch.tv", "ttvnw.net", "spotify.com", "scdn.co", "netflix.com", "nflxvideo.net",
         "apple.com", "icloud.com", "mzstatic.com", "google.com", "gstatic.com", "gmail.com", "microsoft.com",
         "office.com", "live.com",
+        // GitHub runs every name under github.com (customers get github.io): ThreatFox listed api.github.com, which
+        // gh, Claude and every browser call, for one repository used as a command channel.
+        "github.com",
     ]
 
     /// Never flagged: a platform on the list by its exact name, or any name under a platform that owns all of its

@@ -144,7 +144,7 @@ struct AssistantView: View {
                 }
                 .pickerStyle(.inline)
                 Divider()
-                Button("AI Settings…") { _ = assistant.open(.place(.settingsAI, search: "")) }
+                Button("Assistant Settings…") { _ = assistant.open(.highlight(.element(.assistant))) }
             } label: { Label(settings.engine.title, systemImage: settings.engine.symbol) }
                 .fixedSize()
                 .disabled(assistant.working)
@@ -493,6 +493,7 @@ private struct AssistantChoice: View {
 struct AssistantEnginePicker: View {
     @ObservedObject var settings: AssistantSettings
     @EnvironmentObject private var ui: SettingsState
+    @StateObject private var server = AIModelSettingsState()
 
     /// Rows of their own, not one stacked row: in a grouped form each gets its line and its room.
     @ViewBuilder var body: some View {
@@ -501,7 +502,7 @@ struct AssistantEnginePicker: View {
                 Text(e == .claude ? "Cloud Model (recommended)" : e.title).tag(e)
             }
         }
-        .pickerStyle(.radioGroup)
+        .radioChoices()
         if settings.engine == .claude {
             LabeledContent("Provider") {
                 HStack(spacing: DS.Space.s) {
@@ -511,8 +512,9 @@ struct AssistantEnginePicker: View {
                 }
             }
         }
-        Text(settings.engine.help + " " + settings.engine.privacy(CustomAIConfig.address())
-             + (settings.engine == .server ? " Set its address in Settings ▸ Models."
+        if settings.engine == .server { CustomServerRows(state: server) }
+        Text(settings.engine.help + " " + settings.engine.privacy(server.config)
+             + (settings.engine == .server ? " The same server as Custom Server in Settings ▸ Models."
                 : settings.engine == .claude ? " The same provider as Settings ▸ Models." : ""))
             .font(.caption).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
@@ -521,7 +523,7 @@ struct AssistantEnginePicker: View {
 
 /// Settings ▸ AI ▸ Assistant.
 struct AssistantSettingsSection: View {
-    @ObservedObject private var settings = AssistantSettings.shared
+    @ObservedObject var settings = AssistantSettings.shared
 
     var body: some View {
         Section {

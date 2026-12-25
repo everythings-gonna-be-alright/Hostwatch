@@ -13,6 +13,7 @@ You don't need any of these. The app runs without flags. Run one as
 | `--export-history [file or folder]` | Prints the recorded events as plain JSON lines, for your own scripts or another tool. History is encrypted on disk, so this is the way to read it. Without a path it exports the whole history folder. It asks for Touch ID or your password first. |
 | `--metrics-probe` | Prints three readings of CPU, memory, network and disk, 2 s apart, to compare with Activity Monitor or `top`. |
 | `--mcp` | The read-only MCP server for Claude Code. You don't run it yourself. *Settings ▸ Coding Agents* gives the command that registers it with Claude Code, with its access token (see [MCP server](03-features.md#mcp-server)). |
+| `--help` | Prints these flags. A flag Hostwatch doesn't know prints them too, instead of opening the app. |
 | `--claude-hook` | Claude Code's check before each command. Hostwatch installs it when you turn on the [Claude Code guard](03-features.md#claude-code-guard). |
 
 Every mode that prints or sends what the data key opens asks you first, with Touch ID or your password:

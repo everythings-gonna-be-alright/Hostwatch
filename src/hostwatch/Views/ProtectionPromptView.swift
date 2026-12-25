@@ -12,7 +12,24 @@ struct ProtectionPromptView: View {
     var fgHint = false
     /// Folders Always Allow in Folder may name, nearest first (`ProtectionMonitor.folderChoices`).
     var folders: [String] = []
+    /// Its clock waits while you answer the others (ADR 0049).
+    var waits: (Date) -> Bool = { _ in false }
+    /// You let this many programs into this folder this session: offer your developer tools there.
+    var tools: (folder: String, programs: Int)? = nil
+    var allowTools: (String) -> Void = { _ in }
+    /// The protected folder whose "Your projects' own tools" would let this through, turned on (ADR 0050).
+    var projects: String? = nil
+    var trustProjects: () -> Void = {}
     let respond: (ProtectionMonitor.PromptAnswer) -> Void
+
+    /// How often it was asked while waiting, and the other files the answer covers.
+    static func repeated(_ ask: ProtectionAsk) -> String {
+        let times = "Asked \(ask.repeats + 1) times while waiting"
+        guard !ask.alsoFiles.isEmpty else { return times + ". Your answer covers each one." }
+        let names = ask.alsoFiles.prefix(3).map { ($0 as NSString).lastPathComponent }
+        let more = ask.alsoFiles.count - names.count
+        return times + ". Your answer also covers " + names.joined(separator: ", ") + (more > 0 ? " and \(more) more." : ".")
+    }
 
     /// "curl wants to run", "python3 wants to read SSH keys": also the deck's "Next:" line.
     static func title(_ ask: ProtectionAsk, place: String?) -> String {
@@ -30,14 +47,38 @@ struct ProtectionPromptView: View {
                       subject: launch ? ("Runs", ask.event.args.isEmpty ? ask.event.proc : ask.event.args) : ("Opens", ask.event.target)) {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, Int(ask.deadline.timeIntervalSince(context.date).rounded(.up)))
-                // Paused by Hostwatch: it goes on without an answer. Else blocked.
-                Label(ask.reactive ? "Continues in \(left) s" : "Blocks in \(left) s", systemImage: "timer")
-                    .font(.callout.monospacedDigit()).foregroundStyle(.orange)
+                if waits(context.date) {
+                    Label("Waits while you answer", systemImage: "timer")
+                        .font(.callout).foregroundStyle(.secondary)
+                } else {
+                    // Paused by Hostwatch: it goes on without an answer. Else blocked.
+                    Label(ask.reactive ? "Continues in \(left) s" : "Blocks in \(left) s", systemImage: "timer")
+                        .font(.callout.monospacedDigit()).foregroundStyle(.orange)
+                }
             }
         } detail: {
             Text(ask.reason).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if ask.repeats > 0 {
+                Text(Self.repeated(ask))
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             if let what = ask.op.sentence(other: ask.other, into: ask.into) {
                 Text(what).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            if let projects {
+                Text("It's one of your project's own tools. Turn on Your projects' own tools for \(projects) to stop these questions.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button("Turn On for \(projects)", action: trustProjects)
+                    .buttonStyle(.glass)
+                    .help("In your repositories in \(projects), your shells, git, coding agent and toolchains read and change files without asking. Their secrets (.env, keys) are still asked about")
+            }
+            if let tools {
+                let name = (tools.folder as NSString).lastPathComponent
+                Text("You let \(tools.programs) programs into \(name) this session.")
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Button("Allow Developer Tools Here") { allowTools(tools.folder) }
+                    .buttonStyle(.glass)
+                    .help("Until you quit, programs that aren't shells, interpreters or downloads open files in \(name) without asking")
             }
         } facts: {
             LaunchChainColumn(report: chain)

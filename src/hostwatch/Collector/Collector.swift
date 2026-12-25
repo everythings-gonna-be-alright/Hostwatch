@@ -25,7 +25,7 @@ final class Collector: ObservableObject {
     var isConnected: () -> Bool = { false }
 
     @Published var startAtLaunch: Bool {
-        didSet { UserDefaults.standard.set(startAtLaunch, forKey: "startCollectorAtLaunch") }
+        didSet { UserDefaults.sealed.set(startAtLaunch, forKey: "startCollectorAtLaunch") }
     }
 
     /// You want the collector running: you started it and didn't Stop or Remove it since. What macOS reports can't
@@ -34,13 +34,13 @@ final class Collector: ObservableObject {
     private(set) var wanted: Bool {
         // Not `startAtLaunch`: with the background service that switch is off for many (macOS starts it at boot),
         // and it read as "you don't want it". Until you Stop or Remove it, you do.
-        get { UserDefaults.standard.object(forKey: "collectorWanted") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "collectorWanted") }
+        get { UserDefaults.sealed.object(forKey: "collectorWanted") as? Bool ?? true }
+        set { UserDefaults.sealed.set(newValue, forKey: "collectorWanted") }
     }
     /// It ran and Hostwatch connected to it on this Mac at least once: before that (setting up) nothing is missing.
     var connectedOnce: Bool {
-        get { UserDefaults.standard.bool(forKey: "collectorConnectedOnce") }
-        set { if newValue != connectedOnce { UserDefaults.standard.set(newValue, forKey: "collectorConnectedOnce") } }
+        get { UserDefaults.sealed.bool(forKey: "collectorConnectedOnce") }
+        set { if newValue != connectedOnce { UserDefaults.sealed.set(newValue, forKey: "collectorConnectedOnce") } }
     }
 
     let logURL: URL
@@ -68,7 +68,7 @@ final class Collector: ObservableObject {
         try? fm.createDirectory(at: logs, withIntermediateDirectories: true)
         tokenURL = support.appendingPathComponent("collector.token")
         logURL = logs.appendingPathComponent("agent.log")
-        startAtLaunch = UserDefaults.standard.object(forKey: "startCollectorAtLaunch") as? Bool ?? true
+        startAtLaunch = UserDefaults.sealed.object(forKey: "startCollectorAtLaunch") as? Bool ?? true
     }
 
     var isRunning: Bool {
@@ -329,17 +329,7 @@ final class Collector: ObservableObject {
         // A test that makes Settings would read Safari's folder, and Hostwatch flags the test helper for it.
         if Vault.isTestProcess { return true }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
-        let probes = ["\(home)/Library/Safari", "\(home)/Library/Mail",
-                      "/Library/Application Support/com.apple.TCC/TCC.db"]
-        for path in probes where FileManager.default.fileExists(atPath: path) {
-            let fd = open(path, O_RDONLY)
-            if fd < 0 { if errno == EPERM || errno == EACCES { return false } else { continue } }
-            close(fd)
-            if path.hasSuffix(".db") { return true }
-            if (try? FileManager.default.contentsOfDirectory(atPath: path)) == nil { return false }
-            return true
-        }
-        return true
+        return FullDiskAccessGuide.canRead(["/Library/Application Support/com.apple.TCC/TCC.db", "\(home)/Library/Safari", "\(home)/Library/Mail"])
     }
 
     func openLog() {
@@ -353,9 +343,7 @@ final class Collector: ObservableObject {
     }
 
     static func openFullDiskAccessSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
-            NSWorkspace.shared.open(url)
-        }
+        NSWorkspace.shared.open(FullDiskAccessGuide.settings)
     }
 
     // MARK: Helpers

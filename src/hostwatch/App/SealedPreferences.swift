@@ -22,10 +22,11 @@ final class SealedPreferences: @unchecked Sendable {   // the file is only read 
             return SealedPreferences(url: FileManager.default.temporaryDirectory
                 .appendingPathComponent("hw-sealed-\(UUID().uuidString).json"))
         }
-        let prefs = SealedPreferences(url: AppPaths.support.appendingPathComponent("quiet.json"))
-        prefs.migrate(from: .standard)
-        return prefs
+        _ = SealedDefaults.shared   // moves these out of the preferences file, once
+        return SealedPreferences(url: fileURL)
     }()
+
+    static var fileURL: URL { AppPaths.support.appendingPathComponent("quiet.json") }
 
     let url: URL
     private let lock = NSLock()
@@ -47,8 +48,7 @@ final class SealedPreferences: @unchecked Sendable {   // the file is only read 
         save(v)
     }
 
-    /// Once, after an update from a version that kept these in the preferences file: they move here and leave it.
-    /// A value already sealed wins, so a key written to the preferences file later is never taken in.
+    /// Once, from `SealedDefaults.moveIn`, after an update from a version that kept these in the preferences file.
     func migrate(from defaults: UserDefaults) {
         let found = Self.movedKeys.filter { defaults.object(forKey: $0) != nil }
         guard !found.isEmpty else { return }

@@ -13,11 +13,11 @@ struct SettingsWindowView: View {
             sidebar.frame(width: 236)
             VStack(alignment: .leading, spacing: 0) {
                 header
-                // Clipped: a scrolled page would otherwise show its rows over the header.
-                page(ui.page).id(ui.page).transition(.opacity).clipped()
+                // Clipped: a scrolled page would otherwise show its rows over the header. At once, as System Settings
+                // switches: a fade kept both pages drawing for its length, and each switch stuttered.
+                page(ui.page).id(ui.page).clipped()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: ui.page)
         }
         .background { PageBackdrop(accent: ui.page.tint).ignoresSafeArea() }
         .overlay(alignment: .bottom) { toast }

@@ -72,10 +72,14 @@ final class AgentDesk: ObservableObject {
         AgentBrief.doing(s, turn: sessions.turns[s.id], pausedSince: pause.paused[s.id]?.since, now: now)
     }
 
+    /// Resuming lets an agent Hostwatch stopped go on: it waits for Touch ID when you turned it on (ADR 0047).
     func pauseOrResume(_ s: AgentSession) {
         if pause.isPaused(s.id) {
-            pause.resume(s.id)
-            log("Resumed", s.name, true)
+            PresenceGate.live.then("let \(s.name) go on") { [weak self] in
+                guard let self, pause.isPaused(s.id) else { return }
+                pause.resume(s.id)
+                log("Resumed", s.name, true)
+            }
         } else if pause.pause(s.id, known: sessions.started(by: s.id)) {
             log("Paused", s.name, false)
         }

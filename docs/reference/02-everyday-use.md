@@ -213,7 +213,7 @@ Running Now shows every process running on your Mac at this moment, like Activit
 the quickest way to see what is busy right now and where it came from.
 
 To open it, use the Events tab's switch (**Events · Running Now**), or *View ▸ Running Now* (⌥⌘R). It replaces the
-event list. While the window is on screen, the list refreshes every 3 s.
+event list. While the window is on screen, the list refreshes every 3 s, or every 9 s while you work in another app.
 
 ![Running Now: every running process.](../images/site/running.webp)
 

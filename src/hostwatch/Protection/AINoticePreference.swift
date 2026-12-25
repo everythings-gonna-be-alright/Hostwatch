@@ -26,7 +26,7 @@ struct AINoticePreference: Equatable, Sendable {
 
     func shows(_ kind: Kind) -> Bool { style != .off && kinds.contains(kind) }
 
-    static func load(_ defaults: UserDefaults = .standard) -> AINoticePreference {
+    static func load(_ defaults: UserDefaults = .sealed) -> AINoticePreference {
         AINoticePreference(style: defaults.string(forKey: styleKey).flatMap(Style.init(rawValue:)) ?? .cards,
                            kinds: Set(Kind.allCases.filter { defaults.object(forKey: key($0)) as? Bool ?? true }))
     }

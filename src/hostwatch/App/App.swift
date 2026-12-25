@@ -86,8 +86,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
         changeHistoryLocation: { [weak self] in self?.changeHistoryLocation() },
         clearHistory: { [weak self] in self?.clearHistory() },
         reset: { [weak self] plan in
-            guard let self else { return }
-            Reset.run(plan, collector: self.collector, model: self.model, historyDir: self.history.directory)
+            PresenceCheck.then("reset Hostwatch") { [weak self] in
+                guard let self else { return }
+                Reset.run(plan, collector: self.collector, model: self.model, historyDir: self.history.directory)
+            }
         }))
     var activityWindow: NSWindow?
     var cancellables = Set<AnyCancellable>()
@@ -170,6 +172,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenu
             self?.model.overlayEnabled.toggle()
         }
         setUpCriticalAlerts()
+        // Settings found outside the sealed store, or the store gone: you decide before anything comes in (ADR 0046).
+        // From a timer: an alert opened inside a main queue block holds the queue, and the collector's messages with it.
+        RunLoop.main.add(Timer(timeInterval: 0.1, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.reviewSettingsIfNeeded() }
+        }, forMode: .common)
         if !AppPaths.isDemo { baseline.schedule() }               // first run: the learning day's waves
         // The welcome guide, once, on a fresh install: after the Full Disk Access window if that's showing.
         if firstRun, !AppPaths.isDemo { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.showWelcomeOnce() } }

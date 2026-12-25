@@ -363,6 +363,21 @@ final class AgentGuard: @unchecked Sendable {   // holds under `lock`, ES client
         send(client, AgentEvent([("kind", .str("guard_late")), ("id", .int(id)), ("pid", .int(p.request.pid))]))
     }
 
+    /// {"guard_defer": {"id": 3}}: you're answering the questions before it, so it goes on now and the app pauses it
+    /// the old way until you reach it (ADR 0049). Strict keeps it held: there it's blocked at macOS's deadline.
+    func deferHold(_ a: [String: Any]) {
+        guard let id = (a["id"] as? NSNumber)?.intValue else { return }
+        lock.lock()
+        guard var p = pending[id], !p.answered,
+              !(p.request.what == .open ? config.strictFiles : config.strictLaunches) else { lock.unlock(); return }
+        p.answered = true
+        pending[id] = p
+        let client = decider
+        lock.unlock()
+        p.respond(true)
+        send(client, AgentEvent([("kind", .str("guard_late")), ("id", .int(id)), ("pid", .int(p.request.pid))]))
+    }
+
     /// macOS's deadline: a question you didn't answer is blocked.
     func expire(_ id: Int) {
         lock.lock()

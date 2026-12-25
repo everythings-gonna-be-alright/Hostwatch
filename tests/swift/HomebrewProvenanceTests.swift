@@ -34,6 +34,20 @@ import Testing
         #expect(HomebrewProvenance.verify("/usr/local/bin/helm", identity: adhoc, facts: facts()) == nil)       // not in a Cellar
     }
 
+    @Test func theReceiptIsReadOnceButTheSignatureCheckedEveryTime() {
+        let reads = MemoCache<String, Int>(limit: 5)
+        var counted = facts()
+        let receipt = counted.receipt
+        counted.receipt = { reads.set("n", (reads.get("n") ?? 0) + 1); return receipt($0) }
+        let bin = keg + "/bin/helm-\(UUID().uuidString)"
+        #expect(HomebrewProvenance.remembered(bin, identity: adhoc, facts: counted) == "helm")
+        #expect(HomebrewProvenance.remembered(bin, identity: adhoc, facts: counted) == "helm")
+        #expect(reads.get("n") == 1)
+        var quarantined = adhoc; quarantined.quarantined = true
+        #expect(HomebrewProvenance.remembered(bin, identity: quarantined, facts: counted) == nil)
+        #expect(HomebrewProvenance.remembered(bin, identity: nil, facts: counted) == nil)
+    }
+
     @Test func itVouchesOnlyForTheToolsOwnFilesAndProjectReads() {
         #expect(HomebrewProvenance.coversFile(pattern: "rw ~/Library/Application Support/go/telemetry/**", formula: "go", program: "go"))
         #expect(HomebrewProvenance.coversFile(pattern: "r ~/go/pkg/mod/cache/**", formula: "go", program: "go"))

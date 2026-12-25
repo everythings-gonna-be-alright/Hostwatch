@@ -46,7 +46,7 @@ disk sealed with the data key kept in the Secure Enclave or the keychain, ADR 00
   programs' ordinary reads, plain tools), code-signing adjustments (`withSigning`).
 - `AgentCommand.swift` — an AI agent's shell launches as one pattern, its wrapper shortened, and the old warnings cleared.
 - `GitFetch.swift` — a git fetch over ssh as one pattern per host (ADR 0042).
-- `PatternStore.swift` — `SignatureStore`: observe, decide, rules applied, persistence (snapshot + journal), tidy
+- `PatternStore.swift` — `SignatureStore`: observe, decide, rules applied, persistence (`PatternFile.swift`: snapshot + journal), tidy
   (prune, fold), regroup (migration into today's pattern forms), merges and aliases, `dropInterpreterTrust`.
 - `Handoff.swift` — a macOS shim's handoff (`/bin/sh` to bash, `python3` to Xcode's) is routine (ADR 0041).
 - `PatternStore+OwnTools.swift` — your decision counts for all your own tools: terminals, editors, Claude Code.
@@ -148,7 +148,7 @@ wiring), `AppDelegate+Features/Overlay/Menus/Windows.swift`, `Settings.swift`, `
 
 **`Views/`** — `HUDView.swift` (the overlay), `ActivityWindowView.swift` (the main window), one `…View.swift` per
 tab or window (`PatternsView` with `PatternInspector`, `RulesView`, `StoriesView`, `NetworkView`, `RunningView`, `WatchView`,
-`FirewallView`, `StoryDetails`, `DiskView`, `TimelineBar`, `ClaudeGuardView`, `FullDiskAccessView`, `HeldView`,
+`FirewallView`, `StoryDetails`, `DiskView`, `TimelineBar`, `ClaudeGuardView`, `FullDiskAccessView` (its steps and the check: `App/FullDiskAccessGuide.swift`, pure), `HeldView`,
 `DomainDetailView`, `MetricsViews`, `VitalsViews`),
 `OverviewView.swift` (the tab bar), `SharedViews.swift`, `DesignSystem.swift` (tokens, header actions, secondary windows), `SessionViews.swift` (the makers' marks, session facts), `AgentsView.swift`, `AgentTraceView.swift`, `StepRail.swift`, `AgentTimelineView.swift`, `AgentTimelineOverview.swift`, `AgentGraphView.swift`, `AgentGraphInspector.swift`, `AgentsState.swift`, `AgentReviewView.swift` (Events ▸ Agents, and Ask AI about a session), `Tables.swift` (row models),
 `EventsTable.swift` + `EventsTableCells.swift` (the Events list as an AppKit outline view with reused cells, ADR 0010), `EventMenus.swift` (its
@@ -157,10 +157,11 @@ right-click menus), `LaunchChainView.swift` (the Show Launch Chain window), `Dem
 ## Where things live on disk
 
 `~/Library/Application Support/Hostwatch/`: `signatures-v2.json` + `.journal` (patterns), `rules.json`,
-`domains.json`, `firewall-watch.json`, `quiet.json` (`SealedPreferences`), `claude-guard.json`, `decisions.jsonl` (the decision log, append-only), `intel/`,
+`domains.json`, `firewall-watch.json`, `quiet.json` (`SealedPreferences`), `settings.plist` (`SealedDefaults`), `claude-guard.json`, `decisions.jsonl` (the decision log, append-only), `intel/`,
 `collector.token`.
 `~/Library/Logs/Hostwatch/History/`: `activity-*.jsonl.gz` + `.blocks`/`.idx`, `metrics-*`, `processes-*`.
-Settings in `UserDefaults` (`tech.hostwatch.app`; `local.hostwatch.app` up to 0.13.0, carried over by `Migration`).
+Settings in `settings.plist`, sealed (`SealedDefaults`, a `UserDefaults`: `UserDefaults.sealed`, ADR 0046). The preferences file
+keeps only AppKit's window frames (`local.hostwatch.app` up to 0.13.0, carried over by `Migration`).
 
 ## Tests
 

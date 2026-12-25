@@ -294,6 +294,8 @@ struct GuardLogEntry: Codable, Identifiable, Equatable {
 
 @MainActor
 final class ClaudeGuard: ObservableObject {
+    /// Touch ID before Allow, when you turned it on (ADR 0047).
+    var presence = PresenceGate.live
     enum Status: Equatable {
         case off, active, missing, hooksDisabled, failed(String)
     }
@@ -334,7 +336,7 @@ final class ClaudeGuard: ObservableObject {
     static let maxLog = 300
 
     init(settingsURL: URL = ClaudeSettingsFile.defaultURL, executable: String = Bundle.main.executablePath ?? CommandLine.arguments[0],
-         defaults: UserDefaults = .standard, logURL: URL = AppPaths.support.appendingPathComponent("claude-guard.json"),
+         defaults: UserDefaults = .sealed, logURL: URL = AppPaths.support.appendingPathComponent("claude-guard.json"),
          socketPath: String = ClaudeHook.socketPath) {
         self.settingsURL = settingsURL
         let real = settingsURL == ClaudeSettingsFile.defaultURL
@@ -404,7 +406,10 @@ final class ClaudeGuard: ObservableObject {
 
     func setEnabled(_ on: Bool) { setEnabled(on, for: .claudeCode) }
 
-    func setEnabled(_ on: Bool, for agent: AgentIntegration) {
+    /// Turning a guard off waits for Touch ID when you turned it on (ADR 0047).
+    func setEnabled(_ on: Bool, for agent: AgentIntegration, confirmed: Bool = false) {
+        if !on, presence.waits("stop guarding \(agent.title)", confirmed: confirmed,
+                               then: { [weak self] in self?.setEnabled(false, for: agent, confirmed: true) }) { return }
         let url = settingsURLs[agent] ?? ClaudeSettingsFile.url(agent)
         do {
             let json = try ClaudeSettingsFile.read(url)
@@ -547,9 +552,11 @@ final class ClaudeGuard: ObservableObject {
         }
     }
 
-    /// Your answer in the panel (nil: no answer in time).
-    func answer(_ id: UUID, _ allow: Bool?) {
+    /// Your answer in the panel (nil: no answer in time). Allow waits for Touch ID when you turned it on (ADR 0047).
+    func answer(_ id: UUID, _ allow: Bool?, confirmed: Bool = false) {
         guard let i = prompts.firstIndex(where: { $0.id == id }) else { return }
+        if allow == true, presence.waits("let \(prompts[i].agent.title) use \(prompts[i].tool)", confirmed: confirmed,
+                                         then: { [weak self] in self?.answer(id, true, confirmed: true) }) { return }
         let prompt = prompts.remove(at: i)
         if let allow { onAnswered?(prompt, allow) }
         prompt.answer(allow)

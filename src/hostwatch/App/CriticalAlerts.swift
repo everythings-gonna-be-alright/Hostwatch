@@ -111,7 +111,7 @@ final class CriticalAlerts: NSObject, ObservableObject, UNUserNotificationCenter
         Bundle.main.bundleURL.pathExtension == "app" ? UNUserNotificationCenter.current() : nil
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .sealed) {
         self.defaults = defaults
         choices = NotificationChoices(defaults)
         post = { problem, title, body in

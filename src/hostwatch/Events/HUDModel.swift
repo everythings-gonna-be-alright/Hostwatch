@@ -81,7 +81,7 @@ final class HUDModel: ObservableObject {
 
     /// Which patterns the overlay and event list show.
     @Published var signatureFilter: SignatureFilter {
-        didSet { UserDefaults.standard.set(signatureFilter.rawValue, forKey: "signatureFilter") }
+        didSet { UserDefaults.sealed.set(signatureFilter.rawValue, forKey: "signatureFilter") }
     }
     let signatures: SignatureStore
     let stories: StoryEngine
@@ -93,8 +93,8 @@ final class HUDModel: ObservableObject {
     @Published var onlySession: Int?
     @Published var onlySessionPids: Set<Int>?
     /// The Events list grouped by program or by coding-agent session (remembered).
-    @Published var eventGrouping = EventGrouping(rawValue: UserDefaults.standard.string(forKey: "eventGrouping") ?? "") ?? .none {
-        didSet { UserDefaults.standard.set(eventGrouping.rawValue, forKey: "eventGrouping") }
+    @Published var eventGrouping = EventGrouping(rawValue: UserDefaults.sealed.string(forKey: "eventGrouping") ?? "") ?? .none {
+        didSet { UserDefaults.sealed.set(eventGrouping.rawValue, forKey: "eventGrouping") }
     }
     let beacons = BeaconDetector()
     weak var protection: ProtectionMonitor?
@@ -155,44 +155,44 @@ final class HUDModel: ObservableObject {
     /// Which kinds the HUD and event list *show*. Display only: the collector, patterns,
     /// stories and recorded history always get every kind.
     @Published var visibleKinds: Set<EventKind> {
-        didSet { UserDefaults.standard.set(visibleKinds.map(\.rawValue), forKey: Keys.kinds) }
+        didSet { UserDefaults.sealed.set(visibleKinds.map(\.rawValue), forKey: Keys.kinds) }
     }
 
     @Published var overlayClickThrough: Bool {
-        didSet { UserDefaults.standard.set(overlayClickThrough, forKey: Keys.clickThrough) }
+        didSet { UserDefaults.sealed.set(overlayClickThrough, forKey: Keys.clickThrough) }
     }
 
     /// HUD on/off; remembered across launches.
     @Published var overlayEnabled: Bool {
-        didSet { UserDefaults.standard.set(overlayEnabled, forKey: Keys.overlayEnabled) }
+        didSet { UserDefaults.sealed.set(overlayEnabled, forKey: Keys.overlayEnabled) }
     }
 
     @Published var overlayBackground: OverlayBackground {
-        didSet { UserDefaults.standard.set(overlayBackground.rawValue, forKey: Keys.overlayBackground) }
+        didSet { UserDefaults.sealed.set(overlayBackground.rawValue, forKey: Keys.overlayBackground) }
     }
 
     /// Tint strength for the Blur and Dark backgrounds (0.1…1).
     @Published var overlayOpacity: Double {
-        didSet { UserDefaults.standard.set(overlayOpacity, forKey: Keys.overlayOpacity) }
+        didSet { UserDefaults.sealed.set(overlayOpacity, forKey: Keys.overlayOpacity) }
     }
 
     /// HUD size, all remembered across launches.
     @Published var overlayRows: Int {
-        didSet { UserDefaults.standard.set(overlayRows, forKey: Keys.overlayRows) }
+        didSet { UserDefaults.sealed.set(overlayRows, forKey: Keys.overlayRows) }
     }
     @Published var overlayWidth: CGFloat {
-        didSet { UserDefaults.standard.set(Double(overlayWidth), forKey: Keys.overlayWidth) }
+        didSet { UserDefaults.sealed.set(Double(overlayWidth), forKey: Keys.overlayWidth) }
     }
     @Published var overlayScale: CGFloat {
-        didSet { UserDefaults.standard.set(Double(overlayScale), forKey: Keys.overlayScale) }
+        didSet { UserDefaults.sealed.set(Double(overlayScale), forKey: Keys.overlayScale) }
     }
     /// Height of the HUD's fixed parts (title, resource line, padding), at text scale `s`.
     func overlayChrome(_ s: CGFloat) -> CGFloat { (54 + (overlayShowResources ? 15 : 0)) * s }
 
     /// A compact CPU / memory / network / disk line under the HUD's title.
     @Published var overlayShowResources: Bool =
-        UserDefaults.standard.object(forKey: "overlayShowResources") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(overlayShowResources, forKey: "overlayShowResources") }
+        UserDefaults.sealed.object(forKey: "overlayShowResources") as? Bool ?? true {
+        didSet { UserDefaults.sealed.set(overlayShowResources, forKey: "overlayShowResources") }
     }
 
     static let rowRange = 3...200
@@ -245,9 +245,9 @@ final class HUDModel: ObservableObject {
         self.sessions = sessions
         eventOrder = SortMemory.load(key: "eventTableSort", columns: EventItem.sortColumns,
                                      fallback: KeyPathComparator(\.seq, order: .reverse))
-        signatureFilter = UserDefaults.standard.string(forKey: "signatureFilter")
+        signatureFilter = UserDefaults.sealed.string(forKey: "signatureFilter")
             .flatMap(SignatureFilter.init(stored:)) ?? .all
-        let defaults = UserDefaults.standard
+        let defaults = UserDefaults.sealed
         if let stored = defaults.stringArray(forKey: Keys.kinds) {
             visibleKinds = Set(stored.compactMap(EventKind.init(rawValue:)))
         } else {
@@ -358,8 +358,11 @@ final class HUDModel: ObservableObject {
 
     // MARK: Exclusions
 
-    func addExclusion(_ pattern: String) {
+    /// Not watched stops recording and judging: it waits for Touch ID when you turned it on (ADR 0047).
+    func addExclusion(_ pattern: String, confirmed: Bool = false) {
         guard !rules.lines.contains(pattern) else { return }
+        if PresenceGate.live.waits("stop watching \(pattern)", confirmed: confirmed,
+                                   then: { [weak self] in self?.addExclusion(pattern, confirmed: true) }) { return }
         var text = exclusionText
         if !text.isEmpty && !text.hasSuffix("\n") { text += "\n" }
         exclusionText = text + pattern + "\n"
@@ -511,6 +514,9 @@ final class HUDModel: ObservableObject {
         send(["guard_wait": ["id": id]])
     }
 
+    /// You're answering the questions before it: it goes on now, paused the old way (ADR 0049).
+    func sendGuardDefer(id: Int) { send(["guard_defer": ["id": id]]) }
+
     /// Asks the root collector to hold a program while you're asked (invisible to your shell where macOS allows).
     func sendHold(pid: Int) { send(["hold": ["pid": pid]]) }
     func sendRelease(pid: Int, stop: Bool) { send(["release": ["pid": pid, "stop": stop]]) }
@@ -601,20 +607,41 @@ final class HUDModel: ObservableObject {
     /// Whether a line the new bytes add to waits for an answer. A line cut in two is looked at from its start, which
     /// came with the bytes before.
     nonisolated static func hasUrgentLine(_ buffer: Data, after from: Data.Index) -> Bool {
-        var start = buffer[..<from].lastIndex(of: 0x0A).map { buffer.index(after: $0) } ?? buffer.startIndex
+        var start = lastNewline(in: buffer, before: from).map { buffer.index(after: $0) } ?? buffer.startIndex
         while start < buffer.endIndex {
             if let k = kind(of: buffer[start...].prefix(48)), k.hasPrefix("guard_") || urgentKinds.contains(String(k)) { return true }
-            guard let nl = buffer[start...].firstIndex(of: 0x0A) else { return false }
+            guard let nl = newline(in: buffer, from: start) else { return false }
             start = buffer.index(after: nl)
         }
         return false
+    }
+
+    /// The next newline at or after `start`. memchr: `firstIndex` steps through a slice byte by byte, and over the
+    /// collector's stream that was half the cost of receiving it.
+    nonisolated static func newline(in data: Data, from start: Data.Index) -> Data.Index? {
+        guard start < data.endIndex else { return nil }
+        return data.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return nil }
+            let offset = start - data.startIndex
+            return memchr(base + offset, 0x0A, raw.count - offset).map { data.startIndex + (UnsafeRawPointer($0) - base) }
+        }
+    }
+
+    /// The last newline before `end`.
+    nonisolated static func lastNewline(in data: Data, before end: Data.Index) -> Data.Index? {
+        guard end > data.startIndex else { return nil }
+        return data.withUnsafeBytes { raw in
+            var i = min(end - data.startIndex, raw.count) - 1
+            while i >= 0 { if raw[i] == 0x0A { return data.startIndex + i }; i -= 1 }
+            return nil
+        }
     }
 
     private func consumeLines() {
         var fresh: [ActivityEvent] = []
         var start = pending.startIndex
         // The buffer is read by moving forward and trimmed once: cutting each line off its front copied the rest.
-        while let newline = pending[start...].firstIndex(of: 0x0A) {
+        while let newline = Self.newline(in: pending, from: start) {
             let line = pending[start..<newline]
             start = pending.index(after: newline)
             switch Self.kind(of: line).map(String.init) {

@@ -17,7 +17,7 @@ listed below with its default.
 
 ### Settings: General
 
-Startup, agents in the menu bar, the collector, permissions, updates and resetting Hostwatch.
+Startup, Touch ID confirmation, agents in the menu bar, the collector, permissions, updates and resetting Hostwatch.
 
 - **On top:** four facts. The collector, Full Disk Access, whether *Data on disk* is encrypted and where the key is kept
   (see [Encryption at rest](06-privacy-security-and-limits.md#encryption-at-rest)), and the version. One that needs you
@@ -27,6 +27,12 @@ Startup, agents in the menu bar, the collector, permissions, updates and resetti
   listed in System Settings ▸ General ▸ Login Items, where you can also remove it. If macOS asks for approval first,
   the setting says so, with **Open Login Items…**. Together with *Start collector when Hostwatch opens*, watching starts
   at login, with no password: the collector is a background service.
+- **Confirmation:** *Confirm with Touch ID before letting anything through* is off by default. When on, what lets
+  something through waits for Touch ID or your Apple Watch. Software that clicks on your screen, such as an AI agent
+  driving the Mac, can press any button. It can't press your finger.
+- **What waits:** Allow on a question, Mark Safe, Not watched, trusting a developer, a Safe rule and the AI's verdicts.
+  Also Allow Anyway, turning protection down, a pause, stopping the collector, resuming an agent and Reset. Blocking
+  never waits. Answers given together ask once, and a Mac with neither asks for your password.
 - **Agents:** *Show agents in the menu bar menu* is off by default. When on, the
   [menu](02-everyday-use.md#menu-bar-icon) lists each running agent, with *Pause* and *Stop…*.
 - **Collector:** the status, and *Start…* or *Remove…*. The collector runs as a **background service**. The page
@@ -129,7 +135,7 @@ On top, where evidence goes: this Mac, the local model, the cloud model. What le
 - **Claude usage:** with Claude Code, the tokens and cost Hostwatch has used, all-time. The tooltip breaks them down per feature. A Reset
   button clears the count.
 - **Local provider and model:** Apple On-Device (*General* or *Content Tagging*) or a custom OpenAI-compatible server, with its
-  address, model, API key and a *Test* button.
+  address, model, API key and a *Test* button. When this Mac can't use Apple's model, it says why.
 - **Agents:** *Plain words for agent commands*, a short sentence under each command in the agent graph and timeline.
   On by default with Apple's model or a server on this Mac. With a server elsewhere it starts off, as the commands
   would be sent there.
@@ -137,7 +143,8 @@ On top, where evidence goes: this Mac, the local model, the cloud model. What le
 ### Settings: Assistant and Voice
 
 - **Ask Hostwatch in words:** on by default. Off removes the assistant from the app: the field, the button, the menu items and the shortcut.
-  Choose who answers: the cloud model (recommended) and its provider, the on-device model or your server. See
+  Choose who answers: the cloud model (recommended) and its provider, the on-device model or your server, with
+  its address, model, API key and *Test* right there. See
   [Assistant](03-features.md#assistant).
 - **Voice:** speak to the assistant, the languages it listens for, and whether a pause sends. Your voice never leaves
   this Mac: a speech model in Hostwatch Voice turns it into text here. Only the text goes to whoever answers.

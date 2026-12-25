@@ -55,7 +55,7 @@ final class HistoryRecorder: ObservableObject, @unchecked Sendable {   // @Publi
     private var config: [String: Any] = [:]
     private var lastStatusPublish = Date.distantPast
 
-    private let defaults = UserDefaults.standard
+    private let defaults = UserDefaults.sealed
     private var exclusionLines: [String] = []
     private var kinds: [String] = EventKind.allCases.map(\.rawValue)
 
@@ -67,7 +67,7 @@ final class HistoryRecorder: ObservableObject, @unchecked Sendable {   // @Publi
     }
 
     init() {
-        let defaults = UserDefaults.standard
+        let defaults = UserDefaults.sealed
         enabled = defaults.object(forKey: Keys.enabled) as? Bool ?? true
         let stored = (defaults.object(forKey: Keys.maxBytes) as? NSNumber)?.int64Value ?? 0
         let initialMax = stored > 0 ? stored : Self.defaultMaxBytes
@@ -102,14 +102,14 @@ final class HistoryRecorder: ObservableObject, @unchecked Sendable {   // @Publi
     /// file being written is skipped here and masked when it's finished (`compressLater`).
     private func scrubOldSecretsOnce(in dir: URL) {
         let flag = "historySecretsScrubbed2"
-        guard !UserDefaults.standard.bool(forKey: flag) else { return }
+        guard !UserDefaults.sealed.bool(forKey: flag) else { return }
         compressQueue.async {
             let files = HistoryFiles.list(in: dir)
             var total = 0
             for file in files.dropLast() {   // the newest one is still being written
                 total += (try? HistoryFiles.scrubSecrets(file)) ?? 0
             }
-            DispatchQueue.main.async { UserDefaults.standard.set(true, forKey: flag) }
+            DispatchQueue.main.async { UserDefaults.sealed.set(true, forKey: flag) }
             if total > 0 { NSLog("Hostwatch: masked secrets in %d recorded command lines", total) }
         }
     }

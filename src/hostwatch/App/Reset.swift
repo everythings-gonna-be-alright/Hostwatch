@@ -4,7 +4,8 @@ import Foundation
 /// "Reset Hostwatch…": erase what you choose, then start again like a fresh install.
 ///
 /// Files are removed by a small helper after this process has exited, so no store writes its data back
-/// while quitting. Settings are removed here (through UserDefaults, which owns them) right before exiting.
+/// while quitting. Settings are cleared here, in the sealed store, and written before exiting: their file and the data
+/// key stay, so a data-only reset keeps settings that can still be opened.
 struct ResetPlan: Equatable {
     /// Patterns, stories, domains, your rules, signing facts, the MCP token, and the baseline.
     var data = true
@@ -15,14 +16,16 @@ struct ResetPlan: Equatable {
 
     var isEmpty: Bool { !data && !settings && !history }
 
-    /// UserDefaults keys that belong to the baseline (they go with the data, not the settings).
+    /// Setting keys that belong to the baseline (they go with the data, not the settings).
     static let baselineKeys = ["baselineStartedAt", "baselineWavesDone", "baselineReport2", "baselineRules2",
                                "baselineRules", "baselineReport"]
 
     /// The shell script the helper runs: waits for `pid` to exit, removes files, reopens the app.
     static func script(_ plan: ResetPlan, pid: Int32, support: URL, logs: URL, historyDir: URL, app: URL) -> String {
         var lines = ["while /bin/kill -0 \(pid) 2>/dev/null; do /bin/sleep 0.2; done"]
-        if plan.data { lines.append("/bin/rm -rf \(quote(support.path))") }
+        if plan.data {
+            lines.append("/usr/bin/find \(quote(support.path)) -mindepth 1 -maxdepth 1 ! -name \(SealedDefaults.fileName) ! -name \(Vault.wrappedKeyFile) -exec /bin/rm -rf {} + 2>/dev/null")
+        }
         if plan.history {
             // A custom history folder may hold other files: only Hostwatch's own.
             lines.append("/usr/bin/find \(quote(historyDir.path)) -maxdepth 1 -type f \\( -name 'activity-*' -o -name 'metrics-*' -o -name 'processes-*' \\) -delete 2>/dev/null")
@@ -34,13 +37,14 @@ struct ResetPlan: Equatable {
 
     static func quote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 
-    /// Removes the chosen settings from `defaults` (all of them, the baseline's, or all but the baseline's).
+    /// Removes the chosen settings from `defaults` (all of them, the baseline's, or all but the baseline's). The
+    /// mark that the old preferences file was emptied stays: a reset never takes in what was written there since.
     func clearDefaults(_ defaults: UserDefaults, domain: String) {
+        let moved = defaults.object(forKey: SealedDefaults.movedKey)
         switch (settings, data) {
         case (true, true):
             defaults.removePersistentDomain(forName: domain)
         case (true, false):
-            // Includes global keys, but removing those from this app's defaults does nothing.
             for key in defaults.dictionaryRepresentation().keys where !Self.baselineKeys.contains(key) {
                 defaults.removeObject(forKey: key)
             }
@@ -49,6 +53,7 @@ struct ResetPlan: Equatable {
         case (false, false):
             break
         }
+        if let moved { defaults.set(moved, forKey: SealedDefaults.movedKey) }
         defaults.synchronize()
     }
 }
@@ -74,7 +79,9 @@ enum Reset {
                 alert.runModal()
                 return
             }
-            plan.clearDefaults(.standard, domain: AppPaths.bundleID)
+            plan.clearDefaults(.sealed, domain: AppPaths.bundleID)
+            if plan.settings { SealedDefaults.forgetSystemKeys() }
+            SealedDefaults.shared.flush(sync: true)
             exit(0)   // not terminate(): quitting normally would save the stores again
         }
         if collector.usesDaemon {

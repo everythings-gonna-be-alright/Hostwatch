@@ -54,7 +54,7 @@ extension AppDelegate {
 
     /// One notification per session and limit every five minutes: a build that tries a site forty times is one.
     private func notifyLimit(_ s: AgentSession, program: String, why: String, stopped: Bool, paused: Bool) {
-        guard !AppPaths.isDemo, UserDefaults.standard.object(forKey: "notificationsAllowed") as? Bool ?? true else { return }
+        guard !AppPaths.isDemo, UserDefaults.sealed.object(forKey: "notificationsAllowed") as? Bool ?? true else { return }
         guard stopped || paused else { return }
         let id = "\(s.id)|\(why)"
         if let last = limitNotified[id], Date().timeIntervalSince(last) < 300 { return }

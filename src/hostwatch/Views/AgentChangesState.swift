@@ -19,8 +19,8 @@ final class AgentChangesState: ObservableObject {
     @Published private(set) var noDiff: String?
     /// Every changed file's difference in one scroll, as `git diff` prints it, instead of one file beside the list.
     /// Kept between launches.
-    @Published var allFiles = UserDefaults.standard.bool(forKey: AgentChangesState.allFilesKey) {
-        didSet { UserDefaults.standard.set(allFiles, forKey: Self.allFilesKey) }
+    @Published var allFiles = UserDefaults.sealed.bool(forKey: AgentChangesState.allFilesKey) {
+        didSet { UserDefaults.sealed.set(allFiles, forKey: Self.allFilesKey) }
     }
     nonisolated static let allFilesKey = "agentChangesAllFiles"
     /// All Files: each file's difference or why there is none, and the files you folded.

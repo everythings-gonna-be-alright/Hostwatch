@@ -5,6 +5,14 @@ import Testing
 
 /// Files sealed with the data key: whole files, append-only lines, plain files refused, and the stores through it.
 @Suite struct VaultSealing {
+    /// Settings ▸ General says where the key is in a sentence of its own, for every place (the demo's read
+    /// "Key in the in memory").
+    @Test func whereTheKeyIsReadsAsASentence() {
+        #expect(Vault.Backend.enclave.keyPlace == "Key in the Secure Enclave")
+        #expect(Vault.Backend.memory.keyPlace == "Key in memory only")
+        for b in [Vault.Backend.enclave, .keychain, .memory, .none] { #expect(!b.keyPlace.contains("the in")) }
+    }
+
     @Test func sealsAndOpensWholeFilesAndLines() throws {
         let v = Vault(key: SymmetricKey(size: .bits256))
         let plain = Data("{\"a\":1}".utf8)

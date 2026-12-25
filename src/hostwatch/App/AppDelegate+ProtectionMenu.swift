@@ -66,7 +66,7 @@ extension AppDelegate {
         let until = Date().addingTimeInterval(length * 60)
         guard ProtectionConfirm.pause(until: minutes > 0 ? until.formatted(date: .omitted, time: .shortened) : "tomorrow")
         else { return }
-        protection.pause(minutes: length)
+        PresenceCheck.then("pause protection") { [weak self] in self?.protection.pause(minutes: length) }
     }
 
     @objc func resumeProtection() { protection.resume() }
@@ -78,10 +78,16 @@ extension AppDelegate {
         if parts[0] == "net" {
             guard let mode = FirewallMode(rawValue: parts[1]),
                   mode != .off || firewall.mode == .off || ProtectionConfirm.turnOff("Network") else { return }
-            firewall.mode = mode
+            guard ProtectionConfirm.weakens(from: firewall.mode.rawValue, to: mode.rawValue) else { firewall.mode = mode; return }
+            PresenceCheck.then("set Network Protection to \(mode.rawValue.capitalized)") { [weak self] in self?.firewall.mode = mode }
         } else if let area = ProtectionArea(rawValue: parts[0]), let mode = ProtectionMode(rawValue: parts[1]) {
             guard mode != .off || protection.mode(area) == .off || ProtectionConfirm.turnOff(area.title) else { return }
-            protection.setMode(mode, for: area)
+            guard ProtectionConfirm.weakens(from: protection.mode(area).rawValue, to: mode.rawValue) else {
+                protection.setMode(mode, for: area); return
+            }
+            PresenceCheck.then("set \(area.title) Protection to \(mode.rawValue.capitalized)") { [weak self] in
+                self?.protection.setMode(mode, for: area)
+            }
         }
     }
 

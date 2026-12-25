@@ -15,7 +15,7 @@ enum Demo {
     static let home = "/Users/alex"
     /// The black window behind the demo for screenshots (HOSTWATCH_DEMO_BACKDROP), kept while the demo runs.
     @MainActor static var backdrop: NSWindow?
-    static let scenes = ["hud", "events", "live", "running", "patterns", "stories", "network", "map", "firewall", "protection", "watch", "welcome", "update", "access", "off", "settings", "tabtiming", "resizetiming", "runningtiming", "sectiontiming", "chattiming", "storytime", "assistant", "agents", "voice", "composer", "tour"]
+    static let scenes = ["hud", "events", "live", "running", "patterns", "stories", "network", "map", "firewall", "protection", "watch", "welcome", "update", "access", "off", "settings", "tabtiming", "settingstiming", "resizetiming", "runningtiming", "sectiontiming", "chattiming", "storytime", "assistant", "agents", "voice", "composer", "tour"]
 
     static func configure(_ args: [String]) {
         guard let i = args.firstIndex(of: flag) else { return }

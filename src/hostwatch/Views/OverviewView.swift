@@ -125,7 +125,7 @@ final class WindowSheetState: ObservableObject {
 struct VulnerabilityBanner: View {
     @ObservedObject var intel: ThreatIntel
     @ObservedObject var sheets: WindowSheetState
-    @AppStorage("vulnBannerDismissed") private var dismissed = ""
+    @AppStorage("vulnBannerDismissed", store: .sealed) private var dismissed = ""
 
     private var unfixed: [ExploitedVuln] {
         intel.recentVulns().filter { if case .likelyFixed = intel.status($0) { return false }; return true }

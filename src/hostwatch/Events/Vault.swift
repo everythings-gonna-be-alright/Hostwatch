@@ -39,7 +39,19 @@ final class Vault: @unchecked Sendable {   // key state under `lock`; backend, p
     nonisolated(unsafe) static var enclaveTag = Data("tech.hostwatch.vault.enclave".utf8)   // test seam: one test swaps it
     static let wrappedKeyFile = "vault.key"
 
-    enum Backend: String { case enclave = "Secure Enclave", keychain = "keychain", memory = "in memory", none = "none" }
+    enum Backend: String {
+        case enclave = "Secure Enclave", keychain = "keychain", memory = "in memory", none = "none"
+
+        /// Where the key is, as a sentence: "Key in the in memory" read wrong in the demo.
+        var keyPlace: String {
+            switch self {
+            case .enclave: "Key in the Secure Enclave"
+            case .keychain: "Key in the keychain"
+            case .memory: "Key in memory only"
+            case .none: "No key"
+            }
+        }
+    }
 
     private let lock = NSLock()
     private var loaded = false
@@ -128,6 +140,12 @@ final class Vault: @unchecked Sendable {   // key state under `lock`; backend, p
     }
 
     var isSealed: Bool { currentKey() != nil }
+    /// This run made the data key: a fresh install, with no settings of its own to carry over.
+    var madeKeyThisRun: Bool {
+        let key = currentKey()
+        lock.lock(); defer { lock.unlock() }
+        return key != nil && plainTrusted
+    }
     /// No key at all (everything is plain), or the run that made the key.
     var trustsPlain: Bool {
         let key = currentKey()

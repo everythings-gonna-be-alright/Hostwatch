@@ -252,7 +252,7 @@ extension AppDelegate {
             mi.title = shown ? "Collapse Sidebar" : "Expand Sidebar"
             return agentsSidebarHere || RulesTabState.hasSidebar(model.windowTab)
         case #selector(toggleTwoLineRows):
-            mi.state = UserDefaults.standard.object(forKey: PatternsView.twoLineKey) as? Bool ?? true ? .on : .off
+            mi.state = UserDefaults.sealed.object(forKey: PatternsView.twoLineKey) as? Bool ?? true ? .on : .off
             return model.windowTab == 1
         case #selector(focusSearch):
             return ToolbarSearchField.current?.window != nil && model.windowTab != 4
@@ -338,7 +338,7 @@ extension AppDelegate {
     @objc func markSelection(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let status = SignatureStatus(rawValue: raw) else { return }
         let keys = model.windowTab == 1 ? signatures.keys(forSelection: signatures.selection) : selectedEvents.map(\.signatureKey)
-        signatures.set(status, keys: Array(Set(keys)))
+        signatures.mark(status, keys: Array(Set(keys)))
     }
 
     /// Asks what of the selected event not to watch (Protection, ADR 0028).
@@ -553,8 +553,8 @@ extension AppDelegate {
     /// Events ▸ Agents has a sidebar of its own: the sessions.
     private var agentsSidebarHere: Bool { model.windowTab == 0 && running.agentsShowing }
     @objc func toggleTwoLineRows() {
-        let on = UserDefaults.standard.object(forKey: PatternsView.twoLineKey) as? Bool ?? true
-        UserDefaults.standard.set(!on, forKey: PatternsView.twoLineKey)
+        let on = UserDefaults.sealed.object(forKey: PatternsView.twoLineKey) as? Bool ?? true
+        UserDefaults.sealed.set(!on, forKey: PatternsView.twoLineKey)
     }
     /// Edit ▸ Find: the window's search field, on the tabs that have one.
     @objc func focusSearch() {
@@ -573,10 +573,17 @@ extension AppDelegate {
     @objc func quit() { NSApp.terminate(nil) }
     @objc func openFullScreen() { openActivityWindow(fullScreen: true) }
     @objc func openWindowed() { openActivityWindow(fullScreen: false) }
-    @objc func openFDA() { Collector.openFullDiskAccessSettings() }
+    /// Not granted yet: the window with the steps. System Settings alone doesn't say them.
+    @objc func openFDA() {
+        if Collector.appearsToHaveFullDiskAccess { Collector.openFullDiskAccessSettings() } else { showFullDiskAccessAlert(afterFailure: false) }
+    }
 
     @objc func toggleCollector() {
-        if collector.isRunning { collector.stop(via: model) } else { startCollector() }
+        guard collector.isRunning else { startCollector(); return }
+        PresenceCheck.then("stop the collector") { [weak self] in
+            guard let self, collector.isRunning else { return }
+            collector.stop(via: model)
+        }
     }
 
     /// The service is registered and waits in System Settings ▸ Login Items: say so, with the way there.
@@ -607,22 +614,18 @@ extension AppDelegate {
         NSApp.activate(ignoringOtherApps: true)
         if let accessWindow { accessWindow.makeKeyAndOrderFront(nil); return }
         let setup = FullDiskAccessSetup(afterFailure: afterFailure)
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 578),
-                              styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
-        window.isMovableByWindowBackground = true
-        window.isReleasedWhenClosed = false
-        window.title = "Full Disk Access"
-        window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        window.hidesOnDeactivate = false
-        let close: () -> Void = { [weak window] in window?.close() }
-        window.contentView = NSHostingView(rootView: FullDiskAccessView(
+        weak var shown: NSWindow?
+        let close: () -> Void = { shown?.close() }
+        let window = FullDiskAccessView.window(size: FullDiskAccessView.size(setup.page, mustAdd: setup.mustAdd), content: FullDiskAccessView.host(FullDiskAccessView(
             setup: setup,
             start: { [weak self] in close(); self?.collector.start(); self?.model.askSensorRetry() },
             close: close,
-            startAnyway: afterFailure ? nil : { [weak self] in close(); self?.collector.start() }).hostwatchStyle())
+            startAnyway: afterFailure ? nil : { [weak self] in close(); self?.collector.start() })))
+        shown = window
         window.center()
+        setup.turned = { [weak window, mustAdd = setup.mustAdd] page in
+            if let window { Self.place(window, for: page, size: FullDiskAccessView.size(page, mustAdd: mustAdd)) }
+        }
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { setup.stop(); self?.accessWindow = nil }
         }
@@ -632,6 +635,24 @@ extension AppDelegate {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.orderFrontRegardless()
+    }
+
+    /// The guide floats at the screen's edge, so its steps stay in view over System Settings. The other pages stand in
+    /// the middle, as ordinary windows. Access given brings the last one to the front without taking the keyboard.
+    private static func place(_ window: NSWindow, for page: FullDiskAccessSetup.Page, size: CGSize) {
+        guard let screen = (window.screen ?? NSScreen.main)?.visibleFrame else { return }
+        window.level = page == .guide ? .floating : .normal
+        let frame = page == .guide ? FullDiskAccessGuide.frame(size, on: screen)
+            : CGRect(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2, width: size.width, height: size.height)
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            window.setFrame(frame, display: true)
+        } else {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.25
+                window.animator().setFrame(frame, display: true)
+            }
+        }
+        if page == .ready { window.orderFrontRegardless() }
     }
 }
 
@@ -646,14 +667,14 @@ extension AppDelegate {
 
     /// The first launch shows the guide once, after the Full Disk Access window closes when that is up.
     func showWelcomeOnce() {
-        guard !UserDefaults.standard.bool(forKey: Self.welcomeShownKey) else { return }
+        guard !UserDefaults.sealed.bool(forKey: Self.welcomeShownKey) else { return }
         if let accessWindow, accessWindow.isVisible {
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: accessWindow, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self?.showWelcomeOnce() } }
             }
             return
         }
-        UserDefaults.standard.set(true, forKey: Self.welcomeShownKey)
+        UserDefaults.sealed.set(true, forKey: Self.welcomeShownKey)
         showWelcomeGuide()
     }
 

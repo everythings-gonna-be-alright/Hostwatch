@@ -82,12 +82,13 @@ final class SigningCache: @unchecked Sendable {   // maps under `lock`; `live`, 
         fileURL = AppPaths.developerOverride("HOSTWATCH_SIGNING_DB").map { URL(fileURLWithPath: $0) }
             ?? AppPaths.support.appendingPathComponent("signing.json")
         trusted = Set(SealedPreferences.shared.values.trustedTeams ?? [])
-        UserDefaults.standard.removeObject(forKey: "trustHomebrewTools")   // removed option
+        UserDefaults.sealed.removeObject(forKey: "trustHomebrewTools")   // removed option
         if let data = Vault.shared.read(fileURL),
            let stored = try? JSONDecoder().decode([String: CodeIdentity].self, from: data) {
             known = stored
         }
-        firstRun = known.isEmpty
+        // The run that made the data key, not an empty signing file: deleting a file must never re-arm the seeding.
+        firstRun = Vault.shared.madeKeyThisRun
     }
 
     // MARK: Lookup
@@ -176,15 +177,25 @@ final class SigningCache: @unchecked Sendable {   // maps under `lock`; `live`, 
         }
     }
 
-    /// Team IDs of Developer ID–signed, non-quarantined apps in /Applications.
-    static func installedAppTeams() -> Set<String> {
+    /// Team IDs of Developer ID–signed, non-quarantined apps in /Applications, there for a week or more: an app put
+    /// there just before a fresh start isn't part of your baseline.
+    static func installedAppTeams(now: Date = Date()) -> Set<String> {
         let apps = (try? FileManager.default.contentsOfDirectory(atPath: "/Applications")) ?? []
         var teams = Set<String>()
         for app in apps where app.hasSuffix(".app") {
-            let id = inspect("/Applications/" + app)
+            let url = URL(fileURLWithPath: "/Applications/" + app)
+            let dates = try? url.resourceValues(forKeys: [.addedToDirectoryDateKey, .creationDateKey])
+            guard settled(dates?.addedToDirectoryDate ?? dates?.creationDate, now: now) else { continue }
+            let id = inspect(url.path)
             if id.signed, !id.adhoc, !id.quarantined, let t = id.teamID { teams.insert(t) }
         }
         return teams
+    }
+
+    /// Here for a week or more. An unknown date counts as new.
+    static func settled(_ added: Date?, now: Date = Date()) -> Bool {
+        guard let added else { return false }
+        return now.timeIntervalSince(added) >= 7 * 86_400
     }
 
     /// Tests: trust one Team ID for this process only.

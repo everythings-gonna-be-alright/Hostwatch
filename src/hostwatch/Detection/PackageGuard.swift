@@ -195,7 +195,7 @@ final class PackageGuard: ObservableObject {
         return c
     }(), delegate: SameHostRedirects(), delegateQueue: nil)
 
-    init(directory: URL = AppPaths.support.appendingPathComponent("packages", isDirectory: true), defaults: UserDefaults = .standard) {
+    init(directory: URL = AppPaths.support.appendingPathComponent("packages", isDirectory: true), defaults: UserDefaults = .sealed) {
         self.directory = directory
         self.defaults = defaults
         let enabledBefore = defaults.object(forKey: "packageGuardEnabled") as? Bool ?? true

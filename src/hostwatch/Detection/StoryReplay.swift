@@ -99,7 +99,7 @@ private func replayIntel() -> ThreatIntel? {
     guard (try? FileManager.default.copyItem(at: source, to: scratch)) != nil else { return nil }
     try? FileManager.default.removeItem(at: scratch.appendingPathComponent("hits.json"))
     // An empty suite: the lists are on by default, and nothing is written to your settings.
-    let intel = ThreatIntel(directory: scratch, defaults: UserDefaults(suiteName: "hostwatch-replay") ?? .standard)
+    let intel = ThreatIntel(directory: scratch, defaults: SealedDefaults.scratch())
     var loaded = false
     Task { await intel.load(); loaded = true }
     while !loaded { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }

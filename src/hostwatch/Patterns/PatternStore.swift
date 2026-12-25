@@ -6,6 +6,8 @@ import Foundation
 
 @MainActor
 final class SignatureStore: ObservableObject {
+    /// Touch ID before a mark from the window that lowers risk, when you turned it on (`mark`, ADR 0047).
+    var presence = PresenceGate.live
     /// Bumped (throttled) when entries change; views re-read through accessors.
     @Published private(set) var revision = 0
     @Published var selection = Set<String>()
@@ -18,15 +20,17 @@ final class SignatureStore: ObservableObject {
         didSet { SortMemory.save(patternOrder, key: "patternTableSort", columns: PatternItem.sortColumns) }
     }
 
-    private(set) var entries: [String: SignatureEntry] = [:]
+    private var patterns = TrackedPatterns()
+    var entries: [String: SignatureEntry] { patterns.all }
     /// Whole-process rules: key = processRuleKey, value = status/source/note.
-    private(set) var processRules: [String: SignatureEntry] = [:]
+    private(set) var processRules: [String: SignatureEntry] = [:] { didSet { extrasChanged = true } }
+    /// Your decisions by pattern, for `yoursElsewhere`: rebuilt when `carryGeneration` moves (a decision changed).
+    var carryIndex = DecisionCarry.Index()
+    private(set) var carryGeneration = 0
 
-    private let fileURL: URL
     private var dirty = false
     /// Only counters, last-seen times, examples and newly learned patterns changed: saved every 5 minutes, not every
-    /// 10 s. Every event marks this, and rewriting the whole store (10 MB with ~20,000 patterns) every 10 s wrote
-    /// ~1 MB/s to disk and made the app's memory jump while encoding it.
+    /// 10 s. Every event marks this.
     private var statsDirty = false
     nonisolated static let statsSaveEvery = 300
     private var pendingRevision = false
@@ -39,8 +43,7 @@ final class SignatureStore: ObservableObject {
                                        fallback: KeyPathComparator(\.priority))
         let dir = directory
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        // v2: zone-based patterns with risk; the old per-folder format is not migrated.
-        fileURL = dir.appendingPathComponent("signatures-v2.json")
+        file = PatternFile(directory: dir)
         load()
         PatternMerges.shared.set(merges)                 // this store's combined patterns (none for a new one)
         dropInterpreterTrust()
@@ -68,7 +71,7 @@ final class SignatureStore: ObservableObject {
     var allEntries: [SignatureEntry] { Array(entries.values) }
     var entriesByKey: [String: SignatureEntry] { entries }
     /// For the store's extensions in other files, which can read `entries` but not write it.
-    func replace(_ e: SignatureEntry) { entries[e.id] = e; changedKeys.insert(e.id); markDirty() }
+    func replace(_ e: SignatureEntry) { patterns[e.id] = e; markDirty(); if e.source == "you" { carryGeneration += 1 } }
 
     /// Counts and groupings views ask for on every redraw, built once per revision (`PatternIndex.swift`).
     let index = PatternIndex()
@@ -88,7 +91,7 @@ final class SignatureStore: ObservableObject {
                 e.note = nil
             }
             applyRule(to: &e)
-            entries[key] = e
+            patterns[key] = e
         }
         changedNow()
     }
@@ -116,15 +119,14 @@ final class SignatureStore: ObservableObject {
             entry.examplePid = e.pid
             entry.exampleTarget = e.target
             if !e.host.isEmpty { entry.exampleHost = e.host; entry.exampleHostSource = e.hostSource }
-            entries[e.signatureKey] = entry
-            changedKeys.insert(e.signatureKey)
+            patterns[e.signatureKey] = entry
             markDirty()
             return false
         }
         // Routine patterns (system daemons reading system files, scratch writes…) are decided locally,
         // so "New" only holds things worth a look.
         let routine = e.signatureRisk == .routine
-        entries[e.signatureKey] = SignatureEntry(
+        patterns[e.signatureKey] = SignatureEntry(
             id: e.signatureKey, kind: e.kind, process: e.signatureProcess, pattern: e.signaturePattern,
             count: 1, risk: e.signatureRisk, firstSeen: now, lastSeen: now,
             status: routine ? .safe : .unclassified, source: routine ? "auto" : nil,
@@ -137,15 +139,14 @@ final class SignatureStore: ObservableObject {
         var carried = false
         if let before = carriedDecision(to: e.signatureKey), var created = entries[e.signatureKey], created.risk <= before.risk {
             (created.status, created.source, created.note) = (before.status, before.source, before.note)
-            entries[e.signatureKey] = created
+            patterns[e.signatureKey] = created
             carried = true
         }
         if !learnedRules.isEmpty, var created = entries[e.signatureKey] {
             applyRule(to: &created)
-            entries[e.signatureKey] = created
+            patterns[e.signatureKey] = created
         }
         if entries.count > maxEntries { evict() }
-        changedKeys.insert(e.signatureKey)
         markDirty()
         return !routine && !carried
     }
@@ -184,7 +185,7 @@ final class SignatureStore: ObservableObject {
                   stillListed(indicator) == false else { continue }
             e.reopened = nil
             if e.note?.hasPrefix("Reopened: ") == true { e.note = nil }
-            entries[key] = e
+            patterns[key] = e
             n += 1
         }
         if n > 0 { changedNow() }
@@ -200,7 +201,7 @@ final class SignatureStore: ObservableObject {
             let k = resolve(key)
             guard var e = entries[k], e.status == .safe else { continue }
             reopen(&e, reason)
-            entries[k] = e
+            patterns[k] = e
             n += 1
         }
         if n > 0 { changedNow() }
@@ -221,7 +222,7 @@ final class SignatureStore: ObservableObject {
             if e.status == .unclassified, e.source == nil, e.reopened == nil, e.risk != .high,
                let why = BuiltInSafe.reason(kind: e.kind, parent: e.kind == .exec ? e.exampleParent : e.exampleProc, pattern: e.pattern) ?? Self.handoff(e) {
                 e.risk = .routine; e.status = .safe; e.source = "auto"; e.note = why
-                entries[key] = e
+                patterns[key] = e
                 continue
             }
             // A binary that's gone (an updated app's old version, a deleted installer) can't be judged again.
@@ -240,7 +241,7 @@ final class SignatureStore: ObservableObject {
                     e.status = .safe; e.source = "auto"; e.note = sig.reason
                 }
             }
-            entries[key] = e
+            patterns[key] = e
         }
         changedNow()
     }
@@ -255,7 +256,7 @@ final class SignatureStore: ObservableObject {
     func status(forKey key: String) -> SignatureStatus {
         let key = resolve(key)
         if let entry = entries[key], entry.status != .unclassified { return entry.status }
-        if let entry = entries[key] { return processRule(entry.kind, entry.process)?.status ?? .unclassified }
+        if let entry = entries[key] { return processRule(entry.kind, entry.process)?.status ?? yoursElsewhere(entry)?.status ?? .unclassified }
         // Not seen with who did it yet (history from before, Time Travel): the pattern it was before.
         if let general = SignatureBuilder.keyWithoutWho(key), entries[resolve(general)] != nil, status(forKey: general) != .unclassified { return status(forKey: general) }
         return yoursFromOwnTools(key)?.status ?? .unclassified           // or yours from another of your tools
@@ -266,7 +267,9 @@ final class SignatureStore: ObservableObject {
         if entries[resolve(e.signatureKey)] == nil, let general = SignatureBuilder.keyWithoutWho(e.signatureKey),
            entries[resolve(general)] != nil, status(forKey: general) != .unclassified { return status(forKey: general) }
         return (entries[resolve(e.signatureKey)] == nil ? yoursFromOwnTools(e.signatureKey)?.status : nil)
-            ?? processRule(e.kind, e.signatureProcess)?.status ?? .unclassified
+            ?? processRule(e.kind, e.signatureProcess)?.status
+            ?? yoursElsewhere(resolve(e.signatureKey), actor: e.kind == .exec ? e.parent : e.proc, risk: e.signatureRisk)?.status
+            ?? .unclassified
     }
 
     /// A whole-process rule for this program and who did it, else one for the program from anyone (rules from before
@@ -319,7 +322,7 @@ final class SignatureStore: ObservableObject {
             if status != .unclassified { e.reopened = nil }      // decided again
             if let note { e.note = note } else if status == .unclassified { e.note = nil }
             if status == .unclassified { applyRule(to: &e) }   // cleared by you: your rules apply again
-            entries[key] = e
+            patterns[key] = e
         }
         changedNow()
         if source == "you" { onDecisionsChanged?(keys); onYouSet?(status, keys, note, before) }
@@ -328,8 +331,8 @@ final class SignatureStore: ObservableObject {
     }
 
     /// Accept AI suggestions by itself (Settings ▸ AI), for patterns that aren't high risk. Off: AI only suggests.
-    var autoAcceptAI: Bool = UserDefaults.standard.bool(forKey: "autoAcceptAISuggestions") {
-        didSet { UserDefaults.standard.set(autoAcceptAI, forKey: "autoAcceptAISuggestions") }
+    var autoAcceptAI: Bool = UserDefaults.sealed.bool(forKey: "autoAcceptAISuggestions") {
+        didSet { UserDefaults.sealed.set(autoAcceptAI, forKey: "autoAcceptAISuggestions") }
     }
 
     /// Where an AI's Safe looks up who vouches for a program's code (ADR 0014). Tests give fixed facts.
@@ -348,7 +351,7 @@ final class SignatureStore: ObservableObject {
             return
         }
         e.suggestion = AISuggestion(status: status, source: source, note: note)
-        entries[key] = e
+        patterns[key] = e
         changedNow()
     }
 
@@ -383,10 +386,10 @@ final class SignatureStore: ObservableObject {
     // MARK: Combined patterns
 
     /// Shared patterns you made from similar ones, and the old keys they now answer for.
-    private(set) var merges: [PatternMerge] = []
-    private var aliases: [String: String] = [:]
+    private(set) var merges: [PatternMerge] = [] { didSet { extrasChanged = true } }
+    private var aliases: [String: String] = [:] { didSet { extrasChanged = true } }
     /// What the last update's launch did, until you dismiss it (sealed with the patterns).
-    @Published private(set) var upgradeNotice: UpgradeNotice?
+    @Published private(set) var upgradeNotice: UpgradeNotice? { didSet { extrasChanged = true } }
     private var upgradeKeys: [String] = []
 
     func isCombined(_ key: String) -> Bool { merges.contains { $0.key == key } }
@@ -443,12 +446,12 @@ final class SignatureStore: ObservableObject {
         merged.note = automatic ? (merged.note ?? "routine") : "Combined from \(group.count) patterns"
         merged.suggestion = nil
         for e in group where e.id != key {
-            entries[e.id] = nil
+            patterns[e.id] = nil
             aliases[e.id] = key
             selection.remove(e.id)
         }
         for (old, target) in aliases where seen.contains(target) { aliases[old] = key }
-        entries[key] = merged
+        patterns[key] = merged
         merges.removeAll { $0.key == key }
         merges.append(PatternMerge(kind: kind, process: process, pattern: pattern, automatic: automatic))
         PatternMerges.shared.set(merges)
@@ -464,8 +467,8 @@ final class SignatureStore: ObservableObject {
     /// Patterns an open story uses (wired by the app): never forgotten while it's open.
     var inUse: () -> Set<String> = { [] }
     /// The Patterns tab shows one-offs only when asked (or when searching or scoped).
-    @Published var showSeenOnce = UserDefaults.standard.bool(forKey: "patternsShowSeenOnce") {
-        didSet { UserDefaults.standard.set(showSeenOnce, forKey: "patternsShowSeenOnce") }
+    @Published var showSeenOnce = UserDefaults.sealed.bool(forKey: "patternsShowSeenOnce") {
+        didSet { UserDefaults.sealed.set(showSeenOnce, forKey: "patternsShowSeenOnce") }
     }
 
     /// Seen once, not high risk, not Suspicious or Dangerous, not decided by you or a rule of yours: a command typed
@@ -504,14 +507,14 @@ final class SignatureStore: ObservableObject {
         lastTidy = now
         var pruned = 0
         for (key, e) in entries where isRoutineNoise(e) && now.timeIntervalSince(e.lastSeen) > Self.pruneAfter && !isCombined(key) {
-            entries[key] = nil
+            patterns[key] = nil
             pruned += 1
         }
         // One-offs that didn't happen again within a week: if they do later, they're simply new again.
         let protected = inUse()
         var oneOffs = 0
         for (key, e) in entries where isForgettableOneOff(e) && now.timeIntervalSince(e.lastSeen) > Self.oneOffAfter && !protected.contains(key) {
-            entries[key] = nil
+            patterns[key] = nil
             oneOffs += 1
         }
         if pruned + oneOffs > 0 { aliases = aliases.filter { entries[$0.value] != nil } }
@@ -603,13 +606,13 @@ final class SignatureStore: ObservableObject {
             }
             let temp = !pattern.hasSuffix("[\(SignatureBuilder.ordinaryFiles)]")
             for e in group where e.id != key {
-                entries[e.id] = nil
+                patterns[e.id] = nil
                 if temp { aliases[e.id] = key }
                 selection.remove(e.id)
             }
             let gone = Set(group.map(\.id))
             for (old, target) in aliases where gone.contains(target) { aliases[old] = key }
-            entries[key] = merged
+            patterns[key] = merged
             moved += group.count
         }
         if moved > 0 { changedNow() }
@@ -622,7 +625,7 @@ final class SignatureStore: ObservableObject {
     func clearAgentWarnings(_ agents: Set<String>) -> Int {
         let c = Self.clearing(entries, combined: Set(merges.map(\.key)), agents: agents)
         guard !c.moved.isEmpty else { return 0 }
-        entries = c.entries
+        patterns.replaceAll(c.entries)
         for (old, new) in c.moved where old != new { aliases[old] = new; selection.remove(old) }
         upgradeKeys += c.moved.values
         changedNow()
@@ -634,9 +637,9 @@ final class SignatureStore: ObservableObject {
     func carryDecisions(agents: Set<String> = []) -> Int {
         let plan = Self.carryPlan(Array(entries.values), agents: agents)
         for (key, carried) in plan {
-            entries[key] = carried.entry
+            patterns[key] = carried.entry
             for old in carried.from where old != key {
-                entries[old] = nil
+                patterns[old] = nil
                 aliases[old] = key
                 selection.remove(old)
             }
@@ -672,14 +675,14 @@ final class SignatureStore: ObservableObject {
         merges.removeAll { $0.key == key }
         PatternMerges.shared.set(merges)
         aliases = aliases.filter { $0.value != key }
-        entries[key] = nil
+        patterns[key] = nil
         selection.remove(key)
         changedNow()
     }
 
     /// Puts an entry back as it was (tests, and loading entries made by older versions).
     func restore(_ e: SignatureEntry) {
-        entries[e.id] = e
+        patterns[e.id] = e
         changedNow()
     }
 
@@ -698,12 +701,12 @@ final class SignatureStore: ObservableObject {
                 : e.kind == .exec ? interpreter && e.pattern.hasPrefix("/") && !e.pattern.contains(" ")   // "bash → /usr/bin/perl"
                 : e.kind == .net ? interpreter && (e.pattern.contains(" internet:") || e.pattern.contains(".*.*:"))
                 : false
-            if wide { entries[key] = nil; changed = true }
+            if wide { patterns[key] = nil; changed = true }
         }
         // Hostwatch's own sockets, counted as another program's in the instant a helper it starts is still its copy
         // (named Hostwatch, path pfctl or netstat). They never were anyone's connections: dropped unless you decided one.
         for (key, e) in entries where e.kind == .net && e.exampleName == "Hostwatch" && !["you", "rule"].contains(e.source ?? "") {
-            entries[key] = nil; changed = true
+            patterns[key] = nil; changed = true
         }
         for (key, rule) in processRules where rule.status == .safe && !Self.canTrustWholeProcess(rule.process) {
             processRules[key] = nil; changed = true
@@ -711,7 +714,7 @@ final class SignatureStore: ObservableObject {
         for (key, e) in entries where e.status == .safe && ["claude", "on-device", "baseline"].contains(e.source ?? "")
             && SignatureBuilder.runsAnyCode(e) && SignatureBuilder.aiSafeRefusal(e) != nil {
             var e = e; e.status = .unclassified; e.source = nil; e.note = nil
-            entries[key] = e; changed = true
+            patterns[key] = e; changed = true
         }
         if changed { changedNow() }
     }
@@ -731,13 +734,15 @@ final class SignatureStore: ObservableObject {
     }
 
     func delete(keys: [String]) {
-        for key in keys { entries[key] = nil }
+        for key in keys { patterns[key] = nil }
+        needsSnapshot = true
         selection.subtract(keys)
         changedNow()
     }
 
     func resetAll() {
-        entries.removeAll()
+        patterns.removeAll()
+        needsSnapshot = true
         processRules.removeAll()
         selection.removeAll()
         changedNow()
@@ -789,12 +794,12 @@ final class SignatureStore: ObservableObject {
     }()
 
     /// The Patterns tab groups patterns under their program.
-    @Published var groupByProcess = UserDefaults.standard.object(forKey: "patternsGroupByProcess") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(groupByProcess, forKey: "patternsGroupByProcess") }
+    @Published var groupByProcess = UserDefaults.sealed.object(forKey: "patternsGroupByProcess") as? Bool ?? true {
+        didSet { UserDefaults.sealed.set(groupByProcess, forKey: "patternsGroupByProcess") }
     }
     /// …or under the coding-agent session that produced them (instead of by program).
-    @Published var groupBySession = UserDefaults.standard.bool(forKey: "patternsGroupBySession") {
-        didSet { UserDefaults.standard.set(groupBySession, forKey: "patternsGroupBySession") }
+    @Published var groupBySession = UserDefaults.sealed.bool(forKey: "patternsGroupBySession") {
+        didSet { UserDefaults.sealed.set(groupBySession, forKey: "patternsGroupBySession") }
     }
     /// A session's pattern keys, by its id (wired by the app; the store doesn't know sessions).
     var sessionKeys: (Int) -> Set<String> = { _ in [] }
@@ -819,125 +824,73 @@ final class SignatureStore: ObservableObject {
 
     // MARK: Persistence
 
-    private struct Snapshot: Codable {
-        var entries: [SignatureEntry]
-        var processRules: [SignatureEntry]
-        var merges: [PatternMerge]?
-        var aliases: [String: String]?
-        /// Which journal lines belong to this snapshot (nil: written before the journal existed).
-        var generation: Int?
-        var upgradeNotice: UpgradeNotice?
-    }
-
-    /// One journal line: a pattern as it is now, for the snapshot of generation `g`.
-    private struct JournalLine: Codable {
-        var g: Int
-        var e: SignatureEntry
-    }
-
-    // The store is a snapshot (signatures-v2.json) plus a journal of patterns changed since (one JSON line each).
-    // Events only change counters and add patterns: those go to the journal every 5 minutes, a few hundred KB
-    // instead of rewriting the whole 10 MB file. Decisions, removals and a journal grown past the snapshot's size
-    // write a new snapshot. Crash-safe: the snapshot is replaced atomically and carries a generation; journal lines
-    // of an older generation (a crash between the two writes) are ignored.
+    // A snapshot plus a journal (PatternFile): decisions go to the journal within 10 s, what events change every 5
+    // minutes. Rewriting the snapshot for each decision wrote 47 MB, ten times an hour (ADR 0052).
+    private let file: PatternFile
     private var generation = 0
-    private var snapshotKeys = Set<String>()
-    private var changedKeys = Set<String>()
-    private var journalBytes = 0
-    private var hasSnapshot = false
-    private var journalURL: URL { fileURL.deletingPathExtension().appendingPathExtension("journal") }
+    private var sequence = 0
+    /// The next save writes a new snapshot: the first one, after a write that failed, or after you delete patterns
+    /// (they leave the disk, not only the list).
+    private var needsSnapshot = true
+    /// Whole-process rules, combined patterns or the upgrade notice changed.
+    private var extrasChanged = false
     private static let writer = DispatchQueue(label: "hostwatch.patterns.save", qos: .utility)
 
+    private var extras: PatternFile.Extras {
+        .init(processRules: Array(processRules.values), merges: merges, aliases: aliases, upgradeNotice: upgradeNotice)
+    }
+
     private func load() {
-        guard let data = Vault.shared.read(fileURL) else { return }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        guard let snap = try? decoder.decode(Snapshot.self, from: data) else { return }
-        entries = Dictionary(snap.entries.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        processRules = Dictionary(snap.processRules.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        merges = snap.merges ?? []
-        aliases = snap.aliases ?? [:]
-        upgradeNotice = snap.upgradeNotice
-        generation = snap.generation ?? 0
-        snapshotKeys = Set(entries.keys)
-        hasSnapshot = true
-        if let journal = try? Data(contentsOf: journalURL) {
-            journalBytes = journal.count
-            for raw in journal.split(separator: 0x0A) {
-                guard let line = Vault.shared.openLine(Data(raw)),
-                      let j = try? decoder.decode(JournalLine.self, from: line), j.g == generation else { continue }
-                entries[j.e.id] = j.e
-            }
-        }
+        guard let saved = file.read() else { return }
+        patterns = TrackedPatterns(saved.entries)
+        processRules = Dictionary(saved.extras.processRules.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        merges = saved.extras.merges
+        aliases = saved.extras.aliases
+        upgradeNotice = saved.extras.upgradeNotice
+        generation = saved.generation
+        sequence = saved.sequence
+        needsSnapshot = false
+        extrasChanged = false
         PatternMerges.shared.set(merges)
     }
 
     /// The saved patterns and process rules, snapshot plus journal, without a store (MCP server, command-line tools:
     /// they read while the app runs). nil when nothing is saved.
     nonisolated static func readSaved(from directory: URL) -> (entries: [SignatureEntry], processRules: [SignatureEntry])? {
-        let file = directory.appendingPathComponent("signatures-v2.json")
-        guard let data = Vault.shared.read(file) else { return nil }
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        guard let snap = try? decoder.decode(Snapshot.self, from: data) else { return nil }
-        var entries = Dictionary(snap.entries.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        let g = snap.generation ?? 0
-        if let journal = try? Data(contentsOf: file.deletingPathExtension().appendingPathExtension("journal")) {
-            for raw in journal.split(separator: 0x0A) {
-                if let line = Vault.shared.openLine(Data(raw)), let j = try? decoder.decode(JournalLine.self, from: line), j.g == g { entries[j.e.id] = j.e }
-            }
-        }
-        return (Array(entries.values), snap.processRules)
+        PatternFile(directory: directory).read().map { (Array($0.entries.values), $0.extras.processRules) }
     }
 
-    /// Saves: changed patterns to the journal, or a new snapshot when needed (see above). `sync` at quit.
+    /// Saves what changed to the journal, or a new snapshot when needed. `sync` at quit.
     func save(sync: Bool = false) {
         SigningCache.shared.save()
         guard dirty || statsDirty else { return }
-        // A full snapshot after a decision, when the journal outgrew the snapshot (~500 bytes a pattern), or when
-        // any pattern of the snapshot is gone (a removal the journal can't express).
-        let full = dirty || !hasSnapshot || journalBytes > max(entries.count * 500, 1_000_000) || !snapshotKeys.isSubset(of: entries.keys)
         dirty = false
         statsDirty = false
-        let url = fileURL, journal = journalURL
-        let write: @Sendable () -> Void          // runs on the writer queue: only copies cross over
-        if full {
+        let file = file
+        let write: @Sendable () -> Bool          // runs on the writer queue: only copies cross over
+        // Most of the store changed at once (a tidy, a rule for everything): a snapshot costs less.
+        if needsSnapshot || patterns.touched.count > max(entries.count / 2, 1000) || file.journalIsFull {
             generation += 1
-            let snap = Snapshot(entries: Array(entries.values), processRules: Array(processRules.values),
-                                merges: merges, aliases: aliases, generation: generation, upgradeNotice: upgradeNotice)
-            snapshotKeys = Set(entries.keys)
-            journalBytes = 0
-            hasSnapshot = true
-            write = {
-                let encoder = JSONEncoder()
-                encoder.dateEncodingStrategy = .iso8601
-                guard let data = try? encoder.encode(snap), (try? Vault.shared.write(data, to: url)) != nil else { return }
-                try? FileManager.default.removeItem(at: journal)       // its lines were for the previous generation
-            }
+            sequence = 0
+            _ = patterns.takeChanges()
+            let saved = PatternFile.Saved(entries: entries, extras: extras, generation: generation)
+            write = { file.write(saved) }
         } else {
-            let changed = changedKeys.compactMap { entries[$0] }, g = generation
-            journalBytes += changed.count * 600
-            write = {
-                let encoder = JSONEncoder()
-                encoder.dateEncodingStrategy = .iso8601
-                var out = Data()
-                for e in changed {
-                    guard let line = try? encoder.encode(JournalLine(g: g, e: e)) else { continue }
-                    out += Vault.shared.sealLine(line)
-                }
-                guard !out.isEmpty else { return }
-                if let h = try? FileHandle(forWritingTo: journal) {
-                    _ = try? h.seekToEnd()
-                    try? h.write(contentsOf: out)
-                    try? h.close()
-                } else {
-                    FileManager.default.createFile(atPath: journal.path, contents: out, attributes: [.posixPermissions: 0o600])
-                }
-            }
+            let (changed, gone) = patterns.takeChanges()
+            guard !changed.isEmpty || !gone.isEmpty || extrasChanged else { return }
+            sequence += 1
+            let change = PatternFile.Change(g: generation, s: sequence, set: changed, gone: gone, extras: extrasChanged ? extras : nil)
+            write = { file.append(change) }
         }
-        changedKeys.removeAll()
+        needsSnapshot = false
+        extrasChanged = false
         // One queue: a journal append never lands after (or interleaved with) a newer snapshot.
-        if sync { Self.writer.sync(execute: write) } else { Self.writer.async(execute: write) }
+        let failed: @Sendable () -> Void = { [weak self] in
+            // A full disk: what this save held isn't in the journal, so the next one writes everything.
+            Task { @MainActor in self?.needsSnapshot = true; self?.statsDirty = true }
+        }
+        let work: @Sendable () -> Void = { if !write() { failed() } }
+        if sync { Self.writer.sync(execute: work) } else { Self.writer.async(execute: work) }
     }
 
     /// What every observed event changes (counts, last seen, new patterns): saved on the slow schedule.
@@ -951,6 +904,7 @@ final class SignatureStore: ObservableObject {
     var saveUrgency: SaveUrgency { dirty ? .soon : statsDirty ? .later : .none }
 
     private func changedNow() {
+        carryGeneration += 1
         dirty = true
         revision += 1
     }
@@ -978,7 +932,7 @@ final class SignatureStore: ObservableObject {
             .filter { $0.status == .unclassified }
             .sorted { $0.lastSeen < $1.lastSeen }
             .prefix(entries.count - maxEntries + 1000)
-        for v in victims { entries[v.id] = nil }
-        dirty = true                                  // removals need a new snapshot
+        for v in victims { patterns[v.id] = nil }
+        dirty = true
     }
 }

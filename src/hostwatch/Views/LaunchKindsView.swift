@@ -6,7 +6,7 @@ import SwiftUI
 struct LaunchKindsView: View {
     @ObservedObject var protection: ProtectionMonitor
     var go: (RulesSegment) -> Void = { _ in }
-    @AppStorage("protectionChartRange") private var rangeRaw = ProtectionTimeline.Range.day.rawValue
+    @AppStorage("protectionChartRange", store: .sealed) private var rangeRaw = ProtectionTimeline.Range.day.rawValue
 
     private var mode: ProtectionMode { protection.launchMode }
     private var state: AreaState { AreaState(paused: protection.paused, off: mode == .off, enforces: mode.enforces) }

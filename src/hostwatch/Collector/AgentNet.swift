@@ -646,7 +646,7 @@ func runCollectorAgent(_ args: [String]) -> Never {
         }
         var notPermitted = false
         if nativeES {
-            switch ESSource.start(events: events, handler: { raw in
+            switch ESSource.start(events: events, isRepeat: agent.isRepeatedOpen, handler: { raw in
                 guard !agent.isStopped, !agent.idle, let ev = agent.normalize(raw) else { return }
                 agent.publish(ev)
             }) {

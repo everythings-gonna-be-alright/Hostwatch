@@ -59,11 +59,14 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   `dropInterpreterTrust()` deletes wide patterns at launch unless you or a rule decided them. A new pattern form
   that is wide by text but specific by meaning needs an explicit exemption there.
 - **Interpreters, shells and LOLBins are never trusted broadly** (`isLolbin`, `runsAnyCode`): their patterns name the
-  script, the exact folder or the destination, and a Safe rule for them is refused. Keep it that way. By itself an AI
+  script, the exact folder or the destination, and a Safe rule for them is refused. Keep it that way. The one bounded
+  exception, off until you turn it on per place: they work on your own repositories, never their secrets (`ProjectTools`, ADR 0050). By itself an AI
   may mark Safe only their plain reads of an exact folder in your own projects (`aiSafeRefusal`, ADR 0013). An
   explicit Classify with AI ▸ Apply the Verdicts is the user's decision and applies the rest, recorded as "you".
 - **Precedence:** you > your rules > Claude / on-device > automatic. `source` on a `SignatureEntry` records who
-  decided; code that changes a status must respect it (`ruleOverridable`, `mayRegroup`, tidy).
+  decided; code that changes a status must respect it (`ruleOverridable`, `mayRegroup`, tidy). Your decision also
+  answers the same launch from another starter and an identical copy of a program (`DecisionCarry`, ADR 0048): an
+  Allow never onto a risky starter or a riskier pattern, an AI's verdict never.
 - **Risk only goes up by itself.** `raise` reopens a Safe decision when a binary is swapped or quarantined; nothing
   lowers risk automatically except `reassess` after signing facts change.
 - **History is append-only and crash-safe**: compressed as written, a block list that only grows, nothing written
@@ -84,6 +87,12 @@ HOSTWATCH_PERF_RECORD=1 ./scripts/test.sh    # new performance baseline (tests/p
   never `Data(contentsOf:)` or `write(to:)` a Hostwatch data file directly. A store's periodic save encodes and writes
   through `DiskWriter`, off the main thread (`sync: true` only at quit). Tests get an in-memory key; the real
   key is in the Secure Enclave or a keychain item only Hostwatch's code may read (ADR 0009).
+- **Every setting is sealed** (ADR 0046): `UserDefaults.sealed` and `@AppStorage(key, store: .sealed)`, quiet choices in
+  `SealedPreferences`. Never `UserDefaults.standard`, a suite or plain `@AppStorage`: any program running as you can
+  rewrite the preferences file. `settingsAreSealed` fails the gate on them.
+- **Confirm with Touch ID** (ADR 0047): a new action that lets something through or lowers protection goes through
+  `PresenceGate` (engines hold `presence`, the window uses `PresenceCheck.then`). Blocking never waits. A batch asks once
+  and passes `confirmed: true`. What runs after the finger checks its question is still waiting.
 - **Not watched is not Allow** (ADR 0028). Allow and Block decide and keep watching. Only *Not watched* stops
   recording and judging: your lines (saved as `exclusions`) and an app card's switch, compiled to `files-of:` and
   `net-of:` lines. Reads in sensitive and protected places (`keep:`) and threat-list hits are never hidden by a card.

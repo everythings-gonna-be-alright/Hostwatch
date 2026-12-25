@@ -90,6 +90,16 @@ struct ProtectionAsk: Identifiable, Sendable {
     var escapes = false
     /// You allowed its pattern once already this session: Allow Once reads Allow for This Session.
     var again = false
+    /// Held again while this question waited: the same answer settles them (`ProtectionMonitor.join`).
+    var repeats = 0
+    /// The other files those holds were about: the card names them.
+    var alsoFiles: [String] = []
+    /// When it was first held: a clock that waits for you still ends `ReactiveEnforcer.longestPause` after it (+Pace).
+    var asked = Date()
+    /// Hostwatch asked the collector to let it go and pause it instead, as you were answering (+Pace).
+    var deferring = false
+    /// The place whose "Your projects' own tools" would have let it through, worked out when it was asked (ADR 0050).
+    var projectsHere: String? = nil
 }
 
 @MainActor
@@ -142,7 +152,11 @@ final class ProtectionMonitor: ObservableObject {
     @Published private(set) var enforcer: EnforcerState = .unknown
     /// Findings and counts changed (at most once a second: they change with events).
     @Published private(set) var revision = 0
-    @Published private(set) var prompts: [ProtectionAsk] = []
+    @Published var prompts: [ProtectionAsk] = []       // changed only here and in this engine's extensions (+Pace)
+    /// Holds that repeat a waiting question, by its id: settled with it.
+    var repeats: [Int: [ProtectionAsk]] = [:]
+    /// A binary's code hash: identical copies of a program share a card (`cardProgram`). Tests give their own.
+    var codeHash: (String) -> String? = { SigningCache.shared.identity($0)?.cdhash }
 
     private(set) var findings: [String: ProtectionFinding] = [:]
     /// When rehearsal started: "Watching for 3 days".
@@ -191,7 +205,7 @@ final class ProtectionMonitor: ObservableObject {
         static let kinds = "protectionLaunchKinds", folders = "protectionLaunchFolders"
     }
 
-    init(defaults: UserDefaults = .standard,
+    init(defaults: UserDefaults = .sealed,
          fileURL: URL = AppPaths.support.appendingPathComponent("protection-findings.json")) {
         self.defaults = defaults
         self.fileURL = fileURL
@@ -249,6 +263,7 @@ final class ProtectionMonitor: ObservableObject {
     /// Hostwatch is quitting: every program it paused goes on (never left frozen).
     func releaseAll() {
         let hadReactive = prompts.contains(where: \.reactive)
+        releaseRepeats()
         engine.releaseAll()
         prompts.removeAll(where: \.reactive)
         if hadReactive { onPromptsChange?() }
@@ -284,6 +299,18 @@ final class ProtectionMonitor: ObservableObject {
     private(set) var aiAllowed: Set<String> = []
     /// Your Allow Once answers this session, and the patterns you then allowed for the session.
     private(set) var yours = SessionAllow()
+    /// When you last answered a question: while you're answering, the others' clocks wait (+Pace, ADR 0049).
+    var lastAnswer: Date?
+    /// The programs you allowed into each folder this session, and the folders you then let your developer tools
+    /// into until you quit (+Pace).
+    var folderAllows: [String: Set<String>] = [:]
+    var toolFolders: Set<String> = []
+    /// What your projects' own tools are read from (ADR 0050): the disk, or a test's seams.
+    var projectFacts: ProjectTools.Facts? = ProjectTools.Facts()
+    /// Which programs count as your developer tools, worked out once each (+Pace).
+    var developerTools: [String: Bool] = [:]
+    /// Asks the collector to let a held question go now and report it late, to be paused the old way (+Pace).
+    var deferHold: ((Int) -> Void)?
 
     /// Goes on without a question: let go this session by the AI, or by you.
     func goesOn(_ key: String) -> Bool { aiAllowed.contains(key) || yours.allows(key) }
@@ -310,17 +337,19 @@ final class ProtectionMonitor: ObservableObject {
             e.protectionReason = stopped ? decision.reason : decision.reason + " (couldn't be stopped: not yours, or protected)"
         case .ask:
             // Let go earlier this session, by the AI or by you: it isn't paused or checked again.
-            if goesOn(e.signatureKey) { return }
+            if goesOn(e.signatureKey) || toolsGoOn(area, e) { return }
             guard engine.pause(pid: e.pid, path: path) else {
                 record(area: area, event: e, decision: decision, verdict: .ask, enforced: false)
                 return
             }
             nextLocalAsk += 1                              // negative ids: never the collector's
             let checking = aiCheck != nil && LiveAICheck.enabled(defaults)
-            prompts.append(ProtectionAsk(id: -nextLocalAsk, event: e,
-                                         area: area, reason: decision.reason, group: decision.group,
-                                         deadline: Date().addingTimeInterval(ReactiveEnforcer.pauseTimeout), reactive: true,
-                                         checking: checking, again: yours.offered(e.signatureKey)))
+            var ask = ProtectionAsk(id: -nextLocalAsk, event: e, area: area, reason: decision.reason, group: decision.group,
+                                    deadline: Date().addingTimeInterval(ReactiveEnforcer.pauseTimeout), reactive: true,
+                                    checking: checking, again: yours.offered(e.signatureKey))
+            ask.projectsHere = projectsOffer(ask)            // before joining: a secret never rides on a tool's answer
+            if let leader = question(repeatedBy: ask) { join(ask, to: leader); onPromptsChange?(); return }
+            prompts.append(ask)
             onPromptsChange?()
             if checking { checkWithAI(-nextLocalAsk) }
         case .allow:
@@ -345,9 +374,10 @@ final class ProtectionMonitor: ObservableObject {
         case .file:
             guard fileMode != .off else { return nil }
             let writes = e.signaturePattern.split(separator: " ").first?.contains("w") == true || e.extra.contains("w")
-            return ProtectionPolicy.decideFileAccess(path: e.target, actor: e.proc, pattern: e.signaturePattern, status: status,
+            return ProtectionPolicy.decideFileAccess(path: e.target, actor: cardProgram(e.proc), pattern: e.signaturePattern, status: status,
                                                      risk: e.signatureRisk, writes: writes, settings: activeGroups,
-                                                     places: customPlaces, apps: appFiles, escapes: escapes).map { (.files, $0) }
+                                                     places: customPlaces, apps: appFiles, escapes: escapes,
+                                                     projects: projectFacts).map { (.files, $0) }
         case .net:
             return nil
         }
@@ -567,6 +597,7 @@ final class ProtectionMonitor: ObservableObject {
             // A question about an area that no longer enforces (or everything paused) lets its program go.
             let stale = prompts.filter { $0.reactive && (paused || !mode($0.area).enforces) }
             for ask in stale { engine.release(pid: ask.event.pid, path: Self.subject(ask.event), stop: false) }
+            releaseRepeats { id in stale.contains { $0.id == id } }
             if !stale.isEmpty { prompts.removeAll { p in stale.contains { $0.id == p.id } }; onPromptsChange?() }
         }
         onConfigChange?()
@@ -600,7 +631,7 @@ final class ProtectionMonitor: ObservableObject {
             record(area: area, event: ask.event, decision: decision, verdict: .block, enforced: true)
         case .ask:
             // Let go earlier this session, by the AI or by you: not held or checked again.
-            if goesOn(ask.event.signatureKey) { answer?(ask.id, true, 0); return }
+            if goesOn(ask.event.signatureKey) || toolsGoOn(ask) { answer?(ask.id, true, 0); return }
             // Your test run started it: it went on at the time-out anyway, so it goes on now, watched (ADR 0042).
             if ask.area == .launches, TestRun.isRunner(ask.event.parent) {
                 answer?(ask.id, true, 0)
@@ -610,6 +641,8 @@ final class ProtectionMonitor: ObservableObject {
             }
             waiting?(ask.id)
             var held = ask
+            held.projectsHere = projectsOffer(ask)
+            if let leader = question(repeatedBy: held) { join(held, to: leader); onPromptsChange?(); return }
             held.again = yours.offered(ask.event.signatureKey)
             held.reason = decision.reason
             held.group = decision.group
@@ -621,7 +654,7 @@ final class ProtectionMonitor: ObservableObject {
         }
     }
 
-    private func noteVerdict(_ id: Int, _ v: ProtectionVerdict, _ path: String) {
+    func noteVerdict(_ id: Int, _ v: ProtectionVerdict, _ path: String) {
         collectorVerdicts[id] = (v, path)
         if collectorVerdicts.count > 200, let oldest = collectorVerdicts.keys.min() { collectorVerdicts[oldest] = nil }
     }
@@ -629,13 +662,16 @@ final class ProtectionMonitor: ObservableObject {
     /// The collector let a held launch or open go because no quick answer came (the app was busy). It's running now,
     /// so the old way takes over: a question pauses it, a block stops it.
     func collectorLate(id: Int, pid: Int) {
+        if repeatLate(id: id, pid: pid) { return }
         if let i = prompts.firstIndex(where: { $0.id == id && !$0.reactive }) {
             let path = Self.subject(prompts[i].event)
             if engine.pause(pid: pid, path: path) {
                 prompts[i].reactive = true
                 prompts[i].deadline = Date().addingTimeInterval(ReactiveEnforcer.pauseTimeout)
             } else {
-                prompts.remove(at: i)
+                let ask = prompts.remove(at: i)
+                wentOn(ask)
+                settleRepeats(of: ask.id, allow: true)                      // it went on: so do its repeats
             }
             onPromptsChange?()
         } else if let v = collectorVerdicts[id], v.verdict == .block {
@@ -653,6 +689,7 @@ final class ProtectionMonitor: ObservableObject {
             switch outcome {
             case .allow(let note)?:
                 let done = self.prompts.remove(at: i)
+                self.settleRepeats(of: done.id, allow: true)
                 self.aiAllowed.insert(done.event.signatureKey)
                 if done.reactive {
                     self.engine.release(pid: done.event.pid, path: Self.subject(done.event), stop: false)
@@ -697,20 +734,34 @@ final class ProtectionMonitor: ObservableObject {
     enum PromptAnswer: Equatable {
         case block, blockOnce, allowOnce, alwaysAllow, allowFolder(String)
         var allows: Bool { self != .block && self != .blockOnce }
+        var isFolder: Bool { if case .allowFolder = self { true } else { false } }
     }
     /// You answered a question: the decision log.
     var onAnswered: ((ProtectionAsk, PromptAnswer) -> Void)?
+    /// Touch ID before an answer that lets something through, when you turned it on (ADR 0047).
+    var presence = PresenceGate.live
     /// A question ran out of time unanswered: the decision log, as decided without you.
     var onExpired: ((ProtectionAsk) -> Void)?
 
     /// Your answer in the panel. Block and Always Allow stick as pattern decisions, as in the firewall.
-    func respond(_ id: Int, _ choice: PromptAnswer) {
+    /// `confirmed`: Touch ID was already asked for this answer (a batch asks once).
+    func respond(_ id: Int, _ choice: PromptAnswer, confirmed: Bool = false) {
         guard let i = prompts.firstIndex(where: { $0.id == id }) else { return }
+        lastAnswer = Date()
+        if choice.allows, presence.waits("let \(prompts[i].event.name) go on", confirmed: confirmed,
+                                         then: { [weak self] in self?.respond(id, choice, confirmed: true) }) { return }
         let ask = prompts.remove(at: i)
+        // The collector may have let it go a moment before your Block: its late word then stops it (`collectorLate`).
+        if !choice.allows {
+            for held in [ask] + (repeats[id] ?? []) where !held.reactive { noteVerdict(held.id, .block, Self.subject(held.event)) }
+        }
+        settleRepeats(of: id, allow: choice.allows,
+                      reuse: choice == .block ? 60 : choice == .alwaysAllow || choice.isFolder ? 300 : 0)
         onAnswered?(ask, choice)
         onPromptsChange?()
         if ask.reactive {
             engine.release(pid: ask.event.pid, path: Self.subject(ask.event), stop: choice == .block || choice == .blockOnce)
+            if !choice.allows { stopped(pid: ask.event.pid) }
         }
         if ask.area == .launches { onLaunchAnswered?(ask.event, choice.allows) }
         switch choice {
@@ -736,13 +787,14 @@ final class ProtectionMonitor: ObservableObject {
             markPattern?(ask.event, .safe)
         case .allowFolder(let folder):
             if !ask.reactive { answer?(id, true, 300) }
+            folderAllows[folder, default: []].insert(ask.event.proc)
             var apps = appFiles
             AppFileRulesList.allow(ask.event.proc, in: folder, apps: &apps)
             if apps != appFiles { appFiles = apps }
             // The same program's other questions in that folder are answered by it too.
             let covered = prompts.filter { $0.area == .files && !$0.escapes && $0.event.proc == ask.event.proc
                 && AccessRules.covers(folder, $0.event.target) }.map(\.id)
-            for other in covered { respond(other, choice) }
+            for other in covered { respond(other, choice, confirmed: true) }
         }
     }
 
@@ -776,6 +828,7 @@ final class ProtectionMonitor: ObservableObject {
 
     /// No answer in time: the collector decides by the mode, and a program Hostwatch paused goes on (as Hold does).
     func expire(_ id: Int) {
+        expireRepeats(of: id)
         if let ask = prompts.first(where: { $0.id == id }) { onExpired?(ask) }
         if let ask = prompts.first(where: { $0.id == id }), ask.reactive {
             engine.release(pid: ask.event.pid, path: Self.subject(ask.event), stop: false)
