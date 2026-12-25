@@ -1,27 +1,28 @@
 # Changelog
 
-## Unreleased
+## 0.31.0 – Fewer, safer questions
 
 ### New
 
-- **Confirm with Touch ID** – optional: Allow, Mark Safe, Not watched and turning protection down wait for your finger, so software clicking on your screen can't let anything through.
+- **Confirm with Touch ID** – optional: letting something through or lowering protection asks for it, so nothing can click for you.
+- **Questions wait for you** – the clock stops while you answer, and a folder's burst takes one answer.
+- **Your projects' own tools** – optional, per protected folder: shells, git and toolchains work on your repositories without asking. Secrets still ask.
 
 ### Faster and lighter
 
-- **Running Now costs less** – a refresh writes new numbers into the rows instead of building them again, and it slows down while you work in another app.
-- **Decisions save in an instant** – each one adds about 1 KB to a journal instead of rewriting the whole pattern file, 47 MB on a busy Mac.
-- **Less work in the background** – the collector drops repeated file opens before unpacking them, and Homebrew receipts are read again only when they change.
+- **Running Now** – a refresh costs about 60% less, and it slows down behind other apps.
+- **Saving a decision** – writes about 1 KB, not the whole 47 MB pattern file.
+- **Settings** – pages switch at once.
 
 ### Fixes
 
-- **The AI's repeated allows stick** – the third time in a row the AI lets the same thing through, it becomes the AI's decision. Docker to GitHub stops waiting for the model every time. You can still overturn it.
-- **Your projects' own tools, if you want** – an optional switch per protected folder: your repositories there are worked on by your shells, git, coding agent and toolchains without a question. A question it would have spared offers to turn it on. Strangers and the project's secrets are still asked about.
-- **Questions at a human pace** – while you answer, the others wait instead of running out and blocking, a folder's burst is one answer, and after three programs in one folder you can let your developer tools in until you quit. Secrets always keep their own question.
-- **Far fewer repeat questions** – the same hold again joins its waiting question, a launch you decided counts whoever started it, and identical copies of a program (esbuild in each project) are asked about once.
-- **Another program can't silence or reconfigure Hostwatch** – every setting is now encrypted, not in the preferences file any program of yours could write. Deleting the settings brings nothing in by itself: you see what was found and choose.
-- **Settings switches pages at once** – Threat Lists asked the Keychain each time it drew and froze the window for seconds going to it or away from it. Radio buttons on Models are back on one line.
-- **A mistyped command-line flag prints the help** – it used to open a second Hostwatch.
-- **api.github.com, docs.rs and jsDelivr aren't called malware** – a threat list naming GitHub's own hosts, Rust's documentation site or a public package CDN no longer flags gh, Claude or your browser.
+- **Setup on macOS 27.3** – macOS no longer lists Hostwatch in Full Disk Access by itself. The setup window now stays beside System Settings and shows what to press, where and why, with the buttons named in your Mac's language.
+- **Settings ▸ Models** – the server, model and key fields have their names back, on rows of normal height. Apple On-Device says why this Mac can't use it, and the assistant's server is set in *Assistant and Voice*.
+- **Fewer repeat questions** – one answer covers the same launch from another app and identical copies of a program.
+- **The AI's allows stick** – after three in a row it stops checking the same thing.
+- **Settings are encrypted** – other programs can't change them.
+- **No false malware alerts** for api.github.com, docs.rs and jsDelivr.
+- **A mistyped command-line flag** prints the help instead of opening a second Hostwatch.
 
 ## 0.30.1 – Agentic UI
 
